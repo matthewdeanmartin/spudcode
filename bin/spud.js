@@ -9,20 +9,37 @@ function options(args) {
   const opt={mode:'sandbox',include:[],endpoint:process.env.SPUD_ENDPOINT||process.env.SMALLCODE_BASE_URL||'http://127.0.0.1:18800/v1'};
   for(let i=0;i<args.length;i++){
     const key=args[i];
+    if(key==='--templates')return {templates:true};
     if(key==='--help')return {help:true};
     if(key==='--classic')continue;
     if(key==='--web'){opt.web=true;continue}
     if(key==='--starter'){opt.starter=true;continue}
     if(key==='--include'&&args[i+1]){opt.include.push(args[++i]);continue}
-    if(!['--mode','--model','--endpoint','--task','--stack','--fallback','--secondary'].includes(key)||!args[i+1])throw Error('Unknown or incomplete option '+key);
+    if(!['--template','--mode','--model','--endpoint','--task','--stack','--fallback','--secondary'].includes(key)||!args[i+1])throw Error('Unknown or incomplete option '+key);
     opt[key.slice(2)]=args[++i];
   }
   if(!['draft','workspace','sandbox'].includes(opt.mode))throw Error('Unsupported mode');
+  if(opt.template){
+    const t=require('../src/spud/catalog').get(opt.template);
+    if(opt.stack&&opt.stack!==t.stack)throw Error('Template and stack disagree');
+    opt.stack=t.stack;
+  }
   return opt;
 }
 async function main(){
   const opt=options(process.argv.slice(2));
-  if(opt.help)return console.log('spud [--classic|--web] [--mode sandbox|workspace|draft] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--starter] [--endpoint URL] [--model ID] [--fallback ID] [--secondary URL] [--task TEXT]');
+  if(opt.help)return console.log('spud [--classic|--web] [--mode sandbox|workspace|draft] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--starter | --template ID | --templates] [--endpoint URL] [--model ID] [--fallback ID] [--secondary URL] [--task TEXT]');
+  const {catalog}=require('../src/spud/catalog');
+  const menu=()=>catalog.forEach((t,i)=>console.log(i+1,t.id,'·',t.title,'·',t.guide));
+  if(opt.templates)return menu();
+  if(process.stdin.isTTY&&!opt.web&&!opt.task&&!opt.stack&&!opt.starter&&!opt.include.length&&opt.mode!=='draft'){
+    menu();
+    const chooser=require('node:readline/promises').createInterface({input:process.stdin,output:process.stdout});
+    try{
+      const choice=(await chooser.question('New project · number or ID (Enter for empty Python workspace) › ')).trim();
+      if(choice)opt.template=catalog[Number(choice)-1]?.id||choice;
+    }finally{chooser.close()}
+  }
   const model=new LocalModel(opt.endpoint,opt.model);
   const tools=await require('../src/spud/tools').toolbox(opt);
   const fallback=opt.fallback||opt.secondary?new LocalModel(opt.secondary||opt.endpoint,opt.fallback):null;
@@ -62,6 +79,7 @@ async function main(){
         session.model=next;
         await session.run(session.pending);
       }
+      else if(text==='/check')await session.verify();
       else if(text==='/history')console.table(session.revisions?.list()||[]);
       else if(text==='/undo')session.restore();
       else if(text.startsWith('/restore '))session.restore(Number(text.slice(9)));
@@ -70,7 +88,7 @@ async function main(){
       else if(text.startsWith('/show ')&&tools.project)console.log(clean(tools.project.read(text.slice(6))));
       else if(text==='/save'&&tools.project)console.log('Exported to '+tools.project.save());
       else if(text==='/clear')session.history=[];
-      else if(text.startsWith('/'))console.log('/model [ID] · /stats · /resume · /history · /diff [ID] · /undo · /restore ID · /files · /show NAME · /save · /clear · /quit · Ctrl+C cancels');
+      else if(text.startsWith('/'))console.log('/model [ID] · /stats · /resume · /check · /history · /diff [ID] · /undo · /restore ID · /files · /show NAME · /save · /clear · /quit · Ctrl+C cancels');
       else if(text)await session.run(text);
     }catch(e){console.error(clean(e.message))}
     if(process.stdin.isTTY && !rl.closed)rl.prompt();

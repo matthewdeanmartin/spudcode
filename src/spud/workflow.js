@@ -14,13 +14,16 @@ function testReport(stack,r){
     ruby:/[1-9]\d* runs?, [1-9]\d* assertions?/,bash:/^ok \d+ (?!.*# skip)/mi,
     powershell:/Tests Passed:\s*[1-9]|^passed [1-9]/mi
   };
-  if(!evidence[stack]?.test(raw))return {ok:false,text:'No passing tests detected. Check discovery and assertions.'};
+  // Node can count a file with no registered test as a passing subtest.
+  const onlyFiles=stack==='javascript'&&/^# Subtest: /m.test(raw)&&
+    raw.split('\n').filter(l=>l.startsWith('# Subtest: ')).every(l=>/\.[cm]?js$/.test(l.trim()));
+  if(onlyFiles||!evidence[stack]?.test(raw))return {ok:false,text:'No passing tests detected. Check discovery and assertions.'};
   return {ok:true,exit:0,text:clean(raw.trim().slice(-650))};
 }
 const routes={
   scope:['work','deliver'],work:['inspect','edit','probe','verify','handoff','deliver'],
   inspect:['work'],edit:['work'],probe:['work'],verify:['recover','work','deliver'],
-  recover:['work','deliver'],handoff:['work'],deliver:[]
+  recover:['layout','syntax','tests','work','deliver'],layout:['work','deliver'],syntax:['work','deliver'],tests:['work','deliver'],handoff:['work'],deliver:[]
 };
 class Workflow{
   constructor(session,contract){
@@ -36,19 +39,23 @@ class Workflow{
     if(text)this.session.emit('stage',{stage:next,text:clean(text)});
   }
   action(name,result){
-
-    this.move(result.changed?'edit':['run','bash','run_tests'].includes(name)?'probe':'inspect');
+    this.move(result.changed?'edit':['run','bash','run_tests','run_gate'].includes(name)?'probe':'inspect');
     this.move('work');
   }
+  async closeLoop(signal){
+    if(this.state==='work'&&!this.session.verification&&!signal.aborted){
+      await this.check(signal,true);
+    }
+  }
   shouldCheck(name,result){
-    if(name==='run_tests')return result.ok;
+    if(name==='run_tests')return !!this.session.tools.contract||result.ok;
     if(this.firstComplete||!result.changed)return false;
     const files=this.session.tools.project.snapshot();
     if(!this.contract.required.every(n=>files[n]?.trim()))return false;
     this.firstComplete=true;
     return true;
   }
-  async check(signal,finish=false){
+  async check(signal,finish=false,existing){
     this.move('verify','Checking current files');
     const {tools,revisions}=this.session;
     const files=tools.project.snapshot(),hash=digest(files);
@@ -56,20 +63,29 @@ class Workflow{
     let result;
     try{
       result=missing.length?{ok:false,text:'Missing required files: '+missing.join(', ')}:
-        await this.contract.check(files,tools.worker.execute,signal);
+        existing??await this.contract.check(files,tools.worker.execute,signal);
       signal.throwIfAborted();
       if(hash!==digest(tools.project.snapshot()))result={ok:false,text:'Files changed. Run checks again.'};
     }catch(e){
       signal.throwIfAborted();
       result={ok:false,text:'Check unavailable: '+e.message};
     }
-    const record={ok:!!result.ok,hash,text:clean(result.text).slice(0,1400)};
+    const record={ok:!!result.ok,gate:missing.length?'layout':result.gate,hash,text:clean(result.text).slice(0,1400)};
     this.session.verification=record;
     if(record.ok){
       this.best=revisions.capture('Verified',true);
       this.move(finish?'deliver':'work','Checks passed · '+record.text);
     }else{
       this.move('recover','Checks failed · '+record.text);
+      const next={
+        layout:'Inspect available files and restore missing paths.',
+        syntax:'Inspect the build error, then use the syntax gate before rerunning tests.',
+        tests:'Compare the failing assertion with the intended behavior. Check the implementation and the test.'
+      };
+      if(Object.hasOwn(next,record.gate)){
+        this.move(record.gate,next[record.gate]);
+        record.text=next[record.gate]+' '+record.text;
+      }
       const retry=finish&&this.retries++<2&&this.lastFailure!==hash;
       if(finish)this.lastFailure=hash;
       this.move(!finish||retry?'work':'deliver');

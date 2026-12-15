@@ -46,8 +46,32 @@ async function main(){
       await page.setViewportSize({width,height:768});
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
     }
+    const fresh=await listen({tools:await toolbox({mode:'sandbox'}),model,mode:'sandbox'});
+    try{
+      await page.goto(fresh.url);
+      await page.locator('#template').selectOption('browser');
+      await page.getByText('Review starter files and checks').click();
+      await page.getByText('src/main.mjs',{exact:true}).first().click();
+      await page.getByText('Create project').click();
+      await page.getByText('Run checks').click();
+      await page.getByText('Checks passed',{exact:true}).waitFor();
+      assert.equal(await page.locator('.filename').count(),4);
+      await page.locator('.filename').filter({hasText:'src/main.mjs'}).click();
+      await page.locator('dialog pre').filter({hasText:'addEventListener'}).waitFor();
+    }finally{fresh.close()}
+    const demo=await listen({tools:await toolbox({mode:'sandbox',template:'browser'}),
+      model:require('./demo-project.cjs').demoModel(),mode:'sandbox'});
+    try{
+      await page.goto(demo.url);
+      await page.getByText('Start walkthrough').click();
+      await page.getByText('Checks passed',{exact:true}).waitFor();
+      await page.locator('.recover').first().waitFor();
+      await page.getByText('Revision history').click();
+      await page.getByText('Undo last change').click();
+      await page.getByText(/Restored #1/).first().waitFor();
+    }finally{demo.close()}
     assert.deepEqual(errors,[]);
-    console.log('Vue: edit, Docker failure, repair, inspect, cancel and responsive layout passed');
+    console.log('Vue: edit, Docker failure, repair, inspect, cancel, responsive layout, template review and gates passed');
   }finally{app.close();await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

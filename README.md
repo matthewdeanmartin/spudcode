@@ -4,7 +4,7 @@ A coding assistant for small local models and small projects. The classic
 terminal and offline Vue UI share one agent session. The assistant chooses
 its tools. The host owns the project snapshot and decides what can execute.
 
-[Design principles](Design.md) · [Roadmap](spec/ROADMAP.md) · [What comes next](docs/next/README.md)
+[Design principles](Design.md) · [Roadmap](spec/ROADMAP.md) · [Original pitch](docs/next/README.md) · [Project workflows](spec/PROJECT_WORKFLOWS.md)
 
 ## Quick start
 
@@ -43,10 +43,21 @@ before executing them elsewhere.
 [Review eight template layouts and their gates](templates/README.md). Rebuild
 core and automation after upgrading for the new directory support.
 
+Choose a project type in a new Vue workspace, or use the interactive
+classic chooser. Review the files and exact commands before creation.
+Use **Run checks** or /check without a model call. To see a repair and
+undo with a scripted agent and real Docker checks, run npm run demo:projects.
+
+```sh
+node bin/spud.js --templates
+node bin/spud.js --web --template browser
+node bin/spud.js --template flask
+```
+
 Use --include NAME once per current-directory input, or --starter for
 ordinary source and test files from [templates](containers/templates.js).
-Only include material the model may read. Sessions hold up to 32 flat text
-files, 64 KiB each and 512 KiB serialized. Export before quitting.
+Only include material the model may read. Sessions hold up to 32 text files in the root and
+approved template folders, 64 KiB each and 512 KiB serialized. Export before quitting.
 
 | --stack | Starter | Checks |
 |---|---|---|
@@ -91,7 +102,7 @@ without inference. For an optional UI check, make playwright-core available
 outside the product installation and run node scripts/browser-check.cjs
 with Edge installed. [CI](.github/workflows/checks.yml) has no model step
 or provider secrets. Real-model tests are explicitly opt-in, paid and
-OpenRouter-only. See [agent benchmark](bench/README.md) and [results](bench/results/spud-s6.md).
+OpenRouter-only. See [agent benchmark](bench/README.md) and [results](bench/results/spud-s9.md).
 
 On a connected staging machine archive a reviewed tag with git archive.
 Install the locked package into the extracted copy with the npm command

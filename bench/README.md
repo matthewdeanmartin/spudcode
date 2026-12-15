@@ -1,5 +1,11 @@
 # SpudCode agent benchmark
 
+[Two-app results](results/spud-s9.md) cover tags spud-s7 and spud-s9.
+Use npm run bench:agent for dating and npm run bench:kiosk for the blog.
+To regenerate the metrics, run node bench/cohort-report.js with the three
+private run directories in baseline kiosk, guided kiosk, guided dating order.
+This prints JSON containing the metrics and table rows without replacing the published report.
+
 Run npm run bench:kiosk for the localStorage blog cohort. The [public contract](kiosk.js) specifies four files. Nine host comparisons cover the store. File delivery, submitted tests and a broken-store control are separate from the score. UI remains unverified until isolated human review. The [kiosk example](../docs/next/README.md) illustrates the intended behavior.
 
 Build core and the grading image using the [setup instructions](../README.md).

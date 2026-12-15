@@ -1,0 +1,45 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {toolbox}=require('../src/spud/tools');
+const {Session}=require('../src/spud/session');
+const {listen}=require('../src/spud/web');
+const {demoModel}=require('../scripts/demo-project.cjs');
+const {options}=require('../bin/spud');
+const {testReport}=require('../src/spud/workflow');
+test('template selection is explicit and does not grant execution',async()=>{
+  assert.equal(options(['--template','hono']).stack,'javascript');
+  assert.throws(()=>options(['--stack','ruby','--template','hono']));
+  await assert.rejects(toolbox({template:'bash',mode:'draft'}));
+  await assert.rejects(toolbox({template:'bash',mode:'workspace',starter:true}));
+  const tools=await toolbox({template:'bash',mode:'workspace'});
+  assert.equal(tools.stack,'bash');
+  assert.match(tools.brief,/lib\/greet.sh/);
+  await assert.rejects(tools.execute('run_gate',{gate:'syntax'}));
+  assert.equal(testReport('javascript',{status:0,stdout:'# Subtest: test/empty.test.mjs\n# pass 1'}).ok,false);
+});
+test('browser picker previews layouts and cannot overwrite a project',async t=>{
+  const tools=await toolbox({mode:'workspace'});
+  const app=await listen({mode:'workspace',tools,model:demoModel()});
+  t.after(()=>app.close());
+  const {origin,hash}=new URL(app.url);
+  const api=(key,body={})=>fetch(origin+'/'+key,{method:'POST',headers:{authorization:'Bearer '+hash.slice(1),'content-type':'application/json'},body:JSON.stringify(body)});
+  assert.equal((await (await api('templates')).json()).items.length,8);
+  assert.equal((await api('template',{id:'../../test'})).status,400);
+  assert.equal((await api('template',{id:'flask'})).status,200);
+  assert.equal((await api('template',{id:'bash'})).status,409);
+  assert.equal((await api('check')).status,400);
+  assert.equal((await (await api('state')).json()).stack,'python');
+});
+test('template gates can branch into test repair and recheck edits at the turn cap',async()=>{
+  const tools=await toolbox({mode:'workspace',template:'browser'});
+  tools.worker={execute:async({project,command})=>command.startsWith('grep')?{status:0}:
+    {status:project['src/greet.mjs'].includes('Welcome')?0:1,stdout:'# pass 1',stderr:''}};
+  const events=[];
+  const session=new Session({model:demoModel(),tools,sink:e=>events.push(e),maxTurns:2});
+  const outcome=await session.run('walk through');
+  assert.equal(outcome.reason,'turn_budget');
+  assert.equal(outcome.verification.ok,true);
+  assert.ok(events.some(e=>e.stage==='tests'));
+  session.restore();
+  assert.match(tools.project.read('src/greet.mjs'),/Hello/);
+});

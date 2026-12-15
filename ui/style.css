@@ -63,3 +63,13 @@ dialog::backdrop{background:#162e5199}
 }
 
 .revision{margin-top:1rem;padding-top:.5rem;border-top:1px solid #a9aeb1}
+
+.chooser{border-left:6px solid #005ea2;background:#f0f0f0;padding:1rem 1.25rem;margin-bottom:1.5rem}
+.chooser .usa-label{margin-top:0}
+.chooser details,.chooser .usa-button{margin-top:.75rem}
+.chooser details details{background:white;padding:.5rem}
+.chooser pre{max-height:15rem;overflow:auto}
+.stage{background:#e7f6f8;margin:.35rem 0}
+.work{min-width:0}
+
+.stage.recover{background:#faf3d1;border-left:5px solid #ffbe2e}

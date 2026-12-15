@@ -32,6 +32,18 @@ class Session {
     this.verification=null;
     this.emit('restore',{text:'Restored #'+id+' · run checks again.'});
   }
+  async verify(){
+    if(this.active)throw Error('Session busy');
+    if(!this.contract||!this.tools.worker)throw Error('Choose a template in sandbox mode to run checks');
+    this.active=new AbortController();
+    try{
+      const flow=new Workflow(this,this.contract);
+      const signal=AbortSignal.any([this.active.signal,AbortSignal.timeout(60000)]);
+      const record=await flow.check(signal,true);
+      flow.finish(record.ok?'verified':'failed_check');
+      return record;
+    }finally{this.active=null}
+  }
   cancel(){this.active?.abort();}
   async run(prompt) {
     if(this.active) throw Error('Session busy');
@@ -105,7 +117,7 @@ class Session {
         messages.push(msg);
         for(const call of msg.tool_calls){
           signal.throwIfAborted();
-          if(calls>=this.maxTools)return end('tool_budget');
+          if(calls>=this.maxTools){await flow?.closeLoop(signal);return end('tool_budget')}
           const id=++calls;
           const name=call.function?.name;
           const start=performance.now();
@@ -114,7 +126,7 @@ class Session {
             if(!names.includes(name))throw Error('Unavailable tool');
             args=typeof call.function.arguments==='string'?JSON.parse(call.function.arguments):call.function.arguments;
             if(!args||Array.isArray(args)||typeof args!=='object')throw Error('Expected object arguments');
-            target=String(args.path||args.name||args.command||args.query||'').slice(0,180);
+            target=String(args.path||args.name||args.gate||args.command||args.query||'').slice(0,180);
             send('request',{id,name,target});
             result=await this.tools.execute(name,args,signal);
             if(result.changed)this.verification=null;
@@ -122,8 +134,8 @@ class Session {
           signal.throwIfAborted();
           flow?.action(name,result);
           if(flow&&flow.shouldCheck(name,result)){
-            const checked=await flow.check(signal);
-            result={...result,text:result.text+'\nPublic checks '+(checked.ok?'passed':'failed')+' · '+checked.text};
+            const checked=await flow.check(signal,false,name==='run_tests'&&this.tools.contract?result:undefined);
+            result={...result,text:(name==='run_tests'&&this.tools.contract?'':result.text+'\n')+'Public checks '+(checked.ok?'passed':'failed')+' · '+checked.text};
           }
           const state=recovery.observe(name||'unknown',args||{},result);
           const text=clean(result.text);
@@ -134,7 +146,7 @@ class Session {
           if(state==='stalled'){
             const handoff=recovery.handoff(prompt,this.tools.project?.names||[]);
             this.pending=handoff;
-            if(!this.fallback||switched)return end('stalled');
+            if(!this.fallback||switched){await flow?.closeLoop(signal);return end('stalled')}
             try{
               const id=await this.fallback.connect(signal);
               if(id===this.model.id&&this.model.endpoint===this.fallback.endpoint)return end('same_model');
@@ -155,6 +167,7 @@ class Session {
           }
         }
       }
+      await flow?.closeLoop(signal);
       return end('turn_budget');
     }catch(e){
       if(signal.aborted)return end(timeout.aborted?'deadline':'cancelled');

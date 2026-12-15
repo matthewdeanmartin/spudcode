@@ -2,6 +2,7 @@
 const {Project}=require('./project');
 const {profile,scaffold,sandbox}=require('./profiles');
 const {draft}=require('./session');
+const catalog=require('./catalog');
 const {clean}=require('./events');
 
 function schema(name,description,fields){
@@ -13,7 +14,14 @@ function schema(name,description,fields){
   }
   return {type:'function',function:{name,description,parameters:{type:'object',properties,required,additionalProperties:false}}};
 }
-async function toolbox({mode,stack='python',include=[],starter=false},project=new Project()){
+async function toolbox({mode,stack='python',include=[],starter=false,template},project){
+  const contract=template?catalog.contractFor(template):null;
+  if(contract){
+    if(mode==='draft'||starter||include.length||project)throw Error('Choose a template in a new workspace');
+    stack=contract.stack;
+    project=catalog.scaffold(template);
+  }
+  project??=new Project();
   if(mode==='draft'){
     if(include.length||starter)throw Error('Draft does not read files');
     return draft;
@@ -56,7 +64,12 @@ async function toolbox({mode,stack='python',include=[],starter=false},project=ne
     }
     add('run','Run a '+stack+' file in Docker',['path','stdin?'],(a,s)=>run({path:a.path,stdin:a.stdin},s));
     add('bash','Run a command in an isolated snapshot. Shell writes disappear.',['command'],(a,s)=>run({command:a.command},s));
+    if(contract)add('run_gate','Check layout, syntax or tests separately',['gate'],async(a,signal)=>{
+      if(!['layout','syntax','tests'].includes(a.gate))throw Error('Choose layout, syntax or tests');
+      return contract.check(project.snapshot(),worker.execute,signal,a.gate);
+    });
     add('run_tests','Run profile tests in Docker',[],async(_,s)=>{
+      if(contract)return contract.check(project.snapshot(),worker.execute,s);
       if(p.command)return run({command:p.command},s);
       const r=await run({path:p.entry,stdin:project.read(p.test)},s);
       if(r.ok&&r.text.trim()!=='Exit 0\n'+p.expected) return {ok:false,text:'Expected '+p.expected+'\n'+r.text};
@@ -64,8 +77,8 @@ async function toolbox({mode,stack='python',include=[],starter=false},project=ne
     });
   }
   return {
-    project,worker,image:worker?.id,
-    get brief(){return p.description+'. Flat project. Files: '+(project.names.join(', ')||'empty')+
+    project,worker,contract,stack,image:worker?.id,
+    get brief(){return (contract?contract.guide+'. Preserve these paths: '+contract.required.join(', ')+'. Edit examples and tests together. '+(worker?'run_tests checks the full project. run_gate can isolate a failure. ':''):p.description+'. Flat project. ')+'Files: '+(project.names.join(', ')||'empty')+
       '. Use tools to implement changes. '+(worker?'Test before claiming success. Each command starts in a fresh project copy. Use relative paths. Only write_file and patch persist changes.':'No execution. Report unverified work.')},
     schemas:[...tools.values()].map(t=>t.schema),
     async execute(name,args,signal){

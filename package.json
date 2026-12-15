@@ -11,6 +11,7 @@
     "audit:harness": "node scripts/audit-harness.js",
     "bench:smoke": "node containers/smoke.js",
     "start": "node bin/spud.js",
+    "demo:projects": "node scripts/demo-project.cjs",
     "web": "node bin/spud.js --web",
     "bench:kiosk": "node bench/router.js --kiosk --all",
     "bench:agent": "node bench/router.js --all",

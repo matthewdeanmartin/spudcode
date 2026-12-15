@@ -18,10 +18,13 @@ const assets=new Map([
 async function listen({tools,model,fallback,mode,stack='python',port=0}){
   const key=randomBytes(32).toString('hex');
   const events=[];
-  const session=new Session({tools,model,fallback,sink:event=>{
+  const catalog=require('./catalog');
+  const sink=event=>{
     events.push(event);
     if(events.length>200)events.shift();
-  }});
+  };
+  let session=new Session({tools,model,fallback,sink});
+  let changing=false;
   let origin;
   const server=http.createServer(async(req,res)=>{
     res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
@@ -46,13 +49,27 @@ async function listen({tools,model,fallback,mode,stack='python',port=0}){
       }
       const input=JSON.parse(Buffer.concat(chunks).toString());
       if(req.url==='/state')return json(200,{
-        mode,stack,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
-        busy:!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name),
+        mode,demo:!!session.model.demo,stack:tools.stack||stack,template:tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
+        busy:changing||!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name),
         events:events.filter(e=>e.seq>Number(input.after||0)),files:tools.project?.names||[]
       });
+      if(req.url==='/templates')return json(200,{items:catalog.catalog.map(t=>({...t,files:catalog.filesFor(t.id)}))});
+      if(changing)return json(409,{error:'Loading project'});
       if(req.url==='/cancel'){session.cancel();return json(200,{})}
       if(req.url==='/read'&&tools.project)return json(200,{content:tools.project.read(input.path)});
       if(session.active)return json(409,{error:'Task already running'});
+      if(req.url==='/template'){
+        if(!tools.project||tools.project.names.length||events.length||tools.contract)
+          return json(409,{error:'Choose a template in a new, empty workspace.'});
+        changing=true;
+        try{
+          const next=await require('./tools').toolbox({mode,template:catalog.get(input.id).id});
+          session=new Session({model:session.model,tools:next,fallback,sink});
+          tools=next;
+          return json(200,{});
+        }finally{changing=false}
+      }
+      if(req.url==='/check')return json(200,await session.verify());
       if(req.url==='/diff'&&session.revisions)return json(200,{content:session.revisions.diff(input.id)});
       if(req.url==='/restore'&&session.revisions){
         session.restore(input.id);
@@ -61,8 +78,9 @@ async function listen({tools,model,fallback,mode,stack='python',port=0}){
       if(req.url==='/save'&&tools.project)return json(200,{path:tools.project.save()});
       if(req.url==='/models')return json(200,{ids:await session.model.models(new AbortController().signal)});
       if(req.url==='/select'){
+        const previous=session;
         const ids=await session.model.models(new AbortController().signal);
-        if(session.active||!ids.includes(input.id))throw Error('Model unavailable');
+        if(changing||session!==previous||session.active||!ids.includes(input.id))throw Error('Model unavailable');
         session.model.id=input.id;
         return json(200,{});
       }
