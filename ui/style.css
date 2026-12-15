@@ -102,3 +102,9 @@ main.wrap.panel{display:block;width:100%;overflow-wrap:anywhere}
 .code small{display:inline-block;width:3em;user-select:none;color:#565c65}
 .literal{color:#005f4e}.comment{color:#565c65}.keyword{color:#54278f;font-weight:bold}
 @media(max-width:48rem){.explorer{grid-template-columns:minmax(0,1fr)}}
+
+.runGrid{display:grid;grid-template-columns:minmax(15rem,1fr) minmax(0,2fr);gap:2rem}
+.panel .runItem{padding:.6rem;margin:0;width:100%;border-bottom:1px solid #a9aeb1}
+.runItem.selected{background:#e7f6f8;border-left:5px solid #005ea2}
+.runGrid section:first-child{max-height:74vh;overflow:auto}.inspect{min-width:0}
+@media(max-width:48rem){.runGrid{grid-template-columns:1fr}.runGrid section:first-child{max-height:14rem}}

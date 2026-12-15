@@ -1,0 +1,54 @@
+'use strict';
+const path=require('node:path'),fs=require('node:fs'),os=require('node:os');
+const {randomUUID}=require('node:crypto');
+const {LocalModel}=require('./model');
+const {run}=require('../../bench/spud');
+function summary(r){
+  const {id,model,app,mode,started,status,score,stopReason,elapsedMs,toolCalls}=r;
+  return {id,model,app,mode,started,status,score,stopReason,elapsedMs,toolCalls};
+}
+class Benchmarks{
+  constructor(root=path.join(os.homedir(),'.spudcode','runs'),runner=run){
+    this.root=root;this.runner=runner;
+  }
+  list(){
+    const rows=[];
+    if(this.active)rows.push(summary(this.current));
+    if(fs.existsSync(this.root))for(const file of fs.readdirSync(this.root)){
+      if(!/^[a-f0-9-]{36}\.summary\.json$/.test(file))continue;
+      try{rows.push(summary(JSON.parse(fs.readFileSync(path.join(this.root,file),'utf8'))))}catch{}
+    }
+    return rows.sort((a,b)=>b.started-a.started);
+  }
+  read(id){
+    if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))throw Error('Unknown run');
+    if(this.current?.id===id)return this.current;
+    return JSON.parse(fs.readFileSync(path.join(this.root,id+'.json'),'utf8'));
+  }
+  start(endpoint,{model,app,mode,seconds}){
+    if(this.active)throw Error('Benchmark busy');
+    if(!['dating','kiosk'].includes(app)||!['agent','guided','template'].includes(mode)||
+       !Number.isInteger(seconds)||seconds<1||seconds>766||!model||typeof model!=='string')throw Error('Invalid benchmark selection');
+    const client=new LocalModel(endpoint,model);
+    fs.mkdirSync(this.root,{recursive:true,mode:0o700});
+    const id=randomUUID(),controller=new AbortController();
+    this.active=controller;
+    const r=this.current={id,model,app,mode,seconds,started:Date.now(),status:'running',events:[]};
+    this.done=this.runner(client,e=>r.events.push(e),app,{provider:'local',record:true,mode,budgetMs:seconds*1000,signal:controller.signal})
+      .then(out=>{
+        if(controller.signal.aborted)throw Error('Cancelled');
+        Object.assign(r,out,{status:'finished'});
+      }).catch(e=>{
+        Object.assign(r,{status:controller.signal.aborted?'cancelled':'error',stopReason:e.message,elapsedMs:Date.now()-r.started});
+      }).finally(()=>{
+        try{
+          for(const [ext,data] of [['.json',r],['.summary.json',summary(r)]])
+            fs.writeFileSync(path.join(this.root,id+ext),JSON.stringify(data),{mode:0o600,flag:'wx'});
+        }catch(e){r.status='save error';r.stopReason=e.message}
+        this.active=null;
+      });
+    return {id};
+  }
+  cancel(){this.active?.abort()}
+}
+module.exports={Benchmarks};

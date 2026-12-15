@@ -9,20 +9,41 @@ const {toolbox}=require('../src/spud/tools');
 const grader=require('./check-dating');
 const task=require('./write-dating');
 
-async function run(model,sink=()=>{},app='dating'){
+async function run(model,sink=()=>{},app='dating',options={}){
+  const {signal,budgetMs,mode='guided',provider='openrouter'}=options;
+  const starter=mode==='template';
   const blog=app==='kiosk';
-  const tools=await toolbox({mode:'sandbox',stack:blog?'javascript':'python'});
+  const tools=await toolbox({mode:'sandbox',stack:blog?'javascript':'python',template:starter?(blog?'browser':'python-cli'):undefined});
+  signal?.throwIfAborted();
+  const required=starter?(blog?'src/store.mjs':'main.py'):(blog?'store.mjs':'game.py');
+  const gates=require('./public-gates')[app];
+  const contract=mode==='agent'?null:starter?{
+    required:[...tools.contract.required,required],
+    async check(files,execute,signal){
+      const result=await tools.contract.check(files,execute,signal);
+      if(blog||!result.ok)return result;
+      return gates.check({'game.py':files['main.py']},execute,signal);
+    }
+  }:gates;
   const events=[];
-  const session=new Session({model,tools,contract:require('./public-gates')[app],required:blog?'store.mjs':'game.py',sink:event=>{events.push(event);sink(event)}});
+  const initial=tools.project.snapshot();
+  let prompt=blog?kiosk.prompt:task.prompt;
+  if(starter)prompt=blog?prompt.replaceAll('store.test.mjs','test/app.test.mjs').replaceAll('store.mjs','src/store.mjs').replaceAll('app.mjs','src/main.mjs'):
+    prompt.replace('game.py from scratch','main.py in the starter, keeping logic in app.py and replacing tests/test_cli.py with matching pytest checks');
+  if(starter)prompt+=' Replace the sample implementation and tests.';
+
+  const session=new Session({model,tools,contract,required,budgetMs,record:!!options.record,sink:event=>{events.push(event);sink(event)}});
   const start=Date.now();
-  const outcome=await session.run(blog?kiosk.prompt:task.prompt);
+  signal?.addEventListener('abort',()=>session.cancel(),{once:true});
+  const outcome=await session.run(prompt);
+  signal?.throwIfAborted();
   const elapsedMs=Date.now()-start;
   const files=tools.project.snapshot();
-  const source=files[blog?'store.mjs':'game.py']?.trim()?files[blog?'store.mjs':'game.py']:null;
-  const details=blog?await kiosk.grade(files,tools.worker.execute):source ? grader.gradeTranscripts(source,await worker(null,null,'play',{source,inputs:grader.inputs()}))
+  const source=files[required]?.trim()?files[required]:null;
+  const details=blog?await kiosk.grade(files,tools.worker.execute,starter):source ? grader.gradeTranscripts(source,await worker(null,null,'play',{source,inputs:grader.inputs()}))
     : {summary:'Missing game.py',source:null,checks:[]};
   const score=source?details.checks.filter(c=>c.passed).length:null;
-  return {app,files,verification:outcome.verification,model:model.id,provider:'openrouter',trace:model.trace,mode:'agent',elapsedMs,score,details,
+  return {app,files,initial,prompt,verification:outcome.verification,model:model.id,provider,trace:model.trace,mode,elapsedMs,score,details,
     image:tools.image,toolsOffered:tools.schemas.map(s=>s.function.name),stopReason:outcome.reason,
     toolCalls:outcome.calls,events};
 }

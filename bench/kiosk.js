@@ -46,25 +46,26 @@ function compare(x,y,{a,b,c,d}){
     pair(x.both)&&ordered(x.both)&&equal(x.invalid,x.both)&&equal(x.data,x.after)]
     .map((passed,i)=>({name:labels[i],passed:!!passed}));
 }
-async function grade(files,execute){
-  const missing=required.filter(n=>!files[n]?.trim());
+async function grade(files,execute,starter=false){
+  const [store,, ,testPath]=starter?['src/store.mjs',null,null,'test/app.test.mjs']:required;
+  const missing=(starter?[store,'index.html','src/main.mjs',testPath]:required).filter(n=>!files[n]?.trim());
   const result={missing,ui:'unverified',tests:'absent',checks:[]};
-  if(!files['store.mjs']?.trim())return result;
+  if(!files[store]?.trim())return result;
   const values={a:['Seed 🥔','Bring <seeds>'],b:['Market','At noon'],c:['Ada','First <b>'],d:['Zoë','Hi!']};
   async function observe(data){
-    const r=await execute({project:{...files,'_probe.mjs':probe},path:'_probe.mjs',stdin:JSON.stringify({...values,data})});
+    const r=await execute({project:{...files,'_probe.mjs':probe.replace('./store.mjs','./'+store)},path:'_probe.mjs',stdin:JSON.stringify({...values,data})});
     if(r.status!==0)return {failure:r.error||'exit '+r.status};
     try{return JSON.parse(r.stdout.split('SPUD-RESULT ').at(-1))||{}}catch{return {failure:'invalid transcript'}}
   }
   const x=await observe(),y=Array.isArray(x.data)?await observe(x.data):{};
   result.failure=x.failure||y.failure;
   result.checks=compare(x,y,values);
-  if(!missing.includes('store.test.mjs')){
-    const test=project=>execute({project,command:'node --test --test-reporter=tap store.test.mjs'});
+  if(!missing.includes(testPath)){
+    const test=project=>execute({project,command:'node --test --test-reporter=tap '+testPath});
     const r=await test(files);
     result.tests=r.status!==0?'failed':!/^# pass [1-9]/m.test(r.stdout)?'empty':'passed';
     if(result.tests==='passed'){
-      const bad=await test({...files,'store.mjs':'export function createStore(){return {posts:()=>[],post:()=>({id:1}),comment:()=>{}}}'});
+      const bad=await test({...files,[store]:'export function createStore(){return {posts:()=>[],post:()=>({id:1}),comment:()=>{}}}'});
       result.caughtBroken=bad.status===1&&/^# fail [1-9]/m.test(bad.stdout);
     }
   }

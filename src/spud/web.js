@@ -10,6 +10,7 @@ const assets=new Map([
   ['/shell.js',['shell.js','text/javascript']],
   ['/projects.js',['projects.js','text/javascript']],
   ['/files.js',['files.js','text/javascript']],
+  ['/bench.js',['bench.js','text/javascript']],
   ['/app.js',['app.js','text/javascript']],
   ['/components.css',['vendor/uswds/components.css','text/css']],
   ...['sourcesanspro-regular-webfont','sourcesanspro-bold-webfont','Latin-Merriweather-Bold']
@@ -21,6 +22,7 @@ const assets=new Map([
 async function listen({library,prior,name,tools,model,fallback,mode,stack='python',port=0}){
   const key=randomBytes(32).toString('hex');
   const info=require('./public').about();
+  const bench=new (require('./benchmarks').Benchmarks)();
   const events=[];
   const catalog=require('./catalog');
   const sink=event=>{
@@ -60,6 +62,14 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
         events:events.filter(e=>e.seq>Number(input.after||0)),files:tools.project?.names||[]
       });
       if(req.url==='/templates')return json(200,{items:catalog.catalog.map(t=>({...t,files:catalog.filesFor(t.id)}))});
+      if(req.url==='/runs')return json(200,{rows:bench.list(),busy:!!bench.active});
+      if(req.url==='/benchmark')return json(200,bench.read(input.id));
+      if(req.url==='/stop-bench'){bench.cancel();return json(200,{})}
+      if(req.url==='/start-bench'){
+        if(mode!=='sandbox'||session.model.demo||process.env.CI||process.env.GITHUB_ACTIONS)throw Error('Requires an installed sandbox outside CI');
+        if(changing||session.active)throw Error('Session busy');
+        return json(202,bench.start(session.model.endpoint,input));
+      }
       if(changing)return json(409,{error:'Loading project'});
       if(req.url==='/cancel'){session.cancel();return json(200,{})}
       if(req.url==='/read'&&tools.project)return json(200,{content:tools.project.read(input.path)});
@@ -123,6 +133,7 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
         return json(200,{});
       }
       if(req.url==='/run'||req.url==='/resume'){
+        if(bench.active)throw Error('Benchmark busy');
         const resume=req.url==='/resume';
         const task=resume?session.pending:input.task;
         if(typeof task!=='string'||!task.trim()||Buffer.byteLength(task)>32768)throw Error('Expected task up to 32 KiB');
@@ -140,6 +151,6 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
   });
   await new Promise((ok,fail)=>server.once('error',fail).listen(port,'127.0.0.1',ok));
   origin='http://127.0.0.1:'+server.address().port;
-  return {url:origin+'/#'+key,close(){session.cancel();server.close();server.closeAllConnections()}};
+  return {url:origin+'/#'+key,close(){bench.cancel();session.cancel();server.close();server.closeAllConnections()}};
 }
 module.exports={listen};

@@ -9,7 +9,8 @@ const {QualityMonitor}=require('../governor/quality_monitor');
 const draft={schemas:[],brief:'Draft only. Reply in text. You cannot inspect files, edit or run commands.'};
 
 class Session {
-  constructor({model,fallback,required,contract,tools=draft,sink=()=>{},budgetMs=766000,maxTurns=24,maxTools=48}) {
+  constructor({model,fallback,required,contract,record=false,tools=draft,sink=()=>{},budgetMs=766000,maxTurns=24,maxTools=48}) {
+    this.record=record;
     this.model=model;
     this.fallback=fallback;
     this.required=required;
@@ -128,14 +129,14 @@ class Session {
             args=typeof call.function.arguments==='string'?JSON.parse(call.function.arguments):call.function.arguments;
             if(!args||Array.isArray(args)||typeof args!=='object')throw Error('Expected object arguments');
             target=String(args.path||args.name||args.gate||args.command||args.query||'').slice(0,180);
-            send('request',{id,name,target});
+            send('request',{id,name,target,...(this.record?{args}:{})});
             result=await this.tools.execute(name,args,signal);
             if(result.changed){this.verification=null;this.persist?.()}
           }catch(e){result={ok:false,text:e.message}}
           signal.throwIfAborted();
           flow?.action(name,result);
           if(flow&&flow.shouldCheck(name,result)){
-            const checked=await flow.check(signal,false,name==='run_tests'&&this.tools.contract?result:undefined);
+            const checked=await flow.check(signal,false,name==='run_tests'&&this.contract===this.tools.contract?result:undefined);
             result={...result,text:(name==='run_tests'&&this.tools.contract?'':result.text+'\n')+'Public checks '+(checked.ok?'passed':'failed')+' · '+checked.text};
           }
           const state=recovery.observe(name||'unknown',args||{},result);
