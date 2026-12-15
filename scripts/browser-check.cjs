@@ -1,0 +1,43 @@
+'use strict';
+// Optional external Playwright installation, kept out of the product dependencies.
+const {chromium}=require('playwright-core');
+const {listen}=require('../src/spud/web');
+const {toolbox}=require('../src/spud/tools');
+const assert=require('node:assert/strict');
+async function main(){
+  const tool=(name,args)=>({tool_calls:[{id:'call',type:'function',function:{name,arguments:JSON.stringify(args)}}]});
+  const script=[tool('write_file',{path:'hello.py',content:'import spud_missing'}),tool('run',{path:'hello.py'}),
+    tool('patch',{path:'hello.py',old_str:'import spud_missing',new_str:'print("Hello")'}),
+    tool('run',{path:'hello.py'}),{content:'Checked in Docker.'}];
+  const model={id:'demo',endpoint:'fixture',models:async()=>['demo'],connect:async()=>'demo',
+    chat:async(m,t,signal)=>script.length?{message:script.shift()}:
+      new Promise((_,fail)=>signal.addEventListener('abort',()=>fail(Error())))};
+  const tools=await toolbox({mode:'sandbox'});
+  const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge'});
+  const app=await listen({tools,model,mode:'sandbox'});
+  try{
+    const page=await browser.newPage();
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(app.url);
+    await page.locator('textarea').fill('Create, run and repair');
+    await page.getByText('Send ↑').click();
+    await page.getByText('Checked in Docker.').waitFor();
+    assert.match(await page.locator('.log').innerText(),/ModuleNotFoundError/);
+    await page.locator('.filename').click();
+    await page.locator('dialog pre').filter({hasText:'print('}).waitFor();
+    assert.equal(await page.locator('dialog pre').innerText(),'print("Hello")');
+    await page.getByText('Close',{exact:true}).click();
+    await page.locator('textarea').fill('Cancel this turn');
+    await page.getByText('Send ↑').click();
+    await page.getByText('Stop',{exact:true}).click();
+    await page.getByText('Turn ended · cancelled').waitFor();
+    for(const width of [390,1366]){
+      await page.setViewportSize({width,height:768});
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+    }
+    assert.deepEqual(errors,[]);
+    console.log('Vue: edit, Docker failure, repair, inspect, cancel and responsive layout passed');
+  }finally{app.close();await browser.close()}
+}
+main().catch(e=>{console.error(e);process.exitCode=1});

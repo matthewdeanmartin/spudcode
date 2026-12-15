@@ -1,3 +1,5 @@
+See [SpudCode setup](../README.md) for current defaults and [agent tests](../bench/README.md) for OpenRouter. The following describes the legacy SmallCode runner.
+
 # Disposable workspace for Second Date
 
 Experimental opt-in runner. No change to the native benchmark default.

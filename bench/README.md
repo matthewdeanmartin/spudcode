@@ -1,4 +1,25 @@
-# SmallCode Benchmarks
+# SpudCode agent benchmark
+
+Build core and the grading image using the [setup instructions](../README.md).
+On your own development machine put OPENROUTER or OPENROUTER_API_KEY in
+the parent directory's .env file. Keep it outside this checkout. Never
+configure a provider key in GitHub. CI skips before opening that file.
+
+- npm run test:integration runs the ten-model cohort once, four slots.
+- node bench/router.js ibm-granite/granite-4.2-8b runs one model.
+- node test/e2e_smoke.js is a compatibility alias for that one-model smoke.
+
+Paid runs send the benchmark task, tool schemas, generated code and tool
+results to OpenRouter. There is no user workspace attached. The host
+reads the key for HTTPS requests only. Docker executes model commands
+and submitted programs. Results under .smallcode/benchmarks/spud-router-*
+are private. Share only reviewed metrics like [sprint 6](results/spud-s6.md).
+A missing submission or transport failure sets a nonzero exit status.
+
+## Historical SmallCode benchmarks
+
+The following documents earlier experiments. Keep native commands inside
+isolated workers. For new live tests use the entry points above.
 
 ## Which benchmark answers the product question?
 

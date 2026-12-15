@@ -1,0 +1,81 @@
+'use strict';
+const http=require('node:http');
+const fs=require('node:fs');
+const path=require('node:path');
+const {randomBytes}=require('node:crypto');
+const {Session}=require('./session');
+const {clean}=require('./events');
+const assets=new Map([
+  ['/', ['index.html','text/html']],
+  ['/app.js',['app.js','text/javascript']],
+  ['/style.css',['style.css','text/css']],
+  ['/vue.js',['vendor/vue.js','text/javascript']]
+]);
+
+async function listen({tools,model,fallback,mode,stack='python',port=0}){
+  const key=randomBytes(32).toString('hex');
+  const events=[];
+  const session=new Session({tools,model,fallback,sink:event=>{
+    events.push(event);
+    if(events.length>200)events.shift();
+  }});
+  let origin;
+  const server=http.createServer(async(req,res)=>{
+    res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('Cache-Control','no-store');
+    res.setHeader('Referrer-Policy','no-referrer');
+    const json=(status,body)=>res.writeHead(status,{'Content-Type':'application/json'}).end(JSON.stringify(body));
+    try{
+      if('http://'+req.headers.host!==origin || (req.headers.origin && req.headers.origin!==origin))return json(403,{error:'Invalid origin'});
+      if(req.method==='GET'&&assets.has(req.url)){
+        const [file,type]=assets.get(req.url);
+        const body=fs.readFileSync(path.join(__dirname,'../../ui',file));
+        return res.writeHead(200,{'Content-Type':type+'; charset=utf-8'}).end(body);
+      }
+      if(req.method!=='POST'||req.headers.authorization!=='Bearer '+key||req.headers['content-type']!=='application/json')
+        return json(403,{error:'Open the complete URL from the terminal.'});
+      const chunks=[];
+      let size=0;
+      for await(const part of req){
+        if((size+=part.length)>65536)return json(413,{error:'Request too large'});
+        chunks.push(part);
+      }
+      const input=JSON.parse(Buffer.concat(chunks).toString());
+      if(req.url==='/state')return json(200,{
+        mode,stack,model:session.model.id||'Auto',endpoint:session.model.endpoint,
+        busy:!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name),
+        events:events.filter(e=>e.seq>Number(input.after||0)),files:tools.project?.names||[]
+      });
+      if(req.url==='/cancel'){session.cancel();return json(200,{})}
+      if(req.url==='/read'&&tools.project)return json(200,{content:tools.project.read(input.path)});
+      if(session.active)return json(409,{error:'Task already running'});
+      if(req.url==='/save'&&tools.project)return json(200,{path:tools.project.save()});
+      if(req.url==='/models')return json(200,{ids:await session.model.models(new AbortController().signal)});
+      if(req.url==='/select'){
+        const ids=await session.model.models(new AbortController().signal);
+        if(session.active||!ids.includes(input.id))throw Error('Model unavailable');
+        session.model.id=input.id;
+        return json(200,{});
+      }
+      if(req.url==='/run'||req.url==='/resume'){
+        const resume=req.url==='/resume';
+        const task=resume?session.pending:input.task;
+        if(typeof task!=='string'||!task.trim()||Buffer.byteLength(task)>32768)throw Error('Expected task up to 32 KiB');
+        if(resume&&fallback){
+          await fallback.connect(new AbortController().signal);
+          if(session.active||task!==session.pending)throw Error('Session changed');
+          session.model=fallback;
+        }
+        session.emit('task',{text:resume?'Resume local handoff':task});
+        session.run(task).catch(e=>session.emit('error',{text:clean(e.message)}));
+        return json(202,{});
+      }
+      return json(404,{error:'Unknown request'});
+    }catch(e){return json(400,{error:clean(e.message)})}
+  });
+  await new Promise((ok,fail)=>server.once('error',fail).listen(port,'127.0.0.1',ok));
+  origin='http://127.0.0.1:'+server.address().port;
+  return {url:origin+'/#'+key,close(){session.cancel();server.close();server.closeAllConnections()}};
+}
+module.exports={listen};

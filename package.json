@@ -10,7 +10,11 @@
     "test": "node --test test/*.test.js",
     "audit:harness": "node scripts/audit-harness.js",
     "bench:smoke": "node containers/smoke.js",
-    "start": "node bin/spud.js"
+    "start": "node bin/spud.js",
+    "web": "node bin/spud.js --web",
+    "bench:agent": "node bench/router.js --all",
+    "test:integration": "node bench/router.js --all",
+    "test:docker": "node containers/smoke.js && node containers/smoke-spud.js && node containers/smoke-feedback.js && node containers/smoke-checkpoint.js dag"
   },
   "dependencies": {
     "smol-toml": "1.9.1"

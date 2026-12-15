@@ -11,6 +11,7 @@ function options(args) {
     const key=args[i];
     if(key==='--help')return {help:true};
     if(key==='--classic')continue;
+    if(key==='--web'){opt.web=true;continue}
     if(key==='--starter'){opt.starter=true;continue}
     if(key==='--include'&&args[i+1]){opt.include.push(args[++i]);continue}
     if(!['--mode','--model','--endpoint','--task','--stack','--fallback','--secondary'].includes(key)||!args[i+1])throw Error('Unknown or incomplete option '+key);
@@ -21,10 +22,17 @@ function options(args) {
 }
 async function main(){
   const opt=options(process.argv.slice(2));
-  if(opt.help)return console.log('spud [--classic] [--mode sandbox|workspace|draft] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--starter] [--endpoint URL] [--model ID] [--fallback ID] [--secondary URL] [--task TEXT]');
+  if(opt.help)return console.log('spud [--classic|--web] [--mode sandbox|workspace|draft] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--starter] [--endpoint URL] [--model ID] [--fallback ID] [--secondary URL] [--task TEXT]');
   const model=new LocalModel(opt.endpoint,opt.model);
   const tools=await require('../src/spud/tools').toolbox(opt);
   const fallback=opt.fallback||opt.secondary?new LocalModel(opt.secondary||opt.endpoint,opt.fallback):null;
+  if(opt.web){
+    if(opt.task)throw Error('Use the web prompt or --task separately');
+    const app=await require('../src/spud/web').listen({...opt,model,tools,fallback});
+    console.log('Open '+app.url);
+    process.on('SIGINT',()=>app.close());
+    return;
+  }
   const session=new Session({model,tools,fallback,sink:e=>{const text=render(e);if(text)console.log(text)}});
   process.on('SIGINT',()=>session.cancel());
   if(opt.task){

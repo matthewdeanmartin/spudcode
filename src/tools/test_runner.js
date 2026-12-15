@@ -25,6 +25,7 @@
 
 'use strict';
 
+const pythonCommand = process.platform === 'win32' ? 'python' : 'python3';
 const fs = require('fs');
 const path = require('path');
 
@@ -111,25 +112,25 @@ class TestRunnerDetector {
         if (hasPyproject) {
           const ppc = read('pyproject.toml');
           if (ppc.includes('[tool.pytest') || ppc.includes('[tool.pytest.ini_options]')) {
-            return { command: 'python -m pytest', framework: 'pytest', lang: 'python', confidence: 0.95 };
+            return { command: pythonCommand + ' -m pytest', framework: 'pytest', lang: 'python', confidence: 0.95 };
           }
           if (ppc.includes('[tool.hatch') && ppc.includes('pytest')) {
             return { command: 'hatch test', framework: 'hatch+pytest', lang: 'python', confidence: 0.85 };
           }
         }
-        if (hasPytestIni) return { command: 'python -m pytest', framework: 'pytest', lang: 'python', confidence: 0.9 };
+        if (hasPytestIni) return { command: pythonCommand + ' -m pytest', framework: 'pytest', lang: 'python', confidence: 0.9 };
 
-        if (exists('manage.py')) return { command: 'python manage.py test', framework: 'django', lang: 'python', confidence: 0.8 };
+        if (exists('manage.py')) return { command: pythonCommand + ' manage.py test', framework: 'django', lang: 'python', confidence: 0.8 };
         if (hasPyTests) {
           const files = [cwd, path.join(cwd,'tests'), path.join(cwd,'test')];
           for (const dir of files) {
             const names = this._glob(dir, /^test.*\.py$/).slice(0, 20);
             if (names.some(name => /^(?:import unittest|from unittest import)/m.test(read(path.relative(cwd,path.join(dir,name)))))) {
-              return {command: 'python -m unittest discover -s ' + (path.relative(cwd,dir) || '.'),
+              return {command: pythonCommand + ' -m unittest discover -s ' + (path.relative(cwd,dir) || '.'),
                 framework:'unittest',lang:'python',confidence:0.8};
             }
           }
-          return {command:'python -m pytest',framework:'pytest',lang:'python',confidence:0.7};
+          return {command:pythonCommand + ' -m pytest',framework:'pytest',lang:'python',confidence:0.7};
         }
       }
     }
