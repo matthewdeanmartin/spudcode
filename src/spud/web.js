@@ -8,6 +8,9 @@ const {clean}=require('./events');
 const assets=new Map([
   ['/', ['index.html','text/html']],
   ['/app.js',['app.js','text/javascript']],
+  ['/components.css',['vendor/uswds/components.css','text/css']],
+  ...['sourcesanspro-regular-webfont','sourcesanspro-bold-webfont','Latin-Merriweather-Bold']
+    .map(name=>['/'+name+'.woff2',['vendor/uswds/'+name+'.woff2','font/woff2']]),
   ['/style.css',['style.css','text/css']],
   ['/vue.js',['vendor/vue.js','text/javascript']]
 ]);
@@ -31,7 +34,7 @@ async function listen({tools,model,fallback,mode,stack='python',port=0}){
       if(req.method==='GET'&&assets.has(req.url)){
         const [file,type]=assets.get(req.url);
         const body=fs.readFileSync(path.join(__dirname,'../../ui',file));
-        return res.writeHead(200,{'Content-Type':type+'; charset=utf-8'}).end(body);
+        return res.writeHead(200,{'Content-Type':type.startsWith('text/')?type+'; charset=utf-8':type}).end(body);
       }
       if(req.method!=='POST'||req.headers.authorization!=='Bearer '+key||req.headers['content-type']!=='application/json')
         return json(403,{error:'Open the complete URL from the terminal.'});

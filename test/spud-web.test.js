@@ -16,6 +16,16 @@ test('web refuses foreign controls, uses the same tools and supports cancellatio
   const app=await listen({model,tools,mode:'workspace'});
   t.after(()=>app.close());
   const {origin,hash}=new URL(app.url);
+  const css=await fetch(origin+'/components.css');
+  assert.equal(css.status,200);
+  const assets=[...(await css.text()).matchAll(/url\(([^)]+)\)/g)].map(m=>m[1]);
+  assert.equal(assets.length,3);
+  for(const name of assets){
+    assert.match(name,/^\/[\w-]+\.woff2$/);
+    const font=await fetch(origin+name);
+    assert.equal(font.headers.get('content-type'),'font/woff2');
+    assert.equal(Buffer.from(await font.arrayBuffer()).toString('ascii',0,4),'wOF2');
+  }
   function post(path,input={},headers={}){
     return fetch(origin+'/'+path,{method:'POST',headers:{origin,authorization:'Bearer '+hash.slice(1),
       'content-type':'application/json',...headers},body:JSON.stringify(input)});

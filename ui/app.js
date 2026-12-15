@@ -3,7 +3,7 @@ const {h,createApp,ref,nextTick,onMounted,onUnmounted}=Vue;
 const key=location.hash.slice(1)||sessionStorage.getItem('spud');
 if(key)sessionStorage.setItem('spud',key);
 history.replaceState(null,'','/');
-const button=(title,onClick,disabled=false,cls='')=>h('button',{onClick,disabled,class:cls},title);
+const button=(title,onClick,disabled=false,cls='')=>h('button',{onClick,disabled,class:['usa-button',cls]},title);
 async function api(name,data={}){
   const res=await fetch('/'+name,{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(data)});
   const value=await res.json();
@@ -58,12 +58,15 @@ createApp({setup(){
     if(e.kind==='stop')return h('div',props,'Turn ended · '+e.reason.replaceAll('_',' '));
     return h('section',props,[h('small',e.kind==='task'?'You':e.kind==='answer'?'SpudCode':e.kind),h('pre',e.text)]);
   }
-  function empty(){
-    return h('section',{class:'empty'},[
-      h('div',{class:'seed'},'✳'),h('h1','What are we building?'),
-      h('p',state.value.mode==='draft'?'Ask for a plan. This session has no tools.':'Choose a starting task or write your own.'),
-      ...['Write a Python script to zip a folder and test it on sample files.','Inspect the project and suggest the smallest useful test.'].map(q=>
-        button(q,()=>{text.value=q;document.querySelector('textarea').focus()},false,'suggestion'))
+  function examples(s){
+    const tasks=s.mode==='draft'?
+      ['Plan a script that backs up a folder.','Explain how to test a script with temporary files.']:
+      [s.files.length?'Review the project and suggest a useful test.':'Write a script to list files by size.',
+       s.stack==='sqlite'?'Write a query to find duplicate email addresses.':
+       'Write a script to zip a folder.'+(s.mode==='sandbox'?' Test it on sample files.':'')];
+    return h('section',{class:'examples'},[
+      h('h2','Example tasks'),
+      h('ul',tasks.map(q=>h('li',button(q,()=>{text.value=q;document.getElementById('task').focus()},false,'usa-button--unstyled'))))
     ]);
   }
   return ()=>{
@@ -73,38 +76,53 @@ createApp({setup(){
     const currentModel=s.model==='Auto'&&models.value.length===1?models.value[0]:s.model;
     const total=events.filter(e=>e.kind==='usage').reduce((n,e)=>n+(e.output||0),0);
     return h('div',{class:'shell'},[
-      h('header',[h('b',[h('span',{class:'logo'},'>_'),' SpudCode']),h('span',{class:'tag'},s.stack),h('span',{class:'status'},'● '+(busy?'Working':'Ready'))]),
-      h('main',[
+      h('a',{class:'skip',href:'#task',onClick:e=>{e.preventDefault();document.getElementById('task').focus()}},'Skip to task'),
+      h('header',h('div',{class:'wrap row'},[
+        h('strong',{class:'brand'},[h('span',{'aria-hidden':'true'},'🥔'),' SpudCode']),
+        h('span',{class:'subtitle'},'Local coding assistant')
+      ])),
+      h('main',{class:'wrap'},[
         h('div',{class:'work'},[
+          h('h1','Coding workspace'),
           h('div',{class:'log',ref:log,'aria-live':'polite'},[
-            ...(events.length?events.map(event):[empty()]),
+            ...events.map(event),
             busy?h('div',{class:'progress'},active?.kind==='request'?'Running '+active.name+' '+active.target:'Waiting for the local model…'):null
           ]),
           error.value?h('p',{class:'error',role:'alert'},error.value):null,
           h('div',{class:'compose'},[
-            h('textarea',{value:text.value,rows:3,placeholder:'Describe a task…',onInput:e=>text.value=e.target.value,
+            h('label',{class:'usa-label',for:'task'},events.length?'Follow-up task':'Describe your task'),
+            h('div',{class:'usa-hint',id:'hint'},s.mode==='draft'?'Ask a question or describe the plan you need.':'Include the result you want and any files the assistant should use.'),
+            h('textarea',{id:'task',class:'usa-textarea','aria-describedby':'hint',value:text.value,rows:events.length?3:6,onInput:e=>text.value=e.target.value,
               onKeydown:e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}}}),
-            h('div',{class:'row'},[h('small','Ctrl + Enter to send'),busy?
-              button('Stop',()=>action(()=>api('cancel')),false,'red'):button('Send ↑',send,!text.value.trim(),'primary')])
-          ])
+            h('div',{class:'actions'},[busy?
+              button('Stop',()=>action(()=>api('cancel')),false,'usa-button--secondary'):button('Send task',send,!text.value.trim()),
+              h('span',{class:'shortcut'},'Ctrl + Enter to send')])
+          ]),
+          !events.length?examples(s):null
         ]),
-        h('aside',[
-          h('small','Local model'),h('select',{disabled:busy,'aria-label':'Model',value:currentModel,
-            onChange:e=>action(()=>api('select',{id:e.target.value}))},
-            [...new Set([currentModel,...models.value])].filter(Boolean).map(id=>h('option',{value:id,title:id},id.split(/[\\/]/).at(-1)))),
-          h('p',{class:'endpoint'},s.endpoint),
-          h('div',{class:'row'},[h('strong','Access'),h('span',{class:'pill'},s.mode)]),
-          h('p',s.mode==='sandbox'?'Programs run in disposable Docker workers.':s.mode==='workspace'?'In-memory edits only. No execution.':'Text only. No file access.'),
-          s.pending?button('Resume handoff',()=>action(()=>api('resume')),busy):null,
-          h('hr'),h('div',{class:'row'},[h('strong','Project files'),h('small',s.files.length)]),
-          ...s.files.map(name=>button(name,()=>action(()=>open(name)),false,'filename')),
-          !s.files.length?h('p','No files yet.'):button('Export to new folder',()=>action(async()=>{saving.value=(await api('save')).path}),busy),
-          saving.value?h('p',saving.value):null,
-          h('hr'),h('details',[h('summary','Available tools · '+s.available.length),h('pre',s.available.join('\n'))]),
-          h('p',total.toLocaleString()+' reported output tokens in view')
+        h('aside',{'aria-label':'Workspace information'},[
+          h('section',[
+            h('div',{class:'row'},[h('h2','Session'),h('span',{class:'usa-tag'},busy?'Working':s.mode==='connecting'?'Connecting':'Ready')]),
+            h('label',{class:'usa-label',for:'model'},'Local model'),
+            h('select',{id:'model',class:'usa-select',disabled:busy,value:currentModel,
+              onChange:e=>action(()=>api('select',{id:e.target.value}))},
+              [...new Set([currentModel,...models.value])].filter(Boolean).map(id=>h('option',{value:id,title:id},id.split(/[\\/]/).at(-1)))),
+            h('p',{class:'endpoint'},s.endpoint),
+            h('dl',['Stack',s.stack,'Access',s.mode].map((v,i)=>h(i%2?'dd':'dt',v))),
+            h('p',s.mode==='sandbox'?'Programs run in disposable Docker containers.':s.mode==='workspace'?'Files stay in memory. Execution is disabled.':'Text only. No file access.'),
+            s.pending?button('Resume handoff',()=>action(()=>api('resume')),busy):null
+          ]),
+          s.mode!=='draft'?h('section',[
+            h('h2','Project files'),
+            ...s.files.map(name=>button(name,()=>action(()=>open(name)),false,'usa-button--unstyled filename')),
+            !s.files.length?h('p','Files you create will appear here.'):button('Export to new folder',()=>action(async()=>{saving.value=(await api('save')).path}),busy,'usa-button--outline'),
+            saving.value?h('p',saving.value):null
+          ]):null,
+          h('details',[h('summary','Available tools ('+s.available.length+')'),h('pre',s.available.join('\n'))]),
+          total?h('p',{class:'tokens'},total.toLocaleString()+' output tokens in view'):null
         ])
       ]),
-      file.value?h('dialog',{open:true},[h('div',{class:'row'},[h('b',file.value),button('Close',()=>file.value='')]),h('pre',code.value)]):null
+      file.value?h('dialog',{'aria-label':file.value,onVnodeMounted:v=>v.el.showModal(),onClose:()=>file.value=''},[h('div',{class:'row'},[h('b',file.value),button('Close',e=>e.currentTarget.closest('dialog').close())]),h('pre',code.value)]):null
     ]);
   };
 }}).mount('#app');

@@ -90,7 +90,8 @@ above. Transfer that copy including node_modules, the image locks in
 Use docker load, check IDs against trusted locks and run the offline
 checks at the destination. Keep credentials, benchmark logs, model weights
 and user workspaces out of the distribution. Vue is vendored with its
-[license and checksum](ui/vendor/README.md). Rebuilds use package networks.
+[license and checksum](ui/vendor/README.md). The [USWDS component styles and fonts](ui/vendor/uswds/README.md) are also local.
+Rebuilds use package networks.
 
 Use bin/spud.js for the product. The imported bin/smallcode.js and native
 benchmark drivers retain host shell access for historical compatibility.

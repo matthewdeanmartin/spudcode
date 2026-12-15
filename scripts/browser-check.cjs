@@ -20,8 +20,12 @@ async function main(){
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(app.url);
+    await page.getByText('Ready',{exact:true}).waitFor();
+    await page.evaluate(()=>document.fonts.ready);
+    assert.equal(await page.evaluate(()=>[...document.fonts].filter(f=>f.status==='loaded').length),3);
+    if(process.env.SPUD_PREVIEW)await page.screenshot({path:process.env.SPUD_PREVIEW});
     await page.locator('textarea').fill('Create, run and repair');
-    await page.getByText('Send ↑').click();
+    await page.getByText('Send task').click();
     await page.getByText('Checked in Docker.').waitFor();
     assert.match(await page.locator('.log').innerText(),/ModuleNotFoundError/);
     await page.locator('.filename').click();
@@ -29,7 +33,7 @@ async function main(){
     assert.equal(await page.locator('dialog pre').innerText(),'print("Hello")');
     await page.getByText('Close',{exact:true}).click();
     await page.locator('textarea').fill('Cancel this turn');
-    await page.getByText('Send ↑').click();
+    await page.getByText('Send task').click();
     await page.getByText('Stop',{exact:true}).click();
     await page.getByText('Turn ended · cancelled').waitFor();
     for(const width of [390,1366]){
