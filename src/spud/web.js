@@ -11,6 +11,7 @@ const assets=new Map([
   ['/projects.js',['projects.js','text/javascript']],
   ['/files.js',['files.js','text/javascript']],
   ['/bench.js',['bench.js','text/javascript']],
+  ['/replay.js',['replay.js','text/javascript']],
   ['/app.js',['app.js','text/javascript']],
   ['/components.css',['vendor/uswds/components.css','text/css']],
   ...['sourcesanspro-regular-webfont','sourcesanspro-bold-webfont','Latin-Merriweather-Bold']
@@ -22,6 +23,7 @@ const assets=new Map([
 async function listen({library,prior,name,tools,model,fallback,mode,stack='python',port=0}){
   const key=randomBytes(32).toString('hex');
   const info=require('./public').about();
+  const recorded=require('../../ui/runs.json');
   const bench=new (require('./benchmarks').Benchmarks)();
   const events=[];
   const catalog=require('./catalog');
@@ -62,8 +64,8 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
         events:events.filter(e=>e.seq>Number(input.after||0)),files:tools.project?.names||[]
       });
       if(req.url==='/templates')return json(200,{items:catalog.catalog.map(t=>({...t,files:catalog.filesFor(t.id)}))});
-      if(req.url==='/runs')return json(200,{rows:bench.list(),busy:!!bench.active});
-      if(req.url==='/benchmark')return json(200,bench.read(input.id));
+      if(req.url==='/runs')return json(200,{rows:[...bench.list(),...recorded.map(({events,...row})=>row)],busy:!!bench.active});
+      if(req.url==='/benchmark')return json(200,recorded.find(r=>r.id===input.id)||bench.read(input.id));
       if(req.url==='/stop-bench'){bench.cancel();return json(200,{})}
       if(req.url==='/start-bench'){
         if(mode!=='sandbox'||session.model.demo||process.env.CI||process.env.GITHUB_ACTIONS)throw Error('Requires an installed sandbox outside CI');

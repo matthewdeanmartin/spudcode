@@ -37,6 +37,8 @@ async function toolbox({mode,stack='python',include=[],starter=false,template},p
   add('read_file','Read one file',['path'],a=>project.read(a.path));
   add('write_file','Create or replace a complete text file',['path','content'],a=>changed(project.write(a.path,a.content)));
   add('patch','Replace one exact unique match',['path','old_str','new_str'],a=>changed(project.patch(a.path,a.old_str,a.new_str)));
+  add('apply_diff','Edit one file with unified @@ -start,count +start,count @@ hunks and exact context',['path','diff'],
+    a=>changed(project.write(a.path,require('./edits').applyDiff(project.read(a.path),a.diff))));
   function changed(value){return {ok:true,changed:value,text:value?'Saved':'Unchanged'}}
   add('search','Literal text across project files',['query'],a=>{
     const hits=[];
@@ -79,8 +81,9 @@ async function toolbox({mode,stack='python',include=[],starter=false,template},p
   return {
     project,worker,contract,stack,image:worker?.id,
     get brief(){return (contract?contract.guide+'. Preserve these paths: '+contract.required.join(', ')+'. Edit examples and tests together. '+(worker?'run_tests checks the full project. run_gate can isolate a failure. ':''):p.description+'. Flat project. ')+'Files: '+(project.names.join(', ')||'empty')+
-      '. Use tools to implement changes. '+(worker?'Test before claiming success. Each command starts in a fresh project copy. Use relative paths. Only write_file and patch persist changes.':'No execution. Report unverified work.')},
-    schemas:[...tools.values()].map(t=>t.schema),
+      '. Use tools to implement changes. '+(worker?'Test before claiming success. Each command starts in a fresh project copy. Use relative paths. Use file tools for persistent edits.':'No execution. Report unverified work.')},
+    schemas:[...tools.values()].map(t=>t.schema).filter(s=>s.function.name!=='apply_diff'),
+    alternate:tools.get('apply_diff').schema,
     async execute(name,args,signal){
       const tool=tools.get(name);
       if(!tool)throw Error('Tool unavailable in '+mode);

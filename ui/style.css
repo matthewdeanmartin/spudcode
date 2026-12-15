@@ -108,3 +108,13 @@ main.wrap.panel{display:block;width:100%;overflow-wrap:anywhere}
 .runItem.selected{background:#e7f6f8;border-left:5px solid #005ea2}
 .runGrid section:first-child{max-height:74vh;overflow:auto}.inspect{min-width:0}
 @media(max-width:48rem){.runGrid{grid-template-columns:1fr}.runGrid section:first-child{max-height:14rem}}
+
+.inspect .frame{padding:1rem;background:#e7f6f8;border-left:5px solid #005ea2;margin:.75rem 0}
+.inspect pre{max-height:17rem;overflow:auto}
+.timeline{position:relative;max-height:18rem;overflow:auto;border:1px solid #a9aeb1}
+.timeline button{display:block;width:100%;text-align:left;padding:.55rem;border:0;background:white;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}
+.timeline .bad{color:#b50909}.timeline .good{color:#005f4e}.timeline .selected{background:#162e51;color:white}
+.inspect input[type=range]{width:100%;accent-color:#005ea2}
+table{width:100%;border-collapse:collapse;text-align:left}
+td,th{border-bottom:1px solid #a9aeb1;padding:.4rem}
+.storageNote{color:#454b55;font-size:1rem;padding-bottom:1rem}

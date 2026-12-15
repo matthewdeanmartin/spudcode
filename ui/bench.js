@@ -6,15 +6,16 @@ function dropdown(label,field,items){
 const challenge=id=>id==='kiosk'?'Kiosk blog':'Second Date';
 const scoreText=r=>r.score==null?'—':r.score+'/9';
 pages.bench={setup(){
+  const peer=ref(null);
   const runs=ref([]),current=ref(null),ids=ref([]),model=ref(''),app=ref('kiosk'),strategy=ref('guided'),seconds=ref(766),error=ref(''),busy=ref(false);
   let timer,closed=false;
   async function act(fn){error.value='';try{await fn()}catch(e){error.value=e.message}}
-  async function view(id){current.value=await api('benchmark',{id})}
+  async function view(id){if(current.value?.id!==id)peer.value=null;current.value=await api('benchmark',{id})}
   async function update(){
     const data=await api('runs');
     runs.value=data.rows;busy.value=data.busy;
     if(current.value?.status==='running')await view(current.value.id);
-    if(!current.value&&runs.value.length)await view(runs.value[0].id);
+    if(!current.value&&runs.value.length)await view((runs.value.find(r=>r.status==='running')||runs.value.find(r=>r.app==='kiosk'&&r.mode==='guided'&&r.model==='qwen/qwen3-14b')||runs.value[0]).id);
   }
   async function poll(){
     await act(update);
@@ -55,7 +56,10 @@ pages.bench={setup(){
           h('strong',r.model),
           h('p',[r.mode,r.status,r.stopReason,r.elapsedMs?Math.round(r.elapsedMs/1000)+'s':null].filter(Boolean).join(' · ')),
           h('p',r.app==='kiosk'?'Score measures store behavior. Browser UI unverified.':'Nine terminal transcripts.'),
-          window.replay?h(window.replay,{run:r,key:r.id}):h('pre',r.events.map(e=>[e.kind,e.name,e.target,e.text].filter(Boolean).join(' ')).join('\n'))
+          h('label',['Compare with',h('select',{class:'usa-select',value:peer.value?.id||'',onChange:e=>act(async()=>{peer.value=e.target.value?await api('benchmark',{id:e.target.value}):null})},[
+            h('option',{value:''},'Choose another run'),...runs.value.filter(x=>x.app===r.app&&x.id!==r.id).map(x=>h('option',{value:x.id},x.model+' · '+x.mode+' · '+scoreText(x)))
+          ])]),
+          window.replay?h(window.replay,{run:r,key:r.id,peer:peer.value}):h('pre',r.events.map(e=>[e.kind,e.name,e.target,e.text].filter(Boolean).join(' ')).join('\n'))
         ]):null
       ])
     ]);

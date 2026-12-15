@@ -1,0 +1,42 @@
+'use strict';
+// Local, explicit redaction step. Never run against the project library or in Pages CI.
+const fs=require('node:fs'),path=require('node:path');
+const results=require('../bench/results/spud-s9.json');
+const names=new Set(['run','run_tests','write_file','patch','bash','list_files','search','read_file','memory_load','memory_remember','use_skill']);
+const files=new Set(['game.py','index.html','app.mjs','store.mjs','store.test.mjs']);
+const kinds=new Set(['usage','warning','tool','stage','stop','restore','error']);
+function redact(events){
+  const start=events[0].at;
+  return events.filter(e=>kinds.has(e.kind)).map(e=>{
+    const safe={kind:e.kind,at:e.at-start};
+    if(e.kind==='tool'){
+      safe.name=names.has(e.name)?e.name:'other';
+      safe.target=files.has(e.target)?e.target:'';
+      safe.ok=!!e.ok;safe.changed=!!e.changed;
+      if(Number.isInteger(e.ms))safe.ms=e.ms;
+      if(!e.ok)safe.issue=/old_str not found/.test(e.text)?'Missing patch anchor':
+        /ReferenceError/.test(e.text)?'ReferenceError':/SyntaxError/.test(e.text)?'SyntaxError':
+        /not found|No such file/.test(e.text)?'Missing file or command':'Tool failed';
+    }
+    if(e.kind==='usage'){
+      for(const k of ['turn','input','output'])if(Number.isSafeInteger(e[k]))safe[k]=e[k];
+    }
+    if(e.kind==='stage'&&['work','recover','verify','deliver','handoff'].includes(e.stage))safe.stage=e.stage;
+    return safe;
+  });
+}
+function compile(dirs){
+  const rows=[];
+  for(const [i,group] of ['baseline','kiosk','dating'].entries()){
+    for(const entry of results[group]){
+      const {model,elapsedMs,score,stop,tools,tests,caughtBroken,cost,passed}=entry;
+      const r=JSON.parse(fs.readFileSync(path.join(dirs[i],model.replace('/','-')+'.json'),'utf8'));
+      if(r.model!==model||r.elapsedMs!==elapsedMs||r.score!==score)throw Error('Mismatched recorded run');
+      rows.push({id:group+'-'+rows.length,model,app:group==='dating'?'dating':'kiosk',mode:group==='baseline'?'baseline':'guided',
+        status:'recorded',score,elapsedMs,stopReason:stop,toolCalls:tools,tests,caughtBroken,cost,passed,events:redact(r.events)});
+    }
+  }
+  return rows;
+}
+if(require.main===module)fs.writeFileSync('ui/runs.json',JSON.stringify(compile(process.argv.slice(2)))+'\n');
+module.exports={redact};
