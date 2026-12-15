@@ -13,7 +13,7 @@ function options(args) {
     if(key==='--classic')continue;
     if(key==='--starter'){opt.starter=true;continue}
     if(key==='--include'&&args[i+1]){opt.include.push(args[++i]);continue}
-    if(!['--mode','--model','--endpoint','--task','--stack'].includes(key)||!args[i+1])throw Error('Unknown or incomplete option '+key);
+    if(!['--mode','--model','--endpoint','--task','--stack','--fallback','--secondary'].includes(key)||!args[i+1])throw Error('Unknown or incomplete option '+key);
     opt[key.slice(2)]=args[++i];
   }
   if(!['draft','workspace','sandbox'].includes(opt.mode))throw Error('Unsupported mode');
@@ -21,10 +21,11 @@ function options(args) {
 }
 async function main(){
   const opt=options(process.argv.slice(2));
-  if(opt.help)return console.log('spud [--classic] [--mode sandbox|workspace|draft] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--starter] [--endpoint URL] [--model ID] [--task TEXT]');
+  if(opt.help)return console.log('spud [--classic] [--mode sandbox|workspace|draft] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--starter] [--endpoint URL] [--model ID] [--fallback ID] [--secondary URL] [--task TEXT]');
   const model=new LocalModel(opt.endpoint,opt.model);
   const tools=await require('../src/spud/tools').toolbox(opt);
-  const session=new Session({model,tools,sink:e=>{const text=render(e);if(text)console.log(text)}});
+  const fallback=opt.fallback||opt.secondary?new LocalModel(opt.secondary||opt.endpoint,opt.fallback):null;
+  const session=new Session({model,tools,fallback,sink:e=>{const text=render(e);if(text)console.log(text)}});
   process.on('SIGINT',()=>session.cancel());
   if(opt.task){
     const r=await session.run(opt.task);
@@ -40,17 +41,24 @@ async function main(){
     const text=line.trim();
     try{
       if(['/quit','/q'].includes(text))break;
-      else if(text==='/model')console.log(clean((await model.models(new AbortController().signal)).join('\n')));
+      else if(text==='/model')console.log(clean((await session.model.models(new AbortController().signal)).join('\n')));
       else if(text.startsWith('/model ')){
         const id=text.slice(7).trim();
-        if(!(await model.models(new AbortController().signal)).includes(id))throw Error('Model not served');
-        model.id=id;
-      }else if(text==='/stats')console.log(opt.mode,clean(model.id||'auto'),session.history.length,'messages');
+        if(!(await session.model.models(new AbortController().signal)).includes(id))throw Error('Model not served');
+        session.model.id=id;
+      }else if(text==='/stats')console.log(opt.mode,clean(session.model.id||'auto'),session.history.length,'messages');
+      else if(text==='/resume'){
+        if(!session.pending)throw Error('No pending handoff');
+        const next=fallback||session.model;
+        await next.connect(new AbortController().signal);
+        session.model=next;
+        await session.run(session.pending);
+      }
       else if(text==='/files')console.log(tools.project?.names.join(', ')||'No files');
       else if(text.startsWith('/show ')&&tools.project)console.log(clean(tools.project.read(text.slice(6))));
       else if(text==='/save'&&tools.project)console.log('Exported to '+tools.project.save());
       else if(text==='/clear')session.history=[];
-      else if(text.startsWith('/'))console.log('/model [ID] · /stats · /files · /show NAME · /save · /clear · /quit · Ctrl+C cancels');
+      else if(text.startsWith('/'))console.log('/model [ID] · /stats · /resume · /files · /show NAME · /save · /clear · /quit · Ctrl+C cancels');
       else if(text)await session.run(text);
     }catch(e){console.error(clean(e.message))}
     if(process.stdin.isTTY && !rl.closed)rl.prompt();

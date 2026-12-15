@@ -30,6 +30,23 @@ async function toolbox({mode,stack='python',include=[],starter=false},project=ne
   add('write_file','Create or replace a complete text file',['path','content'],a=>changed(project.write(a.path,a.content)));
   add('patch','Replace one exact unique match',['path','old_str','new_str'],a=>changed(project.patch(a.path,a.old_str,a.new_str)));
   function changed(value){return {ok:true,changed:value,text:value?'Saved':'Unchanged'}}
+  add('search','Literal text across project files',['query'],a=>{
+    const hits=[];
+    for(const file of project.names) project.read(file).split('\n').forEach((line,i)=>{
+      if(hits.length<25&&line.includes(a.query))hits.push(file+':'+(i+1)+' '+line.slice(0,150));
+    });
+    return hits.join('\n')||'No matches';
+  });
+  add('use_skill','Read a short guide: debugging or tdd',['name'],a=>{
+    if(!['debugging','tdd'].includes(a.name))throw Error('Choose debugging or tdd');
+    return require('node:fs').readFileSync(require('node:path').join(__dirname,'../../skills',a.name+'.md'),'utf8').slice(0,2400);
+  });
+  const notes=new Map();
+  add('memory_remember','Save a short note for this session',['name','content'],a=>{
+    if(a.name.length>64||a.content.length>800||(!notes.has(a.name)&&notes.size>=16))throw Error('Note budget exceeded');
+    notes.set(a.name,a.content);return 'Saved note';
+  });
+  add('memory_load','Read session notes',[],()=>JSON.stringify(Object.fromEntries(notes)));
   if(worker){
     async function run(job,signal){
       const r=await worker.execute({project:project.snapshot(),...job},signal);
