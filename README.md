@@ -4,6 +4,8 @@ A coding assistant for small local models and small projects. The classic
 terminal and offline Vue UI share one agent session. The assistant chooses
 its tools. The host owns the project snapshot and decides what can execute.
 
+[Design principles](Design.md) · [Roadmap](spec/ROADMAP.md)
+
 ## Quick start
 
 Use Node 22.13+ and a local OpenAI-compatible server with tool calling.
