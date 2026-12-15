@@ -89,7 +89,11 @@ function execute(job) {
     // No mounted host path. Every invocation receives a fresh file snapshot.
     const cwd=scratch();
     for (const [name,body] of Object.entries(job.project)) {
-      if (!/^[a-z0-9_][a-z0-9_.-]{0,95}$/i.test(name)) throw Error('Invalid file');
+      const parts=name.split('/');
+      const leaf=parts.pop();
+      if (parts.length>1||(parts.length&&!['src','test','tests','app','lib','bin','queries'].includes(parts[0]))||
+          !/^[a-z0-9_][a-z0-9_.-]{0,95}$/i.test(leaf)||leaf==='node_modules')throw Error('Invalid file');
+      if(parts.length)fs.mkdirSync(path.join(cwd,parts[0]),{recursive:true});
       fs.writeFileSync(path.join(cwd,name),body,{flag:'wx'});
     }
     if(profile==='javascript') fs.symlinkSync('/opt/managed/node_modules',path.join(cwd,'node_modules'));

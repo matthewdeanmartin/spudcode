@@ -40,6 +40,9 @@ before executing them elsewhere.
 
 ## Work on a project
 
+[Review eight template layouts and their gates](templates/README.md). Rebuild
+core and automation after upgrading for the new directory support.
+
 Use --include NAME once per current-directory input, or --starter for
 ordinary source and test files from [templates](containers/templates.js).
 Only include material the model may read. Sessions hold up to 32 flat text

@@ -1,0 +1,5 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { greet } from '../src/greet.mjs';
+
+test('trim input', () => assert.equal(greet(' Ada '), 'Hello, Ada!'));

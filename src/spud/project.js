@@ -3,21 +3,31 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {replaceOnce}=require('../tools/edit');
 
-function filename(name) {
+function filename(name,dirs=[]) {
+  const original=name;
+  if(typeof name==='string'&&name.includes('/')){
+    const parts=name.split('/');
+    if(parts.length!==2||!dirs.includes(parts[0]))throw Error('Use a template directory');
+    name=parts[1];
+  }
   if(typeof name!=='string'||!/^[A-Za-z0-9_][\w.-]{0,89}\.(?:py|js|mjs|cjs|html|css|rb|sh|bats|ps1|sql|txt|json|md|csv|toml)$/i.test(name)
     || /^(con|prn|aux|nul|com\d|lpt\d)\./i.test(name))throw Error('Use a simple source filename without directories');
-  return name;
+  return original;
 }
 class Project {
   #files=new Map();
+  constructor(dirs=[]){
+    if(!dirs.every(d=>['src','test','tests','bin','app','lib','queries'].includes(d)))throw Error('Unknown source directory');
+    this.dirs=Object.freeze([...dirs]);
+  }
   get names(){return [...this.#files.keys()]}
   snapshot(){return Object.fromEntries(this.#files)}
   read(name){
-    if(!this.#files.has(filename(name)))throw Error('File absent. Available: '+this.names.join(', '));
+    if(!this.#files.has(filename(name,this.dirs)))throw Error('File absent. Available: '+this.names.join(', '));
     return this.#files.get(name);
   }
   write(name,text){
-    filename(name);
+    filename(name,this.dirs);
     if(typeof text!=='string'||Buffer.byteLength(text)>65536||text.includes('\0'))throw Error('Expected text up to 64 KiB');
     const old=this.#files.get(name);
     if(old===text)return false;
@@ -28,7 +38,7 @@ class Project {
     return true;
   }
   replace(files){
-    const staged=new Project();
+    const staged=new Project(this.dirs);
     for(const [name,body] of Object.entries(files))staged.write(name,body);
     this.#files=staged.#files;
   }
@@ -55,8 +65,9 @@ class Project {
   save(){
     if(!this.names.length)throw Error('No files to export');
     const root=fs.mkdtempSync(path.resolve('spud-export-'));
+    for(const dir of this.dirs)fs.mkdirSync(path.join(root,dir));
     for(const [name,content] of this.#files)
-      fs.writeFileSync(path.join(root,filename(name)),content,{flag:'wx',mode:0o600});
+      fs.writeFileSync(path.join(root,filename(name,this.dirs)),content,{flag:'wx',mode:0o600});
     return root;
   }
 }
