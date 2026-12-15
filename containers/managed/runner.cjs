@@ -1,0 +1,123 @@
+'use strict';
+const fs=require('node:fs');
+const {spawnSync}=require('node:child_process');
+const path=require('node:path');
+const home=process.env.HOME;
+fs.mkdirSync(home,{recursive:true});
+const scratch=()=>fs.mkdtempSync('/tmp/check-');
+const py=['python3','-I','-B'];
+const pw=['pwsh','-NoLogo','-NoProfile','-NonInteractive'];
+const sql=[
+  ...py,'-c',[
+    'import sqlite3,sys,json',
+    'db=sqlite3.connect(":memory:")',
+    'db.executescript(sys.stdin.read())',
+    'for row in db.execute(open(sys.argv[1]).read()): print(json.dumps(row,separators=(",",":")))',
+  ].join('\n')
+];
+const plans={
+  python:{probe:[...py,'-c','import pytest,flask,sys; print(sys.version.split()[0])'],
+    syntax:[...py,'-m','py_compile'],run:py},
+  javascript:{probe:['node','-e','require("hono");require("node:test");console.log(process.versions.node)'],
+    syntax:['node','--check'],run:['node']},
+  sqlite:{probe:['sqlite3','--version'],run:sql},
+  lua:{probe:['lua5.4','-e','require("luaunit");require("argparse");print("5.4")'],
+    syntax:['luac5.4','-p'],run:['lua5.4']},
+  bash:{probe:['bash','-c','bats --version >/dev/null && echo "$BASH_VERSINFO.${BASH_VERSINFO[1]}"'],
+    syntax:['bash','-n'],run:['bash','--noprofile','--norc']},
+  powershell:{probe:[...pw,'-Command','Import-Module Pester -ErrorAction Stop; $PSVersionTable.PSVersion.ToString()'],
+    syntax:[...pw,'-Command','$ErrorActionPreference="Stop"; [void][scriptblock]::Create([IO.File]::ReadAllText((Get-ChildItem *.ps1).FullName))'],
+    run:[...pw,'-File']},
+};
+function invoke(cwd,[cmd,...args],input='',timeout=3000) {
+  const start=performance.now();
+  const r=spawnSync(cmd,args,{cwd,input,encoding:'utf8',timeout,killSignal:'SIGKILL',maxBuffer:16384});
+  return {status:r.status,stdout:r.stdout||'',stderr:r.stderr||'',error:r.error?.code,ms:Math.round(performance.now()-start)};
+}
+function events(cwd) {
+  const file=path.join(cwd,'events.jsonl');
+  if (!fs.existsSync(file) || fs.statSync(file).size>65536) return [];
+  return fs.readFileSync(file,'utf8').trim().split('\n').filter(Boolean).map(line=>JSON.parse(line));
+}
+function publicTests(runs,expected) {
+  const cwd=scratch();
+  for (const name of ['public_checks.py','conftest.py']) fs.copyFileSync(name,path.join(cwd,name));
+  const cases=runs.map((run,i)=>({...run,expected:expected[i]})).filter(r=>!r.unrun);
+  fs.writeFileSync(path.join(cwd,'transcripts.json'),JSON.stringify(cases));
+  const r=invoke(cwd,['python3','-B','-m','pytest','-q','--tb=no','public_checks.py'],'',10000);
+  const out=events(cwd);
+  if (![0,1].includes(r.status) || out.length!==cases.length) throw new Error('Public pytest checks unavailable');
+  return out;
+}
+// One test target per isolated invocation. Require positive runner evidence.
+function unit({profile,filename,source,unit}) {
+  const suites={
+    python:['test_unit.py',['python3','-B','-m','pytest','-q','--tb=short'],/\b[1-9]\d* passed\b/],
+    javascript:['unit.test.mjs',['node','--test','--test-reporter=tap','unit.test.mjs'],/# pass [1-9]\d*/],
+    lua:['test.lua',['lua5.4','test.lua'],/Ran [1-9]\d* tests?/],
+    bash:['unit.bats',['bats','--tap','unit.bats'],/^ok \d+ /m],
+    powershell:['Unit.Tests.ps1',[...pw,'-Command',
+      '$ErrorActionPreference="Stop"; $r=Invoke-Pester ./Unit.Tests.ps1 -Output None -PassThru; if ($r.Result -ne "Passed" -or $r.SkippedCount) { $r.Failed | ForEach-Object { "[-] $($_.Name)"; $_.ErrorRecord.Exception.Message }; exit 1 }; "passed $($r.PassedCount)"'],/^passed [1-9]/m]
+  };
+  const [testFile,command,positive]=suites[profile];
+  const cwd=scratch();
+  fs.writeFileSync(path.join(cwd,filename),source);
+  fs.writeFileSync(path.join(cwd,testFile),unit);
+  if (profile==='python') fs.copyFileSync('conftest.py',path.join(cwd,'conftest.py'));
+  if (profile==='javascript') fs.symlinkSync('/opt/managed/node_modules',path.join(cwd,'node_modules'));
+  const r=invoke(cwd,command,'',12000);
+  if (profile==='python') {
+    r.events=events(cwd);
+    if (!r.status && (!r.events.length || r.events.some(e=>e.outcome!=='passed'))) r.error='Missing or skipped test';
+  }
+  if (!r.status && (!positive.test(r.stdout) || /[1-9]\d* skipped\b|# skip\b|# todo (?!0\b)/i.test(r.stdout)))
+    r.error='Missing or skipped test';
+  return r;
+}
+function execute(job) {
+  const {profile,filename,source,inputs}=job;
+  if (!Object.hasOwn(plans,profile)) throw new Error('Unknown profile');
+  const plan=plans[profile];
+  if (job.probe) {
+    const cwd=scratch();
+    fs.writeFileSync(path.join(cwd,'probe'),'ok');
+    const r=invoke(__dirname,plan.probe,'',8000);
+    if (r.status!==0) throw new Error(r.stderr || 'Failed probe');
+    return {version:r.stdout.trim().split(/\s/)[0]};
+  }
+  if (!/^[a-z_][a-z0-9_]*\.[a-z0-9]+$/i.test(filename) || Buffer.byteLength(source)>65536) throw new Error('Bad input');
+  if (job.inspect) {
+    if (profile!=='python') return {};
+    const r=spawnSync('python3',['-I','-B','inspect_source.py'],{
+      input:JSON.stringify(job),encoding:'utf8',timeout:4000,maxBuffer:512*1024});
+    if (r.status!==0) throw new Error('Python inspection failed');
+    return JSON.parse(r.stdout);
+  }
+  if (job.unit) return unit(job);
+  function run(args,input) {
+    const cwd=scratch();
+    fs.writeFileSync(path.join(cwd,filename),source);
+    return invoke(cwd,profile==='powershell' && args===plan.syntax ? args : [...args,filename],input);
+  }
+  if (job.compile && plan.syntax) {
+    const r=run(plan.syntax);
+    if (r.error) throw new Error(r.error);
+    if (r.status!==0) return {diagnostic:r.stderr.slice(-600)||'Syntax check failed'};
+  }
+  if (!job.dag) return inputs.map(input=>run(plan.run,input));
+  let timeouts=0;
+  const start=measure().cpuMs;
+  const runs=inputs.map(input=>{
+    if (timeouts>=2 || measure().cpuMs-start>=8000) return {unrun:true};
+    const r=run(plan.run,input);
+    if (r.error==='ETIMEDOUT') timeouts++;
+    return r;
+  });
+  return {runs,events:profile==='python'?publicTests(runs,job.expected):undefined};
+}
+function measure() {
+  const cpu=fs.readFileSync('/sys/fs/cgroup/cpu.stat','utf8').match(/usage_usec (\d+)/);
+  return {cpuMs:Number(cpu[1])/1000,peakBytes:Number(fs.readFileSync('/sys/fs/cgroup/memory.peak','utf8'))};
+}
+const result=execute(JSON.parse(fs.readFileSync(0,'utf8')));
+process.stdout.write(JSON.stringify({result,...measure()}));

@@ -1,0 +1,2184 @@
+[
+  {
+    "model": "qwen/qwen3.5-9b",
+    "provider": "primeintellect",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 64,
+        "status": 200,
+        "provider": "PrimeIntellect",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 288,
+        "output": 2,
+        "cost": 0.0000244827,
+        "ms": 593
+      },
+      {
+        "toolsOffered": 8,
+        "max": 8192,
+        "status": 200,
+        "provider": "PrimeIntellect",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "write_file"
+        ],
+        "input": 1793,
+        "output": 392,
+        "cost": 0.00019939095,
+        "ms": 3694
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "PrimeIntellect",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 3441,
+        "output": 5,
+        "cost": 0.0002901789,
+        "ms": 1782
+      }
+    ],
+    "startedAt": "2026-12-15T14:10:59.881Z",
+    "botMs": 6959,
+    "playMs": 571,
+    "result": {
+      "score": 0,
+      "elapsedMs": 6380,
+      "timedOut": false,
+      "exitCode": 0,
+      "toolCalls": 1,
+      "stopReason": "finished",
+      "events": [
+        {
+          "type": "tool",
+          "name": "write_file",
+          "ms": 4,
+          "status": "changed",
+          "elapsedMs": 4535
+        }
+      ],
+      "details": {
+        "passed": false,
+        "summary": "0/9 game tests, 0/8 best scores",
+        "source": "#!/usr/bin/env python3\nimport math\nimport sys\n\ndef main():\n    line = sys.stdin.readline()\n    if not line:\n        return\n    parts = line.strip().split()\n    a, b, c, d, e = map(float, parts[:5])\n    \n    scores = []\n    for _ in range(3):\n        line = sys.stdin.readline()\n        if not line:\n            break\n        try:\n            f_str, c_str = line.strip().split()\n            f, c = int(f_str), int(c_str)\n            if f < 0 or c < 0 or f + c > 8:\n                print(\"INVALID\")\n                continue\n            x = math.log(1 + f)\n            y = math.log(1 + c)\n            score = a * x + b * y + c * x * x + d * y * y + e * x * y\n            print(f\"{score:.3f}\")\n            scores.append(score)\n        except ValueError:\n            print(\"INVALID\")\n    \n    if len(scores) == 3:\n        print(\"BEST\", max(scores))\n\nif __name__ == \"__main__\":\n    main()\n",
+        "checks": [
+          {
+            "name": "linear and zero gifts",
+            "passed": false,
+            "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+            "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+            "actual": "0.000\n2.197\n4.394\nBEST 4.394449154672439",
+            "exitCode": 0
+          },
+          {
+            "name": "squared terms",
+            "passed": false,
+            "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+            "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+            "actual": "0.000\n0.907\n8.567\nBEST 8.566991972744258",
+            "exitCode": 0
+          },
+          {
+            "name": "complements",
+            "passed": false,
+            "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+            "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+            "actual": "14.765\n0.000\n4.514\nBEST 14.764655245687337",
+            "exitCode": 0
+          },
+          {
+            "name": "substitutes",
+            "passed": false,
+            "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+            "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+            "actual": "9.177\n1.208\n0.971\nBEST 9.17654373102274",
+            "exitCode": 0
+          },
+          {
+            "name": "negative best and stop",
+            "passed": false,
+            "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+            "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+            "actual": "-0.693\n-3.584\n0.454\nBEST 0.45436179802126775",
+            "exitCode": 0
+          },
+          {
+            "name": "budget and signs",
+            "passed": false,
+            "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+            "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+            "actual": "INVALID\nINVALID\nINVALID",
+            "exitCode": 0
+          },
+          {
+            "name": "malformed guesses",
+            "passed": false,
+            "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+            "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+            "actual": "2.560\nINVALID\nINVALID",
+            "exitCode": 0
+          },
+          {
+            "name": "early EOF",
+            "passed": false,
+            "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+            "expected": "3.074\n0.597",
+            "actual": "6.695\n0.597",
+            "exitCode": 0
+          },
+          {
+            "name": "below minus one",
+            "passed": false,
+            "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+            "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+            "actual": "-1.386\n-3.584\n0.454\nBEST 0.45436179802126775",
+            "exitCode": 0
+          }
+        ]
+      }
+    },
+    "wallMs": 7532
+  },
+  {
+    "model": "mistralai/ministral-3b-2512",
+    "provider": "mistral",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 64,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 279,
+        "output": 2,
+        "cost": 0.000027819,
+        "ms": 499
+      },
+      {
+        "toolsOffered": 8,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "write_file"
+        ],
+        "input": 1559,
+        "output": 293,
+        "cost": 0.000183348,
+        "ms": 1217
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 3031,
+        "output": 63,
+        "cost": 0.000306306,
+        "ms": 1217
+      }
+    ],
+    "startedAt": "2026-12-15T14:11:07.416Z",
+    "botMs": 3586,
+    "playMs": 573,
+    "result": {
+      "score": 0,
+      "elapsedMs": 3130,
+      "timedOut": false,
+      "exitCode": 0,
+      "toolCalls": 1,
+      "stopReason": "finished",
+      "events": [
+        {
+          "type": "tool",
+          "name": "write_file",
+          "ms": 4,
+          "status": "changed",
+          "elapsedMs": 1886
+        }
+      ],
+      "details": {
+        "passed": false,
+        "summary": "0/9 game tests, 7/8 best scores",
+        "source": "import math\n\ndef main():\n    weights = list(map(float, input().split()))\n    a, b, c, d, e = weights\n    \n    scores = []\n    \n    while True:\n        try:\n            line = input().strip()\n            if not line:\n                break\n            \n            parts = line.split()\n            if len(parts) != 2:\n                print(\"INVALID\")\n                continue\n            \n            F, C = map(int, parts)\n            if F < 0 or C < 0 or F + C > 8:\n                print(\"INVALID\")\n                continue\n            \n            x = math.log(1 + F)\n            y = math.log(1 + C)\n            score = a * x + b * y + c * x * x + d * y * y + e * x * y\n            scores.append(score)\n            \n            if len(scores) == 3:\n                print(f\"BEST {max(scores):.3f}\")\n                break\n        except EOFError:\n            break\n\nif __name__ == \"__main__\":\n    main()",
+        "checks": [
+          {
+            "name": "linear and zero gifts",
+            "passed": false,
+            "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+            "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+            "actual": "BEST 4.394",
+            "exitCode": 0
+          },
+          {
+            "name": "squared terms",
+            "passed": false,
+            "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+            "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+            "actual": "BEST 1.024",
+            "exitCode": 0
+          },
+          {
+            "name": "complements",
+            "passed": false,
+            "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+            "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+            "actual": "BEST 4.403",
+            "exitCode": 0
+          },
+          {
+            "name": "substitutes",
+            "passed": false,
+            "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+            "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+            "actual": "BEST 1.064",
+            "exitCode": 0
+          },
+          {
+            "name": "negative best and stop",
+            "passed": false,
+            "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+            "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+            "actual": "BEST -0.693",
+            "exitCode": 0
+          },
+          {
+            "name": "budget and signs",
+            "passed": false,
+            "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+            "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+            "actual": "INVALID\nINVALID\nINVALID\nBEST 5.182",
+            "exitCode": 0
+          },
+          {
+            "name": "malformed guesses",
+            "passed": false,
+            "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+            "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+            "actual": "",
+            "exitCode": 0
+          },
+          {
+            "name": "early EOF",
+            "passed": false,
+            "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+            "expected": "3.074\n0.597",
+            "actual": "",
+            "exitCode": 0
+          },
+          {
+            "name": "below minus one",
+            "passed": false,
+            "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+            "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+            "actual": "BEST -1.386",
+            "exitCode": 0
+          }
+        ]
+      }
+    },
+    "wallMs": 4159
+  },
+  {
+    "model": "mistralai/ministral-8b-2512",
+    "provider": "mistral",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 64,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 279,
+        "output": 2,
+        "cost": 0.0000417285,
+        "ms": 300
+      },
+      {
+        "toolsOffered": 8,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "write_file"
+        ],
+        "input": 1559,
+        "output": 482,
+        "cost": 0.0003030885,
+        "ms": 6099
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 3302,
+        "output": 5,
+        "cost": 0.0004910895,
+        "ms": 456
+      }
+    ],
+    "startedAt": "2026-12-15T14:11:11.576Z",
+    "botMs": 7503,
+    "playMs": 585,
+    "result": {
+      "score": 9,
+      "elapsedMs": 7063,
+      "timedOut": false,
+      "exitCode": 0,
+      "toolCalls": 1,
+      "stopReason": "finished",
+      "events": [
+        {
+          "type": "tool",
+          "name": "write_file",
+          "ms": 6,
+          "status": "changed",
+          "elapsedMs": 6581
+        }
+      ],
+      "details": {
+        "passed": true,
+        "summary": "9/9 game tests, 8/8 best scores",
+        "source": "import sys\nimport math\n\ndef main():\n    # Read weights\n    weights = list(map(float, sys.stdin.readline().split()))\n    a, b, c, d, e = weights\n    \n    best_score = -float('inf')\n    valid_guesses = 0\n    \n    for line in sys.stdin:\n        try:\n            F, C = map(int, line.strip().split())\n            if F < 0 or C < 0 or F + C > 8:\n                print(\"INVALID\")\n                continue\n            \n            # Compute score\n            x = math.log(1 + F)\n            y = math.log(1 + C)\n            score = a * x + b * y + c * x * x + d * y * y + e * x * y\n            \n            print(f\"{score:.3f}\")\n            \n            # Update best score\n            if score > best_score:\n                best_score = score\n            \n            valid_guesses += 1\n            \n            if valid_guesses == 3:\n                print(f\"BEST {best_score:.3f}\")\n                break\n        except ValueError:\n            print(\"INVALID\")\n\nif __name__ == \"__main__\":\n    main()",
+        "checks": [
+          {
+            "name": "linear and zero gifts",
+            "passed": true,
+            "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+            "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+            "actual": "0.000\n2.197\n4.394\nBEST 4.394",
+            "exitCode": 0
+          },
+          {
+            "name": "squared terms",
+            "passed": true,
+            "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+            "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+            "actual": "-0.480\n0.907\n1.024\nBEST 1.024",
+            "exitCode": 0
+          },
+          {
+            "name": "complements",
+            "passed": true,
+            "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+            "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+            "actual": "4.403\n0.000\n2.111\nBEST 4.403",
+            "exitCode": 0
+          },
+          {
+            "name": "substitutes",
+            "passed": true,
+            "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+            "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+            "actual": "-1.495\n1.064\n0.971\nBEST 1.064",
+            "exitCode": 0
+          },
+          {
+            "name": "negative best and stop",
+            "passed": true,
+            "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+            "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+            "actual": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+            "exitCode": 0
+          },
+          {
+            "name": "budget and signs",
+            "passed": true,
+            "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+            "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+            "actual": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+            "exitCode": 0
+          },
+          {
+            "name": "malformed guesses",
+            "passed": true,
+            "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+            "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+            "actual": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+            "exitCode": 0
+          },
+          {
+            "name": "early EOF",
+            "passed": true,
+            "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+            "expected": "3.074\n0.597",
+            "actual": "3.074\n0.597",
+            "exitCode": 0
+          },
+          {
+            "name": "below minus one",
+            "passed": true,
+            "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+            "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+            "actual": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+            "exitCode": 0
+          }
+        ]
+      }
+    },
+    "wallMs": 8088
+  },
+  {
+    "model": "ibm-granite/granite-4.2-8b",
+    "provider": "coreweave",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 64,
+        "status": 200,
+        "provider": "CoreWeave",
+        "finish": "length",
+        "requestedTools": [],
+        "input": 314,
+        "output": 64,
+        "cost": 0.0000281556,
+        "ms": 620
+      },
+      {
+        "toolsOffered": 0,
+        "max": 64,
+        "status": 200,
+        "provider": "CoreWeave",
+        "finish": "length",
+        "requestedTools": [],
+        "input": 314,
+        "output": 64,
+        "cost": 0.0000146124,
+        "ms": 713
+      },
+      {
+        "toolsOffered": 8,
+        "max": 8192,
+        "status": 200,
+        "provider": "CoreWeave",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "write_file"
+        ],
+        "input": 1757,
+        "output": 1089,
+        "cost": 0.0002660823,
+        "ms": 8420
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "CoreWeave",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 3963,
+        "output": 96,
+        "cost": 0.0002332638,
+        "ms": 1002
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "CoreWeave",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 3639,
+        "output": 126,
+        "cost": 0.0001243836,
+        "ms": 1169
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "CoreWeave",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 3788,
+        "output": 94,
+        "cost": 0.0000735966,
+        "ms": 905
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "CoreWeave",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 4085,
+        "output": 1375,
+        "cost": 0.0003064149,
+        "ms": 10990
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "CoreWeave",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 5479,
+        "output": 257,
+        "cost": 0.0001241163,
+        "ms": 2225
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "CoreWeave",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 5769,
+        "output": 114,
+        "cost": 0.000108702,
+        "ms": 1130
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "CoreWeave",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 5918,
+        "output": 154,
+        "cost": 0.0001170774,
+        "ms": 1485
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "CoreWeave",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 6093,
+        "output": 121,
+        "cost": 0.0001133055,
+        "ms": 1191
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "CoreWeave",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 6235,
+        "output": 212,
+        "cost": 0.0001295514,
+        "ms": 1952
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "CoreWeave",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 6470,
+        "output": 150,
+        "cost": 0.0001236114,
+        "ms": 1440
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "CoreWeave",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 6640,
+        "output": 406,
+        "cost": 0.0001638846,
+        "ms": 3553
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "CoreWeave",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 7079,
+        "output": 429,
+        "cost": 0.0001784079,
+        "ms": 3629
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "CoreWeave",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 7830,
+        "output": 270,
+        "cost": 0.0001730322,
+        "ms": 2399
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "CoreWeave",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 8238,
+        "output": 262,
+        "cost": 0.0005282442,
+        "ms": 2990
+      }
+    ],
+    "startedAt": "2026-12-15T14:11:19.665Z",
+    "botMs": 47093,
+    "playMs": 518,
+    "result": {
+      "score": 8,
+      "elapsedMs": 46531,
+      "timedOut": false,
+      "exitCode": 0,
+      "toolCalls": 14,
+      "stopReason": "finished",
+      "events": [
+        {
+          "type": "tool",
+          "name": "write_file",
+          "ms": 8,
+          "status": "changed",
+          "elapsedMs": 10072
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 37,
+          "status": "error",
+          "elapsedMs": 11131
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 3,
+          "status": "ok",
+          "elapsedMs": 12318
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 21,
+          "status": "error",
+          "elapsedMs": 13251
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 12,
+          "status": "ok",
+          "elapsedMs": 24261
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 13,
+          "status": "ok",
+          "elapsedMs": 26510
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 13,
+          "status": "ok",
+          "elapsedMs": 27662
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 13,
+          "status": "ok",
+          "elapsedMs": 29172
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 14,
+          "status": "ok",
+          "elapsedMs": 30385
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 26,
+          "status": "ok",
+          "elapsedMs": 32373
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 26,
+          "status": "ok",
+          "elapsedMs": 33857
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 13,
+          "status": "ok",
+          "elapsedMs": 37431
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 4,
+          "status": "ok",
+          "elapsedMs": 41073
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 13,
+          "status": "ok",
+          "elapsedMs": 43499
+        }
+      ],
+      "details": {
+        "passed": false,
+        "summary": "8/9 game tests, 8/8 best scores",
+        "source": "import math\nimport sys\n\ndef main():\n    line = sys.stdin.readline()\n    if not line:\n        return\n    a, b, c, d, e = map(float, line.split())\n    \n    valid_scores = []\n    \n    for line in sys.stdin:\n        line = line.strip()\n        if not line:\n            continue\n        parts = line.split()\n        if len(parts) != 2:\n            print(\"INVALID\")\n            continue\n        try:\n            F = int(parts[0])\n            C = int(parts[1])\n            if F < 0 or C < 0 or F + C > 8:\n                print(\"INVALID\")\n                continue\n        except ValueError:\n            print(\"INVALID\")\n            continue\n        \n        x = math.log(1 + F)\n        y = math.log(1 + C)\n        score = a * x + b * y + c * x * x + d * y * y + e * x * y\n        print(f\"{score:.3f}\")\n        valid_scores.append(score)\n        \n        if len(valid_scores) == 3:\n            best = max(valid_scores)\n            print(f\"BEST {best:.3f}\")\n            return\n\nif __name__ == \"__main__\":\n    main()",
+        "checks": [
+          {
+            "name": "linear and zero gifts",
+            "passed": true,
+            "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+            "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+            "actual": "0.000\n2.197\n4.394\nBEST 4.394",
+            "exitCode": 0
+          },
+          {
+            "name": "squared terms",
+            "passed": true,
+            "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+            "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+            "actual": "-0.480\n0.907\n1.024\nBEST 1.024",
+            "exitCode": 0
+          },
+          {
+            "name": "complements",
+            "passed": true,
+            "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+            "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+            "actual": "4.403\n0.000\n2.111\nBEST 4.403",
+            "exitCode": 0
+          },
+          {
+            "name": "substitutes",
+            "passed": true,
+            "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+            "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+            "actual": "-1.495\n1.064\n0.971\nBEST 1.064",
+            "exitCode": 0
+          },
+          {
+            "name": "negative best and stop",
+            "passed": true,
+            "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+            "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+            "actual": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+            "exitCode": 0
+          },
+          {
+            "name": "budget and signs",
+            "passed": true,
+            "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+            "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+            "actual": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+            "exitCode": 0
+          },
+          {
+            "name": "malformed guesses",
+            "passed": false,
+            "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+            "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+            "actual": "2.079\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+            "exitCode": 0
+          },
+          {
+            "name": "early EOF",
+            "passed": true,
+            "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+            "expected": "3.074\n0.597",
+            "actual": "3.074\n0.597",
+            "exitCode": 0
+          },
+          {
+            "name": "below minus one",
+            "passed": true,
+            "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+            "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+            "actual": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+            "exitCode": 0
+          }
+        ]
+      }
+    },
+    "wallMs": 47611
+  },
+  {
+    "model": "liquid/lfm-3-1.7b",
+    "provider": "liquid",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 64,
+        "status": 200,
+        "provider": "Liquid",
+        "finish": "length",
+        "requestedTools": [],
+        "input": 284,
+        "output": 64,
+        "cost": 0.0000351648,
+        "ms": 674
+      },
+      {
+        "toolsOffered": 0,
+        "max": 64,
+        "status": 200,
+        "provider": "Liquid",
+        "finish": "length",
+        "requestedTools": [],
+        "input": 284,
+        "output": 64,
+        "cost": 0.0000199584,
+        "ms": 306
+      },
+      {
+        "toolsOffered": 8,
+        "max": 8192,
+        "status": 200,
+        "provider": "Liquid",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "write_file"
+        ],
+        "input": 1489,
+        "output": 5713,
+        "cost": 0.0012491028,
+        "ms": 16299
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Liquid",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 8296,
+        "output": 98,
+        "cost": 0.0006764472,
+        "ms": 750
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Liquid",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 8426,
+        "output": 95,
+        "cost": 0.0006709428,
+        "ms": 557
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Liquid",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 8548,
+        "output": 356,
+        "cost": 0.0002456784,
+        "ms": 1137
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Liquid",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "read_file"
+        ],
+        "input": 8932,
+        "output": 786,
+        "cost": 0.0003460248,
+        "ms": 2338
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Liquid",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 10209,
+        "output": 246,
+        "cost": 0.0003402432,
+        "ms": 871
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Liquid",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 10472,
+        "output": 147,
+        "cost": 0.0002502324,
+        "ms": 701
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Liquid",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 10638,
+        "output": 641,
+        "cost": 0.0003459852,
+        "ms": 1932
+      }
+    ],
+    "startedAt": "2026-12-15T14:12:07.271Z",
+    "botMs": 26585,
+    "playMs": 530,
+    "result": {
+      "score": 9,
+      "elapsedMs": 26095,
+      "timedOut": false,
+      "exitCode": 0,
+      "toolCalls": 7,
+      "stopReason": "finished",
+      "events": [
+        {
+          "type": "tool",
+          "name": "write_file",
+          "ms": 5,
+          "status": "changed",
+          "elapsedMs": 17569
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 32,
+          "status": "ok",
+          "elapsedMs": 18377
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 14,
+          "status": "ok",
+          "elapsedMs": 18963
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 15,
+          "status": "ok",
+          "elapsedMs": 20123
+        },
+        {
+          "type": "tool",
+          "name": "read_file",
+          "ms": 1,
+          "status": "ok",
+          "elapsedMs": 22472
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 17,
+          "status": "ok",
+          "elapsedMs": 23375
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 17,
+          "status": "ok",
+          "elapsedMs": 24109
+        }
+      ],
+      "details": {
+        "passed": true,
+        "summary": "9/9 game tests, 8/8 best scores",
+        "source": "import sys, math\n\ndef main():\n    first_line = sys.stdin.readline()\n    if not first_line:\n        return\n    a, b, c, d, e = map(float, first_line.split())\n\n    scores = []\n    valid_count = 0\n\n    for line in sys.stdin:\n        line = line.strip()\n        if not line:\n            print(\"INVALID\")\n            continue\n        parts = line.split()\n        if len(parts) != 2:\n            print(\"INVALID\")\n            continue\n        try:\n            F = int(parts[0])\n            C = int(parts[1])\n        except ValueError:\n            print(\"INVALID\")\n            continue\n        if F < 0 or C < 0 or F + C > 8:\n            print(\"INVALID\")\n            continue\n\n        x = math.log(1 + F)\n        y = math.log(1 + C)\n        score = a * x + b * y + c * x * x + d * y * y + e * x * y\n        print(f\"{score:.3f}\")\n        scores.append(score)\n        valid_count += 1\n        if valid_count == 3:\n            best = max(scores)\n            print(f\"BEST {best:.3f}\")\n            break\n\nif __name__ == \"__main__\":\n    main()\n",
+        "checks": [
+          {
+            "name": "linear and zero gifts",
+            "passed": true,
+            "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+            "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+            "actual": "0.000\n2.197\n4.394\nBEST 4.394",
+            "exitCode": 0
+          },
+          {
+            "name": "squared terms",
+            "passed": true,
+            "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+            "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+            "actual": "-0.480\n0.907\n1.024\nBEST 1.024",
+            "exitCode": 0
+          },
+          {
+            "name": "complements",
+            "passed": true,
+            "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+            "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+            "actual": "4.403\n0.000\n2.111\nBEST 4.403",
+            "exitCode": 0
+          },
+          {
+            "name": "substitutes",
+            "passed": true,
+            "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+            "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+            "actual": "-1.495\n1.064\n0.971\nBEST 1.064",
+            "exitCode": 0
+          },
+          {
+            "name": "negative best and stop",
+            "passed": true,
+            "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+            "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+            "actual": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+            "exitCode": 0
+          },
+          {
+            "name": "budget and signs",
+            "passed": true,
+            "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+            "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+            "actual": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+            "exitCode": 0
+          },
+          {
+            "name": "malformed guesses",
+            "passed": true,
+            "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+            "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+            "actual": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+            "exitCode": 0
+          },
+          {
+            "name": "early EOF",
+            "passed": true,
+            "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+            "expected": "3.074\n0.597",
+            "actual": "3.074\n0.597",
+            "exitCode": 0
+          },
+          {
+            "name": "below minus one",
+            "passed": true,
+            "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+            "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+            "actual": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+            "exitCode": 0
+          }
+        ]
+      }
+    },
+    "wallMs": 27116
+  },
+  {
+    "model": "prism-ml/ternary-bonsai-2-9b",
+    "provider": "darkbloom",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 64,
+        "status": 200,
+        "provider": "Darkbloom",
+        "finish": "length",
+        "requestedTools": [],
+        "input": 286,
+        "output": 64,
+        "cost": 0.000030888,
+        "ms": 883
+      },
+      {
+        "toolsOffered": 0,
+        "max": 64,
+        "status": 200,
+        "provider": "Darkbloom",
+        "finish": "length",
+        "requestedTools": [],
+        "input": 286,
+        "output": 64,
+        "cost": 0.000030888,
+        "ms": 938
+      },
+      {
+        "toolsOffered": 8,
+        "max": 8192,
+        "status": 200,
+        "provider": "Darkbloom",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "write_file"
+        ],
+        "input": 1561,
+        "output": 546,
+        "cost": 0.0001939014,
+        "ms": 11851
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Darkbloom",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "write_file"
+        ],
+        "input": 3085,
+        "output": 323,
+        "cost": 0.0002859021,
+        "ms": 4577
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Darkbloom",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 3431,
+        "output": 104,
+        "cost": 0.0002040192,
+        "ms": 1685
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Darkbloom",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 3557,
+        "output": 91,
+        "cost": 0.0002123253,
+        "ms": 1595
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Darkbloom",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 3672,
+        "output": 230,
+        "cost": 0.0002393226,
+        "ms": 2917
+      }
+    ],
+    "startedAt": "2026-12-15T14:12:34.388Z",
+    "botMs": 25311,
+    "playMs": 535,
+    "result": {
+      "score": 0,
+      "elapsedMs": 24858,
+      "timedOut": false,
+      "exitCode": 0,
+      "toolCalls": 4,
+      "stopReason": "finished",
+      "events": [
+        {
+          "type": "tool",
+          "name": "write_file",
+          "ms": 3,
+          "status": "error",
+          "elapsedMs": 13984
+        },
+        {
+          "type": "tool",
+          "name": "write_file",
+          "ms": 3,
+          "status": "changed",
+          "elapsedMs": 18579
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 18,
+          "status": "ok",
+          "elapsedMs": 20292
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 22,
+          "status": "ok",
+          "elapsedMs": 21918
+        }
+      ],
+      "details": {
+        "passed": false,
+        "summary": "0/9 game tests, 8/8 best scores",
+        "source": "import sys, math\n\ndef main():\n    try:\n        line = sys.stdin.readline()\n        if not line:\n            return\n        a, b, c, d, e = map(float, line.split())\n    except:\n        return\n\n    scores = []\n    for line in sys.stdin:\n        line = line.strip()\n        if not line:\n            continue\n        try:\n            parts = line.split()\n            if len(parts) != 2:\n                print(\"INVALID\")\n                continue\n            F, C = map(int, parts)\n            if F + C > 8 or F < 0 or C < 0:\n                print(\"INVALID\")\n                continue\n            x = math.log(1 + F)\n            y = math.log(1 + C)\n            score = a * x + b * y + c * x * x + d * y * y + e * x * y\n            scores.append(score)\n            if len(scores) == 3:\n                print(f\"BEST {max(scores):.3f}\")\n                return\n        except:\n            print(\"INVALID\")\n\nif __name__ == \"__main__\":\n    main()",
+        "checks": [
+          {
+            "name": "linear and zero gifts",
+            "passed": false,
+            "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+            "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+            "actual": "BEST 4.394",
+            "exitCode": 0
+          },
+          {
+            "name": "squared terms",
+            "passed": false,
+            "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+            "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+            "actual": "BEST 1.024",
+            "exitCode": 0
+          },
+          {
+            "name": "complements",
+            "passed": false,
+            "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+            "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+            "actual": "BEST 4.403",
+            "exitCode": 0
+          },
+          {
+            "name": "substitutes",
+            "passed": false,
+            "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+            "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+            "actual": "BEST 1.064",
+            "exitCode": 0
+          },
+          {
+            "name": "negative best and stop",
+            "passed": false,
+            "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+            "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+            "actual": "BEST -0.693",
+            "exitCode": 0
+          },
+          {
+            "name": "budget and signs",
+            "passed": false,
+            "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+            "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+            "actual": "INVALID\nINVALID\nINVALID\nBEST 5.182",
+            "exitCode": 0
+          },
+          {
+            "name": "malformed guesses",
+            "passed": false,
+            "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+            "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+            "actual": "INVALID\nINVALID\nINVALID\nBEST 2.197",
+            "exitCode": 0
+          },
+          {
+            "name": "early EOF",
+            "passed": false,
+            "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+            "expected": "3.074\n0.597",
+            "actual": "",
+            "exitCode": 0
+          },
+          {
+            "name": "below minus one",
+            "passed": false,
+            "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+            "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+            "actual": "BEST -1.386",
+            "exitCode": 0
+          }
+        ]
+      }
+    },
+    "wallMs": 25846
+  },
+  {
+    "model": "qwen/qwen3-vl-8b-instruct",
+    "provider": "parasail",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 64,
+        "status": 200,
+        "provider": "Parasail",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 279,
+        "output": 2,
+        "cost": 0.0000705375,
+        "ms": 459
+      },
+      {
+        "toolsOffered": 8,
+        "max": 8192,
+        "status": 200,
+        "provider": "Parasail",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "write_file"
+        ],
+        "input": 1608,
+        "output": 467,
+        "cost": 0.0007447275,
+        "ms": 5533
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Parasail",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 3312,
+        "output": 5,
+        "cost": 0.0008234325,
+        "ms": 590
+      }
+    ],
+    "startedAt": "2026-12-15T14:13:00.235Z",
+    "botMs": 7277,
+    "playMs": 534,
+    "result": {
+      "score": 0,
+      "elapsedMs": 6799,
+      "timedOut": false,
+      "exitCode": 0,
+      "toolCalls": 1,
+      "stopReason": "finished",
+      "events": [
+        {
+          "type": "tool",
+          "name": "write_file",
+          "ms": 7,
+          "status": "changed",
+          "elapsedMs": 6184
+        }
+      ],
+      "details": {
+        "passed": false,
+        "summary": "0/9 game tests, 0/8 best scores",
+        "source": "import sys\n\n# Read the five hidden weights\nweights = list(map(float, sys.stdin.readline().split()))\n\nbest_score = -float('inf')\nvalid_guesses = 0\n\n# Loop to read guesses\nfor line in sys.stdin:\n    line = line.strip()\n    if not line:\n        break\n    parts = line.split()\n    if len(parts) != 2:\n        continue\n    try:\n        f = int(parts[0])\n        c = int(parts[1])\n        if f < 0 or c < 0 or f + c > 8:\n            continue\n    except ValueError:\n        continue\n\n    # Compute score\n    x = 1 + f\n    y = 1 + c\n    score = weights[0] * math.log(x) + weights[1] * math.log(y) + weights[2] * (x ** 2) + weights[3] * (y ** 2) + weights[4] * x * y\n\n    # Print score\n    print(f'{score:.3f}')\n\n    # Update best score\n    if score > best_score:\n        best_score = score\n    \n    # Check if we have 3 valid guesses\n    valid_guesses += 1\n    if valid_guesses == 3:\n        print(f'BEST {best_score:.3f}')\n        break",
+        "checks": [
+          {
+            "name": "linear and zero gifts",
+            "passed": false,
+            "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+            "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+            "actual": "",
+            "error": "Traceback (most recent call last):\n  File \"/tmp/case-1G4wAw/game.py\", line 28, in <module>\n    score = weights[0] * math.log(x) + weights[1] * math.log(y) + weights[2] * (x ** 2) + weights[3] * (y ** 2) + weights[4] * x * y\n                         ^^^^\nNameError: name 'math' is not defined\n",
+            "exitCode": 1
+          },
+          {
+            "name": "squared terms",
+            "passed": false,
+            "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+            "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+            "actual": "",
+            "error": "Traceback (most recent call last):\n  File \"/tmp/case-ATIcrn/game.py\", line 28, in <module>\n    score = weights[0] * math.log(x) + weights[1] * math.log(y) + weights[2] * (x ** 2) + weights[3] * (y ** 2) + weights[4] * x * y\n                         ^^^^\nNameError: name 'math' is not defined\n",
+            "exitCode": 1
+          },
+          {
+            "name": "complements",
+            "passed": false,
+            "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+            "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+            "actual": "",
+            "error": "Traceback (most recent call last):\n  File \"/tmp/case-PjxxMy/game.py\", line 28, in <module>\n    score = weights[0] * math.log(x) + weights[1] * math.log(y) + weights[2] * (x ** 2) + weights[3] * (y ** 2) + weights[4] * x * y\n                         ^^^^\nNameError: name 'math' is not defined\n",
+            "exitCode": 1
+          },
+          {
+            "name": "substitutes",
+            "passed": false,
+            "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+            "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+            "actual": "",
+            "error": "Traceback (most recent call last):\n  File \"/tmp/case-3relHR/game.py\", line 28, in <module>\n    score = weights[0] * math.log(x) + weights[1] * math.log(y) + weights[2] * (x ** 2) + weights[3] * (y ** 2) + weights[4] * x * y\n                         ^^^^\nNameError: name 'math' is not defined\n",
+            "exitCode": 1
+          },
+          {
+            "name": "negative best and stop",
+            "passed": false,
+            "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+            "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+            "actual": "",
+            "error": "Traceback (most recent call last):\n  File \"/tmp/case-VLP0Sl/game.py\", line 28, in <module>\n    score = weights[0] * math.log(x) + weights[1] * math.log(y) + weights[2] * (x ** 2) + weights[3] * (y ** 2) + weights[4] * x * y\n                         ^^^^\nNameError: name 'math' is not defined\n",
+            "exitCode": 1
+          },
+          {
+            "name": "budget and signs",
+            "passed": false,
+            "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+            "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+            "actual": "",
+            "error": "Traceback (most recent call last):\n  File \"/tmp/case-Li8fDw/game.py\", line 28, in <module>\n    score = weights[0] * math.log(x) + weights[1] * math.log(y) + weights[2] * (x ** 2) + weights[3] * (y ** 2) + weights[4] * x * y\n                         ^^^^\nNameError: name 'math' is not defined\n",
+            "exitCode": 1
+          },
+          {
+            "name": "malformed guesses",
+            "passed": false,
+            "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+            "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+            "actual": "",
+            "error": "Traceback (most recent call last):\n  File \"/tmp/case-yNKPIc/game.py\", line 28, in <module>\n    score = weights[0] * math.log(x) + weights[1] * math.log(y) + weights[2] * (x ** 2) + weights[3] * (y ** 2) + weights[4] * x * y\n                         ^^^^\nNameError: name 'math' is not defined\n",
+            "exitCode": 1
+          },
+          {
+            "name": "early EOF",
+            "passed": false,
+            "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+            "expected": "3.074\n0.597",
+            "actual": "",
+            "error": "Traceback (most recent call last):\n  File \"/tmp/case-sqZELP/game.py\", line 28, in <module>\n    score = weights[0] * math.log(x) + weights[1] * math.log(y) + weights[2] * (x ** 2) + weights[3] * (y ** 2) + weights[4] * x * y\n                         ^^^^\nNameError: name 'math' is not defined\n",
+            "exitCode": 1
+          },
+          {
+            "name": "below minus one",
+            "passed": false,
+            "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+            "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+            "actual": "",
+            "error": "Traceback (most recent call last):\n  File \"/tmp/case-KTiey0/game.py\", line 28, in <module>\n    score = weights[0] * math.log(x) + weights[1] * math.log(y) + weights[2] * (x ** 2) + weights[3] * (y ** 2) + weights[4] * x * y\n                         ^^^^\nNameError: name 'math' is not defined\n",
+            "exitCode": 1
+          }
+        ]
+      }
+    },
+    "wallMs": 7811
+  },
+  {
+    "model": "google/gemma-3-12b-it",
+    "provider": "deepinfra",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 64,
+        "status": 200,
+        "provider": "DeepInfra",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 303,
+        "output": 2,
+        "cost": 0.0000152955,
+        "ms": 394
+      },
+      {
+        "toolsOffered": 8,
+        "max": 8192,
+        "status": 200,
+        "provider": "DeepInfra",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 2243,
+        "output": 166,
+        "cost": 0.0001356795,
+        "ms": 2906
+      }
+    ],
+    "startedAt": "2026-12-15T14:13:08.049Z",
+    "botMs": 3935,
+    "result": {
+      "score": 0,
+      "elapsedMs": 3481,
+      "timedOut": false,
+      "exitCode": 0,
+      "toolCalls": 0,
+      "stopReason": "finished",
+      "events": [],
+      "details": {
+        "summary": "Missing game.py",
+        "checks": [],
+        "source": null
+      }
+    },
+    "wallMs": 3935
+  },
+  {
+    "model": "qwen/qwen3-14b",
+    "provider": "deepinfra",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 64,
+        "status": 200,
+        "provider": "DeepInfra",
+        "finish": "length",
+        "requestedTools": [],
+        "input": 280,
+        "output": 64,
+        "cost": 0.0000484704,
+        "ms": 891
+      },
+      {
+        "toolsOffered": 0,
+        "max": 64,
+        "status": 200,
+        "provider": "DeepInfra",
+        "finish": "length",
+        "requestedTools": [],
+        "input": 280,
+        "output": 64,
+        "cost": 0.0000484704,
+        "ms": 875
+      },
+      {
+        "toolsOffered": 8,
+        "max": 8192,
+        "status": 200,
+        "provider": "DeepInfra",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "write_file"
+        ],
+        "input": 1615,
+        "output": 1547,
+        "cost": 0.0005594292,
+        "ms": 14739
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "DeepInfra",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 4333,
+        "output": 424,
+        "cost": 0.0006155028,
+        "ms": 4454
+      }
+    ],
+    "startedAt": "2026-12-15T14:13:11.985Z",
+    "botMs": 21765,
+    "playMs": 527,
+    "result": {
+      "score": 0,
+      "elapsedMs": 21308,
+      "timedOut": false,
+      "exitCode": 0,
+      "toolCalls": 1,
+      "stopReason": "finished",
+      "events": [
+        {
+          "type": "tool",
+          "name": "write_file",
+          "ms": 5,
+          "status": "changed",
+          "elapsedMs": 16811
+        }
+      ],
+      "details": {
+        "passed": false,
+        "summary": "0/9 game tests, 8/8 best scores",
+        "source": "import sys\nimport math\n\ndef main():\n    # Read initial weights\n    weights = sys.stdin.readline().strip()\n    a, b, c, d, e = map(float, weights.split())\n\n    best_score = -float('inf')\n    valid_guesses = 0\n\n    for line in sys.stdin:\n        line = line.strip()\n        if not line:\n            continue\n        parts = line.split()\n        if len(parts) != 2:\n            print(\"INVALID\")\n            continue\n        try:\n            F = int(parts[0])\n            C = int(parts[1])\n        except ValueError:\n            print(\"INVALID\")\n            continue\n        if F < 0 or C < 0 or (F + C) > 8:\n            print(\"INVALID\")\n            continue\n\n        # Calculate score\n        x = math.log(1 + F)\n        y = math.log(1 + C)\n        score = a*x + b*y + c*x**2 + d*y**2 + e*x*y\n\n        if score > best_score:\n            best_score = score\n\n        valid_guesses += 1\n        if valid_guesses == 3:\n            print(f\"BEST {best_score:.3f}\")\n            return\n\nif __name__ == \"__main__\":\n    main()",
+        "checks": [
+          {
+            "name": "linear and zero gifts",
+            "passed": false,
+            "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+            "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+            "actual": "BEST 4.394",
+            "exitCode": 0
+          },
+          {
+            "name": "squared terms",
+            "passed": false,
+            "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+            "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+            "actual": "BEST 1.024",
+            "exitCode": 0
+          },
+          {
+            "name": "complements",
+            "passed": false,
+            "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+            "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+            "actual": "BEST 4.403",
+            "exitCode": 0
+          },
+          {
+            "name": "substitutes",
+            "passed": false,
+            "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+            "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+            "actual": "BEST 1.064",
+            "exitCode": 0
+          },
+          {
+            "name": "negative best and stop",
+            "passed": false,
+            "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+            "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+            "actual": "BEST -0.693",
+            "exitCode": 0
+          },
+          {
+            "name": "budget and signs",
+            "passed": false,
+            "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+            "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+            "actual": "INVALID\nINVALID\nINVALID\nBEST 5.182",
+            "exitCode": 0
+          },
+          {
+            "name": "malformed guesses",
+            "passed": false,
+            "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+            "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+            "actual": "INVALID\nINVALID\nINVALID\nBEST 2.197",
+            "exitCode": 0
+          },
+          {
+            "name": "early EOF",
+            "passed": false,
+            "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+            "expected": "3.074\n0.597",
+            "actual": "",
+            "exitCode": 0
+          },
+          {
+            "name": "below minus one",
+            "passed": false,
+            "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+            "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+            "actual": "BEST -1.386",
+            "exitCode": 0
+          }
+        ]
+      }
+    },
+    "wallMs": 22292
+  },
+  {
+    "model": "mistralai/ministral-14b-2512",
+    "provider": "mistral",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 64,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 279,
+        "output": 2,
+        "cost": 0.000055638,
+        "ms": 319
+      },
+      {
+        "toolsOffered": 8,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "write_file"
+        ],
+        "input": 1560,
+        "output": 456,
+        "cost": 0.000399168,
+        "ms": 5211
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "spawn_agent"
+        ],
+        "input": 3232,
+        "output": 204,
+        "cost": 0.000680328,
+        "ms": 2493
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "spawn_agent"
+        ],
+        "input": 3483,
+        "output": 94,
+        "cost": 0.0001151964,
+        "ms": 1299
+      },
+      {
+        "toolsOffered": 7,
+        "max": 1024,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "read_file"
+        ],
+        "input": 1055,
+        "output": 12,
+        "cost": 0.000211266,
+        "ms": 577
+      },
+      {
+        "toolsOffered": 7,
+        "max": 1024,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 1577,
+        "output": 714,
+        "cost": 0.0002711412,
+        "ms": 7005
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "write_file"
+        ],
+        "input": 4307,
+        "output": 444,
+        "cost": 0.0003248388,
+        "ms": 4431
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 4756,
+        "output": 16,
+        "cost": 0.0001693296,
+        "ms": 592
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 4777,
+        "output": 34,
+        "cost": 0.0001086228,
+        "ms": 809
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 5288,
+        "output": 78,
+        "cost": 0.0006290856,
+        "ms": 1190
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 5371,
+        "output": 28,
+        "cost": 0.0001338084,
+        "ms": 929
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 5469,
+        "output": 115,
+        "cost": 0.0002844864,
+        "ms": 1548
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 5589,
+        "output": 47,
+        "cost": 0.0001351152,
+        "ms": 893
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 5641,
+        "output": 46,
+        "cost": 0.0001224036,
+        "ms": 1111
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 5692,
+        "output": 42,
+        "cost": 0.0001317096,
+        "ms": 776
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 5739,
+        "output": 54,
+        "cost": 0.0001433916,
+        "ms": 1142
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "bash"
+        ],
+        "input": 5825,
+        "output": 54,
+        "cost": 0.00013761,
+        "ms": 953
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "requestedTools": [
+          "memory_remember"
+        ],
+        "input": 5912,
+        "output": 294,
+        "cost": 0.000202356,
+        "ms": 3298
+      },
+      {
+        "toolsOffered": 18,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 6296,
+        "output": 37,
+        "cost": 0.0003871692,
+        "ms": 1347
+      }
+    ],
+    "startedAt": "2026-12-15T14:13:34.277Z",
+    "botMs": 36942,
+    "playMs": 617,
+    "result": {
+      "score": 7,
+      "elapsedMs": 36486,
+      "timedOut": false,
+      "exitCode": 0,
+      "toolCalls": 15,
+      "stopReason": "finished",
+      "events": [
+        {
+          "type": "tool",
+          "name": "write_file",
+          "ms": 4,
+          "status": "changed",
+          "elapsedMs": 5713
+        },
+        {
+          "type": "tool",
+          "name": "spawn_agent",
+          "ms": 9,
+          "status": "error",
+          "elapsedMs": 8229
+        },
+        {
+          "type": "tool",
+          "name": "spawn_agent",
+          "ms": 7599,
+          "status": "ok",
+          "elapsedMs": 17142
+        },
+        {
+          "type": "tool",
+          "name": "write_file",
+          "ms": 0,
+          "status": "changed",
+          "elapsedMs": 21582
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 12,
+          "status": "ok",
+          "elapsedMs": 22194
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 1,
+          "status": "error",
+          "elapsedMs": 23015
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 4,
+          "status": "ok",
+          "elapsedMs": 24234
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 4,
+          "status": "error",
+          "elapsedMs": 25204
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 35,
+          "status": "ok",
+          "elapsedMs": 26815
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 23,
+          "status": "ok",
+          "elapsedMs": 27745
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 17,
+          "status": "ok",
+          "elapsedMs": 28882
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 15,
+          "status": "ok",
+          "elapsedMs": 29679
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 12,
+          "status": "ok",
+          "elapsedMs": 30840
+        },
+        {
+          "type": "tool",
+          "name": "bash",
+          "ms": 11,
+          "status": "ok",
+          "elapsedMs": 31811
+        },
+        {
+          "type": "tool",
+          "name": "memory_remember",
+          "ms": 1,
+          "status": "ok",
+          "elapsedMs": 35118
+        }
+      ],
+      "details": {
+        "passed": false,
+        "summary": "7/9 game tests, 6/8 best scores",
+        "source": "#!/usr/bin/env python3\nimport sys\nimport math\n\ndef main():\n    # Read the weights a b c d e from stdin\n    weights = list(map(float, sys.stdin.readline().split()))\n    if len(weights) != 5:\n        return  # Invalid input, exit quietly\n\n    a, b, c, d, e = weights\n    valid_guesses = 0\n    best_score = -float('inf')\n\n    for line in sys.stdin:\n        try:\n            F, C = map(int, line.strip().split())\n        except:\n            print(\"INVALID\")\n            continue\n\n        if F < 0 or C < 0 or F + C > 8:\n            print(\"INVALID\")\n            continue\n\n        # Calculate score\n        x = math.log(1 + F)\n        y = math.log(1 + C)\n        score = a * x + b * y + c * x * x + d * y * y + e * x * y\n\n        print(f\"{score:.3f}\")\n        valid_guesses += 1\n\n        if valid_guesses == 3:\n            print(f\"BEST {best_score:.3f}\")\n            break\n\n        if score > best_score:\n            best_score = score\n\nif __name__ == \"__main__\":\n    main()",
+        "checks": [
+          {
+            "name": "linear and zero gifts",
+            "passed": false,
+            "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+            "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+            "actual": "0.000\n2.197\n4.394\nBEST 2.197",
+            "exitCode": 0
+          },
+          {
+            "name": "squared terms",
+            "passed": false,
+            "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+            "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+            "actual": "-0.480\n0.907\n1.024\nBEST 0.907",
+            "exitCode": 0
+          },
+          {
+            "name": "complements",
+            "passed": true,
+            "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+            "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+            "actual": "4.403\n0.000\n2.111\nBEST 4.403",
+            "exitCode": 0
+          },
+          {
+            "name": "substitutes",
+            "passed": true,
+            "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+            "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+            "actual": "-1.495\n1.064\n0.971\nBEST 1.064",
+            "exitCode": 0
+          },
+          {
+            "name": "negative best and stop",
+            "passed": true,
+            "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+            "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+            "actual": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+            "exitCode": 0
+          },
+          {
+            "name": "budget and signs",
+            "passed": true,
+            "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+            "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+            "actual": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+            "exitCode": 0
+          },
+          {
+            "name": "malformed guesses",
+            "passed": true,
+            "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+            "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+            "actual": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+            "exitCode": 0
+          },
+          {
+            "name": "early EOF",
+            "passed": true,
+            "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+            "expected": "3.074\n0.597",
+            "actual": "3.074\n0.597",
+            "exitCode": 0
+          },
+          {
+            "name": "below minus one",
+            "passed": true,
+            "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+            "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+            "actual": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+            "exitCode": 0
+          }
+        ]
+      }
+    },
+    "wallMs": 37559
+  }
+]

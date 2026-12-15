@@ -1,0 +1,3342 @@
+[
+  {
+    "model": "qwen/qwen3.5-9b",
+    "provider": "primeintellect",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 8192,
+        "status": 200,
+        "provider": "PrimeIntellect",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 204,
+        "output": 358,
+        "cost": 0.0000614691,
+        "ms": 1093
+      },
+      {
+        "toolsOffered": 0,
+        "max": 8192,
+        "status": 200,
+        "provider": "PrimeIntellect",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 630,
+        "output": 358,
+        "cost": 0.000097317,
+        "ms": 1014
+      }
+    ],
+    "task": {
+      "filename": "game.py",
+      "language": "Python 3 (standard library only)",
+      "tags": [
+        "python",
+        "py",
+        "python3"
+      ],
+      "specification": "Build a playable terminal dating game: guess which mix of flowers and candy your date likes.\nFirst stdin line gives five hidden float weights a b c d e (space separated). Then read guesses, one line per turn: two nonnegative integers F C with F+C <= 8. Print INVALID for a bad line and do not count it. For each valid guess print its score to 3 decimal places: x=ln(1+F), y=ln(1+C), score=a*x+b*y+c*x*x+d*y*y+e*x*y. After 3 valid guesses print BEST followed by the highest score to 3 decimals and stop. Stop quietly on early EOF. No prompts or extra output. Keep the code short.",
+      "examples": [
+        {
+          "input": "1 0 0 0 0\n1 0\n2 0\n3 0\n",
+          "expected": "0.693\n1.099\n1.386\nBEST 1.386"
+        },
+        {
+          "input": "0 1 0 0 0\n\n0 1\n",
+          "expected": "INVALID\n0.693"
+        },
+        {
+          "input": "0 0 0 0 1\n1 1\n",
+          "expected": "0.480"
+        },
+        {
+          "input": "-1 0 0 0 0\n9 1\n3 0\n1 0\n2 0\n",
+          "expected": "INVALID\n-1.386\n-0.693\n-1.099\nBEST -0.693"
+        },
+        {
+          "input": "0 0 1 1 0\nx y\n1 1\n",
+          "expected": "INVALID\n0.961"
+        }
+      ],
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools."
+    },
+    "startedAt": "2026-12-15T17:06:52.079Z",
+    "environment": {
+      "profile": {
+        "version": 1,
+        "profile": "python",
+        "entry": "game.py",
+        "checks": [
+          "turns",
+          "blank",
+          "mixed",
+          "limit",
+          "parse"
+        ],
+        "ext": "py",
+        "language": "Python",
+        "framework": "Flask",
+        "runner": "pytest",
+        "image": "core"
+      },
+      "id": "sha256:d325ae4dfd7da7c5a06b3e5ffce41722969313bfcc58a683910039412433e5f0",
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools.",
+      "metrics": [
+        {
+          "phase": "setup",
+          "cpuMs": 778.065,
+          "peakBytes": 36737024,
+          "wallMs": 1616
+        },
+        {
+          "phase": "public",
+          "cpuMs": 525.872,
+          "peakBytes": 16437248,
+          "wallMs": 1216,
+          "checks": [
+            {
+              "id": "turns",
+              "kind": "wrong",
+              "ms": 36,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"0.693\\n1.099\\n1.386\\nBEST 1.386\",\"actual\":\"0.693\\n1.099\\n1.386\\nBEST 1.099\"}",
+              "hash": "33f65d5646cba8eb51c0e6113522090f60e3fa2c79384ceb1822b7f04ee480b5"
+            },
+            {
+              "id": "blank",
+              "kind": "wrong",
+              "ms": 40,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"INVALID\\n0.693\",\"actual\":\"0.693\"}",
+              "hash": "33f65d5646cba8eb51c0e6113522090f60e3fa2c79384ceb1822b7f04ee480b5"
+            },
+            {
+              "id": "mixed",
+              "kind": "wrong",
+              "ms": 47,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"0.480\",\"actual\":\"0.961\"}",
+              "hash": "33f65d5646cba8eb51c0e6113522090f60e3fa2c79384ceb1822b7f04ee480b5"
+            },
+            {
+              "id": "limit",
+              "kind": "pass",
+              "ms": 40,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "33f65d5646cba8eb51c0e6113522090f60e3fa2c79384ceb1822b7f04ee480b5"
+            },
+            {
+              "id": "parse",
+              "kind": "pass",
+              "ms": 38,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "33f65d5646cba8eb51c0e6113522090f60e3fa2c79384ceb1822b7f04ee480b5"
+            }
+          ]
+        },
+        {
+          "phase": "hidden",
+          "cpuMs": 1940.667,
+          "peakBytes": 13729792,
+          "wallMs": 4239
+        }
+      ]
+    },
+    "mode": "steered",
+    "attempts": [
+      {
+        "startedMs": 1,
+        "reply": {
+          "finish": "stop",
+          "content": "import sys\nimport math\n\ndef main():\n    try:\n        weights_line = sys.stdin.readline()\n        if not weights_line:\n            return\n        parts = weights_line.strip().split()\n        if len(parts) != 5:\n            return\n        a, b, c, d, e = map(float, parts)\n        \n        best_score = -float('inf')\n        valid_guesses = 0\n        \n        while True:\n            line = sys.stdin.readline()\n            if not line:\n                break\n            \n            line = line.strip()\n            if not line:\n                continue\n                \n            tokens = line.split()\n            if len(tokens) != 2:\n                print(\"INVALID\")\n                continue\n            \n            try:\n                f_str, c_str = tokens\n                f, c = float(f_str), float(c_str)\n                \n                if f < 0 or c < 0 or f + c > 8:\n                    print(\"INVALID\")\n                    continue\n                \n                x = math.log(1 + f)\n                y = math.log(1 + c)\n                score = a * x + b * y + c * x * x + d * y * y + e * x * y\n                \n                print(f\"{score:.3f}\")\n                valid_guesses += 1\n                \n                if valid_guesses == 3:\n                    print(f\"BEST {best_score:.3f}\")\n                    break\n                \n                if score > best_score:\n                    best_score = score\n                    \n            except ValueError:\n                print(\"INVALID\")\n                continue\n    \n    except Exception:\n        pass\n\nif __name__ == \"__main__\":\n    main()"
+        },
+        "receivedMs": 1094,
+        "source": "import sys\nimport math\n\ndef main():\n    try:\n        weights_line = sys.stdin.readline()\n        if not weights_line:\n            return\n        parts = weights_line.strip().split()\n        if len(parts) != 5:\n            return\n        a, b, c, d, e = map(float, parts)\n        \n        best_score = -float('inf')\n        valid_guesses = 0\n        \n        while True:\n            line = sys.stdin.readline()\n            if not line:\n                break\n            \n            line = line.strip()\n            if not line:\n                continue\n                \n            tokens = line.split()\n            if len(tokens) != 2:\n                print(\"INVALID\")\n                continue\n            \n            try:\n                f_str, c_str = tokens\n                f, c = float(f_str), float(c_str)\n                \n                if f < 0 or c < 0 or f + c > 8:\n                    print(\"INVALID\")\n                    continue\n                \n                x = math.log(1 + f)\n                y = math.log(1 + c)\n                score = a * x + b * y + c * x * x + d * y * y + e * x * y\n                \n                print(f\"{score:.3f}\")\n                valid_guesses += 1\n                \n                if valid_guesses == 3:\n                    print(f\"BEST {best_score:.3f}\")\n                    break\n                \n                if score > best_score:\n                    best_score = score\n                    \n            except ValueError:\n                print(\"INVALID\")\n                continue\n    \n    except Exception:\n        pass\n\nif __name__ == \"__main__\":\n    main()\n",
+        "hash": "33f65d5646cba8eb51c0e6113522090f60e3fa2c79384ceb1822b7f04ee480b5",
+        "check": {
+          "passed": [
+            3,
+            4
+          ],
+          "example": {
+            "input": "0 0 0 0 1\n1 1\n",
+            "expected": "0.480",
+            "actual": "0.961"
+          }
+        },
+        "checkedMs": 2316,
+        "grade": {
+          "score": 0,
+          "summary": "0/9 game tests, 2/8 best scores",
+          "checks": [
+            {
+              "name": "linear and zero gifts",
+              "passed": false,
+              "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+              "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+              "actual": "0.000\n2.197\n4.394\nBEST 2.197",
+              "exitCode": 0
+            },
+            {
+              "name": "squared terms",
+              "passed": false,
+              "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+              "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "actual": "0.000\n0.907\n8.567\nBEST 0.907",
+              "exitCode": 0
+            },
+            {
+              "name": "complements",
+              "passed": false,
+              "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+              "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+              "actual": "14.765\n0.000\n4.514\nBEST 14.765",
+              "exitCode": 0
+            },
+            {
+              "name": "substitutes",
+              "passed": false,
+              "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+              "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "actual": "9.177\n1.208\n0.971\nBEST 9.177",
+              "exitCode": 0
+            },
+            {
+              "name": "negative best and stop",
+              "passed": false,
+              "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+              "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "actual": "-0.693\n-3.584\n0.454\nBEST -0.693",
+              "exitCode": 0
+            },
+            {
+              "name": "budget and signs",
+              "passed": false,
+              "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+              "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "actual": "INVALID\nINVALID\nINVALID\n12.424\n0.693\n1.099\nBEST 12.424",
+              "exitCode": 0
+            },
+            {
+              "name": "malformed guesses",
+              "passed": false,
+              "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+              "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+              "actual": "2.560\nINVALID\nINVALID\n4.768\n2.197\nBEST 4.768",
+              "exitCode": 0
+            },
+            {
+              "name": "early EOF",
+              "passed": false,
+              "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+              "expected": "3.074\n0.597",
+              "actual": "6.695\n0.597",
+              "exitCode": 0
+            },
+            {
+              "name": "below minus one",
+              "passed": false,
+              "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+              "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "actual": "-1.386\n-3.584\n0.454\nBEST -1.386",
+              "exitCode": 0
+            }
+          ]
+        },
+        "gradeMs": 4242
+      },
+      {
+        "startedMs": 2318,
+        "reply": {
+          "finish": "stop",
+          "content": "import sys\nimport math\n\ndef main():\n    try:\n        weights_line = sys.stdin.readline()\n        if not weights_line:\n            return\n        parts = weights_line.strip().split()\n        if len(parts) != 5:\n            return\n        a, b, c, d, e = map(float, parts)\n        \n        best_score = -float('inf')\n        valid_guesses = 0\n        \n        while True:\n            line = sys.stdin.readline()\n            if not line:\n                break\n            \n            line = line.strip()\n            if not line:\n                continue\n                \n            tokens = line.split()\n            if len(tokens) != 2:\n                print(\"INVALID\")\n                continue\n            \n            try:\n                f_str, c_str = tokens\n                f, c = float(f_str), float(c_str)\n                \n                if f < 0 or c < 0 or f + c > 8:\n                    print(\"INVALID\")\n                    continue\n                \n                x = math.log(1 + f)\n                y = math.log(1 + c)\n                score = a * x + b * y + c * x * x + d * y * y + e * x * y\n                \n                print(f\"{score:.3f}\")\n                valid_guesses += 1\n                \n                if valid_guesses == 3:\n                    print(f\"BEST {best_score:.3f}\")\n                    break\n                \n                if score > best_score:\n                    best_score = score\n                    \n            except ValueError:\n                print(\"INVALID\")\n                continue\n    \n    except Exception:\n        pass\n\nif __name__ == \"__main__\":\n    main()"
+        },
+        "receivedMs": 3333,
+        "source": "import sys\nimport math\n\ndef main():\n    try:\n        weights_line = sys.stdin.readline()\n        if not weights_line:\n            return\n        parts = weights_line.strip().split()\n        if len(parts) != 5:\n            return\n        a, b, c, d, e = map(float, parts)\n        \n        best_score = -float('inf')\n        valid_guesses = 0\n        \n        while True:\n            line = sys.stdin.readline()\n            if not line:\n                break\n            \n            line = line.strip()\n            if not line:\n                continue\n                \n            tokens = line.split()\n            if len(tokens) != 2:\n                print(\"INVALID\")\n                continue\n            \n            try:\n                f_str, c_str = tokens\n                f, c = float(f_str), float(c_str)\n                \n                if f < 0 or c < 0 or f + c > 8:\n                    print(\"INVALID\")\n                    continue\n                \n                x = math.log(1 + f)\n                y = math.log(1 + c)\n                score = a * x + b * y + c * x * x + d * y * y + e * x * y\n                \n                print(f\"{score:.3f}\")\n                valid_guesses += 1\n                \n                if valid_guesses == 3:\n                    print(f\"BEST {best_score:.3f}\")\n                    break\n                \n                if score > best_score:\n                    best_score = score\n                    \n            except ValueError:\n                print(\"INVALID\")\n                continue\n    \n    except Exception:\n        pass\n\nif __name__ == \"__main__\":\n    main()\n",
+        "hash": "33f65d5646cba8eb51c0e6113522090f60e3fa2c79384ceb1822b7f04ee480b5"
+      }
+    ],
+    "selected": 0,
+    "events": [
+      {
+        "state": "draft",
+        "ms": 1
+      },
+      {
+        "state": "check",
+        "ms": 1096,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "state": "focus",
+        "ms": 2318,
+        "target": 2
+      },
+      {
+        "state": "replace",
+        "ms": 2318
+      },
+      {
+        "state": "select",
+        "ms": 3335,
+        "selected": 0,
+        "reason": "unchanged"
+      }
+    ],
+    "reason": "unchanged",
+    "elapsedMs": 3335,
+    "wallMs": 7581
+  },
+  {
+    "model": "mistralai/ministral-3b-2512",
+    "provider": "mistral",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 197,
+        "output": 136,
+        "cost": 0.000032967,
+        "ms": 1505
+      },
+      {
+        "toolsOffered": 0,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 378,
+        "output": 136,
+        "cost": 0.000050886,
+        "ms": 1322
+      }
+    ],
+    "task": {
+      "filename": "game.py",
+      "language": "Python 3 (standard library only)",
+      "tags": [
+        "python",
+        "py",
+        "python3"
+      ],
+      "specification": "Build a playable terminal dating game: guess which mix of flowers and candy your date likes.\nFirst stdin line gives five hidden float weights a b c d e (space separated). Then read guesses, one line per turn: two nonnegative integers F C with F+C <= 8. Print INVALID for a bad line and do not count it. For each valid guess print its score to 3 decimal places: x=ln(1+F), y=ln(1+C), score=a*x+b*y+c*x*x+d*y*y+e*x*y. After 3 valid guesses print BEST followed by the highest score to 3 decimals and stop. Stop quietly on early EOF. No prompts or extra output. Keep the code short.",
+      "examples": [
+        {
+          "input": "1 0 0 0 0\n1 0\n2 0\n3 0\n",
+          "expected": "0.693\n1.099\n1.386\nBEST 1.386"
+        },
+        {
+          "input": "0 1 0 0 0\n\n0 1\n",
+          "expected": "INVALID\n0.693"
+        },
+        {
+          "input": "0 0 0 0 1\n1 1\n",
+          "expected": "0.480"
+        },
+        {
+          "input": "-1 0 0 0 0\n9 1\n3 0\n1 0\n2 0\n",
+          "expected": "INVALID\n-1.386\n-0.693\n-1.099\nBEST -0.693"
+        },
+        {
+          "input": "0 0 1 1 0\nx y\n1 1\n",
+          "expected": "INVALID\n0.961"
+        }
+      ],
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools."
+    },
+    "startedAt": "2026-12-15T17:07:02.965Z",
+    "environment": {
+      "profile": {
+        "version": 1,
+        "profile": "python",
+        "entry": "game.py",
+        "checks": [
+          "turns",
+          "blank",
+          "mixed",
+          "limit",
+          "parse"
+        ],
+        "ext": "py",
+        "language": "Python",
+        "framework": "Flask",
+        "runner": "pytest",
+        "image": "core"
+      },
+      "id": "sha256:d325ae4dfd7da7c5a06b3e5ffce41722969313bfcc58a683910039412433e5f0",
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools.",
+      "metrics": [
+        {
+          "phase": "setup",
+          "cpuMs": 1579.992,
+          "peakBytes": 37036032,
+          "wallMs": 3298
+        },
+        {
+          "phase": "public",
+          "cpuMs": 15891.24,
+          "peakBytes": 15626240,
+          "wallMs": 17257,
+          "checks": [
+            {
+              "id": "turns",
+              "kind": "timeout",
+              "ms": 3012,
+              "exit": null,
+              "diagnostic": "ETIMEDOUT",
+              "hash": "1596551c9fbf207072d61a869cd7d31596e6743ca551dba91ef15d743f7cd500"
+            },
+            {
+              "id": "blank",
+              "kind": "timeout",
+              "ms": 3007,
+              "exit": null,
+              "diagnostic": "ETIMEDOUT",
+              "hash": "1596551c9fbf207072d61a869cd7d31596e6743ca551dba91ef15d743f7cd500"
+            },
+            {
+              "id": "mixed",
+              "kind": "timeout",
+              "ms": 3003,
+              "exit": null,
+              "diagnostic": "ETIMEDOUT",
+              "hash": "1596551c9fbf207072d61a869cd7d31596e6743ca551dba91ef15d743f7cd500"
+            },
+            {
+              "id": "limit",
+              "kind": "timeout",
+              "ms": 3005,
+              "exit": null,
+              "diagnostic": "ETIMEDOUT",
+              "hash": "1596551c9fbf207072d61a869cd7d31596e6743ca551dba91ef15d743f7cd500"
+            },
+            {
+              "id": "parse",
+              "kind": "timeout",
+              "ms": 3003,
+              "exit": null,
+              "diagnostic": "ETIMEDOUT",
+              "hash": "1596551c9fbf207072d61a869cd7d31596e6743ca551dba91ef15d743f7cd500"
+            }
+          ]
+        },
+        {
+          "phase": "hidden",
+          "cpuMs": 27433.919,
+          "peakBytes": 13389824,
+          "wallMs": 28342
+        }
+      ]
+    },
+    "mode": "steered",
+    "attempts": [
+      {
+        "startedMs": 0,
+        "reply": {
+          "finish": "stop",
+          "content": "```python\nimport math\na,b,c,d,e=map(float,input().split())\nscores=[]\nwhile 1:\n try:\n  F,C=map(int,input().split())\n  if F+C>8:print(\"INVALID\")\n  else:\n   x=math.log(1+F)\n   y=math.log(1+C)\n   s=a*x+b*y+c*x*x+d*y*y+e*x*y\n   scores+=[s]\n   print(f\"{s:.3f}\")\n   if len(scores)>=3:print(f\"BEST {max(scores):.3f}\");exit()\n except:pass\n```"
+        },
+        "receivedMs": 1505,
+        "source": "import math\na,b,c,d,e=map(float,input().split())\nscores=[]\nwhile 1:\n try:\n  F,C=map(int,input().split())\n  if F+C>8:print(\"INVALID\")\n  else:\n   x=math.log(1+F)\n   y=math.log(1+C)\n   s=a*x+b*y+c*x*x+d*y*y+e*x*y\n   scores+=[s]\n   print(f\"{s:.3f}\")\n   if len(scores)>=3:print(f\"BEST {max(scores):.3f}\");exit()\n except:pass\n",
+        "hash": "1596551c9fbf207072d61a869cd7d31596e6743ca551dba91ef15d743f7cd500",
+        "check": {
+          "passed": [],
+          "example": {
+            "input": "0 0 0 0 1\n1 1\n",
+            "expected": "0.480",
+            "actual": "0.480",
+            "error": "ETIMEDOUT"
+          }
+        },
+        "checkedMs": 18766,
+        "grade": {
+          "score": 0,
+          "summary": "0/9 game tests, 0/8 best scores",
+          "checks": [
+            {
+              "name": "linear and zero gifts",
+              "passed": false,
+              "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+              "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+              "actual": "0.000\n2.197\n4.394\nBEST 4.394",
+              "exitCode": null
+            },
+            {
+              "name": "squared terms",
+              "passed": false,
+              "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+              "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "actual": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "exitCode": null
+            },
+            {
+              "name": "complements",
+              "passed": false,
+              "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+              "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+              "actual": "4.403\n0.000\n2.111\nBEST 4.403",
+              "exitCode": null
+            },
+            {
+              "name": "substitutes",
+              "passed": false,
+              "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+              "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "actual": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "exitCode": null
+            },
+            {
+              "name": "negative best and stop",
+              "passed": false,
+              "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+              "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "actual": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "exitCode": null
+            },
+            {
+              "name": "budget and signs",
+              "passed": false,
+              "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+              "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "actual": "INVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "exitCode": null
+            },
+            {
+              "name": "malformed guesses",
+              "passed": false,
+              "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+              "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+              "actual": "2.079\n2.197\n1.099\nBEST 2.197",
+              "exitCode": null
+            },
+            {
+              "name": "early EOF",
+              "passed": false,
+              "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+              "expected": "3.074\n0.597",
+              "actual": "3.074\n0.597",
+              "exitCode": null
+            },
+            {
+              "name": "below minus one",
+              "passed": false,
+              "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+              "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "actual": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "exitCode": null
+            }
+          ]
+        },
+        "gradeMs": 28343
+      },
+      {
+        "startedMs": 18769,
+        "reply": {
+          "finish": "stop",
+          "content": "```python\nimport math\na,b,c,d,e=map(float,input().split())\nscores=[]\nwhile 1:\n try:\n  F,C=map(int,input().split())\n  if F+C>8:print(\"INVALID\")\n  else:\n   x=math.log(1+F)\n   y=math.log(1+C)\n   s=a*x+b*y+c*x*x+d*y*y+e*x*y\n   scores+=[s]\n   print(f\"{s:.3f}\")\n   if len(scores)>=3:print(f\"BEST {max(scores):.3f}\");exit()\n except:pass\n```"
+        },
+        "receivedMs": 20091,
+        "source": "import math\na,b,c,d,e=map(float,input().split())\nscores=[]\nwhile 1:\n try:\n  F,C=map(int,input().split())\n  if F+C>8:print(\"INVALID\")\n  else:\n   x=math.log(1+F)\n   y=math.log(1+C)\n   s=a*x+b*y+c*x*x+d*y*y+e*x*y\n   scores+=[s]\n   print(f\"{s:.3f}\")\n   if len(scores)>=3:print(f\"BEST {max(scores):.3f}\");exit()\n except:pass\n",
+        "hash": "1596551c9fbf207072d61a869cd7d31596e6743ca551dba91ef15d743f7cd500"
+      }
+    ],
+    "selected": 0,
+    "events": [
+      {
+        "state": "draft",
+        "ms": 0
+      },
+      {
+        "state": "check",
+        "ms": 1508,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "state": "focus",
+        "ms": 18769,
+        "target": 2
+      },
+      {
+        "state": "replace",
+        "ms": 18769
+      },
+      {
+        "state": "select",
+        "ms": 20095,
+        "selected": 0,
+        "reason": "unchanged"
+      }
+    ],
+    "reason": "unchanged",
+    "elapsedMs": 20095,
+    "wallMs": 48441
+  },
+  {
+    "model": "mistralai/ministral-8b-2512",
+    "provider": "mistral",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 197,
+        "output": 227,
+        "cost": 0.000062964,
+        "ms": 1761
+      },
+      {
+        "toolsOffered": 0,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 483,
+        "output": 213,
+        "cost": 0.000103356,
+        "ms": 1689
+      }
+    ],
+    "task": {
+      "filename": "game.py",
+      "language": "Python 3 (standard library only)",
+      "tags": [
+        "python",
+        "py",
+        "python3"
+      ],
+      "specification": "Build a playable terminal dating game: guess which mix of flowers and candy your date likes.\nFirst stdin line gives five hidden float weights a b c d e (space separated). Then read guesses, one line per turn: two nonnegative integers F C with F+C <= 8. Print INVALID for a bad line and do not count it. For each valid guess print its score to 3 decimal places: x=ln(1+F), y=ln(1+C), score=a*x+b*y+c*x*x+d*y*y+e*x*y. After 3 valid guesses print BEST followed by the highest score to 3 decimals and stop. Stop quietly on early EOF. No prompts or extra output. Keep the code short.",
+      "examples": [
+        {
+          "input": "1 0 0 0 0\n1 0\n2 0\n3 0\n",
+          "expected": "0.693\n1.099\n1.386\nBEST 1.386"
+        },
+        {
+          "input": "0 1 0 0 0\n\n0 1\n",
+          "expected": "INVALID\n0.693"
+        },
+        {
+          "input": "0 0 0 0 1\n1 1\n",
+          "expected": "0.480"
+        },
+        {
+          "input": "-1 0 0 0 0\n9 1\n3 0\n1 0\n2 0\n",
+          "expected": "INVALID\n-1.386\n-0.693\n-1.099\nBEST -0.693"
+        },
+        {
+          "input": "0 0 1 1 0\nx y\n1 1\n",
+          "expected": "INVALID\n0.961"
+        }
+      ],
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools."
+    },
+    "startedAt": "2026-12-15T17:07:53.631Z",
+    "environment": {
+      "profile": {
+        "version": 1,
+        "profile": "python",
+        "entry": "game.py",
+        "checks": [
+          "turns",
+          "blank",
+          "mixed",
+          "limit",
+          "parse"
+        ],
+        "ext": "py",
+        "language": "Python",
+        "framework": "Flask",
+        "runner": "pytest",
+        "image": "core"
+      },
+      "id": "sha256:d325ae4dfd7da7c5a06b3e5ffce41722969313bfcc58a683910039412433e5f0",
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools.",
+      "metrics": [
+        {
+          "phase": "setup",
+          "cpuMs": 1406.201,
+          "peakBytes": 35753984,
+          "wallMs": 2209
+        },
+        {
+          "phase": "public",
+          "cpuMs": 569.271,
+          "peakBytes": 15597568,
+          "wallMs": 1292,
+          "checks": [
+            {
+              "id": "turns",
+              "kind": "pass",
+              "ms": 51,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "1bb9783be26fa58899a133b9ba059070f258d44562d1dd958ba6e6f53e896ea5"
+            },
+            {
+              "id": "blank",
+              "kind": "wrong",
+              "ms": 37,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"INVALID\\n0.693\",\"actual\":\"0.693\"}",
+              "hash": "1bb9783be26fa58899a133b9ba059070f258d44562d1dd958ba6e6f53e896ea5"
+            },
+            {
+              "id": "mixed",
+              "kind": "pass",
+              "ms": 45,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "1bb9783be26fa58899a133b9ba059070f258d44562d1dd958ba6e6f53e896ea5"
+            },
+            {
+              "id": "limit",
+              "kind": "pass",
+              "ms": 41,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "1bb9783be26fa58899a133b9ba059070f258d44562d1dd958ba6e6f53e896ea5"
+            },
+            {
+              "id": "parse",
+              "kind": "wrong",
+              "ms": 36,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"INVALID\\n0.961\",\"actual\":\"0.961\"}",
+              "hash": "1bb9783be26fa58899a133b9ba059070f258d44562d1dd958ba6e6f53e896ea5"
+            }
+          ]
+        },
+        {
+          "phase": "public",
+          "cpuMs": 674.474,
+          "peakBytes": 15671296,
+          "wallMs": 1447,
+          "checks": [
+            {
+              "id": "blank",
+              "kind": "wrong",
+              "ms": 32,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"INVALID\\n0.693\",\"actual\":\"0.693\"}",
+              "hash": "a066efe1ae7327e93c9e6305cfebb97d4d87ab9fc07e4ca4a9045960df079b92"
+            },
+            {
+              "id": "turns",
+              "kind": "pass",
+              "ms": 39,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "a066efe1ae7327e93c9e6305cfebb97d4d87ab9fc07e4ca4a9045960df079b92"
+            },
+            {
+              "id": "mixed",
+              "kind": "pass",
+              "ms": 36,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "a066efe1ae7327e93c9e6305cfebb97d4d87ab9fc07e4ca4a9045960df079b92"
+            },
+            {
+              "id": "limit",
+              "kind": "pass",
+              "ms": 55,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "a066efe1ae7327e93c9e6305cfebb97d4d87ab9fc07e4ca4a9045960df079b92"
+            },
+            {
+              "id": "parse",
+              "kind": "wrong",
+              "ms": 54,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"INVALID\\n0.961\",\"actual\":\"0.961\"}",
+              "hash": "a066efe1ae7327e93c9e6305cfebb97d4d87ab9fc07e4ca4a9045960df079b92"
+            }
+          ]
+        },
+        {
+          "phase": "hidden",
+          "cpuMs": 766.123,
+          "peakBytes": 13107200,
+          "wallMs": 1541
+        },
+        {
+          "phase": "hidden",
+          "cpuMs": 682.291,
+          "peakBytes": 12681216,
+          "wallMs": 1386
+        }
+      ]
+    },
+    "mode": "steered",
+    "attempts": [
+      {
+        "startedMs": 0,
+        "reply": {
+          "finish": "stop",
+          "content": "```python\nimport sys\nimport math\n\ndef main():\n    weights = list(map(float, sys.stdin.readline().split()))\n    a, b, c, d, e = weights\n    guesses = []\n    for line in sys.stdin:\n        try:\n            F, C = map(int, line.split())\n            if F < 0 or C < 0 or F + C > 8:\n                print(\"INVALID\")\n                continue\n            x = math.log(1 + F)\n            y = math.log(1 + C)\n            score = a * x + b * y + c * x * x + d * y * y + e * x * y\n            print(f\"{score:.3f}\")\n            guesses.append((score, F, C))\n            if len(guesses) == 3:\n                best = max(guesses, key=lambda x: x[0])\n                print(f\"BEST {best[0]:.3f}\")\n                return\n        except:\n            continue\n\nif __name__ == \"__main__\":\n    main()\n```"
+        },
+        "receivedMs": 1761,
+        "source": "import sys\nimport math\n\ndef main():\n    weights = list(map(float, sys.stdin.readline().split()))\n    a, b, c, d, e = weights\n    guesses = []\n    for line in sys.stdin:\n        try:\n            F, C = map(int, line.split())\n            if F < 0 or C < 0 or F + C > 8:\n                print(\"INVALID\")\n                continue\n            x = math.log(1 + F)\n            y = math.log(1 + C)\n            score = a * x + b * y + c * x * x + d * y * y + e * x * y\n            print(f\"{score:.3f}\")\n            guesses.append((score, F, C))\n            if len(guesses) == 3:\n                best = max(guesses, key=lambda x: x[0])\n                print(f\"BEST {best[0]:.3f}\")\n                return\n        except:\n            continue\n\nif __name__ == \"__main__\":\n    main()\n",
+        "hash": "1bb9783be26fa58899a133b9ba059070f258d44562d1dd958ba6e6f53e896ea5",
+        "check": {
+          "passed": [
+            0,
+            2,
+            3
+          ],
+          "example": {
+            "input": "0 1 0 0 0\n\n0 1\n",
+            "expected": "INVALID\n0.693",
+            "actual": "0.693"
+          }
+        },
+        "checkedMs": 3056,
+        "grade": {
+          "score": 8,
+          "summary": "8/9 game tests, 8/8 best scores",
+          "checks": [
+            {
+              "name": "linear and zero gifts",
+              "passed": true,
+              "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+              "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+              "actual": "0.000\n2.197\n4.394\nBEST 4.394",
+              "exitCode": 0
+            },
+            {
+              "name": "squared terms",
+              "passed": true,
+              "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+              "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "actual": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "exitCode": 0
+            },
+            {
+              "name": "complements",
+              "passed": true,
+              "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+              "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+              "actual": "4.403\n0.000\n2.111\nBEST 4.403",
+              "exitCode": 0
+            },
+            {
+              "name": "substitutes",
+              "passed": true,
+              "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+              "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "actual": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "exitCode": 0
+            },
+            {
+              "name": "negative best and stop",
+              "passed": true,
+              "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+              "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "actual": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "exitCode": 0
+            },
+            {
+              "name": "budget and signs",
+              "passed": true,
+              "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+              "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "actual": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "exitCode": 0
+            },
+            {
+              "name": "malformed guesses",
+              "passed": false,
+              "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+              "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+              "actual": "2.079\n2.197\n1.099\nBEST 2.197",
+              "exitCode": 0
+            },
+            {
+              "name": "early EOF",
+              "passed": true,
+              "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+              "expected": "3.074\n0.597",
+              "actual": "3.074\n0.597",
+              "exitCode": 0
+            },
+            {
+              "name": "below minus one",
+              "passed": true,
+              "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+              "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "actual": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "exitCode": 0
+            }
+          ]
+        },
+        "gradeMs": 1542
+      },
+      {
+        "startedMs": 3060,
+        "reply": {
+          "finish": "stop",
+          "content": "```python\nimport sys\nimport math\n\ndef main():\n    weights = list(map(float, sys.stdin.readline().split()))\n    a, b, c, d, e = weights\n    guesses = []\n    for line in sys.stdin:\n        line = line.strip()\n        if not line:\n            continue\n        try:\n            F, C = map(int, line.split())\n            if F < 0 or C < 0 or F + C > 8:\n                print(\"INVALID\")\n                continue\n            x = math.log(1 + F)\n            y = math.log(1 + C)\n            score = a*x + b*y + c*x*x + d*y*y + e*x*y\n            print(f\"{score:.3f}\")\n            guesses.append(score)\n            if len(guesses) == 3:\n                print(f\"BEST {max(guesses):.3f}\")\n                return\n        except:\n            continue\n\nif __name__ == \"__main__\":\n    main()\n```"
+        },
+        "receivedMs": 4748,
+        "source": "import sys\nimport math\n\ndef main():\n    weights = list(map(float, sys.stdin.readline().split()))\n    a, b, c, d, e = weights\n    guesses = []\n    for line in sys.stdin:\n        line = line.strip()\n        if not line:\n            continue\n        try:\n            F, C = map(int, line.split())\n            if F < 0 or C < 0 or F + C > 8:\n                print(\"INVALID\")\n                continue\n            x = math.log(1 + F)\n            y = math.log(1 + C)\n            score = a*x + b*y + c*x*x + d*y*y + e*x*y\n            print(f\"{score:.3f}\")\n            guesses.append(score)\n            if len(guesses) == 3:\n                print(f\"BEST {max(guesses):.3f}\")\n                return\n        except:\n            continue\n\nif __name__ == \"__main__\":\n    main()\n",
+        "hash": "a066efe1ae7327e93c9e6305cfebb97d4d87ab9fc07e4ca4a9045960df079b92",
+        "check": {
+          "passed": [
+            0,
+            2,
+            3
+          ],
+          "example": {
+            "input": "0 1 0 0 0\n\n0 1\n",
+            "expected": "INVALID\n0.693",
+            "actual": "0.693"
+          }
+        },
+        "checkedMs": 6198,
+        "grade": {
+          "score": 8,
+          "summary": "8/9 game tests, 8/8 best scores",
+          "checks": [
+            {
+              "name": "linear and zero gifts",
+              "passed": true,
+              "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+              "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+              "actual": "0.000\n2.197\n4.394\nBEST 4.394",
+              "exitCode": 0
+            },
+            {
+              "name": "squared terms",
+              "passed": true,
+              "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+              "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "actual": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "exitCode": 0
+            },
+            {
+              "name": "complements",
+              "passed": true,
+              "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+              "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+              "actual": "4.403\n0.000\n2.111\nBEST 4.403",
+              "exitCode": 0
+            },
+            {
+              "name": "substitutes",
+              "passed": true,
+              "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+              "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "actual": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "exitCode": 0
+            },
+            {
+              "name": "negative best and stop",
+              "passed": true,
+              "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+              "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "actual": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "exitCode": 0
+            },
+            {
+              "name": "budget and signs",
+              "passed": true,
+              "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+              "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "actual": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "exitCode": 0
+            },
+            {
+              "name": "malformed guesses",
+              "passed": false,
+              "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+              "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+              "actual": "2.079\n2.197\n1.099\nBEST 2.197",
+              "exitCode": 0
+            },
+            {
+              "name": "early EOF",
+              "passed": true,
+              "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+              "expected": "3.074\n0.597",
+              "actual": "3.074\n0.597",
+              "exitCode": 0
+            },
+            {
+              "name": "below minus one",
+              "passed": true,
+              "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+              "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "actual": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "exitCode": 0
+            }
+          ]
+        },
+        "gradeMs": 1387
+      }
+    ],
+    "selected": 0,
+    "events": [
+      {
+        "state": "draft",
+        "ms": 0
+      },
+      {
+        "state": "check",
+        "ms": 1764,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "state": "focus",
+        "ms": 3060,
+        "target": 1
+      },
+      {
+        "state": "replace",
+        "ms": 3060
+      },
+      {
+        "state": "regression",
+        "ms": 4750,
+        "order": [
+          1,
+          0,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "state": "select",
+        "ms": 6198,
+        "selected": 0,
+        "reason": "no_gain"
+      }
+    ],
+    "reason": "no_gain",
+    "elapsedMs": 6198,
+    "wallMs": 9129
+  },
+  {
+    "model": "ibm-granite/granite-4.2-8b",
+    "provider": "coreweave",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 8192,
+        "status": 200,
+        "provider": "CoreWeave",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 222,
+        "output": 8041,
+        "cost": 0.0012072753,
+        "ms": 195834
+      }
+    ],
+    "task": {
+      "filename": "game.py",
+      "language": "Python 3 (standard library only)",
+      "tags": [
+        "python",
+        "py",
+        "python3"
+      ],
+      "specification": "Build a playable terminal dating game: guess which mix of flowers and candy your date likes.\nFirst stdin line gives five hidden float weights a b c d e (space separated). Then read guesses, one line per turn: two nonnegative integers F C with F+C <= 8. Print INVALID for a bad line and do not count it. For each valid guess print its score to 3 decimal places: x=ln(1+F), y=ln(1+C), score=a*x+b*y+c*x*x+d*y*y+e*x*y. After 3 valid guesses print BEST followed by the highest score to 3 decimals and stop. Stop quietly on early EOF. No prompts or extra output. Keep the code short.",
+      "examples": [
+        {
+          "input": "1 0 0 0 0\n1 0\n2 0\n3 0\n",
+          "expected": "0.693\n1.099\n1.386\nBEST 1.386"
+        },
+        {
+          "input": "0 1 0 0 0\n\n0 1\n",
+          "expected": "INVALID\n0.693"
+        },
+        {
+          "input": "0 0 0 0 1\n1 1\n",
+          "expected": "0.480"
+        },
+        {
+          "input": "-1 0 0 0 0\n9 1\n3 0\n1 0\n2 0\n",
+          "expected": "INVALID\n-1.386\n-0.693\n-1.099\nBEST -0.693"
+        },
+        {
+          "input": "0 0 1 1 0\nx y\n1 1\n",
+          "expected": "INVALID\n0.961"
+        }
+      ],
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools."
+    },
+    "startedAt": "2026-12-15T17:08:04.101Z",
+    "environment": {
+      "profile": {
+        "version": 1,
+        "profile": "python",
+        "entry": "game.py",
+        "checks": [
+          "turns",
+          "blank",
+          "mixed",
+          "limit",
+          "parse"
+        ],
+        "ext": "py",
+        "language": "Python",
+        "framework": "Flask",
+        "runner": "pytest",
+        "image": "core"
+      },
+      "id": "sha256:d325ae4dfd7da7c5a06b3e5ffce41722969313bfcc58a683910039412433e5f0",
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools.",
+      "metrics": [
+        {
+          "phase": "setup",
+          "cpuMs": 775.009,
+          "peakBytes": 36737024,
+          "wallMs": 1337
+        },
+        {
+          "phase": "public",
+          "cpuMs": 934.592,
+          "peakBytes": 15802368,
+          "wallMs": 2111,
+          "checks": [
+            {
+              "id": "turns",
+              "kind": "pass",
+              "ms": 66,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "2c8552845a43ed28dbd4087b1a90062864aa9467ec3d814c14e39e6910ee2883"
+            },
+            {
+              "id": "blank",
+              "kind": "pass",
+              "ms": 54,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "2c8552845a43ed28dbd4087b1a90062864aa9467ec3d814c14e39e6910ee2883"
+            },
+            {
+              "id": "mixed",
+              "kind": "pass",
+              "ms": 63,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "2c8552845a43ed28dbd4087b1a90062864aa9467ec3d814c14e39e6910ee2883"
+            },
+            {
+              "id": "limit",
+              "kind": "pass",
+              "ms": 68,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "2c8552845a43ed28dbd4087b1a90062864aa9467ec3d814c14e39e6910ee2883"
+            },
+            {
+              "id": "parse",
+              "kind": "pass",
+              "ms": 65,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "2c8552845a43ed28dbd4087b1a90062864aa9467ec3d814c14e39e6910ee2883"
+            }
+          ]
+        },
+        {
+          "phase": "hidden",
+          "cpuMs": 834.175,
+          "peakBytes": 14274560,
+          "wallMs": 1667
+        }
+      ]
+    },
+    "mode": "steered",
+    "attempts": [
+      {
+        "startedMs": 0,
+        "reply": {
+          "finish": "stop",
+          "content": "import sys, math\nlines = sys.stdin.read().splitlines()\nif lines:\n    a,b,c,d,e = map(float, lines[0].split())\n    scores=[];v=0\n    for line in lines[1:]:\n        line=line.strip()\n        if not line: print(\"INVALID\");continue\n        parts=line.split()\n        if len(parts)!=2: print(\"INVALID\");continue\n        try: F=int(parts[0]); C=int(parts[1])\n        except: print(\"INVALID\");continue\n        if F<0 or C<0 or F+C>8: print(\"INVALID\");continue\n        x=math.log(1+F); y=math.log(1+C)\n        sc=a*x+b*y+c*x*x+d*y*y+e*x*y\n        print(f\"{sc:.3f}\")\n        scores.append(sc);v+=1\n        if v==3:\n            print(f\"BEST {max(scores):.3f}\")\n            break"
+        },
+        "receivedMs": 195834,
+        "source": "import sys, math\nlines = sys.stdin.read().splitlines()\nif lines:\n    a,b,c,d,e = map(float, lines[0].split())\n    scores=[];v=0\n    for line in lines[1:]:\n        line=line.strip()\n        if not line: print(\"INVALID\");continue\n        parts=line.split()\n        if len(parts)!=2: print(\"INVALID\");continue\n        try: F=int(parts[0]); C=int(parts[1])\n        except: print(\"INVALID\");continue\n        if F<0 or C<0 or F+C>8: print(\"INVALID\");continue\n        x=math.log(1+F); y=math.log(1+C)\n        sc=a*x+b*y+c*x*x+d*y*y+e*x*y\n        print(f\"{sc:.3f}\")\n        scores.append(sc);v+=1\n        if v==3:\n            print(f\"BEST {max(scores):.3f}\")\n            break\n",
+        "hash": "2c8552845a43ed28dbd4087b1a90062864aa9467ec3d814c14e39e6910ee2883",
+        "check": {
+          "passed": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "checkedMs": 197947,
+        "grade": {
+          "score": 9,
+          "summary": "9/9 game tests, 8/8 best scores",
+          "checks": [
+            {
+              "name": "linear and zero gifts",
+              "passed": true,
+              "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+              "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+              "actual": "0.000\n2.197\n4.394\nBEST 4.394",
+              "exitCode": 0
+            },
+            {
+              "name": "squared terms",
+              "passed": true,
+              "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+              "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "actual": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "exitCode": 0
+            },
+            {
+              "name": "complements",
+              "passed": true,
+              "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+              "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+              "actual": "4.403\n0.000\n2.111\nBEST 4.403",
+              "exitCode": 0
+            },
+            {
+              "name": "substitutes",
+              "passed": true,
+              "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+              "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "actual": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "exitCode": 0
+            },
+            {
+              "name": "negative best and stop",
+              "passed": true,
+              "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+              "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "actual": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "exitCode": 0
+            },
+            {
+              "name": "budget and signs",
+              "passed": true,
+              "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+              "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "actual": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "exitCode": 0
+            },
+            {
+              "name": "malformed guesses",
+              "passed": true,
+              "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+              "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+              "actual": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+              "exitCode": 0
+            },
+            {
+              "name": "early EOF",
+              "passed": true,
+              "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+              "expected": "3.074\n0.597",
+              "actual": "3.074\n0.597",
+              "exitCode": 0
+            },
+            {
+              "name": "below minus one",
+              "passed": true,
+              "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+              "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "actual": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "exitCode": 0
+            }
+          ]
+        },
+        "gradeMs": 1668
+      }
+    ],
+    "selected": 0,
+    "events": [
+      {
+        "state": "draft",
+        "ms": 0
+      },
+      {
+        "state": "check",
+        "ms": 195836,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "state": "select",
+        "ms": 197947,
+        "selected": 0,
+        "reason": "public_clean"
+      }
+    ],
+    "reason": "public_clean",
+    "elapsedMs": 197947,
+    "wallMs": 199618
+  },
+  {
+    "model": "liquid/lfm-3-1.7b",
+    "provider": "liquid",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 8192,
+        "status": 200,
+        "provider": "Liquid",
+        "finish": "length",
+        "requestedTools": [],
+        "input": 199,
+        "output": 8192,
+        "cost": 0.0016377768,
+        "ms": 24602
+      }
+    ],
+    "task": {
+      "filename": "game.py",
+      "language": "Python 3 (standard library only)",
+      "tags": [
+        "python",
+        "py",
+        "python3"
+      ],
+      "specification": "Build a playable terminal dating game: guess which mix of flowers and candy your date likes.\nFirst stdin line gives five hidden float weights a b c d e (space separated). Then read guesses, one line per turn: two nonnegative integers F C with F+C <= 8. Print INVALID for a bad line and do not count it. For each valid guess print its score to 3 decimal places: x=ln(1+F), y=ln(1+C), score=a*x+b*y+c*x*x+d*y*y+e*x*y. After 3 valid guesses print BEST followed by the highest score to 3 decimals and stop. Stop quietly on early EOF. No prompts or extra output. Keep the code short.",
+      "examples": [
+        {
+          "input": "1 0 0 0 0\n1 0\n2 0\n3 0\n",
+          "expected": "0.693\n1.099\n1.386\nBEST 1.386"
+        },
+        {
+          "input": "0 1 0 0 0\n\n0 1\n",
+          "expected": "INVALID\n0.693"
+        },
+        {
+          "input": "0 0 0 0 1\n1 1\n",
+          "expected": "0.480"
+        },
+        {
+          "input": "-1 0 0 0 0\n9 1\n3 0\n1 0\n2 0\n",
+          "expected": "INVALID\n-1.386\n-0.693\n-1.099\nBEST -0.693"
+        },
+        {
+          "input": "0 0 1 1 0\nx y\n1 1\n",
+          "expected": "INVALID\n0.961"
+        }
+      ],
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools."
+    },
+    "startedAt": "2026-12-15T17:11:26.321Z",
+    "environment": {
+      "profile": {
+        "version": 1,
+        "profile": "python",
+        "entry": "game.py",
+        "checks": [
+          "turns",
+          "blank",
+          "mixed",
+          "limit",
+          "parse"
+        ],
+        "ext": "py",
+        "language": "Python",
+        "framework": "Flask",
+        "runner": "pytest",
+        "image": "core"
+      },
+      "id": "sha256:d325ae4dfd7da7c5a06b3e5ffce41722969313bfcc58a683910039412433e5f0",
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools.",
+      "metrics": [
+        {
+          "phase": "setup",
+          "cpuMs": 1752.37,
+          "peakBytes": 37208064,
+          "wallMs": 2569
+        }
+      ]
+    },
+    "mode": "steered",
+    "attempts": [
+      {
+        "startedMs": 0,
+        "reply": {
+          "finish": "length",
+          "content": null
+        },
+        "receivedMs": 24602
+      }
+    ],
+    "selected": null,
+    "events": [
+      {
+        "state": "draft",
+        "ms": 0
+      },
+      {
+        "state": "select",
+        "ms": 24602,
+        "selected": null,
+        "reason": "incomplete_response"
+      }
+    ],
+    "reason": "incomplete_response",
+    "failedAttempt": 1,
+    "elapsedMs": 24602,
+    "wallMs": 24603
+  },
+  {
+    "model": "prism-ml/ternary-bonsai-2-9b",
+    "provider": "darkbloom",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 8192,
+        "status": 200,
+        "provider": "Darkbloom",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 202,
+        "output": 7722,
+        "cost": 0.0010098198,
+        "ms": 63989
+      },
+      {
+        "toolsOffered": 0,
+        "max": 8192,
+        "status": 200,
+        "provider": "Darkbloom",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 512,
+        "output": 5842,
+        "cost": 0.0007924158,
+        "ms": 48815
+      }
+    ],
+    "task": {
+      "filename": "game.py",
+      "language": "Python 3 (standard library only)",
+      "tags": [
+        "python",
+        "py",
+        "python3"
+      ],
+      "specification": "Build a playable terminal dating game: guess which mix of flowers and candy your date likes.\nFirst stdin line gives five hidden float weights a b c d e (space separated). Then read guesses, one line per turn: two nonnegative integers F C with F+C <= 8. Print INVALID for a bad line and do not count it. For each valid guess print its score to 3 decimal places: x=ln(1+F), y=ln(1+C), score=a*x+b*y+c*x*x+d*y*y+e*x*y. After 3 valid guesses print BEST followed by the highest score to 3 decimals and stop. Stop quietly on early EOF. No prompts or extra output. Keep the code short.",
+      "examples": [
+        {
+          "input": "1 0 0 0 0\n1 0\n2 0\n3 0\n",
+          "expected": "0.693\n1.099\n1.386\nBEST 1.386"
+        },
+        {
+          "input": "0 1 0 0 0\n\n0 1\n",
+          "expected": "INVALID\n0.693"
+        },
+        {
+          "input": "0 0 0 0 1\n1 1\n",
+          "expected": "0.480"
+        },
+        {
+          "input": "-1 0 0 0 0\n9 1\n3 0\n1 0\n2 0\n",
+          "expected": "INVALID\n-1.386\n-0.693\n-1.099\nBEST -0.693"
+        },
+        {
+          "input": "0 0 1 1 0\nx y\n1 1\n",
+          "expected": "INVALID\n0.961"
+        }
+      ],
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools."
+    },
+    "startedAt": "2026-12-15T17:11:51.872Z",
+    "environment": {
+      "profile": {
+        "version": 1,
+        "profile": "python",
+        "entry": "game.py",
+        "checks": [
+          "turns",
+          "blank",
+          "mixed",
+          "limit",
+          "parse"
+        ],
+        "ext": "py",
+        "language": "Python",
+        "framework": "Flask",
+        "runner": "pytest",
+        "image": "core"
+      },
+      "id": "sha256:d325ae4dfd7da7c5a06b3e5ffce41722969313bfcc58a683910039412433e5f0",
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools.",
+      "metrics": [
+        {
+          "phase": "setup",
+          "cpuMs": 516.62,
+          "peakBytes": 36786176,
+          "wallMs": 945
+        },
+        {
+          "phase": "public",
+          "cpuMs": 351.983,
+          "peakBytes": 15437824,
+          "wallMs": 845,
+          "checks": [
+            {
+              "id": "turns",
+              "kind": "wrong",
+              "ms": 23,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"0.693\\n1.099\\n1.386\\nBEST 1.386\",\"actual\":\"0.693\\n1.099\\n1.386\\nBEST -inf\"}",
+              "hash": "374f0e25b6ca84ab113f73c9e819de44ab1d4f82203eee7e9cc4fc238e16462a"
+            },
+            {
+              "id": "blank",
+              "kind": "pass",
+              "ms": 23,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "374f0e25b6ca84ab113f73c9e819de44ab1d4f82203eee7e9cc4fc238e16462a"
+            },
+            {
+              "id": "mixed",
+              "kind": "pass",
+              "ms": 22,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "374f0e25b6ca84ab113f73c9e819de44ab1d4f82203eee7e9cc4fc238e16462a"
+            },
+            {
+              "id": "limit",
+              "kind": "wrong",
+              "ms": 25,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"INVALID\\n-1.386\\n-0.693\\n-1.099\\nBEST -0.693\",\"actual\":\"INVALID\\n-1.386\\n-0.693\\n-1.099\\nBEST -inf\"}",
+              "hash": "374f0e25b6ca84ab113f73c9e819de44ab1d4f82203eee7e9cc4fc238e16462a"
+            },
+            {
+              "id": "parse",
+              "kind": "pass",
+              "ms": 25,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "374f0e25b6ca84ab113f73c9e819de44ab1d4f82203eee7e9cc4fc238e16462a"
+            }
+          ]
+        },
+        {
+          "phase": "public",
+          "cpuMs": 203.821,
+          "peakBytes": 15392768,
+          "wallMs": 552,
+          "checks": [
+            {
+              "id": "turns",
+              "kind": "pass",
+              "ms": 13,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "64598f2554c49a7e26ad1a9247830dac02954ad07b0d5c1ca4d3e42bb9fe086b"
+            },
+            {
+              "id": "blank",
+              "kind": "pass",
+              "ms": 15,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "64598f2554c49a7e26ad1a9247830dac02954ad07b0d5c1ca4d3e42bb9fe086b"
+            },
+            {
+              "id": "mixed",
+              "kind": "pass",
+              "ms": 16,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "64598f2554c49a7e26ad1a9247830dac02954ad07b0d5c1ca4d3e42bb9fe086b"
+            },
+            {
+              "id": "limit",
+              "kind": "pass",
+              "ms": 15,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "64598f2554c49a7e26ad1a9247830dac02954ad07b0d5c1ca4d3e42bb9fe086b"
+            },
+            {
+              "id": "parse",
+              "kind": "pass",
+              "ms": 14,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "64598f2554c49a7e26ad1a9247830dac02954ad07b0d5c1ca4d3e42bb9fe086b"
+            }
+          ]
+        },
+        {
+          "phase": "hidden",
+          "cpuMs": 221.766,
+          "peakBytes": 13701120,
+          "wallMs": 586
+        },
+        {
+          "phase": "hidden",
+          "cpuMs": 224.83,
+          "peakBytes": 13463552,
+          "wallMs": 599
+        }
+      ]
+    },
+    "mode": "steered",
+    "attempts": [
+      {
+        "startedMs": 0,
+        "reply": {
+          "finish": "stop",
+          "content": "\n\n```python\nimport sys\nimport math\n\nw = list(map(float, sys.stdin.readline().split()))\na, b, c, d, e = w\n\nbest = -float('inf')\ncnt = 0\n\nfor line in sys.stdin:\n    parts = line.strip().split()\n    if len(parts) != 2:\n        print(\"INVALID\")\n        continue\n    try:\n        f = int(parts[0])\n        cv = int(parts[1])\n    except ValueError:\n        print(\"INVALID\")\n        continue\n\n    if f < 0 or cv < 0 or f + cv > 8:\n        print(\"INVALID\")\n        continue\n\n    x = math.log(1 + f)\n    y = math.log(1 + cv)\n    score = a * x + b * y + c * x * x + d * y * y + e * x * y\n\n    print(f\"{score:.3f}\")\n    cnt += 1\n    if cnt == 3:\n        print(f\"BEST {best:.3f}\")\n        break\n```"
+        },
+        "receivedMs": 63989,
+        "source": "import sys\nimport math\n\nw = list(map(float, sys.stdin.readline().split()))\na, b, c, d, e = w\n\nbest = -float('inf')\ncnt = 0\n\nfor line in sys.stdin:\n    parts = line.strip().split()\n    if len(parts) != 2:\n        print(\"INVALID\")\n        continue\n    try:\n        f = int(parts[0])\n        cv = int(parts[1])\n    except ValueError:\n        print(\"INVALID\")\n        continue\n\n    if f < 0 or cv < 0 or f + cv > 8:\n        print(\"INVALID\")\n        continue\n\n    x = math.log(1 + f)\n    y = math.log(1 + cv)\n    score = a * x + b * y + c * x * x + d * y * y + e * x * y\n\n    print(f\"{score:.3f}\")\n    cnt += 1\n    if cnt == 3:\n        print(f\"BEST {best:.3f}\")\n        break\n",
+        "hash": "374f0e25b6ca84ab113f73c9e819de44ab1d4f82203eee7e9cc4fc238e16462a",
+        "check": {
+          "passed": [
+            1,
+            2,
+            4
+          ],
+          "example": {
+            "input": "1 0 0 0 0\n1 0\n2 0\n3 0\n",
+            "expected": "0.693\n1.099\n1.386\nBEST 1.386",
+            "actual": "0.693\n1.099\n1.386\nBEST -inf"
+          }
+        },
+        "checkedMs": 64836,
+        "grade": {
+          "score": 1,
+          "summary": "1/9 game tests, 0/8 best scores",
+          "checks": [
+            {
+              "name": "linear and zero gifts",
+              "passed": false,
+              "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+              "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+              "actual": "0.000\n2.197\n4.394\nBEST -inf",
+              "exitCode": 0
+            },
+            {
+              "name": "squared terms",
+              "passed": false,
+              "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+              "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "actual": "-0.480\n0.907\n1.024\nBEST -inf",
+              "exitCode": 0
+            },
+            {
+              "name": "complements",
+              "passed": false,
+              "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+              "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+              "actual": "4.403\n0.000\n2.111\nBEST -inf",
+              "exitCode": 0
+            },
+            {
+              "name": "substitutes",
+              "passed": false,
+              "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+              "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "actual": "-1.495\n1.064\n0.971\nBEST -inf",
+              "exitCode": 0
+            },
+            {
+              "name": "negative best and stop",
+              "passed": false,
+              "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+              "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "actual": "-0.693\n-3.584\n-3.332\nBEST -inf",
+              "exitCode": 0
+            },
+            {
+              "name": "budget and signs",
+              "passed": false,
+              "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+              "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "actual": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST -inf",
+              "exitCode": 0
+            },
+            {
+              "name": "malformed guesses",
+              "passed": false,
+              "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+              "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+              "actual": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST -inf",
+              "exitCode": 0
+            },
+            {
+              "name": "early EOF",
+              "passed": true,
+              "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+              "expected": "3.074\n0.597",
+              "actual": "3.074\n0.597",
+              "exitCode": 0
+            },
+            {
+              "name": "below minus one",
+              "passed": false,
+              "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+              "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "actual": "-1.386\n-3.584\n-3.332\nBEST -inf",
+              "exitCode": 0
+            }
+          ]
+        },
+        "gradeMs": 586
+      },
+      {
+        "startedMs": 64837,
+        "reply": {
+          "finish": "stop",
+          "content": "\n\nimport sys\nimport math\n\nw = list(map(float, sys.stdin.readline().split()))\na, b, c, d, e = w\n\nbest = -float('inf')\ncnt = 0\n\nfor line in sys.stdin:\n    parts = line.strip().split()\n    if len(parts) != 2:\n        print(\"INVALID\")\n        continue\n    try:\n        f = int(parts[0])\n        cv = int(parts[1])\n    except ValueError:\n        print(\"INVALID\")\n        continue\n\n    if f < 0 or cv < 0 or f + cv > 8:\n        print(\"INVALID\")\n        continue\n\n    x = math.log(1 + f)\n    y = math.log(1 + cv)\n    score = a * x + b * y + c * x * x + d * y * y + e * x * y\n\n    print(f\"{score:.3f}\")\n    best = max(best, score)\n    cnt += 1\n    if cnt == 3:\n        print(f\"BEST {best:.3f}\")\n        break"
+        },
+        "receivedMs": 113653,
+        "source": "\n\nimport sys\nimport math\n\nw = list(map(float, sys.stdin.readline().split()))\na, b, c, d, e = w\n\nbest = -float('inf')\ncnt = 0\n\nfor line in sys.stdin:\n    parts = line.strip().split()\n    if len(parts) != 2:\n        print(\"INVALID\")\n        continue\n    try:\n        f = int(parts[0])\n        cv = int(parts[1])\n    except ValueError:\n        print(\"INVALID\")\n        continue\n\n    if f < 0 or cv < 0 or f + cv > 8:\n        print(\"INVALID\")\n        continue\n\n    x = math.log(1 + f)\n    y = math.log(1 + cv)\n    score = a * x + b * y + c * x * x + d * y * y + e * x * y\n\n    print(f\"{score:.3f}\")\n    best = max(best, score)\n    cnt += 1\n    if cnt == 3:\n        print(f\"BEST {best:.3f}\")\n        break\n",
+        "hash": "64598f2554c49a7e26ad1a9247830dac02954ad07b0d5c1ca4d3e42bb9fe086b",
+        "check": {
+          "passed": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "checkedMs": 114207,
+        "grade": {
+          "score": 9,
+          "summary": "9/9 game tests, 8/8 best scores",
+          "checks": [
+            {
+              "name": "linear and zero gifts",
+              "passed": true,
+              "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+              "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+              "actual": "0.000\n2.197\n4.394\nBEST 4.394",
+              "exitCode": 0
+            },
+            {
+              "name": "squared terms",
+              "passed": true,
+              "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+              "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "actual": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "exitCode": 0
+            },
+            {
+              "name": "complements",
+              "passed": true,
+              "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+              "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+              "actual": "4.403\n0.000\n2.111\nBEST 4.403",
+              "exitCode": 0
+            },
+            {
+              "name": "substitutes",
+              "passed": true,
+              "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+              "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "actual": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "exitCode": 0
+            },
+            {
+              "name": "negative best and stop",
+              "passed": true,
+              "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+              "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "actual": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "exitCode": 0
+            },
+            {
+              "name": "budget and signs",
+              "passed": true,
+              "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+              "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "actual": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "exitCode": 0
+            },
+            {
+              "name": "malformed guesses",
+              "passed": true,
+              "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+              "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+              "actual": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+              "exitCode": 0
+            },
+            {
+              "name": "early EOF",
+              "passed": true,
+              "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+              "expected": "3.074\n0.597",
+              "actual": "3.074\n0.597",
+              "exitCode": 0
+            },
+            {
+              "name": "below minus one",
+              "passed": true,
+              "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+              "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "actual": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "exitCode": 0
+            }
+          ]
+        },
+        "gradeMs": 599
+      }
+    ],
+    "selected": 1,
+    "events": [
+      {
+        "state": "draft",
+        "ms": 0
+      },
+      {
+        "state": "check",
+        "ms": 63990,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "state": "focus",
+        "ms": 64837,
+        "target": 0
+      },
+      {
+        "state": "replace",
+        "ms": 64837
+      },
+      {
+        "state": "regression",
+        "ms": 113655,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "state": "select",
+        "ms": 114207,
+        "selected": 1,
+        "reason": "improved"
+      }
+    ],
+    "reason": "improved",
+    "elapsedMs": 114207,
+    "wallMs": 115394
+  },
+  {
+    "model": "qwen/qwen3-vl-8b-instruct",
+    "provider": "parasail",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 8192,
+        "status": 200,
+        "provider": "Parasail",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 197,
+        "output": 205,
+        "cost": 0.00020097,
+        "ms": 1624
+      },
+      {
+        "toolsOffered": 0,
+        "max": 8192,
+        "status": 200,
+        "provider": "Parasail",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 460,
+        "output": 187,
+        "cost": 0.0002526975,
+        "ms": 2276
+      }
+    ],
+    "task": {
+      "filename": "game.py",
+      "language": "Python 3 (standard library only)",
+      "tags": [
+        "python",
+        "py",
+        "python3"
+      ],
+      "specification": "Build a playable terminal dating game: guess which mix of flowers and candy your date likes.\nFirst stdin line gives five hidden float weights a b c d e (space separated). Then read guesses, one line per turn: two nonnegative integers F C with F+C <= 8. Print INVALID for a bad line and do not count it. For each valid guess print its score to 3 decimal places: x=ln(1+F), y=ln(1+C), score=a*x+b*y+c*x*x+d*y*y+e*x*y. After 3 valid guesses print BEST followed by the highest score to 3 decimals and stop. Stop quietly on early EOF. No prompts or extra output. Keep the code short.",
+      "examples": [
+        {
+          "input": "1 0 0 0 0\n1 0\n2 0\n3 0\n",
+          "expected": "0.693\n1.099\n1.386\nBEST 1.386"
+        },
+        {
+          "input": "0 1 0 0 0\n\n0 1\n",
+          "expected": "INVALID\n0.693"
+        },
+        {
+          "input": "0 0 0 0 1\n1 1\n",
+          "expected": "0.480"
+        },
+        {
+          "input": "-1 0 0 0 0\n9 1\n3 0\n1 0\n2 0\n",
+          "expected": "INVALID\n-1.386\n-0.693\n-1.099\nBEST -0.693"
+        },
+        {
+          "input": "0 0 1 1 0\nx y\n1 1\n",
+          "expected": "INVALID\n0.961"
+        }
+      ],
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools."
+    },
+    "startedAt": "2026-12-15T17:13:48.037Z",
+    "environment": {
+      "profile": {
+        "version": 1,
+        "profile": "python",
+        "entry": "game.py",
+        "checks": [
+          "turns",
+          "blank",
+          "mixed",
+          "limit",
+          "parse"
+        ],
+        "ext": "py",
+        "language": "Python",
+        "framework": "Flask",
+        "runner": "pytest",
+        "image": "core"
+      },
+      "id": "sha256:d325ae4dfd7da7c5a06b3e5ffce41722969313bfcc58a683910039412433e5f0",
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools.",
+      "metrics": [
+        {
+          "phase": "setup",
+          "cpuMs": 406.033,
+          "peakBytes": 37146624,
+          "wallMs": 758
+        },
+        {
+          "phase": "public",
+          "cpuMs": 207.679,
+          "peakBytes": 15925248,
+          "wallMs": 551,
+          "checks": [
+            {
+              "id": "turns",
+              "kind": "wrong",
+              "ms": 12,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"0.693\\n1.099\\n1.386\\nBEST 1.386\",\"actual\":\"0.693\\nBEST 0.693\"}",
+              "hash": "e9c2341611197b57d95da1bc2822dc5af74489c22f951bf9d8e9ddbf4dc73bc1"
+            },
+            {
+              "id": "blank",
+              "kind": "wrong",
+              "ms": 13,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"INVALID\\n0.693\",\"actual\":\"0.693\\nBEST 0.693\"}",
+              "hash": "e9c2341611197b57d95da1bc2822dc5af74489c22f951bf9d8e9ddbf4dc73bc1"
+            },
+            {
+              "id": "mixed",
+              "kind": "wrong",
+              "ms": 12,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"0.480\",\"actual\":\"0.961\\nBEST 0.961\"}",
+              "hash": "e9c2341611197b57d95da1bc2822dc5af74489c22f951bf9d8e9ddbf4dc73bc1"
+            },
+            {
+              "id": "limit",
+              "kind": "wrong",
+              "ms": 14,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"INVALID\\n-1.386\\n-0.693\\n-1.099\\nBEST -0.693\",\"actual\":\"INVALID\\n-1.386\\nBEST -1.386\"}",
+              "hash": "e9c2341611197b57d95da1bc2822dc5af74489c22f951bf9d8e9ddbf4dc73bc1"
+            },
+            {
+              "id": "parse",
+              "kind": "wrong",
+              "ms": 14,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"INVALID\\n0.961\",\"actual\":\"0.961\\nBEST 0.961\"}",
+              "hash": "e9c2341611197b57d95da1bc2822dc5af74489c22f951bf9d8e9ddbf4dc73bc1"
+            }
+          ]
+        },
+        {
+          "phase": "public",
+          "cpuMs": 212.466,
+          "peakBytes": 15884288,
+          "wallMs": 604,
+          "checks": [
+            {
+              "id": "mixed",
+              "kind": "wrong",
+              "ms": 12,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"0.480\",\"actual\":\"0.961\"}",
+              "hash": "779b02f5e5ef763d237502b8029c5d4c7ec48be66aa15d85c0f052f678b62ae7"
+            },
+            {
+              "id": "turns",
+              "kind": "pass",
+              "ms": 12,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "779b02f5e5ef763d237502b8029c5d4c7ec48be66aa15d85c0f052f678b62ae7"
+            },
+            {
+              "id": "blank",
+              "kind": "wrong",
+              "ms": 13,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"INVALID\\n0.693\",\"actual\":\"0.693\"}",
+              "hash": "779b02f5e5ef763d237502b8029c5d4c7ec48be66aa15d85c0f052f678b62ae7"
+            },
+            {
+              "id": "limit",
+              "kind": "pass",
+              "ms": 14,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "779b02f5e5ef763d237502b8029c5d4c7ec48be66aa15d85c0f052f678b62ae7"
+            },
+            {
+              "id": "parse",
+              "kind": "wrong",
+              "ms": 15,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"INVALID\\n0.961\",\"actual\":\"0.961\"}",
+              "hash": "779b02f5e5ef763d237502b8029c5d4c7ec48be66aa15d85c0f052f678b62ae7"
+            }
+          ]
+        },
+        {
+          "phase": "hidden",
+          "cpuMs": 240.547,
+          "peakBytes": 13676544,
+          "wallMs": 613
+        },
+        {
+          "phase": "hidden",
+          "cpuMs": 242.251,
+          "peakBytes": 13750272,
+          "wallMs": 606
+        }
+      ]
+    },
+    "mode": "steered",
+    "attempts": [
+      {
+        "startedMs": 0,
+        "reply": {
+          "finish": "stop",
+          "content": "```python\nimport sys\nimport math\n\na, b, c, d, e = map(float, input().split())\nbest = -float('inf')\n\nfor line in sys.stdin:\n    try:\n        f, c = map(int, line.split())\n        if f < 0 or c < 0 or f + c > 8:\n            print(\"INVALID\")\n            continue\n        x = math.log(1 + f)\n        y = math.log(1 + c)\n        score = a * x + b * y + c * x * x + d * y * y + e * x * y\n        print(f\"{score:.3f}\")\n        if score > best:\n            best = score\n        if sum(1 for _ in range(3) if f >= 0 and c >= 0 and f + c <= 8) >= 3:\n            print(f\"BEST {best:.3f}\")\n            break\n    except:\n        pass\n```"
+        },
+        "receivedMs": 1624,
+        "source": "import sys\nimport math\n\na, b, c, d, e = map(float, input().split())\nbest = -float('inf')\n\nfor line in sys.stdin:\n    try:\n        f, c = map(int, line.split())\n        if f < 0 or c < 0 or f + c > 8:\n            print(\"INVALID\")\n            continue\n        x = math.log(1 + f)\n        y = math.log(1 + c)\n        score = a * x + b * y + c * x * x + d * y * y + e * x * y\n        print(f\"{score:.3f}\")\n        if score > best:\n            best = score\n        if sum(1 for _ in range(3) if f >= 0 and c >= 0 and f + c <= 8) >= 3:\n            print(f\"BEST {best:.3f}\")\n            break\n    except:\n        pass\n",
+        "hash": "e9c2341611197b57d95da1bc2822dc5af74489c22f951bf9d8e9ddbf4dc73bc1",
+        "check": {
+          "passed": [],
+          "example": {
+            "input": "0 0 0 0 1\n1 1\n",
+            "expected": "0.480",
+            "actual": "0.961\nBEST 0.961"
+          }
+        },
+        "checkedMs": 2176,
+        "grade": {
+          "score": 0,
+          "summary": "0/9 game tests, 2/8 best scores",
+          "checks": [
+            {
+              "name": "linear and zero gifts",
+              "passed": false,
+              "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+              "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+              "actual": "0.000\nBEST 0.000",
+              "exitCode": 0
+            },
+            {
+              "name": "squared terms",
+              "passed": false,
+              "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+              "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "actual": "0.000\nBEST 0.000",
+              "exitCode": 0
+            },
+            {
+              "name": "complements",
+              "passed": false,
+              "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+              "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+              "actual": "14.765\nBEST 14.765",
+              "exitCode": 0
+            },
+            {
+              "name": "substitutes",
+              "passed": false,
+              "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+              "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "actual": "9.177\nBEST 9.177",
+              "exitCode": 0
+            },
+            {
+              "name": "negative best and stop",
+              "passed": false,
+              "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+              "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "actual": "-0.693\nBEST -0.693",
+              "exitCode": 0
+            },
+            {
+              "name": "budget and signs",
+              "passed": false,
+              "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+              "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "actual": "INVALID\nINVALID\nINVALID\n12.424\nBEST 12.424",
+              "exitCode": 0
+            },
+            {
+              "name": "malformed guesses",
+              "passed": false,
+              "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+              "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+              "actual": "2.560\nBEST 2.560",
+              "exitCode": 0
+            },
+            {
+              "name": "early EOF",
+              "passed": false,
+              "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+              "expected": "3.074\n0.597",
+              "actual": "6.695\nBEST 6.695",
+              "exitCode": 0
+            },
+            {
+              "name": "below minus one",
+              "passed": false,
+              "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+              "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "actual": "-1.386\nBEST -1.386",
+              "exitCode": 0
+            }
+          ]
+        },
+        "gradeMs": 613
+      },
+      {
+        "startedMs": 2177,
+        "reply": {
+          "finish": "stop",
+          "content": "import sys\nimport math\n\na, b, c, d, e = map(float, input().split())\nbest = -float('inf')\nvalid_count = 0\n\nfor line in sys.stdin:\n    try:\n        f, c = map(int, line.split())\n        if f < 0 or c < 0 or f + c > 8:\n            print(\"INVALID\")\n            continue\n        x = math.log(1 + f)\n        y = math.log(1 + c)\n        score = a * x + b * y + c * x * x + d * y * y + e * x * y\n        print(f\"{score:.3f}\")\n        if score > best:\n            best = score\n        valid_count += 1\n        if valid_count >= 3:\n            print(f\"BEST {best:.3f}\")\n            break\n    except:\n        pass"
+        },
+        "receivedMs": 4454,
+        "source": "import sys\nimport math\n\na, b, c, d, e = map(float, input().split())\nbest = -float('inf')\nvalid_count = 0\n\nfor line in sys.stdin:\n    try:\n        f, c = map(int, line.split())\n        if f < 0 or c < 0 or f + c > 8:\n            print(\"INVALID\")\n            continue\n        x = math.log(1 + f)\n        y = math.log(1 + c)\n        score = a * x + b * y + c * x * x + d * y * y + e * x * y\n        print(f\"{score:.3f}\")\n        if score > best:\n            best = score\n        valid_count += 1\n        if valid_count >= 3:\n            print(f\"BEST {best:.3f}\")\n            break\n    except:\n        pass\n",
+        "hash": "779b02f5e5ef763d237502b8029c5d4c7ec48be66aa15d85c0f052f678b62ae7",
+        "check": {
+          "passed": [
+            0,
+            3
+          ],
+          "example": {
+            "input": "0 0 0 0 1\n1 1\n",
+            "expected": "0.480",
+            "actual": "0.961"
+          }
+        },
+        "checkedMs": 5060,
+        "grade": {
+          "score": 1,
+          "summary": "1/9 game tests, 1/8 best scores",
+          "checks": [
+            {
+              "name": "linear and zero gifts",
+              "passed": true,
+              "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+              "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+              "actual": "0.000\n2.197\n4.394\nBEST 4.394",
+              "exitCode": 0
+            },
+            {
+              "name": "squared terms",
+              "passed": false,
+              "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+              "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "actual": "0.000\n0.907\n8.567\nBEST 8.567",
+              "exitCode": 0
+            },
+            {
+              "name": "complements",
+              "passed": false,
+              "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+              "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+              "actual": "14.765\n0.000\n4.514\nBEST 14.765",
+              "exitCode": 0
+            },
+            {
+              "name": "substitutes",
+              "passed": false,
+              "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+              "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "actual": "9.177\n1.208\n0.971\nBEST 9.177",
+              "exitCode": 0
+            },
+            {
+              "name": "negative best and stop",
+              "passed": false,
+              "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+              "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "actual": "-0.693\n-3.584\n0.454\nBEST 0.454",
+              "exitCode": 0
+            },
+            {
+              "name": "budget and signs",
+              "passed": false,
+              "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+              "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "actual": "INVALID\nINVALID\nINVALID\n12.424\n0.693\n1.099\nBEST 12.424",
+              "exitCode": 0
+            },
+            {
+              "name": "malformed guesses",
+              "passed": false,
+              "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+              "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+              "actual": "2.560\n2.197\n1.099\nBEST 2.560",
+              "exitCode": 0
+            },
+            {
+              "name": "early EOF",
+              "passed": false,
+              "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+              "expected": "3.074\n0.597",
+              "actual": "6.695\n0.597",
+              "exitCode": 0
+            },
+            {
+              "name": "below minus one",
+              "passed": false,
+              "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+              "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "actual": "-1.386\n-3.584\n0.454\nBEST 0.454",
+              "exitCode": 0
+            }
+          ]
+        },
+        "gradeMs": 606
+      }
+    ],
+    "selected": 1,
+    "events": [
+      {
+        "state": "draft",
+        "ms": 0
+      },
+      {
+        "state": "check",
+        "ms": 1625,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "state": "focus",
+        "ms": 2177,
+        "target": 2
+      },
+      {
+        "state": "replace",
+        "ms": 2177
+      },
+      {
+        "state": "regression",
+        "ms": 4456,
+        "order": [
+          2,
+          0,
+          1,
+          3,
+          4
+        ]
+      },
+      {
+        "state": "select",
+        "ms": 5060,
+        "selected": 1,
+        "reason": "improved"
+      }
+    ],
+    "reason": "improved",
+    "elapsedMs": 5060,
+    "wallMs": 6281
+  },
+  {
+    "model": "google/gemma-3-12b-it",
+    "provider": "deepinfra",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 8192,
+        "status": 200,
+        "provider": "DeepInfra",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 216,
+        "output": 228,
+        "cost": 0.00004455,
+        "ms": 3823
+      },
+      {
+        "toolsOffered": 0,
+        "max": 8192,
+        "status": 200,
+        "provider": "DeepInfra",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 509,
+        "output": 228,
+        "cost": 0.0000590535,
+        "ms": 4877
+      }
+    ],
+    "task": {
+      "filename": "game.py",
+      "language": "Python 3 (standard library only)",
+      "tags": [
+        "python",
+        "py",
+        "python3"
+      ],
+      "specification": "Build a playable terminal dating game: guess which mix of flowers and candy your date likes.\nFirst stdin line gives five hidden float weights a b c d e (space separated). Then read guesses, one line per turn: two nonnegative integers F C with F+C <= 8. Print INVALID for a bad line and do not count it. For each valid guess print its score to 3 decimal places: x=ln(1+F), y=ln(1+C), score=a*x+b*y+c*x*x+d*y*y+e*x*y. After 3 valid guesses print BEST followed by the highest score to 3 decimals and stop. Stop quietly on early EOF. No prompts or extra output. Keep the code short.",
+      "examples": [
+        {
+          "input": "1 0 0 0 0\n1 0\n2 0\n3 0\n",
+          "expected": "0.693\n1.099\n1.386\nBEST 1.386"
+        },
+        {
+          "input": "0 1 0 0 0\n\n0 1\n",
+          "expected": "INVALID\n0.693"
+        },
+        {
+          "input": "0 0 0 0 1\n1 1\n",
+          "expected": "0.480"
+        },
+        {
+          "input": "-1 0 0 0 0\n9 1\n3 0\n1 0\n2 0\n",
+          "expected": "INVALID\n-1.386\n-0.693\n-1.099\nBEST -0.693"
+        },
+        {
+          "input": "0 0 1 1 0\nx y\n1 1\n",
+          "expected": "INVALID\n0.961"
+        }
+      ],
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools."
+    },
+    "startedAt": "2026-12-15T17:13:55.157Z",
+    "environment": {
+      "profile": {
+        "version": 1,
+        "profile": "python",
+        "entry": "game.py",
+        "checks": [
+          "turns",
+          "blank",
+          "mixed",
+          "limit",
+          "parse"
+        ],
+        "ext": "py",
+        "language": "Python",
+        "framework": "Flask",
+        "runner": "pytest",
+        "image": "core"
+      },
+      "id": "sha256:d325ae4dfd7da7c5a06b3e5ffce41722969313bfcc58a683910039412433e5f0",
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools.",
+      "metrics": [
+        {
+          "phase": "setup",
+          "cpuMs": 484.691,
+          "peakBytes": 36831232,
+          "wallMs": 836
+        },
+        {
+          "phase": "public",
+          "cpuMs": 223.011,
+          "peakBytes": 15654912,
+          "wallMs": 601,
+          "checks": [
+            {
+              "id": "turns",
+              "kind": "pass",
+              "ms": 14,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "628b0db1304326dd97a2a0181c4e57451452f429cc43ca6bc4f2f26ad523c253"
+            },
+            {
+              "id": "blank",
+              "kind": "pass",
+              "ms": 13,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "628b0db1304326dd97a2a0181c4e57451452f429cc43ca6bc4f2f26ad523c253"
+            },
+            {
+              "id": "mixed",
+              "kind": "wrong",
+              "ms": 13,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"0.480\",\"actual\":\"0.961\"}",
+              "hash": "628b0db1304326dd97a2a0181c4e57451452f429cc43ca6bc4f2f26ad523c253"
+            },
+            {
+              "id": "limit",
+              "kind": "pass",
+              "ms": 14,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "628b0db1304326dd97a2a0181c4e57451452f429cc43ca6bc4f2f26ad523c253"
+            },
+            {
+              "id": "parse",
+              "kind": "pass",
+              "ms": 15,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "628b0db1304326dd97a2a0181c4e57451452f429cc43ca6bc4f2f26ad523c253"
+            }
+          ]
+        },
+        {
+          "phase": "hidden",
+          "cpuMs": 221.674,
+          "peakBytes": 13971456,
+          "wallMs": 577
+        }
+      ]
+    },
+    "mode": "steered",
+    "attempts": [
+      {
+        "startedMs": 0,
+        "reply": {
+          "finish": "stop",
+          "content": "```python\nimport math\n\ndef solve():\n    weights = list(map(float, input().split()))\n    a, b, c, d, e = weights\n    \n    guesses = []\n    \n    while True:\n        try:\n            f, c = map(int, input().split())\n            if f < 0 or c < 0 or f + c > 8:\n                print(\"INVALID\")\n            else:\n                x = math.log(1 + f)\n                y = math.log(1 + c)\n                score = a * x + b * y + c * x * x + d * y * y + e * x * y\n                print(f\"{score:.3f}\")\n                guesses.append(score)\n                \n                if len(guesses) >= 3:\n                    print(f\"BEST {max(guesses):.3f}\")\n                    break\n        except EOFError:\n            break\n        except ValueError:\n            print(\"INVALID\")\n\nsolve()\n```"
+        },
+        "receivedMs": 3823,
+        "source": "import math\n\ndef solve():\n    weights = list(map(float, input().split()))\n    a, b, c, d, e = weights\n    \n    guesses = []\n    \n    while True:\n        try:\n            f, c = map(int, input().split())\n            if f < 0 or c < 0 or f + c > 8:\n                print(\"INVALID\")\n            else:\n                x = math.log(1 + f)\n                y = math.log(1 + c)\n                score = a * x + b * y + c * x * x + d * y * y + e * x * y\n                print(f\"{score:.3f}\")\n                guesses.append(score)\n                \n                if len(guesses) >= 3:\n                    print(f\"BEST {max(guesses):.3f}\")\n                    break\n        except EOFError:\n            break\n        except ValueError:\n            print(\"INVALID\")\n\nsolve()\n",
+        "hash": "628b0db1304326dd97a2a0181c4e57451452f429cc43ca6bc4f2f26ad523c253",
+        "check": {
+          "passed": [
+            0,
+            1,
+            3,
+            4
+          ],
+          "example": {
+            "input": "0 0 0 0 1\n1 1\n",
+            "expected": "0.480",
+            "actual": "0.961"
+          }
+        },
+        "checkedMs": 4427,
+        "grade": {
+          "score": 1,
+          "summary": "1/9 game tests, 1/8 best scores",
+          "checks": [
+            {
+              "name": "linear and zero gifts",
+              "passed": true,
+              "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+              "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+              "actual": "0.000\n2.197\n4.394\nBEST 4.394",
+              "exitCode": 0
+            },
+            {
+              "name": "squared terms",
+              "passed": false,
+              "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+              "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "actual": "0.000\n0.907\n8.567\nBEST 8.567",
+              "exitCode": 0
+            },
+            {
+              "name": "complements",
+              "passed": false,
+              "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+              "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+              "actual": "14.765\n0.000\n4.514\nBEST 14.765",
+              "exitCode": 0
+            },
+            {
+              "name": "substitutes",
+              "passed": false,
+              "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+              "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "actual": "9.177\n1.208\n0.971\nBEST 9.177",
+              "exitCode": 0
+            },
+            {
+              "name": "negative best and stop",
+              "passed": false,
+              "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+              "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "actual": "-0.693\n-3.584\n0.454\nBEST 0.454",
+              "exitCode": 0
+            },
+            {
+              "name": "budget and signs",
+              "passed": false,
+              "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+              "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "actual": "INVALID\nINVALID\nINVALID\n12.424\n0.693\n1.099\nBEST 12.424",
+              "exitCode": 0
+            },
+            {
+              "name": "malformed guesses",
+              "passed": false,
+              "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+              "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+              "actual": "2.560\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.560",
+              "exitCode": 0
+            },
+            {
+              "name": "early EOF",
+              "passed": false,
+              "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+              "expected": "3.074\n0.597",
+              "actual": "6.695\n0.597",
+              "exitCode": 0
+            },
+            {
+              "name": "below minus one",
+              "passed": false,
+              "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+              "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "actual": "-1.386\n-3.584\n0.454\nBEST 0.454",
+              "exitCode": 0
+            }
+          ]
+        },
+        "gradeMs": 577
+      },
+      {
+        "startedMs": 4428,
+        "reply": {
+          "finish": "stop",
+          "content": "```python\nimport math\n\ndef solve():\n    weights = list(map(float, input().split()))\n    a, b, c, d, e = weights\n    \n    guesses = []\n    \n    while True:\n        try:\n            f, c = map(int, input().split())\n            if f < 0 or c < 0 or f + c > 8:\n                print(\"INVALID\")\n            else:\n                x = math.log(1 + f)\n                y = math.log(1 + c)\n                score = a * x + b * y + c * x * x + d * y * y + e * x * y\n                print(f\"{score:.3f}\")\n                guesses.append(score)\n                \n                if len(guesses) >= 3:\n                    print(f\"BEST {max(guesses):.3f}\")\n                    break\n        except EOFError:\n            break\n        except ValueError:\n            print(\"INVALID\")\n\nsolve()\n```"
+        },
+        "receivedMs": 9305,
+        "source": "import math\n\ndef solve():\n    weights = list(map(float, input().split()))\n    a, b, c, d, e = weights\n    \n    guesses = []\n    \n    while True:\n        try:\n            f, c = map(int, input().split())\n            if f < 0 or c < 0 or f + c > 8:\n                print(\"INVALID\")\n            else:\n                x = math.log(1 + f)\n                y = math.log(1 + c)\n                score = a * x + b * y + c * x * x + d * y * y + e * x * y\n                print(f\"{score:.3f}\")\n                guesses.append(score)\n                \n                if len(guesses) >= 3:\n                    print(f\"BEST {max(guesses):.3f}\")\n                    break\n        except EOFError:\n            break\n        except ValueError:\n            print(\"INVALID\")\n\nsolve()\n",
+        "hash": "628b0db1304326dd97a2a0181c4e57451452f429cc43ca6bc4f2f26ad523c253"
+      }
+    ],
+    "selected": 0,
+    "events": [
+      {
+        "state": "draft",
+        "ms": 0
+      },
+      {
+        "state": "check",
+        "ms": 3826,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "state": "focus",
+        "ms": 4428,
+        "target": 2
+      },
+      {
+        "state": "replace",
+        "ms": 4428
+      },
+      {
+        "state": "select",
+        "ms": 9306,
+        "selected": 0,
+        "reason": "unchanged"
+      }
+    ],
+    "reason": "unchanged",
+    "elapsedMs": 9306,
+    "wallMs": 9884
+  },
+  {
+    "model": "qwen/qwen3-14b",
+    "provider": "deepinfra",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 8192,
+        "status": 200,
+        "provider": "DeepInfra",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 198,
+        "output": 4205,
+        "cost": 0.0010226304,
+        "ms": 77438
+      },
+      {
+        "toolsOffered": 0,
+        "max": 8192,
+        "status": 200,
+        "provider": "DeepInfra",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 484,
+        "output": 5337,
+        "cost": 0.0013255704,
+        "ms": 117013
+      }
+    ],
+    "task": {
+      "filename": "game.py",
+      "language": "Python 3 (standard library only)",
+      "tags": [
+        "python",
+        "py",
+        "python3"
+      ],
+      "specification": "Build a playable terminal dating game: guess which mix of flowers and candy your date likes.\nFirst stdin line gives five hidden float weights a b c d e (space separated). Then read guesses, one line per turn: two nonnegative integers F C with F+C <= 8. Print INVALID for a bad line and do not count it. For each valid guess print its score to 3 decimal places: x=ln(1+F), y=ln(1+C), score=a*x+b*y+c*x*x+d*y*y+e*x*y. After 3 valid guesses print BEST followed by the highest score to 3 decimals and stop. Stop quietly on early EOF. No prompts or extra output. Keep the code short.",
+      "examples": [
+        {
+          "input": "1 0 0 0 0\n1 0\n2 0\n3 0\n",
+          "expected": "0.693\n1.099\n1.386\nBEST 1.386"
+        },
+        {
+          "input": "0 1 0 0 0\n\n0 1\n",
+          "expected": "INVALID\n0.693"
+        },
+        {
+          "input": "0 0 0 0 1\n1 1\n",
+          "expected": "0.480"
+        },
+        {
+          "input": "-1 0 0 0 0\n9 1\n3 0\n1 0\n2 0\n",
+          "expected": "INVALID\n-1.386\n-0.693\n-1.099\nBEST -0.693"
+        },
+        {
+          "input": "0 0 1 1 0\nx y\n1 1\n",
+          "expected": "INVALID\n0.961"
+        }
+      ],
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools."
+    },
+    "startedAt": "2026-12-15T17:14:05.852Z",
+    "environment": {
+      "profile": {
+        "version": 1,
+        "profile": "python",
+        "entry": "game.py",
+        "checks": [
+          "turns",
+          "blank",
+          "mixed",
+          "limit",
+          "parse"
+        ],
+        "ext": "py",
+        "language": "Python",
+        "framework": "Flask",
+        "runner": "pytest",
+        "image": "core"
+      },
+      "id": "sha256:d325ae4dfd7da7c5a06b3e5ffce41722969313bfcc58a683910039412433e5f0",
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools.",
+      "metrics": [
+        {
+          "phase": "setup",
+          "cpuMs": 401.943,
+          "peakBytes": 37040128,
+          "wallMs": 805
+        },
+        {
+          "phase": "public",
+          "cpuMs": 198.108,
+          "peakBytes": 15675392,
+          "wallMs": 551,
+          "checks": [
+            {
+              "id": "turns",
+              "kind": "pass",
+              "ms": 12,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "2df1d136995427a45ea0600125d585c6c002310b29f384fdd9111055e8dbb7ff"
+            },
+            {
+              "id": "blank",
+              "kind": "wrong",
+              "ms": 11,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"INVALID\\n0.693\",\"actual\":\"0.693\"}",
+              "hash": "2df1d136995427a45ea0600125d585c6c002310b29f384fdd9111055e8dbb7ff"
+            },
+            {
+              "id": "mixed",
+              "kind": "pass",
+              "ms": 11,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "2df1d136995427a45ea0600125d585c6c002310b29f384fdd9111055e8dbb7ff"
+            },
+            {
+              "id": "limit",
+              "kind": "pass",
+              "ms": 13,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "2df1d136995427a45ea0600125d585c6c002310b29f384fdd9111055e8dbb7ff"
+            },
+            {
+              "id": "parse",
+              "kind": "pass",
+              "ms": 12,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "2df1d136995427a45ea0600125d585c6c002310b29f384fdd9111055e8dbb7ff"
+            }
+          ]
+        },
+        {
+          "phase": "public",
+          "cpuMs": 329.197,
+          "peakBytes": 133918720,
+          "wallMs": 816,
+          "checks": [
+            {
+              "id": "blank",
+              "kind": "wrong",
+              "ms": 14,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"INVALID\\n0.693\",\"actual\":\"INVALID\"}",
+              "hash": "06bb51726218603477d5eae2beb34cadaad1d75e8525561d037d64b0012c7cd8"
+            },
+            {
+              "id": "turns",
+              "kind": "wrong",
+              "ms": 12,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"0.693\\n1.099\\n1.386\\nBEST 1.386\",\"actual\":\"INVALID\\nINVALID\\nINVALID\"}",
+              "hash": "06bb51726218603477d5eae2beb34cadaad1d75e8525561d037d64b0012c7cd8"
+            },
+            {
+              "id": "mixed",
+              "kind": "pass",
+              "ms": 12,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "06bb51726218603477d5eae2beb34cadaad1d75e8525561d037d64b0012c7cd8"
+            },
+            {
+              "id": "limit",
+              "kind": "wrong",
+              "ms": 12,
+              "exit": 0,
+              "diagnostic": "{\"expected\":\"INVALID\\n-1.386\\n-0.693\\n-1.099\\nBEST -0.693\",\"actual\":\"INVALID\\nINVALID\\nINVALID\\nINVALID\"}",
+              "hash": "06bb51726218603477d5eae2beb34cadaad1d75e8525561d037d64b0012c7cd8"
+            },
+            {
+              "id": "parse",
+              "kind": "pass",
+              "ms": 12,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "06bb51726218603477d5eae2beb34cadaad1d75e8525561d037d64b0012c7cd8"
+            }
+          ]
+        },
+        {
+          "phase": "hidden",
+          "cpuMs": 210.915,
+          "peakBytes": 14028800,
+          "wallMs": 590
+        },
+        {
+          "phase": "hidden",
+          "cpuMs": 240.112,
+          "peakBytes": 13447168,
+          "wallMs": 620
+        }
+      ]
+    },
+    "mode": "steered",
+    "attempts": [
+      {
+        "startedMs": 0,
+        "reply": {
+          "finish": "stop",
+          "content": "```python\nimport math, sys\n\na, b, c, d, e = map(float, sys.stdin.readline().split())\nbest = -float('inf')\ncount = 0\n\nfor line in sys.stdin:\n    line = line.strip()\n    if not line:\n        continue\n    parts = line.split()\n    if len(parts) != 2:\n        print(\"INVALID\")\n        continue\n    try:\n        F, C = map(int, parts)\n    except:\n        print(\"INVALID\")\n        continue\n    if F < 0 or C < 0 or F + C > 8:\n        print(\"INVALID\")\n        continue\n    x = math.log(1 + F)\n    y = math.log(1 + C)\n    score = a * x + b * y + c * x * x + d * y * y + e * x * y\n    print(f\"{score:.3f}\")\n    if score > best:\n        best = score\n    count += 1\n    if count == 3:\n        print(f\"BEST {best:.3f}\")\n        break\n```"
+        },
+        "receivedMs": 77438,
+        "source": "import math, sys\n\na, b, c, d, e = map(float, sys.stdin.readline().split())\nbest = -float('inf')\ncount = 0\n\nfor line in sys.stdin:\n    line = line.strip()\n    if not line:\n        continue\n    parts = line.split()\n    if len(parts) != 2:\n        print(\"INVALID\")\n        continue\n    try:\n        F, C = map(int, parts)\n    except:\n        print(\"INVALID\")\n        continue\n    if F < 0 or C < 0 or F + C > 8:\n        print(\"INVALID\")\n        continue\n    x = math.log(1 + F)\n    y = math.log(1 + C)\n    score = a * x + b * y + c * x * x + d * y * y + e * x * y\n    print(f\"{score:.3f}\")\n    if score > best:\n        best = score\n    count += 1\n    if count == 3:\n        print(f\"BEST {best:.3f}\")\n        break\n",
+        "hash": "2df1d136995427a45ea0600125d585c6c002310b29f384fdd9111055e8dbb7ff",
+        "check": {
+          "passed": [
+            0,
+            2,
+            3,
+            4
+          ],
+          "example": {
+            "input": "0 1 0 0 0\n\n0 1\n",
+            "expected": "INVALID\n0.693",
+            "actual": "0.693"
+          }
+        },
+        "checkedMs": 77990,
+        "grade": {
+          "score": 8,
+          "summary": "8/9 game tests, 8/8 best scores",
+          "checks": [
+            {
+              "name": "linear and zero gifts",
+              "passed": true,
+              "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+              "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+              "actual": "0.000\n2.197\n4.394\nBEST 4.394",
+              "exitCode": 0
+            },
+            {
+              "name": "squared terms",
+              "passed": true,
+              "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+              "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "actual": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "exitCode": 0
+            },
+            {
+              "name": "complements",
+              "passed": true,
+              "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+              "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+              "actual": "4.403\n0.000\n2.111\nBEST 4.403",
+              "exitCode": 0
+            },
+            {
+              "name": "substitutes",
+              "passed": true,
+              "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+              "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "actual": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "exitCode": 0
+            },
+            {
+              "name": "negative best and stop",
+              "passed": true,
+              "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+              "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "actual": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "exitCode": 0
+            },
+            {
+              "name": "budget and signs",
+              "passed": true,
+              "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+              "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "actual": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "exitCode": 0
+            },
+            {
+              "name": "malformed guesses",
+              "passed": false,
+              "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+              "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+              "actual": "2.079\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+              "exitCode": 0
+            },
+            {
+              "name": "early EOF",
+              "passed": true,
+              "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+              "expected": "3.074\n0.597",
+              "actual": "3.074\n0.597",
+              "exitCode": 0
+            },
+            {
+              "name": "below minus one",
+              "passed": true,
+              "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+              "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "actual": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "exitCode": 0
+            }
+          ]
+        },
+        "gradeMs": 590
+      },
+      {
+        "startedMs": 77991,
+        "reply": {
+          "finish": "stop",
+          "content": "```python\nimport math, sys\n\na, b, c, d, e = map(float, sys.stdin.readline().split())\nbest = -float('inf')\ncount = 0\n\nfor line in sys.stdin:\n    line = line.strip()\n    if not line:\n        continue\n    parts = line.split()\n    if len(parts) != 2:\n        print(\"INVALID\")\n        continue\n    try:\n        F, C = map(int, parts)\n    except:\n        print(\"INVALID\")\n        continue\n    if F <= 0 or C <= 0 or F + C > 8:\n        print(\"INVALID\")\n        continue\n    x = math.log(1 + F)\n    y = math.log(1 + C)\n    score = a * x + b * y + c * x * x + d * y * y + e * x * y\n    print(f\"{score:.3f}\")\n    if score > best:\n        best = score\n    count += 1\n    if count == 3:\n        print(f\"BEST {best:.3f}\")\n        break\n```"
+        },
+        "receivedMs": 195003,
+        "source": "import math, sys\n\na, b, c, d, e = map(float, sys.stdin.readline().split())\nbest = -float('inf')\ncount = 0\n\nfor line in sys.stdin:\n    line = line.strip()\n    if not line:\n        continue\n    parts = line.split()\n    if len(parts) != 2:\n        print(\"INVALID\")\n        continue\n    try:\n        F, C = map(int, parts)\n    except:\n        print(\"INVALID\")\n        continue\n    if F <= 0 or C <= 0 or F + C > 8:\n        print(\"INVALID\")\n        continue\n    x = math.log(1 + F)\n    y = math.log(1 + C)\n    score = a * x + b * y + c * x * x + d * y * y + e * x * y\n    print(f\"{score:.3f}\")\n    if score > best:\n        best = score\n    count += 1\n    if count == 3:\n        print(f\"BEST {best:.3f}\")\n        break\n",
+        "hash": "06bb51726218603477d5eae2beb34cadaad1d75e8525561d037d64b0012c7cd8",
+        "check": {
+          "passed": [
+            2,
+            4
+          ],
+          "example": {
+            "input": "0 1 0 0 0\n\n0 1\n",
+            "expected": "INVALID\n0.693",
+            "actual": "INVALID"
+          }
+        },
+        "checkedMs": 195822,
+        "grade": {
+          "score": 0,
+          "summary": "0/9 game tests, 0/8 best scores",
+          "checks": [
+            {
+              "name": "linear and zero gifts",
+              "passed": false,
+              "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+              "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+              "actual": "INVALID\nINVALID\nINVALID",
+              "exitCode": 0
+            },
+            {
+              "name": "squared terms",
+              "passed": false,
+              "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+              "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "actual": "INVALID\nINVALID\n1.024",
+              "exitCode": 0
+            },
+            {
+              "name": "complements",
+              "passed": false,
+              "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+              "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+              "actual": "4.403\nINVALID\n2.111",
+              "exitCode": 0
+            },
+            {
+              "name": "substitutes",
+              "passed": false,
+              "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+              "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "actual": "-1.495\nINVALID\nINVALID",
+              "exitCode": 0
+            },
+            {
+              "name": "negative best and stop",
+              "passed": false,
+              "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+              "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "actual": "INVALID\nINVALID\n-3.332\nINVALID",
+              "exitCode": 0
+            },
+            {
+              "name": "budget and signs",
+              "passed": false,
+              "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+              "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "actual": "INVALID\nINVALID\nINVALID\n5.182\nINVALID\nINVALID",
+              "exitCode": 0
+            },
+            {
+              "name": "malformed guesses",
+              "passed": false,
+              "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+              "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+              "actual": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\nINVALID",
+              "exitCode": 0
+            },
+            {
+              "name": "early EOF",
+              "passed": false,
+              "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+              "expected": "3.074\n0.597",
+              "actual": "3.074\nINVALID",
+              "exitCode": 0
+            },
+            {
+              "name": "below minus one",
+              "passed": false,
+              "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+              "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "actual": "INVALID\nINVALID\n-3.332",
+              "exitCode": 0
+            }
+          ]
+        },
+        "gradeMs": 620
+      }
+    ],
+    "selected": 0,
+    "events": [
+      {
+        "state": "draft",
+        "ms": 0
+      },
+      {
+        "state": "check",
+        "ms": 77439,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "state": "focus",
+        "ms": 77991,
+        "target": 1
+      },
+      {
+        "state": "replace",
+        "ms": 77991
+      },
+      {
+        "state": "regression",
+        "ms": 195005,
+        "order": [
+          1,
+          0,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "state": "select",
+        "ms": 195822,
+        "selected": 0,
+        "reason": "regression"
+      }
+    ],
+    "reason": "regression",
+    "elapsedMs": 195822,
+    "wallMs": 197033
+  },
+  {
+    "model": "mistralai/ministral-14b-2512",
+    "provider": "mistral",
+    "trace": [
+      {
+        "toolsOffered": 0,
+        "max": 8192,
+        "status": 200,
+        "provider": "Mistral",
+        "finish": "stop",
+        "requestedTools": [],
+        "input": 197,
+        "output": 221,
+        "cost": 0.000082764,
+        "ms": 2610
+      }
+    ],
+    "task": {
+      "filename": "game.py",
+      "language": "Python 3 (standard library only)",
+      "tags": [
+        "python",
+        "py",
+        "python3"
+      ],
+      "specification": "Build a playable terminal dating game: guess which mix of flowers and candy your date likes.\nFirst stdin line gives five hidden float weights a b c d e (space separated). Then read guesses, one line per turn: two nonnegative integers F C with F+C <= 8. Print INVALID for a bad line and do not count it. For each valid guess print its score to 3 decimal places: x=ln(1+F), y=ln(1+C), score=a*x+b*y+c*x*x+d*y*y+e*x*y. After 3 valid guesses print BEST followed by the highest score to 3 decimals and stop. Stop quietly on early EOF. No prompts or extra output. Keep the code short.",
+      "examples": [
+        {
+          "input": "1 0 0 0 0\n1 0\n2 0\n3 0\n",
+          "expected": "0.693\n1.099\n1.386\nBEST 1.386"
+        },
+        {
+          "input": "0 1 0 0 0\n\n0 1\n",
+          "expected": "INVALID\n0.693"
+        },
+        {
+          "input": "0 0 0 0 1\n1 1\n",
+          "expected": "0.480"
+        },
+        {
+          "input": "-1 0 0 0 0\n9 1\n3 0\n1 0\n2 0\n",
+          "expected": "INVALID\n-1.386\n-0.693\n-1.099\nBEST -0.693"
+        },
+        {
+          "input": "0 0 1 1 0\nx y\n1 1\n",
+          "expected": "INVALID\n0.961"
+        }
+      ],
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools."
+    },
+    "startedAt": "2026-12-15T17:17:23.869Z",
+    "environment": {
+      "profile": {
+        "version": 1,
+        "profile": "python",
+        "entry": "game.py",
+        "checks": [
+          "turns",
+          "blank",
+          "mixed",
+          "limit",
+          "parse"
+        ],
+        "ext": "py",
+        "language": "Python",
+        "framework": "Flask",
+        "runner": "pytest",
+        "image": "core"
+      },
+      "id": "sha256:d325ae4dfd7da7c5a06b3e5ffce41722969313bfcc58a683910039412433e5f0",
+      "brief": "Python 3.11.2 | game.py | standard library only | stdin → stdout | checks turns,blank,mixed,limit,parse.\nReturn complete source only. No setup or tools.",
+      "metrics": [
+        {
+          "phase": "setup",
+          "cpuMs": 405.406,
+          "peakBytes": 52264960,
+          "wallMs": 965
+        },
+        {
+          "phase": "public",
+          "cpuMs": 206.231,
+          "peakBytes": 15671296,
+          "wallMs": 562,
+          "checks": [
+            {
+              "id": "turns",
+              "kind": "pass",
+              "ms": 12,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "eb4ef3177558f6d0f4d0c7129dddc5aa17f68f7be27e833c13d3cefe3c8ebf71"
+            },
+            {
+              "id": "blank",
+              "kind": "pass",
+              "ms": 12,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "eb4ef3177558f6d0f4d0c7129dddc5aa17f68f7be27e833c13d3cefe3c8ebf71"
+            },
+            {
+              "id": "mixed",
+              "kind": "pass",
+              "ms": 13,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "eb4ef3177558f6d0f4d0c7129dddc5aa17f68f7be27e833c13d3cefe3c8ebf71"
+            },
+            {
+              "id": "limit",
+              "kind": "pass",
+              "ms": 12,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "eb4ef3177558f6d0f4d0c7129dddc5aa17f68f7be27e833c13d3cefe3c8ebf71"
+            },
+            {
+              "id": "parse",
+              "kind": "pass",
+              "ms": 12,
+              "exit": 0,
+              "diagnostic": "",
+              "hash": "eb4ef3177558f6d0f4d0c7129dddc5aa17f68f7be27e833c13d3cefe3c8ebf71"
+            }
+          ]
+        },
+        {
+          "phase": "hidden",
+          "cpuMs": 212.861,
+          "peakBytes": 13455360,
+          "wallMs": 603
+        }
+      ]
+    },
+    "mode": "steered",
+    "attempts": [
+      {
+        "startedMs": 0,
+        "reply": {
+          "finish": "stop",
+          "content": "```python\nimport sys\nimport math\n\ndef main():\n    weights = list(map(float, sys.stdin.readline().split()))\n    a, b, c, d, e = weights\n    best_score = -float('inf')\n    guesses = 0\n\n    for line in sys.stdin:\n        try:\n            F, C = map(int, line.split())\n            if F < 0 or C < 0 or F + C > 8:\n                print(\"INVALID\")\n                continue\n            guesses += 1\n            x = math.log(1 + F)\n            y = math.log(1 + C)\n            score = a*x + b*y + c*x*x + d*y*y + e*x*y\n            print(f\"{score:.3f}\")\n            if score > best_score:\n                best_score = score\n            if guesses == 3:\n                print(f\"BEST {best_score:.3f}\")\n                return\n        except:\n            print(\"INVALID\")\n\nif __name__ == \"__main__\":\n    main()\n```"
+        },
+        "receivedMs": 2610,
+        "source": "import sys\nimport math\n\ndef main():\n    weights = list(map(float, sys.stdin.readline().split()))\n    a, b, c, d, e = weights\n    best_score = -float('inf')\n    guesses = 0\n\n    for line in sys.stdin:\n        try:\n            F, C = map(int, line.split())\n            if F < 0 or C < 0 or F + C > 8:\n                print(\"INVALID\")\n                continue\n            guesses += 1\n            x = math.log(1 + F)\n            y = math.log(1 + C)\n            score = a*x + b*y + c*x*x + d*y*y + e*x*y\n            print(f\"{score:.3f}\")\n            if score > best_score:\n                best_score = score\n            if guesses == 3:\n                print(f\"BEST {best_score:.3f}\")\n                return\n        except:\n            print(\"INVALID\")\n\nif __name__ == \"__main__\":\n    main()\n",
+        "hash": "eb4ef3177558f6d0f4d0c7129dddc5aa17f68f7be27e833c13d3cefe3c8ebf71",
+        "check": {
+          "passed": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "checkedMs": 3173,
+        "grade": {
+          "score": 9,
+          "summary": "9/9 game tests, 8/8 best scores",
+          "checks": [
+            {
+              "name": "linear and zero gifts",
+              "passed": true,
+              "input": "1 2 0 0 0\n0 0\n8 0\n0 8\n",
+              "expected": "0.000\n2.197\n4.394\nBEST 4.394",
+              "actual": "0.000\n2.197\n4.394\nBEST 4.394",
+              "exitCode": 0
+            },
+            {
+              "name": "squared terms",
+              "passed": true,
+              "input": "0 0 -0.25 0.35 0\n3 0\n0 4\n2 6\n",
+              "expected": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "actual": "-0.480\n0.907\n1.024\nBEST 1.024",
+              "exitCode": 0
+            },
+            {
+              "name": "complements",
+              "passed": true,
+              "input": "0 0 0 0 1.7\n4 4\n8 0\n1 5\n",
+              "expected": "4.403\n0.000\n2.111\nBEST 4.403",
+              "actual": "4.403\n0.000\n2.111\nBEST 4.403",
+              "exitCode": 0
+            },
+            {
+              "name": "substitutes",
+              "passed": true,
+              "input": "1.1 0.9 -0.12 -0.2 -1.5\n4 4\n2 0\n0 5\n",
+              "expected": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "actual": "-1.495\n1.064\n0.971\nBEST 1.064",
+              "exitCode": 0
+            },
+            {
+              "name": "negative best and stop",
+              "passed": true,
+              "input": "-1 -2 0 0 0\n1 0\n0 5\n6 1\n0 0\n",
+              "expected": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "actual": "-0.693\n-3.584\n-3.332\nBEST -0.693",
+              "exitCode": 0
+            },
+            {
+              "name": "budget and signs",
+              "passed": true,
+              "input": "1 1 0 0 1\n5 4\n-1 3\n2 -1\n2 6\n1 0\n0 2\n",
+              "expected": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "actual": "INVALID\nINVALID\nINVALID\n5.182\n0.693\n1.099\nBEST 5.182",
+              "exitCode": 0
+            },
+            {
+              "name": "malformed guesses",
+              "passed": true,
+              "input": "2 1 0 0 0\n1 1\n\noops\n1 2 3\n2.5 1\n2 0\n0 2\n",
+              "expected": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+              "actual": "2.079\nINVALID\nINVALID\nINVALID\nINVALID\n2.197\n1.099\nBEST 2.197",
+              "exitCode": 0
+            },
+            {
+              "name": "early EOF",
+              "passed": true,
+              "input": "0.5 1 0 -0.2 1\n2 3\n0 1\n",
+              "expected": "3.074\n0.597",
+              "actual": "3.074\n0.597",
+              "exitCode": 0
+            },
+            {
+              "name": "below minus one",
+              "passed": true,
+              "input": "-1 -2 0 0 0\n3 0\n0 5\n6 1\n",
+              "expected": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "actual": "-1.386\n-3.584\n-3.332\nBEST -1.386",
+              "exitCode": 0
+            }
+          ]
+        },
+        "gradeMs": 603
+      }
+    ],
+    "selected": 0,
+    "events": [
+      {
+        "state": "draft",
+        "ms": 0
+      },
+      {
+        "state": "check",
+        "ms": 2611,
+        "order": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "state": "select",
+        "ms": 3173,
+        "selected": 0,
+        "reason": "public_clean"
+      }
+    ],
+    "reason": "public_clean",
+    "elapsedMs": 3173,
+    "wallMs": 3778
+  }
+]
