@@ -97,9 +97,9 @@ async function main(){
       else if(/^\/diff( |$)/.test(text)&&session.revisions)console.log(clean(session.revisions.diff(Number(text.slice(6))||session.undoId)));
       else if(text==='/files')console.log(tools.project?.names.join(', ')||'No files');
       else if(text.startsWith('/show ')&&tools.project)console.log(clean(tools.project.read(text.slice(6))));
-      else if(text==='/save'&&tools.project)console.log('Exported to '+tools.project.save());
+      else if((text==='/save'||text.startsWith('/save '))&&tools.project)console.log('Exported to '+tools.project.save(text.slice(6).trim()||process.cwd(),session.name?require('../src/spud/library').slug(session.name):undefined));
       else if(text==='/clear')session.history=[];
-      else if(text.startsWith('/'))console.log('/model [ID] · /stats · /resume · /check · /history · /diff [ID] · /undo · /restore ID · /files · /show NAME · /save · /clear · /quit · Ctrl+C cancels');
+      else if(text.startsWith('/'))console.log('/model [ID] · /stats · /resume · /check · /history · /diff [ID] · /undo · /restore ID · /files · /show NAME · /save [directory] · /clear · /quit · Ctrl+C cancels');
       else if(text)await session.run(text);
     }catch(e){console.error(clean(e.message))}
     if(process.stdin.isTTY && !rl.closed)rl.prompt();

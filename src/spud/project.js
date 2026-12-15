@@ -62,9 +62,10 @@ class Project {
       this.write(name,new TextDecoder('utf8',{fatal:true}).decode(bytes.subarray(0,size)));
     }finally{fs.closeSync(fd)}
   }
-  save(){
+  save(parent=process.cwd(),prefix='spud-export'){
     if(!this.names.length)throw Error('No files to export');
-    const root=fs.mkdtempSync(path.resolve('spud-export-'));
+    if(!/^[\p{L}\p{N}_-]+$/u.test(prefix))throw Error('Invalid export name');
+    const root=fs.mkdtempSync(path.join(path.resolve(parent),prefix+'-'));
     for(const dir of this.dirs)fs.mkdirSync(path.join(root,dir));
     for(const [name,content] of this.#files)
       fs.writeFileSync(path.join(root,filename(name,this.dirs)),content,{flag:'wx',mode:0o600});

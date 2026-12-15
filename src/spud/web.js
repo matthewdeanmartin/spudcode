@@ -9,6 +9,7 @@ const assets=new Map([
   ['/', ['index.html','text/html']],
   ['/shell.js',['shell.js','text/javascript']],
   ['/projects.js',['projects.js','text/javascript']],
+  ['/files.js',['files.js','text/javascript']],
   ['/app.js',['app.js','text/javascript']],
   ['/components.css',['vendor/uswds/components.css','text/css']],
   ...['sourcesanspro-regular-webfont','sourcesanspro-bold-webfont','Latin-Merriweather-Bold']
@@ -48,7 +49,7 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
       const chunks=[];
       let size=0;
       for await(const part of req){
-        if((size+=part.length)>65536)return json(413,{error:'Request too large'});
+        if((size+=part.length)>524288)return json(413,{error:'Request too large'});
         chunks.push(part);
       }
       const input=JSON.parse(Buffer.concat(chunks).toString());
@@ -92,6 +93,19 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
           tools=next;
           return json(200,{});
         }finally{changing=false}
+      }
+      if(req.url==='/snapshot'&&tools.project)return json(200,{files:tools.project.snapshot(),name:session.name,version:require('./revisions').digest(tools.project.snapshot())});
+      if(req.url==='/edit'&&tools.project){
+        if(input.version!==require('./revisions').digest(tools.project.snapshot()))throw Error('Project changed. Reopen before editing.');
+        tools.project.read(input.path);
+        const before=session.revisions.capture('Before manual edit');
+        if(tools.project.write(input.path,input.content)){
+          session.undoId=before.id;session.revisions.capture('Manual edit');
+          session.verification=null;session.history=[];session.pending=null;
+          session.persist?.();
+          session.emit('edit',{text:'Edited '+input.path+' · recheck before delivery.'});
+        }
+        return json(200,{error:session.saveError});
       }
       if(req.url==='/check')return json(200,await session.verify());
       if(req.url==='/diff'&&session.revisions)return json(200,{content:session.revisions.diff(input.id)});

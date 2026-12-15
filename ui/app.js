@@ -160,7 +160,7 @@ pages.workspace={setup(){
           s.mode!=='draft'?h('section',[
             h('h2','Project files'),
             ...s.files.map(name=>button(name,()=>action(()=>open(name)),false,'usa-button--unstyled filename')),
-            !s.files.length?h('p','Files you create will appear here.'):button('Export to new folder',()=>action(async()=>{saving.value=(await api('save')).path}),busy,'usa-button--outline'),
+            !s.files.length?h('p','Files you create will appear here.'):button('Browse and export',()=>go('files'),busy,'usa-button--outline'),
             saving.value?h('p',saving.value):null
           ]):null,
           s.verification?h('section',[h('strong',s.verification.ok?'Checks passed':'Checks failed'),h('pre',s.verification.text)]):null,
