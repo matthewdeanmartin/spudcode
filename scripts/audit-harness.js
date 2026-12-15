@@ -6,7 +6,6 @@ const path = require('node:path');
 const os = require('node:os');
 const { SmallCode } = require('../src/api');
 const { getAllTools, registeredTools } = require('../bin/tools');
-const { EscalationEngine } = require('../bin/escalation');
 const { TDDStateMachine } = require('../src/session/tdd_state');
 const { TDDGovernor, getTDDGovernor, resetTDDGovernor } = require('../src/governor/tdd_governor');
 const { buildDependencyGraph, toParallelBatches } = require('../src/session/dependency_graph');
@@ -22,18 +21,7 @@ async function audit(dir) {
   check('registry includes offered write', names('write').includes('write_file') &&
     registry.includes('write_file'), 'selector: ' + names(null).join(','));
 
-  // Stub fetch before constructing an engine. Only a fake key is present.
-  delete process.env.ANTHROPIC_API_KEY;
-  delete process.env.DEEPSEEK_API_KEY;
-  process.env.OPENAI_API_KEY = 'offline-fixture';
-  let requests = 0;
-  global.fetch = async () => {
-    requests++;
-    return {ok:true, json: async () => ({choices:[{message:{content:'mock'}}]})};
-  };
-  const engine = new EscalationEngine({confirm:true});
-  if (engine.canEscalate()) await engine.escalate([{role:'user', content:'fixture'}], []);
-  check('no escalation without explicit approval', requests === 0, requests + ' mock requests');
+  check('no inherited escalation engine', !fs.existsSync(path.join(__dirname,'../bin/escalation.js')), 'local only');
 
   const agent = new SmallCode({model:'fixture', cwd:dir, maxToolCalls:1});
   agent._chatCompletion = async () => ({choices:[{message:{role:'assistant',tool_calls:

@@ -227,18 +227,6 @@ function runValidation(filePath) {
     try { JSON.parse(fs.readFileSync(path.resolve(cwd, filePath), 'utf-8')); return { passed: true, errors: [] }; }
     catch (e) { return { passed: false, errors: [e.message] }; }
   }
-  if (ext === '.bone') {
-    const compilerPaths = [
-      path.resolve(__dirname, '..', 'node_modules', 'bonescript-compiler', 'dist', 'cli.js'),
-      path.resolve(__dirname, '..', '..', 'BoneScript', 'compiler', 'dist', 'cli.js'),
-    ];
-    let compiler = null;
-    for (const cp of compilerPaths) { if (fs.existsSync(cp)) { compiler = cp; break; } }
-    if (!compiler) return null;
-    try { execFileSync('node', [compiler, '--version'], { encoding: 'utf-8', timeout: 5000, cwd }); } catch { return null; }
-    return runArgs('node', [compiler, 'check', filePath],
-      (output) => output.split('\n').filter(l => l.includes('error')).slice(0, 5));
-  }
 
   return null;
 }
@@ -274,9 +262,7 @@ Rules:
 - If a tool fails, explain what went wrong. Do NOT output a greeting.
 - Create files with write_file directly. Do NOT run mkdir first.`;
 
-  if (currentTaskType === 'backend') {
-    prompt += `\n\nBONESCRIPT MODE — For Node.js/TypeScript backends, use BoneScript.`;
-  }
+
 
   // Web research tools — only advertise them when web browsing is enabled.
   // Smaller models trust the prose tool description over the raw `tools`

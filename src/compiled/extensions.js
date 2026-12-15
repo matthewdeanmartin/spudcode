@@ -25,7 +25,7 @@ Categories:
 - explanation: answering questions, explaining concepts
 - multi_step: tasks with multiple sequential parts
 - debugging: fixing errors or bugs
-- backend: building Node.js/TypeScript backends (use BoneScript)
+- backend: building Node.js/TypeScript backends
 
 User message: "${user_message}"
 

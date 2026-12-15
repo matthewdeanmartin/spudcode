@@ -1,7 +1,10 @@
 // SmallCode — Rich TUI Module
 // Markdown rendering, syntax highlighting, colored output
 
-const chalk = require('chalk');
+// Plain formatting also keeps benchmark transcripts free of terminal escapes.
+const plain = text => String(text);
+const chalk = Object.fromEntries('bold white whiteBright cyan green gray yellow magenta red'.split(' ').map(k=>[k,plain]));
+Object.assign(plain, chalk);
 
 const { fitAnsi } = require('../src/tui/utils');
 

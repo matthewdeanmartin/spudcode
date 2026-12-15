@@ -20,7 +20,7 @@ dependencies. Running uses the prebuilt image and needs no worker network.
 Use the matching port for the chosen model.
 
 ```powershell
-docker build -f containers/Dockerfile -t smallcode-worker:local .
+docker build -f containers/Dockerfile -t spudcode-worker:local .
 node containers/smoke.js
 ```
 

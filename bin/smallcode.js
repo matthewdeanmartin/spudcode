@@ -58,14 +58,7 @@ const { TOOLS, COMPOUND_TOOLS, PROVIDER_TOOLS, getAllTools: _getAllToolsModule }
 const { runValidation: _runValidationModule } = require('./model_client');
 const { mcpCall, initCodeGraph, killMCP, getMcpProcess } = require('./mcp_bridge');
 const { executeTool: _executeToolModule } = require('./executor');
-let McpMemoryStore;
-try {
-  McpMemoryStore = require('budget-aware-mcp/dist/memory/store.js').MemoryStore;
-} catch {
-  McpMemoryStore = null;
-}
 const { ToolScorer, checkAndEnforceHardFail, classifyTask, classifyTaskAsync } = require('./governor');
-const { EscalationEngine } = require('./escalation');
 const { EarlyStopDetector } = require('../src/governor/early_stop');
 const { QualityMonitor } = require('../src/governor/quality_monitor');
 const { normalizeToolCall } = require('../src/tools/tool_aliases');
@@ -97,19 +90,8 @@ const { UndoStack } = require('../src/session/undo');
 const { shouldInjectGitContext, getGitDiffContext } = require('../src/session/git_context');
 const { routeTier } = require('../src/model/router');
 
-// Initialize structured memory (budget-aware-mcp's SQLite + FTS5 store, falls back to JSON)
-let memoryStore;
-try {
-  if (McpMemoryStore) {
-    memoryStore = new McpMemoryStore(process.cwd());
-  } else {
-    throw new Error('budget-aware-mcp not available');
-  }
-} catch {
-  const { MemoryStore } = require('./memory');
-  memoryStore = new MemoryStore(process.cwd());
-}
-
+const {MemoryStore} = require('./memory');
+const memoryStore = new MemoryStore(process.cwd());
 // Initialize governor (tool scoring + verification)
 const toolScorer = new ToolScorer();
 const earlyStop = new EarlyStopDetector();
@@ -131,42 +113,6 @@ let skillManager = null;
 // Session persistence + token tracking
 let sessionStore = null;
 let tokenTracker = null;
-
-// Fullscreen TUI reference for streaming (set when fullscreen mode is active)
-let _fullscreenRef = null;
-
-// Live activity feed (issue #77). _activeToolHandle is the in-progress tool
-// line started in the dispatch loop (runAgentLoop) and finished in the
-// console.log override (runTUI) — module-scoped so both closures share it.
-const { getLiveSettings } = require('./live_settings');
-let _activeToolHandle = null;
-// True when the current turn's assistant content was already shown live via
-// streamToken, so the post-turn addChat('assistant') must not render it again.
-let _contentStreamed = false;
-
-// One-line summary of a tool's most salient argument, for the live ⚙ line.
-function summarizeToolArgs(name, args) {
-  if (!args || typeof args !== 'object') return '';
-  const a = args;
-  const clip = (s, n = 48) => { s = String(s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
-  if (a.path) return clip(a.path);
-  if (a.command) return clip(a.command);
-  if (a.pattern) return clip(a.pattern);
-  if (a.query) return clip(a.query);
-  if (a.task) return clip(a.task);
-  if (a.name) return clip(a.name);
-  return '';
-}
-
-// Push the current context usage to the footer meter (gated by /live context).
-function updateContextMeter() {
-  if (!_fullscreenRef || !getLiveSettings().context) return;
-  try {
-    const win = Number(config?.context?.detected_window) || 0;
-    const m = tokenMonitor.contextMeter(win);
-    if (m.window > 0) _fullscreenRef.setContextMeter(m.pct, m.used, m.window);
-  } catch {}
-}
 
 const VERSION = require('../package.json').version;
 const LOGO = `
@@ -305,130 +251,6 @@ async function runTUI(config) {
     console.log(chalk.gray('disabled'));
   }
 
-  // ─── FULLSCREEN TUI (default) ─────────────────────────────────────────
-  if (!flags.classic) {
-    const { FullScreenTUI } = require('../src/tui/fullscreen.js');
-
-    const screen = new FullScreenTUI({
-      model: config.model.name,
-      endpoint: config.model.baseUrl,
-      theme: config.tui?.theme || 'dark',
-      showToolPanel: (process.stdout.columns || 80) > 120,
-      onSubmit: async (input) => {
-        screen.setStreaming(true);
-        await runAgentLoop(input, config);
-        screen.setStreaming(false);
-        // Update token counter in status bar
-        if (tokenTracker) screen.setTokenInfo(tokenTracker.formatShort());
-      },
-      onCommand: async (cmd) => {
-        if (cmd === '/quit' || cmd === '/q' || cmd === '/exit') {
-          if (sessionStore) sessionStore.save(conversationHistory, { tokens: tokenTracker ? tokenTracker.stats() : undefined });
-          try { if (memoryStore) { const { runHygiene } = require('../src/memory/hygiene'); runHygiene(memoryStore); } } catch {}
-          screen.leave();
-          killMCP()
-          process.exit(0);
-        }
-        // Capture command output by temporarily redirecting stdout + console.log
-        const origWrite = process.stdout.write.bind(process.stdout);
-        const origConsoleLog = console.log;
-        let captured = '';
-        process.stdout.write = (chunk) => { captured += chunk.toString(); return true; };
-        console.log = (...args) => { captured += args.join(' ') + '\n'; };
-        // Create a mock rl for command handler
-        const mockRl = { prompt: () => {}, close: () => { screen.leave(); process.exit(0); } };
-        // Some commands (e.g. /provider's interactive wizard) need a real
-        // stdin/stdout the fullscreen TUI captures, so they silently did nothing
-        // (issue #80). resolveTuiCommand swaps them for a non-interactive
-        // equivalent plus guidance. See ./tui_commands for the mapping.
-        const { resolveTuiCommand } = require('./tui_commands');
-        const { command: routedCmd, guidance } = resolveTuiCommand(cmd);
-        try {
-          await handleCmd(routedCmd, mockRl);
-          if (guidance) captured += guidance;
-        } catch (e) {
-          captured += `Error: ${e.message}\n`;
-        }
-        process.stdout.write = origWrite;
-        console.log = origConsoleLog;
-        if (captured.trim()) {
-          // Strip ANSI codes for clean display in chat panel
-          const clean = captured.replace(/\x1b\[[0-9;]*m/g, '').trim();
-          screen.addChat('system', clean);
-        }
-        screen.render();
-      },
-      onExit: () => {
-        // Save session before exit
-        if (sessionStore) {
-          sessionStore.save(conversationHistory, { tokens: tokenTracker ? tokenTracker.stats() : undefined });
-        }
-        try { if (memoryStore) { const { runHygiene } = require('../src/memory/hygiene'); runHygiene(memoryStore); } } catch {}
-        killMCP()
-        process.exit(0);
-      },
-    });
-
-    // Enter fullscreen FIRST (captures real stdout.write as _rawWrite)
-    screen.enter();
-    _fullscreenRef = screen;
-
-    // Auto-seed: if --task was given, fire its text through onSubmit once the event loop starts
-    if (flags.task) {
-      setImmediate(async () => {
-        screen.setStreaming(true);
-        await runAgentLoop(flags.task, config);
-        screen.setStreaming(false);
-        if (tokenTracker) screen.setTokenInfo(tokenTracker.formatShort());
-      });
-    }
-
-    // Track current tool name for pairing stdout.write (tool start) with console.log (result)
-    let _currentToolName = '';
-
-    // Override console.log to push tool output to the screen with detail
-    const origLog = console.log;
-    console.log = (...args) => {
-      const text = args.map(a => typeof a === 'string' ? a : JSON.stringify(a)).join(' ');
-      const clean = text.replace(/\x1b\[[0-9;]*m/g, '').trim();
-      if (!clean) return;
-      // Skip turn summaries unless verbose
-      if (clean.startsWith('───') && !flags.verbose) return;
-      const isError = clean.startsWith('✗') || clean.includes('Exit code') || clean.includes('Timed out');
-      // Live tools (issue #77): finish the in-progress ⚙ line in place, then
-      // refresh the context meter now that the tool changed context.
-      if (_activeToolHandle) {
-        screen.toolEnd(_activeToolHandle, isError ? 'err' : 'ok', clean);
-        _activeToolHandle = null;
-        _currentToolName = '';
-        updateContextMeter();
-        return;
-      }
-      // Classic path: pair with the captured tool name for rich display.
-      if (_currentToolName) {
-        screen.addTool(_currentToolName, isError ? 'err' : 'ok', clean);
-        _currentToolName = '';
-      } else {
-        screen.addTool('', 'ok', clean);
-      }
-    };
-
-    // Override process.stdout.write — capture tool name from tui.toolStart calls
-    const origStdoutWrite = process.stdout.write.bind(process.stdout);
-    process.stdout.write = (chunk) => {
-      const text = chunk.toString().replace(/\x1b\[[0-9;]*m/g, '').trim();
-      if (!text) return true;
-      // tui.toolStart outputs "  ⚙ toolName " — extract the tool name
-      const toolMatch = text.match(/^⚙\s*(\S+)/);
-      if (toolMatch) {
-        _currentToolName = toolMatch[1];
-      }
-      return true;
-    };
-
-    return; // Event loop takes over via raw stdin
-  }
-
   // ─── CLASSIC TUI (--classic flag) ─────────────────────────────────────
   console.log(tui.renderWelcome(config, graphOk));
 
@@ -512,7 +334,6 @@ async function executeTool(name, args) {
   } catch {}
 
   const result = await _executeToolModule(name, args, {
-    _fullscreenRef,
     mcpCall,
     memoryStore,
     pluginLoader,
@@ -611,8 +432,7 @@ async function runAgentLoop(userMessage, config) {
     if (assertWithinBudget) assertWithinBudget('run_turn', {});
   } catch (e) {
     const msg = e.message || String(e);
-    if (_fullscreenRef) _fullscreenRef.addTool('policy', 'err', msg);
-    else console.log(`  \x1b[33m⚠ ${msg}\x1b[0m`);
+    console.log(`  \x1b[33m⚠ ${msg}\x1b[0m`);
     // Still proceed — rate limiting is advisory for local use
   }
 
@@ -669,9 +489,7 @@ async function runAgentLoop(userMessage, config) {
     if (!message) return 'inference_error';
     if (message?.content) {
       conversationHistory.push({ role: 'assistant', content: message.content });
-      if (_fullscreenRef) {
-        if (!_contentStreamed) _fullscreenRef.addChat('assistant', message.content);
-      } else {
+      {
         process.stdout.write(tui.renderMarkdown(message.content));
       }
     }
@@ -701,7 +519,6 @@ async function runAgentLoop(userMessage, config) {
   if (droppedPath) {
     // Convert bare path into an @reference prompt
     userMessage = `@${droppedPath} — I dropped this image. What would you like me to do with it?`;
-    if (_fullscreenRef) _fullscreenRef.addTool('image', 'ok', `attached: ${path.basename(droppedPath)}`);
   }
 
   // Resolve @file references in user input
@@ -816,19 +633,14 @@ async function runAgentLoop(userMessage, config) {
     const shouldKeepCategory = isAffirmation || isContinuationRef;
     if (shouldKeepCategory && currentToolCategory && currentToolCategory !== 'respond') {
       // Keep the existing category — don't re-classify
-      if (_fullscreenRef) _fullscreenRef.addTool('router', 'ok', `${currentToolCategory} (kept — continuation)`);
     } else {
       const routeResult = classifyToolCategory(userMessage);
       // If user said yes/ok/option-N and the previous category was respond/null,
       // default to 'plan' which gives a broad tool set so the model can execute.
       if (shouldKeepCategory && (!currentToolCategory || currentToolCategory === 'respond')) {
         currentToolCategory = 'plan';
-        if (_fullscreenRef) _fullscreenRef.addTool('router', 'ok', `plan (continuation default)`);
       } else {
         currentToolCategory = routeResult.category;
-        if (_fullscreenRef && routeResult.confidence > 0.3) {
-          _fullscreenRef.addTool('router', 'ok', `${routeResult.category} (${Math.round(routeResult.confidence * 100)}%)`);
-        }
       }
     }
   } catch {
@@ -847,7 +659,6 @@ async function runAgentLoop(userMessage, config) {
         if (lastUser && lastUser.role === 'user' && typeof lastUser.content === 'string') {
           lastUser.content = lastUser.content + '\n\n' + contextHint;
         }
-        if (_fullscreenRef) _fullscreenRef.addTool('context', 'ok', `${ctx.files.length} files, ${ctx.symbols.length} symbols`);
       }
     }
   } catch {} // Never block on context retrieval
@@ -884,9 +695,6 @@ async function runAgentLoop(userMessage, config) {
 
     if (selectedTarget && selectedTarget.model) {
       config.activeModelTarget = selectedTarget;
-      if (_fullscreenRef && selectedTarget.model !== config.model.name) {
-        _fullscreenRef.addTool('router', 'ok', `→ ${selectedTarget.model}${selectedTier ? ' (' + selectedTier + ')' : ''}`);
-      }
     }
   }
 
@@ -976,7 +784,6 @@ async function runAgentLoop(userMessage, config) {
         if (injection) {
           conversationHistory.push({ role: 'system', content: injection });
           _plannerInjected = true;
-          if (_fullscreenRef) _fullscreenRef.addTool('chain', 'ok', `planner: ${plan.split('\n').length} steps`);
         }
       }
     }
@@ -1072,7 +879,6 @@ async function runAgentLoop(userMessage, config) {
     }
 
     // Refresh the live context meter after each model turn (issue #77).
-    updateContextMeter();
 
     const message = response.choices?.[0]?.message;
     if (!message) { stopReason = 'missing_message'; break; }
@@ -1095,9 +901,6 @@ async function runAgentLoop(userMessage, config) {
     try {
       const { extractFromMessage } = require('../src/tools/tool_call_extractor');
       const r = extractFromMessage(message, getAllTools(config, currentToolCategory));
-      if (r.patched && _fullscreenRef) {
-        _fullscreenRef.addTool('tool_call', 'ok', `recovered ${r.addedCalls} from text content`);
-      }
     } catch {}
 
     // Reasoning-channel answer recovery (issue #49). Some servers — vLLM with
@@ -1112,7 +915,6 @@ async function runAgentLoop(userMessage, config) {
     try {
       const fallbackDisabled = String(process.env.SMALLCODE_REASONING_FALLBACK || 'true').toLowerCase() === 'false';
       if (!fallbackDisabled && recoverReasoningAnswer(message)) {
-        if (_fullscreenRef) _fullscreenRef.addTool('reasoning', 'ok', 'recovered answer from reasoning_content');
       }
     } catch {}
 
@@ -1135,16 +937,10 @@ async function runAgentLoop(userMessage, config) {
           const showThinking = process.env.SMALLCODE_SHOW_THINKING === 'true';
           if (showThinking) {
             const thinkingTokens = estimateThinkingTokens(`<think>${thinking}</think>`);
-            if (_fullscreenRef) {
-              _fullscreenRef.addTool('thinking', 'ok', `${thinkingTokens}t`);
-              const preview = thinking.length > 300 ? thinking.slice(0, 300) + '…' : thinking;
-              _fullscreenRef.addChat('system', `\x1b[2m[thinking]\n${preview}\x1b[0m`);
-            } else {
+            {
               const thinkingLines = thinking.split('\n').map(l => `  \x1b[2m${l}\x1b[0m`).join('\n');
               process.stdout.write(`\n\x1b[2m[thinking — ${thinkingTokens}t]\x1b[0m\n${thinkingLines}\n\n`);
             }
-          } else if (beforeTokens > 100 && _fullscreenRef) {
-            _fullscreenRef.addTool('thinking', 'ok', `${beforeTokens}t (set SMALLCODE_SHOW_THINKING=true to view)`);
           }
           // Replace message content with just the answer for history storage
           message.content = answer;
@@ -1154,9 +950,6 @@ async function runAgentLoop(userMessage, config) {
         const afterTokens = estimateThinkingTokens(message.content);
         if (afterTokens > 500) {
           message.content = truncateThinking(message.content);
-          if (_fullscreenRef) {
-            _fullscreenRef.addTool('thinking', 'err', `truncated ${afterTokens}t → ${estimateThinkingTokens(message.content)}t`);
-          }
         }
       } catch {}
     }
@@ -1206,8 +999,7 @@ async function runAgentLoop(userMessage, config) {
           // model should still be told the correct tool name.
           const quiet = String(process.env.SMALLCODE_QUALITY_MONITOR_QUIET || 'false').toLowerCase() === 'true';
           if (!quiet) {
-            if (_fullscreenRef) _fullscreenRef.addTool('quality', 'warn', signal.kind);
-            else console.log(`  \x1b[33m⚠ quality-monitor: ${signal.kind}\x1b[0m`);
+            console.log(`  \x1b[33m⚠ quality-monitor: ${signal.kind}\x1b[0m`);
           }
           conversationHistory.push({ role: 'assistant', content: message.content || '' });
           conversationHistory.push({ role: 'user', content: signal.injection });
@@ -1249,7 +1041,6 @@ async function runAgentLoop(userMessage, config) {
         if (_planTracker && _planTracker.needsPlan() && message.content) {
           // MarrowScript Feature #3: use async LLM-based plan extractor with regex fallback
           if (await _planTracker.ingestResponseAsync(message.content)) {
-            if (_fullscreenRef) _fullscreenRef.addTool('plan', 'ok', `${_planTracker.plan.length} steps`);
             // Remove the one-shot instruction now that we have the plan.
             // It must not persist in history or the model will keep trying
             // to write a plan on every subsequent chatCompletion call.
@@ -1272,16 +1063,12 @@ async function runAgentLoop(userMessage, config) {
                 const warnMsg = `[PATH-VALIDATION] Plan references files that don't exist on disk: ${missing.join(', ')}. ` +
                   `Use find_files or bash to locate the correct paths before proceeding.`;
                 conversationHistory.push({ role: 'system', content: warnMsg });
-                if (_fullscreenRef) _fullscreenRef.addTool('warning', 'warn', `missing paths: ${missing.join(', ')}`);
               }
 
               // Feature 3: build dependency graph and log batch structure to TUI
               const graph = buildDependencyGraph(_planTracker.plan, process.cwd());
               const batches = toParallelBatches(graph, _planTracker.plan.length);
               _planTracker._executionBatches = batches;
-              if (_fullscreenRef && batches.length > 0) {
-                _fullscreenRef.addTool('plan', 'ok', formatBatchSummary(batches));
-              }
             } catch {}
           }
         }
@@ -1306,7 +1093,6 @@ async function runAgentLoop(userMessage, config) {
                 try {
                   toolArgs = JSON.parse(repair.repairedCall);
                   repaired = true;
-                  if (_fullscreenRef) _fullscreenRef.addTool('repair', 'ok', `repaired ${toolName} args`);
                 } catch {}
               }
             } catch {}
@@ -1322,9 +1108,7 @@ async function runAgentLoop(userMessage, config) {
         // in-progress ⚙ line now and rewrite it to ✓/✗ when the result lands
         // (handled in the console.log override). Otherwise keep the classic
         // capture-and-pair behavior.
-        if (_fullscreenRef && getLiveSettings().tools) {
-          _activeToolHandle = _fullscreenRef.toolStart(toolName, summarizeToolArgs(toolName, toolArgs));
-        } else {
+        {
           process.stdout.write(tui.toolStart(toolName));
         }
         const toolStart2 = Date.now();
@@ -1435,9 +1219,6 @@ async function runAgentLoop(userMessage, config) {
             headLines,
           });
           cappedContent = guard.content;
-          if (guard.trimmed && _fullscreenRef) {
-            _fullscreenRef.addTool('read_guard', 'warn', `${guard.reason}: ${toolContent.length}→${cappedContent.length} chars`);
-          }
         }
         conversationHistory.push({
           role: 'tool',
@@ -1461,7 +1242,6 @@ async function runAgentLoop(userMessage, config) {
                 : (toolArgs.content || '');
               const critique = await validateEditCompiled(filePath, written, userMessage);
               if (!critique.ok && critique.issues.length > 0) {
-                if (_fullscreenRef) _fullscreenRef.addTool('critique', 'err', critique.issues[0].slice(0, 80));
                 // Inject semantic issue as additional context for the improvement loop
                 conversationHistory.push({ role: 'user', content: `[SEMANTIC-REVIEW] Potential issue in ${filePath}: ${critique.issues[0]}` });
               }
@@ -1557,77 +1337,7 @@ Read the FULL file above carefully. Fix ALL errors. Use the patch tool with the 
               if (!improvementAttempts[`__decompose:${filePath}`]) improvementAttempts[`__decompose:${filePath}`] = 0;
               improvementAttempts[`__decompose:${filePath}`]++;
 
-              if (improvementAttempts[`__decompose:${filePath}`] >= 2 && escalationEngine && escalationEngine.canEscalate()) {
-                // Decompose has been tried and failed — ESCALATE to stronger model
-                console.log(`  \x1b[35m⬆ ESCALATING to ${escalationEngine.provider} (${escalationEngine.model}) — local model exhausted\x1b[0m`);
-                
-                // Cap file content for escalation to prevent context overflow on the
-                // escalation model too (which has its own context limit).
-                const maxEscFileChars = 12000;
-                const cappedEscFile = fileContent.length > maxEscFileChars
-                  ? fileContent.slice(0, maxEscFileChars) + `\n... (truncated, ${fileContent.split('\n').length} lines total)`
-                  : fileContent;
-                const escalationPrompt = `Fix these errors in ${filePath}. The code:\n\`\`\`\n${cappedEscFile}\n\`\`\`\n\nErrors:\n${validation.errors.join('\n')}\n\nPrevious attempts failed. Fix it correctly.`;
-                const escalationMessages = [
-                  ...conversationHistory.slice(-6), // Recent context
-                  { role: 'user', content: escalationPrompt },
-                ];
-                
-                const escalatedResponse = await escalationEngine.escalate(escalationMessages, ALL_TOOLS);
-                
-                if (escalatedResponse && !escalatedResponse.error) {
-                  // Inject the escalated response back into the conversation
-                  if (escalatedResponse.tool_calls) {
-                    conversationHistory.push(escalatedResponse);
-                    // Execute the escalated model's tool calls
-                    for (const tc of escalatedResponse.tool_calls) {
-                      if (toolCallsThisTurn >= MAX_TOOL_CALLS) break;
-                      toolCallsThisTurn++;
-                      const eName = tc.function.name;
-                      let eArgs;
-                      try { eArgs = JSON.parse(tc.function.arguments); } catch { eArgs = {}; }
-                      process.stdout.write(`  \x1b[35m⬆\x1b[0m `);
-                      process.stdout.write(tui.toolStart(eName));
-                      const eResult = await executeTool(eName, eArgs);
-                      if (eResult.error) {
-                        console.log(tui.toolError(eResult.error));
-                      } else if (eResult.action) {
-                        console.log(tui.toolSuccess(`${eResult.action} ${eResult.path || ''}`, 0));
-                      } else {
-                        console.log(tui.toolSuccess('', 0));
-                      }
-                      conversationHistory.push({ role: 'tool', tool_call_id: tc.id, content: eResult.result || eResult.error || '' });
-                    }
-                  } else if (escalatedResponse.content) {
-                    conversationHistory.push({ role: 'assistant', content: escalatedResponse.content });
-                    process.stdout.write(tui.renderMarkdown(escalatedResponse.content));
-                  }
-                  improvementAttempts[`__decompose:${filePath}`] = 0;
-                } else {
-                  // Escalation also failed — give up gracefully
-                  const errMsg = escalatedResponse?.error || 'No response';
-                  console.log(`  \x1b[31m✗ Escalation failed: ${errMsg}\x1b[0m`);
-                  // Auto-rollback (Feature 9, opt-in via SMALLCODE_SNAPSHOT_AUTO_ROLLBACK=true).
-                  // Validation has hard-failed and even the stronger model couldn't fix it
-                  // — better to revert to a known-good state than leave half-broken files.
-                  try {
-                    const { getSnapshotManager } = require('../src/session/snapshot');
-                    const snap = getSnapshotManager();
-                    if (snap.autoRollback && snap.isActive()) {
-                      const r = snap.rollback('escalation+improvement-loop exhausted');
-                      console.log(`  \x1b[33m↶ Auto-rollback: restored ${r.restored}, deleted ${r.deleted}\x1b[0m`);
-                      conversationHistory.push({
-                        role: 'user',
-                        content: `[AUTO-ROLLBACK] All edits in this turn have been reverted because validation kept failing. The workspace is back to its pre-turn state. Re-read files before retrying.`,
-                      });
-                    }
-                  } catch {}
-                  conversationHistory.push({
-                    role: 'user',
-                    content: `[ESCALATION FAILED] Even the stronger model couldn't fix this. Deliver the best version you have and explain what's still broken.`,
-                  });
-                }
-              } else {
+              {
                 // First decompose attempt — try the local model with a new strategy
                 console.log(`  \x1b[33m◇ DECOMPOSE: ${strategy.reason}\x1b[0m`);
                 console.log(`  \x1b[90m  Strategy: ${strategy.type}\x1b[0m`);
@@ -1664,49 +1374,7 @@ Read the FULL file above carefully. Fix ALL errors. Use the patch tool with the 
             if (!improvementAttempts['__decompose:bash']) improvementAttempts['__decompose:bash'] = 0;
             improvementAttempts['__decompose:bash']++;
 
-            if (improvementAttempts['__decompose:bash'] >= 2 && escalationEngine && escalationEngine.canEscalate()) {
-              // Bash decompose failed twice — escalate
-              console.log(`  \x1b[35m⬆ ESCALATING to ${escalationEngine.provider} (${escalationEngine.model}) — command keeps failing\x1b[0m`);
-              improvementAttempts['__bash'] = 0;
-              improvementAttempts['__decompose:bash'] = 0;
-
-              const escalationMessages = [
-                ...conversationHistory.slice(-8),
-                { role: 'user', content: `The command keeps failing. Fix the underlying issue. Error: ${(result.result || '').slice(0, 1500)}` },
-              ];
-              
-              const escalatedResponse = await escalationEngine.escalate(escalationMessages, ALL_TOOLS);
-              if (escalatedResponse && !escalatedResponse.error) {
-                if (escalatedResponse.tool_calls) {
-                  conversationHistory.push(escalatedResponse);
-                  for (const tc of escalatedResponse.tool_calls) {
-                      if (toolCallsThisTurn >= MAX_TOOL_CALLS) break;
-                      toolCallsThisTurn++;
-                    const eName = tc.function.name;
-                    let eArgs;
-                    try { eArgs = JSON.parse(tc.function.arguments); } catch { eArgs = {}; }
-                    process.stdout.write(`  \x1b[35m⬆\x1b[0m `);
-                    process.stdout.write(tui.toolStart(eName));
-                    const eResult = await executeTool(eName, eArgs);
-                    if (eResult.error) {
-                      console.log(tui.toolError(eResult.error));
-                    } else {
-                      console.log(tui.toolSuccess('', 0));
-                    }
-                    conversationHistory.push({ role: 'tool', tool_call_id: tc.id, content: eResult.result || eResult.error || '' });
-                  }
-                } else if (escalatedResponse.content) {
-                  conversationHistory.push({ role: 'assistant', content: escalatedResponse.content });
-                  process.stdout.write(tui.renderMarkdown(escalatedResponse.content));
-                }
-              } else {
-                console.log(`  \x1b[31m✗ Escalation failed\x1b[0m`);
-                conversationHistory.push({
-                  role: 'user',
-                  content: `[ESCALATION FAILED] Move on. Explain what you tried and what's still broken.`,
-                });
-              }
-            } else {
+            {
               // First bash decompose — try local model with new strategy
               improvementAttempts['__bash'] = 0;
               // MarrowScript Rank 5: try LLM-based decompose strategy first
@@ -1761,7 +1429,6 @@ Read the FULL file above carefully. Fix ALL errors. Use the patch tool with the 
           const readLoopSignal = earlyStop.recordReadTool(toolName, hasWrittenAnything);
           if (readLoopSignal) {
             console.log(`  \x1b[33m⚡ ${readLoopSignal.message}\x1b[0m`);
-            if (_fullscreenRef) _fullscreenRef.addTool('warning', 'warn', 'read loop — nudging toward output');
             conversationHistory.push({ role: 'user', content: readLoopSignal.injection });
             // For the hard stop (8 reads), break the loop to force a response
             if (readLoopSignal.reason === 'read_loop') {
@@ -1796,8 +1463,7 @@ Read the FULL file above carefully. Fix ALL errors. Use the patch tool with the 
                    __validationErrors.map(e => '  - ' + e).join('\n') +
                    '\n\nRe-read the tool schemas and try again with valid arguments.',
         });
-        if (_fullscreenRef) _fullscreenRef.addTool('warning', 'warn', 'all tool calls invalid — retrying with clean history');
-        else console.log(chalk.yellow('  ⚠ All tool calls invalidated — retrying with clean history'));
+        console.log(chalk.yellow('  ⚠ All tool calls invalidated — retrying with clean history'));
       }
 
       // Continue the loop — model may want to call more tools or fix errors
@@ -1832,15 +1498,6 @@ Read the FULL file above carefully. Fix ALL errors. Use the patch tool with the 
       const lc = message.content.toLowerCase();
       const gaveUp = lc.includes('output is truncated') || lc.includes('let me try') || lc.includes('let me run') || (lc.length < 100 && !lc.includes('?') && toolCallsThisTurn > 3);
       const hadDecompose = conversationHistory.some(m => m.content && m.content.includes('[DECOMPOSE]'));
-      if (gaveUp && hadDecompose && escalationEngine && escalationEngine.canEscalate()) {
-        // Model is stuck after decompose — offer escalation
-        if (_fullscreenRef) {
-          _fullscreenRef.addTool('escalation', 'err', 'Model stuck after decompose. Attempting escalation...');
-        }
-        conversationHistory.push({ role: 'assistant', content: message.content });
-        conversationHistory.push({ role: 'user', content: '[SYSTEM] You appear stuck. The decompose strategy did not work. Take a completely different approach or clearly explain what is blocking you and what you need from the user to proceed.' });
-        continue;
-      }
     }
 
     // Stream the final response for better UX
@@ -1855,8 +1512,7 @@ Read the FULL file above carefully. Fix ALL errors. Use the patch tool with the 
         if (guard) {
           conversationHistory.push({ role: 'assistant', content: message.content });
           conversationHistory.push({ role: 'user', content: guard.injection });
-          if (_fullscreenRef) _fullscreenRef.addTool('contract', 'warn', `${guard.blockers.length} blockers`);
-          else console.log(`  \x1b[33m⚠ contract guard: ${guard.blockers.length} unresolved assertion${guard.blockers.length === 1 ? '' : 's'}\x1b[0m`);
+          console.log(`  \x1b[33m⚠ contract guard: ${guard.blockers.length} unresolved assertion${guard.blockers.length === 1 ? '' : 's'}\x1b[0m`);
           continue;
         }
       } catch {}
@@ -1875,8 +1531,7 @@ Read the FULL file above carefully. Fix ALL errors. Use the patch tool with the 
                 const injection = formatReviewerInjection(reviewResult);
                 if (injection) {
                   conversationHistory.push({ role: 'user', content: injection });
-                  if (_fullscreenRef) _fullscreenRef.addTool('reviewer', 'err', reviewResult.issues[0]?.slice(0, 80) || 'issues found');
-                  else console.log(`  \x1b[33m⚠ reviewer: ${reviewResult.issues[0]?.slice(0, 100) || 'issues found'}\x1b[0m`);
+                  console.log(`  \x1b[33m⚠ reviewer: ${reviewResult.issues[0]?.slice(0, 100) || 'issues found'}\x1b[0m`);
                 }
               })
               .catch(() => {});
@@ -1889,7 +1544,6 @@ Read the FULL file above carefully. Fix ALL errors. Use the patch tool with the 
         if (_planTracker && _planTracker.needsPlan()) {
           // MarrowScript Feature #3: async LLM extractor with regex fallback
           if (await _planTracker.ingestResponseAsync(message.content)) {
-            if (_fullscreenRef) _fullscreenRef.addTool('plan', 'ok', `${_planTracker.plan.length} steps`);
             // Remove the one-shot instruction from history (same as tool-call path)
             if (_planInstructionIdx >= 0 && _planInstructionIdx < conversationHistory.length) {
               const msg = conversationHistory[_planInstructionIdx];
@@ -1908,14 +1562,10 @@ Read the FULL file above carefully. Fix ALL errors. Use the patch tool with the 
                 const warnMsg = `[PATH-VALIDATION] Plan references files that don't exist on disk: ${missing.join(', ')}. ` +
                   `Use find_files or bash to locate the correct paths before proceeding.`;
                 conversationHistory.push({ role: 'system', content: warnMsg });
-                if (_fullscreenRef) _fullscreenRef.addTool('warning', 'warn', `missing paths: ${missing.join(', ')}`);
               }
               const graph = buildDependencyGraph(_planTracker.plan, process.cwd());
               const batches = toParallelBatches(graph, _planTracker.plan.length);
               _planTracker._executionBatches = batches;
-              if (_fullscreenRef && batches.length > 0) {
-                _fullscreenRef.addTool('plan', 'ok', formatBatchSummary(batches));
-              }
             } catch {}
           }
         }
@@ -1937,9 +1587,7 @@ Read the FULL file above carefully. Fix ALL errors. Use the patch tool with the 
         }
       } catch {}
       // Render with markdown highlighting (skip if already shown live — #77)
-      if (_fullscreenRef) {
-        if (!_contentStreamed) _fullscreenRef.addChat('assistant', message.content);
-      } else {
+      {
         process.stdout.write(tui.renderMarkdown(message.content));
       }
     } else if (toolCallsThisTurn === 0 && (!message.tool_calls || message.tool_calls.length === 0)) {
@@ -2032,7 +1680,6 @@ async function initLSP() {
     const ok = await client.start();
     if (ok) {
       _lspClient = client;
-      if (_fullscreenRef) _fullscreenRef.addTool('lsp', 'ok', `${client.serverInfo.language} language server connected`);
     }
   } catch {}
   return _lspClient;
@@ -2090,10 +1737,7 @@ CRITICAL — large file rule: write_file calls are limited to 60 lines / ~8KB. l
     prompt += `\nUse graph_search/explain_symbol for "how does X work" questions. Use list_projects for workspace overview.`;
   }
 
-  // Only add BoneScript for backend tasks
-  if (taskType === 'backend') {
-    prompt += `\n\nFor Node.js backends: write a .bone file → bone_check → bone_compile. Don't hand-write routes.`;
-  }
+
 
   // Web research tools — only advertise when web browsing is enabled. Small
   // models trust this prose over the raw `tools` array and otherwise refuse
@@ -2378,7 +2022,6 @@ async function chatCompletion(config, messages, hasDraft = false) {
       const router = getAdaptiveRouter();
       const selected = router.selectModel(requestConfig);
       if (selected.model && selected.model !== body.model) {
-        if (_fullscreenRef) _fullscreenRef.addTool('adaptive', 'ok', `→ ${selected.model} (high failure rate)`);
         target = {
           ...getModelTargetForModel(config, selected.model, selected.tier || target.tier),
           tier: selected.tier || target.tier,
@@ -2452,7 +2095,7 @@ async function chatCompletion(config, messages, hasDraft = false) {
     let _spinnerInterval = null;
     let _spinnerElapsed = 0;
     const SPINNER_FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
-    if (!_fullscreenRef && process.stdout.isTTY) {
+    if (process.stdout.isTTY) {
       let _spinFrame = 0;
       _spinnerInterval = setInterval(() => {
         _spinnerElapsed += 100;
@@ -2460,23 +2103,13 @@ async function chatCompletion(config, messages, hasDraft = false) {
         process.stdout.write(`\r  ${SPINNER_FRAMES[_spinFrame % SPINNER_FRAMES.length]} Waiting for model... ${secs}s \r`);
         _spinFrame++;
       }, 100);
-    } else if (_fullscreenRef) {
-      // In fullscreen TUI, pulse the status bar instead
-      let _spinFrame = 0;
-      _spinnerInterval = setInterval(() => {
-        _spinnerElapsed += 200;
-        _fullscreenRef.setStatus?.(`${SPINNER_FRAMES[_spinFrame % SPINNER_FRAMES.length]} thinking ${(_spinnerElapsed / 1000).toFixed(0)}s`);
-        _spinFrame++;
-      }, 200);
     }
     const _stopSpinner = () => {
       if (_spinnerInterval) {
         clearInterval(_spinnerInterval);
         _spinnerInterval = null;
-        if (!_fullscreenRef && process.stdout.isTTY) {
+        if (process.stdout.isTTY) {
           process.stdout.write('\r' + ' '.repeat(50) + '\r'); // clear spinner line
-        } else if (_fullscreenRef) {
-          _fullscreenRef.setStatus?.('');
         }
       }
     };
@@ -2537,19 +2170,10 @@ async function chatCompletion(config, messages, hasDraft = false) {
         clearTimeout(timeout);
         const msg = pluginErr.message || 'Plugin provider failed';
         console.log(`  \x1b[31m✗ Plugin provider "${config.model.provider}": ${msg}\x1b[0m`);
-        if (_fullscreenRef) _fullscreenRef.addTool('error', 'err', `${config.model.provider}: ${msg.slice(0, 80)}`);
         return null;
       }
     }
 
-    // Live streaming (issue #77, Phase B): opt-in via /live stream. Only when a
-    // fullscreen TUI is attached to receive tokens. Request usage in the final
-    // chunk so the context meter still updates.
-    const wantStream = !!(_fullscreenRef && getLiveSettings().stream);
-    if (wantStream) {
-      body.stream = true;
-      body.stream_options = { include_usage: true };
-    }
 
     let response;
     try {
@@ -2566,7 +2190,6 @@ async function chatCompletion(config, messages, hasDraft = false) {
       if (fetchErr.name === 'AbortError' || fetchErr.message?.includes('abort')) {
         const msg = `Model timed out after ${timeoutSecs}s. The model is still processing or the endpoint is unresponsive.\n  Tip: increase timeout with SMALLCODE_MODEL_TIMEOUT=600 in your .env`;
         console.log(`  \x1b[33m⏱ ${msg}\x1b[0m`);
-        if (_fullscreenRef) _fullscreenRef.addTool('timeout', 'err', `no response after ${timeoutSecs}s`);
       } else {
         // Surface the actual LM Studio / endpoint error in the TUI so the user
         // can see what went wrong without digging through logs.
@@ -2576,7 +2199,6 @@ async function chatCompletion(config, messages, hasDraft = false) {
                      errMsg.includes('ECONNRESET')   ? ' — LM Studio may have crashed or restarted' :
                      '';
         console.log(`  \x1b[31m✗ Endpoint error: ${errMsg}${hint}\x1b[0m`);
-        if (_fullscreenRef) _fullscreenRef.addTool('error', 'err', `${errMsg.slice(0, 80)}${hint}`);
       }
       // Plugin hook: on_error
       if (pluginLoader) {
@@ -2610,7 +2232,6 @@ async function chatCompletion(config, messages, hasDraft = false) {
       }
       const errDetail = err.slice(0, 200);
       console.log(`  \x1b[31m✗ API error ${response.status}: ${errDetail}\x1b[0m`);
-      if (_fullscreenRef) _fullscreenRef.addTool('error', 'err', `HTTP ${response.status}: ${errDetail.slice(0, 80)}`);
       // MarrowScript Rank 8: record failure for adaptive routing
       try { const { getAdaptiveRouter } = require('../src/model/adaptive_router'); getAdaptiveRouter().recordCall(body.model || config.model.name, false); } catch {}
       return null;
@@ -2622,35 +2243,8 @@ async function chatCompletion(config, messages, hasDraft = false) {
     // fall back to whatever was assembled so far. The non-streaming path is
     // unchanged.
     let data;
-    if (wantStream && response.body && typeof response.body.getReader === 'function') {
-      const { StreamAssembler, parseSSEBuffer } = require('./stream_assembler');
-      const assembler = new StreamAssembler();
-      const showThinking = getLiveSettings().thinking;
-      try {
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buf = '';
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buf += decoder.decode(value, { stream: true });
-          const { events, rest } = parseSSEBuffer(buf);
-          buf = rest;
-          for (const ev of events) {
-            if (ev.done || !ev.json) continue;
-            assembler.pushChunk(ev.json, {
-              onContent: (t) => { if (_fullscreenRef) _fullscreenRef.streamToken(t); },
-              onReasoning: showThinking ? (t) => { if (_fullscreenRef) _fullscreenRef.streamThinking(t); } : undefined,
-            });
-          }
-        }
-      } catch { /* fall through with whatever assembled so far */ }
-      if (_fullscreenRef) _fullscreenRef.endStream();
-      data = assembler.toData();
-      _contentStreamed = !!(_fullscreenRef && assembler.content);
-    } else {
+    {
       data = await response.json();
-      _contentStreamed = false;
     }
 
     // Length-truncation recovery: reasoning models served via LM Studio
@@ -2676,8 +2270,7 @@ async function chatCompletion(config, messages, hasDraft = false) {
         if (_curMax >= _cap) return data;
         const retryBody = { ...body, max_tokens: Math.min(_curMax * 2, _cap), stream:false };
         delete retryBody.stream_options;
-        if (_fullscreenRef) _fullscreenRef.addTool('retry', 'warn', `length-capped, retrying @ ${retryBody.max_tokens}t`);
-        else console.log(`  \x1b[33m⚠ response truncated (all budget spent on reasoning) — retrying at ${retryBody.max_tokens} tokens\x1b[0m`);
+        console.log(`  \x1b[33m⚠ response truncated (all budget spent on reasoning) — retrying at ${retryBody.max_tokens} tokens\x1b[0m`);
         const retryResp = await fetch(`${baseUrl}/chat/completions`, {
           method: 'POST',
           headers,
@@ -2809,7 +2402,6 @@ async function streamFinalResponse(config, messages) {
     let fullContent = '';
 
     // Start streaming display
-    if (_fullscreenRef) _fullscreenRef.setStreaming(true);
 
     while (true) {
       const { done, value } = await reader.read();
@@ -2823,17 +2415,14 @@ async function streamFinalResponse(config, messages) {
         if (!line.trim() || !line.startsWith('data: ')) continue;
         const data = line.slice(6);
         if (data === '[DONE]') {
-          if (_fullscreenRef) { _fullscreenRef.endStream(); _fullscreenRef.setStreaming(false); }
-          else console.log('');
+          console.log('');
           return fullContent;
         }
         try {
           const chunk = JSON.parse(data);
           const delta = chunk.choices?.[0]?.delta;
           if (delta?.content) {
-            if (_fullscreenRef) {
-              _fullscreenRef.streamToken(delta.content);
-            } else {
+            {
               process.stdout.write(delta.content);
             }
             fullContent += delta.content;
@@ -2841,16 +2430,14 @@ async function streamFinalResponse(config, messages) {
             // Early-stop: check for repetition loops during streaming
             const stopSignal = earlyStop.checkRepetition(fullContent);
             if (stopSignal) {
-              if (_fullscreenRef) { _fullscreenRef.endStream(); _fullscreenRef.setStreaming(false); }
-              else console.log(`\n  \x1b[33m⚡ ${stopSignal.message}\x1b[0m`);
+              console.log(`\n  \x1b[33m⚡ ${stopSignal.message}\x1b[0m`);
               return fullContent;
             }
           }
         } catch {}
       }
     }
-    if (_fullscreenRef) { _fullscreenRef.endStream(); _fullscreenRef.setStreaming(false); }
-    else console.log('');
+    console.log('');
     return fullContent;
   } catch {
     return null;
@@ -3227,7 +2814,6 @@ async function main() {
   }
 
   // Initialize escalation engine
-  escalationEngine = new EscalationEngine(config.escalation || {});
 
   // Detect model profile (drives routing mode, tool format, context budget)
   const modelProfile = getProfile(config.model.name, config.context.detected_window);
@@ -3257,13 +2843,10 @@ async function main() {
 
   if (!flags.mcp) {
     const mcpClientInstance = new MCPClient(process.cwd());
-    if (mcpClientInstance.loadConfig() > 0) {
+    if (process.env.SPUD_LEGACY_MCP === 'true' && mcpClientInstance.loadConfig() > 0) {
       mcpClient = mcpClientInstance;
       // Connect asynchronously — don't block boot
       mcpClient.connectAll().then(toolCount => {
-        if (toolCount > 0 && _fullscreenRef) {
-          _fullscreenRef.addTool('mcp-client', 'ok', `${toolCount} external tools from ${mcpClient.servers.size} servers`);
-        }
       }).catch(() => {});
     }
   }

@@ -361,23 +361,10 @@ module.exports = function createCommandHandler(config, conversationHistory, impr
         return;
       }
 
-      case '/escalation': {
-        if (!escalationEngine) {
-          console.log(chalk.gray('  Escalation engine not initialized.'));
-        } else if (!escalationEngine.enabled) {
-          console.log(chalk.gray('  Escalation: disabled'));
-          console.log(chalk.gray('  To enable, set ANTHROPIC_API_KEY or OPENAI_API_KEY env var'));
-          console.log(chalk.gray('  Or add [escalation] section to smallcode.toml'));
-        } else {
-          console.log(`  ${chalk.magenta('⬆')} Escalation: ${chalk.green('enabled')}`);
-          console.log(`  Provider: ${chalk.cyan(escalationEngine.provider)} (${escalationEngine.model})`);
-          console.log(`  Used: ${escalationEngine.escalationCount}/${escalationEngine.maxEscalationsPerSession} this session`);
-          console.log(`  Confirm: ${escalationEngine.confirmBeforeEscalate ? 'yes (will ask)' : 'no (auto)'}`);
-        }
-        console.log('');
+      case '/escalation':
+        console.log('External escalation disabled.');
         rl.prompt();
         return;
-      }
 
       case '/profile': {
         const { getProfile } = require('../src/model/profiles');
@@ -1159,16 +1146,6 @@ module.exports = function createCommandHandler(config, conversationHistory, impr
         console.log(`  ${chalk.green('✓')} Draft: ${chalk.cyan(draftPath)}`);
         console.log(chalk.gray(`    "${proposal.description}"`));
         console.log(chalk.gray(`    Review the file, then: /evolve promote ${proposal.name}`));
-        console.log('');
-        rl.prompt();
-        return;
-      }
-
-      case '/live': {
-        // Toggle the live activity feed features (issue #77).
-        const { resolveLiveCommand } = require('./live_settings');
-        const res = resolveLiveCommand(parts.slice(1).join(' '));
-        console.log(res.text);
         console.log('');
         rl.prompt();
         return;

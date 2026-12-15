@@ -17,7 +17,7 @@ function workerArgs(role) {
     '--env','SMALLCODE_TOOL_ROUTING=direct','--env','SMALLCODE_PROVIDER=openai',
     '--env','SMALLCODE_CONTEXT_WINDOW=16384','--env','SMALLCODE_MODEL_TIMEOUT=2400',
     '--env','SMALLCODE_CONTEXT_BUDGET=48','--env','SMALLCODE_MAX_OUTPUT_TOKENS=8192',
-    'smallcode-worker:local',role];
+    'spudcode-worker:local',role];
 }
 
 function localPort(base) {

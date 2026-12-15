@@ -231,8 +231,6 @@ Error that won't go away: ${errors[0] || 'unknown'}`,
 // Used as default for fast tasks and as fallback for the LLM-based one.
 function classifyTask(userMessage) {
   const msg = userMessage.toLowerCase();
-  // Detect backend/API tasks that should use BoneScript — ONLY for Node.js/TypeScript backends
-  // If user mentions Python/Django/FastAPI/Go/Rust/etc, do NOT trigger BoneScript
   const nonNodeBackend = msg.match(/\b(python|django|fastapi|flask|go|golang|rust|actix|axum|ruby|rails|php|laravel|java|spring|c#|dotnet|asp\.net|elixir|phoenix)\b/);
   if (!nonNodeBackend && (
     msg.match(/\b(api|backend|server|rest|crud|auth|database|endpoint|express|fastify|node|typescript|ts)\b.*\b(create|build|make|implement|set up)\b/) ||

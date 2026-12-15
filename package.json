@@ -1,73 +1,17 @@
 {
-  "name": "smallcode",
-  "version": "1.6.0",
-  "description": "AI coding agent optimized for small LLMs (8B-35B parameters)",
-  "main": "src/api/index.js",
-  "bin": {
-    "smallcode": "bin/smallcode.js",
-    "smolv2": "bin/smallcode.js",
-    "smallcode-init": "bin/init.js",
-    "smallcode-rag-index": "bin/rag-index.js"
-  },
-  "scripts": {
-    "build": "node build.js",
-    "start": "node bin/smallcode.js",
-    "dev": "node bin/smallcode.js",
-    "eval": "node bin/smallcode.js --eval classify_accuracy",
-    "mcp": "node bin/smallcode.js --mcp",
-    "bench": "node bench/harness.js --suite smoke",
-    "bench:smoke": "node bench/harness.js --suite smoke",
-    "bench:polyglot": "node bench/harness.js --suite polyglot-mini",
-    "bench:tools": "node bench/harness.js --suite tool-use",
-    "bench:list": "node bench/harness.js --list",
-    "bench:diff": "node bench/diff.js",
-    "test": "node --test test/*.test.js",
-    "test:e2e": "node test/e2e_smoke.js",
-    "test:e2e:offline": "node test/e2e_offline.js",
-    "rag:index": "node bin/rag-index.js",
-    "audit:harness": "node scripts/audit-harness.js"
-  },
-  "dependencies": {
-    "bonescript-compiler": "0.14.6",
-    "chalk": "4.1.2",
-    "express": "^5.3.0",
-    "smol-toml": "1.9.1"
-  },
-  "optionalDependencies": {
-    "budget-aware-mcp": "0.6.1"
-  },
-  "peerDependencies": {
-    "playwright-extra": "^4.3.0",
-    "puppeteer-extra-plugin-stealth": "^2.11.0"
-  },
-  "peerDependenciesMeta": {
-    "playwright-extra": {
-      "optional": true
-    },
-    "puppeteer-extra-plugin-stealth": {
-      "optional": true
-    }
-  },
-  "keywords": [
-    "ai",
-    "coding-agent",
-    "llm",
-    "ollama",
-    "terminal",
-    "small-models",
-    "marrowscript",
-    "mcp"
-  ],
+  "name": "spudcode",
+  "version": "0.1.0",
+  "private": true,
   "license": "MIT",
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22"
   },
-  "overrides": {
-    "glob": "13.0.7",
-    "rimraf": "6.1.5"
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "audit:harness": "node scripts/audit-harness.js",
+    "bench:smoke": "node containers/smoke.js"
   },
-  "devDependencies": {
-    "@types/node": "^26.6.12",
-    "typescript": "^6.0.3"
+  "dependencies": {
+    "smol-toml": "1.9.1"
   }
 }

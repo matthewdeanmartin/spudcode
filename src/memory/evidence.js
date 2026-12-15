@@ -169,7 +169,7 @@ function recordEvidence(memoryStore, trace, options = {}) {
     // We try the object form first; on TypeError fall back to positional.
     let result;
     try {
-      result = memoryStore.remember(summary);
+      result = memoryStore.remember.length >= 3 ? memoryStore.remember(summary.type, summary.title, summary.content, {tags:summary.tags, files:summary.files}) : memoryStore.remember(summary);
     } catch (e) {
       // Positional fallback
       result = memoryStore.remember(summary.type, summary.title, summary.content, {

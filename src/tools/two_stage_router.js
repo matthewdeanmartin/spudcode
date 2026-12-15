@@ -28,8 +28,7 @@ const TOOL_CATEGORIES = {
     tools: ['bash', 'run'],
   },
   plan: {
-    description: 'Load/save project memory, load skills, spawn agents, BoneScript compile/check',
-    tools: ['memory_load', 'memory_remember', 'use_skill', 'bone_compile', 'bone_check', 'spawn_agent'],
+    tools: ['memory_load', 'memory_remember', 'use_skill', 'spawn_agent'],
   },
 };
 
@@ -59,7 +58,6 @@ function getCategorySelectorTool() {
     type: 'function',
     function: {
       name: 'select_category',
-      description: 'Pick the tool category you need. Categories: read (read/find files), write (create/edit files), search (grep/code graph), run (shell commands), plan (memory/bonescript).',
       parameters: {
         type: 'object',
         properties: {
