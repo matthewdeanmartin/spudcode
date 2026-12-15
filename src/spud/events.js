@@ -1,0 +1,24 @@
+'use strict';
+const {randomUUID} = require('node:crypto');
+const clean = text => String(text??'').replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,'');
+function journal(sink) {
+  const session=randomUUID();
+  let seq=0;
+  return (kind,detail={})=>{
+    const event={session,seq:++seq,kind,at:Date.now()};
+    for(const [k,v] of Object.entries(detail)) event[k]=typeof v==='string'?clean(v):v;
+    sink(event);
+  };
+}
+function render(e) {
+  switch(e.kind) {
+    case 'answer':return e.text;
+    case 'tool':return (e.ok?'✓ ':'✗ ')+e.name+' '+e.target+' · '+e.ms+'ms\n'+e.text;
+    case 'request':return '› '+e.name+' '+e.target;
+    case 'model':return 'Model · '+e.id;
+    case 'usage':return e.output==null?'':'Tokens · '+e.input+' in / '+e.output+' out';
+    case 'stop':return 'Stopped · '+e.reason;
+    default:return e.text||'';
+  }
+}
+module.exports={clean,journal,render};

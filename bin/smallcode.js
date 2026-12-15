@@ -1104,13 +1104,7 @@ async function runAgentLoop(userMessage, config) {
           }
         }
 
-        // Show what's happening. With live tools on (issue #77), push an
-        // in-progress ⚙ line now and rewrite it to ✓/✗ when the result lands
-        // (handled in the console.log override). Otherwise keep the classic
-        // capture-and-pair behavior.
-        {
-          process.stdout.write(tui.toolStart(toolName));
-        }
+        process.stdout.write(tui.toolStart(toolName));
         const toolStart2 = Date.now();
 
         const result = await executeTool(toolName, toolArgs);
@@ -1162,7 +1156,7 @@ async function runAgentLoop(userMessage, config) {
 
         // Show result indicators
         if (result.error) {
-          console.log(tui.toolError(result.error));
+          console.log(tui.toolError(require('../src/spud/events').clean([result.error,result.result].filter(Boolean).join('\n'))));
         } else if (result.action === 'Created') {
           console.log(tui.toolCreated(result.path, result.lines, toolMs));
         } else if (result.action === 'Updated') {
@@ -1172,7 +1166,7 @@ async function runAgentLoop(userMessage, config) {
         } else if (result.command) {
           console.log(tui.toolBash(result.command, toolMs));
         } else {
-          console.log(tui.toolSuccess('', toolMs));
+          console.log(tui.toolSuccess(toolName==='use_skill' ? require('../src/spud/events').clean(toolArgs.name) : '', toolMs));
         }
 
         // Add tool result to history (cap to prevent context explosion).

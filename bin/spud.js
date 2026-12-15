@@ -1,0 +1,53 @@
+#!/usr/bin/env node
+'use strict';
+const readline=require('node:readline');
+const {Session}=require('../src/spud/session');
+const {LocalModel}=require('../src/spud/model');
+const {render,clean}=require('../src/spud/events');
+
+function options(args) {
+  const opt={mode:'draft',endpoint:process.env.SPUD_ENDPOINT||process.env.SMALLCODE_BASE_URL||'http://127.0.0.1:18800/v1'};
+  for(let i=0;i<args.length;i++){
+    const key=args[i];
+    if(key==='--help')return {help:true};
+    if(key==='--classic')continue;
+    if(!['--mode','--model','--endpoint','--task'].includes(key)||!args[i+1])throw Error('Unknown or incomplete option '+key);
+    opt[key.slice(2)]=args[++i];
+  }
+  if(!['draft'].includes(opt.mode))throw Error('Unsupported mode');
+  return opt;
+}
+async function main(){
+  const opt=options(process.argv.slice(2));
+  if(opt.help)return console.log('spud [--classic] [--mode draft] [--endpoint URL] [--model ID] [--task TEXT]');
+  const model=new LocalModel(opt.endpoint,opt.model);
+  const session=new Session({model,sink:e=>{const text=render(e);if(text)console.log(text)}});
+  process.on('SIGINT',()=>session.cancel());
+  if(opt.task){
+    const r=await session.run(opt.task);
+    if(r.reason!=='answered')process.exitCode=1;
+    return;
+  }
+  console.log('SpudCode · '+opt.mode+' · '+model.endpoint+' · /help');
+  const rl=readline.createInterface({input:process.stdin,output:process.stdout,prompt:'› '});
+  rl.on('SIGINT',()=>session.active?session.cancel():rl.close());
+  if(process.stdin.isTTY && !rl.closed)rl.prompt();
+  for await(const line of rl){
+    const text=line.trim();
+    try{
+      if(['/quit','/q'].includes(text))break;
+      else if(text==='/model')console.log(clean((await model.models(new AbortController().signal)).join('\n')));
+      else if(text.startsWith('/model ')){
+        const id=text.slice(7).trim();
+        if(!(await model.models(new AbortController().signal)).includes(id))throw Error('Model not served');
+        model.id=id;
+      }else if(text==='/stats')console.log(opt.mode,clean(model.id||'auto'),session.history.length,'messages');
+      else if(text==='/clear')session.history=[];
+      else if(text.startsWith('/'))console.log('/model [ID] · /stats · /clear · /quit · Ctrl+C cancels');
+      else if(text)await session.run(text);
+    }catch(e){console.error(clean(e.message))}
+    if(process.stdin.isTTY && !rl.closed)rl.prompt();
+  }
+}
+if(require.main===module)main().catch(e=>{console.error(clean(e.message));process.exitCode=1});
+module.exports={options};

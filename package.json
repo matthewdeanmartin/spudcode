@@ -9,9 +9,13 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "audit:harness": "node scripts/audit-harness.js",
-    "bench:smoke": "node containers/smoke.js"
+    "bench:smoke": "node containers/smoke.js",
+    "start": "node bin/spud.js"
   },
   "dependencies": {
     "smol-toml": "1.9.1"
+  },
+  "bin": {
+    "spud": "bin/spud.js"
   }
 }
