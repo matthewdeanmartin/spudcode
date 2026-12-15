@@ -1,0 +1,64 @@
+'use strict';
+const {Project}=require('./project');
+const {profile,scaffold,sandbox}=require('./profiles');
+const {draft}=require('./session');
+const {clean}=require('./events');
+
+function schema(name,description,fields){
+  const properties={},required=[];
+  for(const key of fields){
+    const k=key.replace('?','');
+    properties[k]={type:'string'};
+    if(!key.endsWith('?'))required.push(k);
+  }
+  return {type:'function',function:{name,description,parameters:{type:'object',properties,required,additionalProperties:false}}};
+}
+async function toolbox({mode,stack='python',include=[],starter=false},project=new Project()){
+  if(mode==='draft'){
+    if(include.length||starter)throw Error('Draft does not read files');
+    return draft;
+  }
+  if(!['workspace','sandbox'].includes(mode))throw Error('Unknown mode');
+  const p=profile(stack);
+  if(starter)scaffold(project,p);
+  for(const file of include)project.include(file);
+  const worker=mode==='sandbox'?await sandbox(p):null;
+  const tools=new Map();
+  function add(name,description,fields,fn){tools.set(name,{schema:schema(name,description,fields),fn})}
+  add('list_files','List project files',[],()=>project.names.join(', ')||'(empty)');
+  add('read_file','Read one file',['path'],a=>project.read(a.path));
+  add('write_file','Create or replace a complete text file',['path','content'],a=>changed(project.write(a.path,a.content)));
+  add('patch','Replace one exact unique match',['path','old_str','new_str'],a=>changed(project.patch(a.path,a.old_str,a.new_str)));
+  function changed(value){return {ok:true,changed:value,text:value?'Saved':'Unchanged'}}
+  if(worker){
+    async function run(job,signal){
+      const r=await worker.execute({project:project.snapshot(),...job},signal);
+      const ok=r.status===0&&!r.error;
+      const text=[r.stdout,r.stderr,r.error].filter(Boolean).join('\n').trim();
+      return {ok,exit:r.status,text:'Exit '+r.status+'\n'+clean(text).slice(-4096)};
+    }
+    add('run','Run a '+stack+' file in Docker',['path','stdin?'],(a,s)=>run({path:a.path,stdin:a.stdin},s));
+    add('bash','Run a command in an isolated snapshot. Shell writes disappear.',['command'],(a,s)=>run({command:a.command},s));
+    add('run_tests','Run profile tests in Docker',[],async(_,s)=>{
+      if(p.command)return run({command:p.command},s);
+      const r=await run({path:p.entry,stdin:project.read(p.test)},s);
+      if(r.ok&&r.text.trim()!=='Exit 0\n'+p.expected) return {ok:false,text:'Expected '+p.expected+'\n'+r.text};
+      return r;
+    });
+  }
+  return {
+    project,image:worker?.id,
+    get brief(){return p.description+'. Flat project. Files: '+(project.names.join(', ')||'empty')+
+      '. Use tools to implement changes. '+(worker?'Test before claiming success. Shell writes are temporary.':'No execution. Report unverified work.')},
+    schemas:[...tools.values()].map(t=>t.schema),
+    async execute(name,args,signal){
+      const tool=tools.get(name);
+      if(!tool)throw Error('Tool unavailable in '+mode);
+      for(const field of tool.schema.function.parameters.required)if(typeof args[field]!=='string')throw Error('Missing string '+field);
+      if(Object.values(args).some(v=>typeof v!=='string'))throw Error('Expected text arguments');
+      const result=await tool.fn(args,signal);
+      return typeof result==='string'?{ok:true,text:result}:result;
+    }
+  };
+}
+module.exports={toolbox,schema};

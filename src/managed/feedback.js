@@ -30,7 +30,7 @@ function assertion(profile,r) {
   const parsers={
     javascript:()=>({test:match(/not ok \d+ - (.+)/),expected:match(/^\s*expected: (.+)/m),
       actual:match(/^\s*actual: (.+)/m),location:match(/^\s*location: (.+)/m)}),
-    lua:()=>({test:match(/^\d+\)\s*(.+)/m),expected:match(/expected:\s*(.+)/i),actual:match(/actual:\s*(.+)/i)}),
+    ruby:()=>({test:match(/(\w+#test_\w+)/),expected:match(/Expected:\s*(.+)/i),actual:match(/Actual:\s*(.+)/i)}),
     bash:()=>({test:match(/not ok \d+ (.+)/),location:match(/\(.*line (\d+)\)/),command:match(/#\s+(.+) failed/)}),
     powershell:()=>({test:match(/^\s*\[-\]\s*(.+)/m),
       expected:match(/^Expected:\s*(.+)/im)||match(/Expected (.+?), but got/i),

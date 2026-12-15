@@ -8,7 +8,7 @@ const {resolve,brief}=require('../src/managed/profiles');
 
 const dir=path.join(__dirname,'managed');
 const locks=path.resolve(__dirname,'../.smallcode/benchmarks/images');
-const versions={python:'3.11.2',javascript:'22.24.0',sqlite:'3.40.1',lua:'5.4',bash:'5.2',powershell:'7.4.19'};
+const versions={python:'3.11.2',javascript:'22.24.0',sqlite:'3.40.1',ruby:'3.1.2',bash:'5.2',powershell:'7.4.19'};
 function recipe(image) {
   const hash=createHash('sha256');
   if (image!=='core') hash.update(pinned('core'));
@@ -20,9 +20,9 @@ function recipe(image) {
 function lockFile(image) {return path.join(locks,image+'-'+recipe(image)+'.json');}
 function build(image) {
   if (!['core','automation','web'].includes(image)) throw new Error('Invalid image');
-  if (image!=='core') execFileSync('docker',['tag',pinned('core'),'smallcode-core:local']);
+  if (image!=='core') execFileSync('docker',['tag',pinned('core'),'spudcode-core:local']);
   fs.mkdirSync(locks,{recursive:true});
-  const tag='smallcode-'+image+':local';
+  const tag='spudcode-'+image+':local';
   const expected=recipe(image);
   execFileSync('docker',['build','--platform','linux/amd64','-f',path.join(dir,image+'.Dockerfile'),'-t',tag,dir],{stdio:'inherit'});
   if (recipe(image)!==expected) throw new Error('Recipe changed during build');
@@ -41,8 +41,8 @@ async function invoke(id,input,signal) {
   const start=performance.now();
   let child;
   const pending=new Promise((ok,fail)=>{
-    child=execFile('docker',args,{signal,timeout:50000,windowsHide:true,maxBuffer:2097152},(err,out)=>{
-      if (err) return fail(err);
+    child=execFile('docker',args,{signal,timeout:50000,windowsHide:true,maxBuffer:2097152},(err,out,stderr)=>{
+      if (err) return fail(new Error('Worker failed: '+(stderr?.slice(-1400)||err.message),{cause:err}));
       try {ok(JSON.parse(out));} catch {fail(new Error('Invalid worker output'));}
     });
   });

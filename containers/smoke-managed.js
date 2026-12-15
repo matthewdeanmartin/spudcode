@@ -6,7 +6,7 @@ const cases=[
   ['python','py','print(input())','hi\n','hi'],
   ['javascript','mjs','console.log(2+3)','','5'],
   ['sqlite','sql','SELECT n FROM t ORDER BY n','CREATE TABLE t(n); INSERT INTO t VALUES(1);','[1]'],
-  ['lua','lua','print(io.read())','hi\n','hi'],
+  ['ruby','rb','puts gets','hi\n','hi'],
   ['bash','sh','read -r line; echo "$line"','hi\n','hi'],
   ['powershell','ps1','[Console]::ReadLine()','hi\n','hi'],
 ];

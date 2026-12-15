@@ -6,7 +6,7 @@ const templates=require('./templates');
 const samples={
   python:['while True: pass','open("/opt/managed/bogus","w")'],
   javascript:['while(true) {}','import fs from "node:fs"; fs.writeFileSync("/opt/managed/bogus","x")'],
-  lua:['while true do end','assert(io.open("/opt/managed/bogus","w"))'],
+  ruby:['loop {}','File.write("/opt/managed/bogus","x")'],
   bash:['sleep 10','echo x > /opt/managed/bogus'],
   powershell:['Start-Sleep 10','[IO.File]::WriteAllText("/opt/managed/bogus","x")'],
   sqlite:['WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq) SELECT sum(i) FROM seq',

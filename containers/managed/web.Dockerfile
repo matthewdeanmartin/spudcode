@@ -1,4 +1,4 @@
-FROM smallcode-core:local
+FROM spudcode-core:local
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends chromium=156.0.8078.149-1~deb12u1 && rm -rf /var/lib/apt/lists/*
 RUN npm install --no-audit --no-fund --save-exact hono@5.0.3 playwright-core@1.66.0 wrangler@4.173.1

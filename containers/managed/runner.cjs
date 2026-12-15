@@ -21,8 +21,8 @@ const plans={
   javascript:{probe:['node','-e','require("hono");require("node:test");console.log(process.versions.node)'],
     syntax:['node','--check'],run:['node']},
   sqlite:{probe:['sqlite3','--version'],run:sql},
-  lua:{probe:['lua5.4','-e','require("luaunit");require("argparse");print("5.4")'],
-    syntax:['luac5.4','-p'],run:['lua5.4']},
+  ruby:{probe:['ruby','-e','require "sinatra/base"; require "minitest"; puts RUBY_VERSION'],
+    syntax:['ruby','-c'],run:['ruby']},
   bash:{probe:['bash','-c','bats --version >/dev/null && echo "$BASH_VERSINFO.${BASH_VERSINFO[1]}"'],
     syntax:['bash','-n'],run:['bash','--noprofile','--norc']},
   powershell:{probe:[...pw,'-Command','Import-Module Pester -ErrorAction Stop; $PSVersionTable.PSVersion.ToString()'],
@@ -54,7 +54,7 @@ function unit({profile,filename,source,unit}) {
   const suites={
     python:['test_unit.py',['python3','-B','-m','pytest','-q','--tb=short'],/\b[1-9]\d* passed\b/],
     javascript:['unit.test.mjs',['node','--test','--test-reporter=tap','unit.test.mjs'],/# pass [1-9]\d*/],
-    lua:['test.lua',['lua5.4','test.lua'],/Ran [1-9]\d* tests?/],
+    ruby:['test_unit.rb',['ruby','test_unit.rb'],/[1-9]\d* runs?, [1-9]\d* assertions?, 0 failures, 0 errors, 0 skips/],
     bash:['unit.bats',['bats','--tap','unit.bats'],/^ok \d+ /m],
     powershell:['Unit.Tests.ps1',[...pw,'-Command',
       '$ErrorActionPreference="Stop"; $r=Invoke-Pester ./Unit.Tests.ps1 -Output None -PassThru; if ($r.Result -ne "Passed" -or $r.SkippedCount) { $r.Failed | ForEach-Object { "[-] $($_.Name)"; $_.ErrorRecord.Exception.Message }; exit 1 }; "passed $($r.PassedCount)"'],/^passed [1-9]/m]
@@ -84,6 +84,18 @@ function execute(job) {
     const r=invoke(__dirname,plan.probe,'',8000);
     if (r.status!==0) throw new Error(r.stderr || 'Failed probe');
     return {version:r.stdout.trim().split(/\s/)[0]};
+  }
+  if (job.project) {
+    // No mounted host path. Every invocation receives a fresh file snapshot.
+    const cwd=scratch();
+    for (const [name,body] of Object.entries(job.project)) {
+      if (!/^[a-z0-9_][a-z0-9_.-]{0,95}$/i.test(name)) throw Error('Invalid file');
+      fs.writeFileSync(path.join(cwd,name),body,{flag:'wx'});
+    }
+    if(profile==='javascript') fs.symlinkSync('/opt/managed/node_modules',path.join(cwd,'node_modules'));
+    if (job.command) return invoke(cwd,['bash','--noprofile','--norc','-c',job.command],job.stdin,12000);
+    if (!Object.hasOwn(job.project,job.path)) throw Error('Unknown file');
+    return invoke(cwd,[...plan.run,job.path],job.stdin,12000);
   }
   if (!/^[a-z_][a-z0-9_]*\.[a-z0-9]+$/i.test(filename) || Buffer.byteLength(source)>65536) throw new Error('Bad input');
   if (job.inspect) {

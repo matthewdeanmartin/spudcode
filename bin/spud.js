@@ -6,25 +6,29 @@ const {LocalModel}=require('../src/spud/model');
 const {render,clean}=require('../src/spud/events');
 
 function options(args) {
-  const opt={mode:'draft',endpoint:process.env.SPUD_ENDPOINT||process.env.SMALLCODE_BASE_URL||'http://127.0.0.1:18800/v1'};
+  const opt={mode:'sandbox',include:[],endpoint:process.env.SPUD_ENDPOINT||process.env.SMALLCODE_BASE_URL||'http://127.0.0.1:18800/v1'};
   for(let i=0;i<args.length;i++){
     const key=args[i];
     if(key==='--help')return {help:true};
     if(key==='--classic')continue;
-    if(!['--mode','--model','--endpoint','--task'].includes(key)||!args[i+1])throw Error('Unknown or incomplete option '+key);
+    if(key==='--starter'){opt.starter=true;continue}
+    if(key==='--include'&&args[i+1]){opt.include.push(args[++i]);continue}
+    if(!['--mode','--model','--endpoint','--task','--stack'].includes(key)||!args[i+1])throw Error('Unknown or incomplete option '+key);
     opt[key.slice(2)]=args[++i];
   }
-  if(!['draft'].includes(opt.mode))throw Error('Unsupported mode');
+  if(!['draft','workspace','sandbox'].includes(opt.mode))throw Error('Unsupported mode');
   return opt;
 }
 async function main(){
   const opt=options(process.argv.slice(2));
-  if(opt.help)return console.log('spud [--classic] [--mode draft] [--endpoint URL] [--model ID] [--task TEXT]');
+  if(opt.help)return console.log('spud [--classic] [--mode sandbox|workspace|draft] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--starter] [--endpoint URL] [--model ID] [--task TEXT]');
   const model=new LocalModel(opt.endpoint,opt.model);
-  const session=new Session({model,sink:e=>{const text=render(e);if(text)console.log(text)}});
+  const tools=await require('../src/spud/tools').toolbox(opt);
+  const session=new Session({model,tools,sink:e=>{const text=render(e);if(text)console.log(text)}});
   process.on('SIGINT',()=>session.cancel());
   if(opt.task){
     const r=await session.run(opt.task);
+    if(tools.project)console.log(JSON.stringify(tools.project.snapshot()));
     if(r.reason!=='answered')process.exitCode=1;
     return;
   }
@@ -42,8 +46,11 @@ async function main(){
         if(!(await model.models(new AbortController().signal)).includes(id))throw Error('Model not served');
         model.id=id;
       }else if(text==='/stats')console.log(opt.mode,clean(model.id||'auto'),session.history.length,'messages');
+      else if(text==='/files')console.log(tools.project?.names.join(', ')||'No files');
+      else if(text.startsWith('/show ')&&tools.project)console.log(clean(tools.project.read(text.slice(6))));
+      else if(text==='/save'&&tools.project)console.log('Exported to '+tools.project.save());
       else if(text==='/clear')session.history=[];
-      else if(text.startsWith('/'))console.log('/model [ID] · /stats · /clear · /quit · Ctrl+C cancels');
+      else if(text.startsWith('/'))console.log('/model [ID] · /stats · /files · /show NAME · /save · /clear · /quit · Ctrl+C cancels');
       else if(text)await session.run(text);
     }catch(e){console.error(clean(e.message))}
     if(process.stdin.isTTY && !rl.closed)rl.prompt();

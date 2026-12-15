@@ -78,7 +78,7 @@ Use `node containers/check-templates.js` for the six starter modules,
 `node containers/smoke-managed.js` for CLI checks and
 `node containers/smoke-limits.js` for timeouts and read-only checks.
 Python uses pytest assertions. The other test conventions are node:test,
-LuaUnit, Bats, Pester and SQLite result fixtures. See [public templates](templates.js)
+Minitest, Bats, Pester and SQLite result fixtures. See [public templates](templates.js)
 for the module and its separate harness code. The test harness owns the
 HTTP app, dispatch or argument parsing. A model can implement the small
 function in isolation.
@@ -106,7 +106,7 @@ def test_name():
 '''
 ```
 
-Supported suffixes are python .py, javascript .mjs, lua .lua, bash .sh,
+Supported suffixes are python .py, javascript .mjs, ruby .rb, bash .sh,
 powershell .ps1 and sqlite .sql. Bash has Debian coreutils, grep, sed
 and awk. Shell fixtures must be Linux compatible. Each check is a
 disposable worker. Use stdin fixtures for generated CLI tasks and

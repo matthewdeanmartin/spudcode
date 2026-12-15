@@ -5,7 +5,7 @@ const profiles = {
   python:['py','Python','Flask','pytest','core'],
   javascript:['mjs','Node.js ESM','Hono','node:test','core'],
   sqlite:['sql','SQLite','named queries','rows','core'],
-  lua:['lua','Lua','argparse','LuaUnit','core'],
+  ruby:['rb','Ruby','Sinatra','Minitest','core'],
   bash:['sh','Bash','commands','Bats','core'],
   powershell:['ps1','PowerShell','module','Pester','automation'],
 };

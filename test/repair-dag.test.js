@@ -17,7 +17,7 @@ test('align omissions and extra lines without changing strict grading',()=>{
 test('adapters identify failures without relying on task vocabulary',()=>{
   const from=(name,stdout)=>feedback(name,'abc',{status:1,stdout,stderr:''});
   assert.equal(from('javascript','not ok 1 - add\n  expected: 5\n  actual: 6').actual,'6');
-  assert.equal(from('lua','1) test_sum\nexpected: 5\nactual: 6').expected,'5');
+  assert.equal(from('ruby','Test#test_sum\nexpected: 5\nactual: 6').expected,'5');
   assert.equal(from('powershell',"[-] Adds\nExpected: 'a'\nBut was: 'b'").actual,"'b'");
   assert.equal(from('bash','not ok 1 delete\n# (test.bats, line 4)').location,'4');
   assert.equal(feedback('sqlite','db',{status:0,stdout:'[2]\n'},{expected:'[1]\n[2]'}).kind,'missing_line');
