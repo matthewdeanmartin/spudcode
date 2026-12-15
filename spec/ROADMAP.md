@@ -3,6 +3,8 @@
 These are planned changes following the [six initial sprints](SPRINTS.md).
 The [design principles](../Design.md) define which workloads we support.
 
+See [Pages delivery](PAGES.md) for the current demo. The standalone browser model currently supports prompting only.
+
 ## 1. Let visitors try a small project in the browser
 
 The current Vue client needs a local Node server. Build a standalone demo

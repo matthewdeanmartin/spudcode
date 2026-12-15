@@ -12,11 +12,13 @@
     "bench:smoke": "node containers/smoke.js",
     "start": "node bin/spud.js",
     "demo:projects": "node scripts/demo-project.cjs",
+    "build:pages": "node scripts/pages.cjs",
+    "demo:pages": "node scripts/pages.cjs --serve",
     "web": "node bin/spud.js --web",
     "bench:kiosk": "node bench/router.js --kiosk --all",
     "bench:agent": "node bench/router.js --all",
     "test:integration": "node bench/router.js --all",
-    "test:docker": "node containers/smoke.js && node containers/smoke-spud.js && node containers/smoke-feedback.js && node containers/smoke-checkpoint.js dag && node containers/smoke-kiosk.js && node containers/smoke-templates.js"
+    "test:docker": "node containers/smoke.js && node containers/smoke-spud.js && node containers/smoke-feedback.js && node containers/smoke-checkpoint.js dag && node containers/smoke-kiosk.js && node containers/smoke-templates.js && node containers/smoke-benchmark.js"
   },
   "dependencies": {
     "smol-toml": "1.9.1"

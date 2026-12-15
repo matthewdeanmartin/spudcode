@@ -118,3 +118,12 @@ main.wrap.panel{display:block;width:100%;overflow-wrap:anywhere}
 table{width:100%;border-collapse:collapse;text-align:left}
 td,th{border-bottom:1px solid #a9aeb1;padding:.4rem}
 .storageNote{color:#454b55;font-size:1rem;padding-bottom:1rem}
+
+.lead{display:grid;grid-template-columns:1.6fr 1fr;gap:2rem;margin-bottom:2.2rem}
+.lead section{padding-block:.3rem}.lead p{font-size:1.25rem;margin-bottom:1rem}
+.lead aside{padding:0 1.5rem 1.4rem}.lead aside p{font-size:1.08rem}
+.scores{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin:1rem 0}
+.scores section{padding:1.2rem;background:#e7f6f8;border-top:5px solid #005ea2}
+.scores strong{display:block;font:700 2rem "Merriweather Web",Georgia,serif;color:#162e51;margin:.5rem 0}
+.scores p{font-size:1.04rem}
+@media(max-width:48rem){.lead,.scores{grid-template-columns:1fr;gap:1rem}.panel .usa-button{white-space:normal;overflow-wrap:anywhere}.panel h1{font-size:1.65rem}}

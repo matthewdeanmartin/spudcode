@@ -11,8 +11,7 @@ Start the classic client with no arguments for the interactive chooser.
 Pass --templates to list IDs or --template browser to choose directly.
 The Vue client shows a picker in an empty session. Expand the starter to
 see each source file and the exact gate commands before creating it.
-Choose once per session to avoid overwriting work. Export and open a
-fresh session to change projects. Workspace mode allows review and edits
+Use Projects to switch between saved projects. Name temporary work first. Workspace mode allows review and edits
 without a Docker worker. Draft has no project.
 
 Use /check or **Run checks** for a manual run without inference. For an

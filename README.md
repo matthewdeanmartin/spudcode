@@ -6,6 +6,13 @@ its tools. The host owns the project snapshot and decides what can execute.
 
 [Design principles](Design.md) · [Roadmap](spec/ROADMAP.md) · [Original pitch](docs/next/README.md) · [Project workflows](spec/PROJECT_WORKFLOWS.md)
 
+## Browser demo
+
+Run npm run demo:pages and open http://127.0.0.1:4187/spudcode/.
+The [Pages build](spec/PAGES.md) includes 30 real benchmark recordings,
+browser-local starter projects, editing, comparison and optional Chrome
+on-device prompting. No API key or Docker installation is required.
+
 ## Quick start
 
 Use Node 22.13+ and a local OpenAI-compatible server with tool calling.
@@ -50,14 +57,19 @@ undo with a scripted agent and real Docker checks, run npm run demo:projects.
 
 ```sh
 node bin/spud.js --templates
-node bin/spud.js --web --template browser
-node bin/spud.js --template flask
+node bin/spud.js --web
+node bin/spud.js --template flask --name "Weekly Reports"
+node bin/spud.js --open "Weekly Reports"
 ```
 
 Use --include NAME once per current-directory input, or --starter for
 ordinary source and test files from [templates](containers/templates.js).
 Only include material the model may read. Sessions hold up to 32 text files in the root and
-approved template folders, 64 KiB each and 512 KiB serialized. Export before quitting.
+approved template folders, 64 KiB each and 512 KiB serialized. Named projects autosave under ~/.spudcode/projects with up to 12 revisions.
+Temporary work disappears when the process stops. Use Projects to name it
+before closing. Files shows the current tree, search and manual editing.
+Use Export to folder in a supported browser, or /save DIRECTORY in classic.
+Exports go to fresh subfolders. They are copies, with no ongoing sync.
 
 | --stack | Starter | Checks |
 |---|---|---|
@@ -88,6 +100,16 @@ and optionally --secondary http://127.0.0.1:PORT/v1 for one local handoff.
 On a single GPU load the replacement yourself and use /resume. SpudCode
 doesn't manage model weights. No cloud fallback, MCP or app-building DSL.
 
+## Benchmark center
+
+In the installed sandbox use Benchmarks to select a served model, challenge,
+time limit and agent, guided or starter strategy. Each starts a clean
+Docker project. The local tool trace, code and grade remain under
+~/.spudcode/runs. Keep these private. Replay includes the proposed edit
+and the resulting file for new runs. When an exact edit fails, the harness
+offers checked unified hunks, retry after reading, whole-file replacement
+or stopping. The model chooses.
+
 ## Tests and distribution
 
 ```sh
@@ -101,7 +123,7 @@ The grading image is for benchmarks. These checks use fixtures and Docker
 without inference. For an optional UI check, make playwright-core available
 outside the product installation and run node scripts/browser-check.cjs
 with Edge installed. [CI](.github/workflows/checks.yml) has no model step
-or provider secrets. Real-model tests are explicitly opt-in, paid and
+or provider secrets. Automated real-model tests are explicitly opt-in, paid and
 OpenRouter-only. See [agent benchmark](bench/README.md) and [results](bench/results/spud-s9.md).
 
 On a connected staging machine archive a reviewed tag with git archive.
