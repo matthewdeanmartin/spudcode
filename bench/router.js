@@ -25,6 +25,8 @@ function adapter(id,key,send=fetch){
 }
 async function main(args){
   if(disabled(process.env)){console.log('Skipped real-model benchmark in CI');return}
+  const app=args[0]==='--kiosk'?'kiosk':'dating';
+  if(app==='kiosk')args=args.slice(1);
   const ids=args.length===1&&args[0]==='--all'?[...cohort]:[...args];
   if(!ids.length||ids.some(id=>!cohort.includes(id)))throw Error('Choose --all or model IDs from capability-v1');
   const config=parseEnv(fs.readFileSync(path.resolve(__dirname,'../../.env'),'utf8'));
@@ -32,20 +34,20 @@ async function main(args){
   if(!key)throw Error('Missing OpenRouter key in ../.env');
   const base=path.resolve(__dirname,'../.smallcode/benchmarks');
   fs.mkdirSync(base,{recursive:true});
-  const dir=fs.mkdtempSync(path.join(base,'spud-router-'));
+  const dir=fs.mkdtempSync(path.join(base,'spud-'+app+'-'));
   console.log(dir);
   async function consume(){
     while(ids.length){
       const id=ids.shift();
       const start=Date.now();
       try{
-        const r=await run(adapter(id,key));
+        const r=await run(adapter(id,key),undefined,app);
         const json=JSON.stringify(r,null,2);
         if(json.includes(key))throw Error('Unexpected credential in output');
         fs.writeFileSync(path.join(dir,id.replace('/','-')+'.json'),json+'\n',{flag:'wx'});
         console.log(id,r.score??'missing',r.stopReason,r.elapsedMs,r.toolCalls,r.trace.at(-1)?.status);
         if(r.score===null||r.stopReason==='error')process.exitCode=1;
-      }catch{console.error(id,'runner failed',Date.now()-start);process.exitCode=2}
+      }catch(e){console.error(id,'runner failed',e.name,Date.now()-start);process.exitCode=2}
     }
   }
   await Promise.all(Array.from({length:4},consume));

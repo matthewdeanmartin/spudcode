@@ -1,5 +1,7 @@
 # SpudCode agent benchmark
 
+Run npm run bench:kiosk for the localStorage blog cohort. The [public contract](kiosk.js) specifies four files. Nine host comparisons cover the store. File delivery, submitted tests and a broken-store control are separate from the score. UI remains unverified until isolated human review. The [kiosk example](../docs/next/README.md) illustrates the intended behavior.
+
 Build core and the grading image using the [setup instructions](../README.md).
 On your own development machine put OPENROUTER or OPENROUTER_API_KEY in
 the parent directory's .env file. Keep it outside this checkout. Never
