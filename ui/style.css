@@ -73,3 +73,20 @@ dialog::backdrop{background:#162e5199}
 .work{min-width:0}
 
 .stage.recover{background:#faf3d1;border-left:5px solid #ffbe2e}
+
+#app{min-height:100vh;display:flex;flex-direction:column}
+nav{border-bottom:1px solid #a9aeb1}
+nav .wrap,footer .wrap{display:flex;gap:1.5rem;flex-wrap:wrap;align-items:center}
+nav a,footer a,a{color:#005ea2}
+nav a{padding:.75rem 0;text-decoration:none;font-weight:bold;border-bottom:4px solid transparent}
+nav a[aria-current],nav a:hover{border-color:#005ea2;color:#162e51}
+footer{margin-top:auto;background:#e6e6e6;padding:1.2rem 0;font-size:1rem}
+footer span{margin-right:auto}
+main.wrap.panel{display:block;width:100%;overflow-wrap:anywhere}
+.credit{border-top:1px solid #a9aeb1;padding:1.35rem 0;margin-top:1rem}
+.credit p,.panel>p{max-width:70ch}
+.panel h2{margin-block:1rem}
+.panel select,.panel input,.panel textarea{font:inherit;max-width:100%;padding:.45rem}
+.panel label{display:block;font-weight:bold;margin:1rem 0 .25rem}
+.panel .usa-button{margin:.7rem .6rem .7rem 0}
+@media(max-width:48rem){nav .wrap,footer .wrap{gap:.85rem .95rem}}

@@ -7,6 +7,7 @@ const {Session}=require('./session');
 const {clean}=require('./events');
 const assets=new Map([
   ['/', ['index.html','text/html']],
+  ['/shell.js',['shell.js','text/javascript']],
   ['/app.js',['app.js','text/javascript']],
   ['/components.css',['vendor/uswds/components.css','text/css']],
   ...['sourcesanspro-regular-webfont','sourcesanspro-bold-webfont','Latin-Merriweather-Bold']
@@ -17,6 +18,7 @@ const assets=new Map([
 
 async function listen({tools,model,fallback,mode,stack='python',port=0}){
   const key=randomBytes(32).toString('hex');
+  const info=require('./public').about();
   const events=[];
   const catalog=require('./catalog');
   const sink=event=>{
@@ -48,6 +50,7 @@ async function listen({tools,model,fallback,mode,stack='python',port=0}){
         chunks.push(part);
       }
       const input=JSON.parse(Buffer.concat(chunks).toString());
+      if(req.url==='/about')return json(200,info);
       if(req.url==='/state')return json(200,{
         mode,demo:!!session.model.demo,stack:tools.stack||stack,template:tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
         busy:changing||!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name),

@@ -1,16 +1,5 @@
 'use strict';
-const {h,createApp,ref,nextTick,onMounted,onUnmounted}=Vue;
-const key=location.hash.slice(1)||sessionStorage.getItem('spud');
-if(key)sessionStorage.setItem('spud',key);
-history.replaceState(null,'','/');
-const button=(title,onClick,disabled=false,cls='')=>h('button',{onClick,disabled,class:['usa-button',cls]},title);
-async function api(name,data={}){
-  const res=await fetch('/'+name,{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(data)});
-  const value=await res.json();
-  if(!res.ok)throw Error(value.error||'Request failed');
-  return value;
-}
-createApp({setup(){
+pages.workspace={setup(){
   const state=ref({mode:'connecting',files:[],available:[]}),feed=ref([]),text=ref(''),error=ref('');
   const models=ref([]),file=ref(''),code=ref(''),saving=ref(''),log=ref(null),waiting=ref(false);
   const templates=ref([]),selection=ref(''),starting=ref(false);
@@ -129,10 +118,6 @@ createApp({setup(){
     const total=events.filter(e=>e.kind==='usage').reduce((n,e)=>n+(e.output||0),0);
     return h('div',{class:'shell'},[
       s.demo?null:h('a',{class:'skip',href:'#task',onClick:e=>{e.preventDefault();document.getElementById('task').focus()}},'Skip to task'),
-      h('header',h('div',{class:'wrap row'},[
-        h('strong',{class:'brand'},[h('span',{'aria-hidden':'true'},'🥔'),' SpudCode']),
-        h('span',{class:'subtitle'},'Local coding assistant')
-      ])),
       h('main',{class:'wrap'},[
         h('div',{class:'work'},[
           h('h1','Coding workspace'),
@@ -184,4 +169,5 @@ createApp({setup(){
       file.value?h('dialog',{'aria-label':file.value,onVnodeMounted:v=>v.el.showModal(),onClose:()=>file.value=''},[h('div',{class:'row'},[h('b',file.value),button('Close',e=>e.currentTarget.closest('dialog').close())]),h('pre',code.value)]):null
     ]);
   };
-}}).mount('#app');
+}};
+mount();
