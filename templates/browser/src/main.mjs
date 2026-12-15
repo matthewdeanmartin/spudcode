@@ -1,4 +1,4 @@
-import { greet } from './greet.mjs';
+import { greet } from './app.mjs';
 
 document.querySelector('form').addEventListener('submit', event => {
   event.preventDefault();

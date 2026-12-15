@@ -8,6 +8,7 @@ const {clean}=require('./events');
 const assets=new Map([
   ['/', ['index.html','text/html']],
   ['/shell.js',['shell.js','text/javascript']],
+  ['/projects.js',['projects.js','text/javascript']],
   ['/app.js',['app.js','text/javascript']],
   ['/components.css',['vendor/uswds/components.css','text/css']],
   ...['sourcesanspro-regular-webfont','sourcesanspro-bold-webfont','Latin-Merriweather-Bold']
@@ -16,7 +17,7 @@ const assets=new Map([
   ['/vue.js',['vendor/vue.js','text/javascript']]
 ]);
 
-async function listen({tools,model,fallback,mode,stack='python',port=0}){
+async function listen({library,prior,name,tools,model,fallback,mode,stack='python',port=0}){
   const key=randomBytes(32).toString('hex');
   const info=require('./public').about();
   const events=[];
@@ -26,6 +27,7 @@ async function listen({tools,model,fallback,mode,stack='python',port=0}){
     if(events.length>200)events.shift();
   };
   let session=new Session({tools,model,fallback,sink});
+  if(library&&name)library.attach(session,name,prior);
   let changing=false;
   let origin;
   const server=http.createServer(async(req,res)=>{
@@ -52,7 +54,7 @@ async function listen({tools,model,fallback,mode,stack='python',port=0}){
       const input=JSON.parse(Buffer.concat(chunks).toString());
       if(req.url==='/about')return json(200,info);
       if(req.url==='/state')return json(200,{
-        mode,demo:!!session.model.demo,stack:tools.stack||stack,template:tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
+        mode,library:!!library,name:session.name,saveError:session.saveError,demo:!!session.model.demo,stack:tools.stack||stack,template:tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
         busy:changing||!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name),
         events:events.filter(e=>e.seq>Number(input.after||0)),files:tools.project?.names||[]
       });
@@ -61,13 +63,32 @@ async function listen({tools,model,fallback,mode,stack='python',port=0}){
       if(req.url==='/cancel'){session.cancel();return json(200,{})}
       if(req.url==='/read'&&tools.project)return json(200,{content:tools.project.read(input.path)});
       if(session.active)return json(409,{error:'Task already running'});
+      if(req.url==='/projects'&&library)return json(200,{items:library.list(),root:library.root});
+      if(req.url==='/switch'&&library&&tools.project){
+        if(session.saveError||(!session.name&&tools.project.names.length))throw Error('Save the current work before switching.');
+        changing=true;
+        try{
+          const saved=input.open?library.read(input.name):null;
+          const next=await require('./tools').toolbox({mode,stack:saved?.stack||'python',template:saved?saved.template:input.id});
+          const nextSession=new Session({model:session.model,tools:next,fallback,sink});
+          library.attach(nextSession,input.name,saved);
+          tools=next;session=nextSession;events.length=0;
+          return json(200,{});
+        }finally{changing=false}
+      }
+      if(req.url==='/name'&&library&&!session.name){
+        library.attach(session,input.name);
+        return json(200,{});
+      }
       if(req.url==='/template'){
-        if(!tools.project||tools.project.names.length||events.length||tools.contract)
+        if(session.name||!tools.project||tools.project.names.length||events.length||tools.contract)
           return json(409,{error:'Choose a template in a new, empty workspace.'});
         changing=true;
         try{
           const next=await require('./tools').toolbox({mode,template:catalog.get(input.id).id});
-          session=new Session({model:session.model,tools:next,fallback,sink});
+          const created=new Session({model:session.model,tools:next,fallback,sink});
+          if(library)library.attach(created,input.name);
+          session=created;
           tools=next;
           return json(200,{});
         }finally{changing=false}

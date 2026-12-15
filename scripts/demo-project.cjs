@@ -12,8 +12,8 @@ function demoModel(){
           name:'patch',arguments:JSON.stringify({path,old_str,new_str})}}]}};
       }
       switch(++step){
-        case 1:return edit('test/greet.test.mjs','Hello, Ada!','Welcome, Ada!');
-        case 2:return edit('src/greet.mjs','Hello, ','Welcome, ');
+        case 1:return edit('test/app.test.mjs','Hello, Ada!','Welcome, Ada!');
+        case 2:return edit('src/app.mjs','Hello, ','Welcome, ');
         default:return {message:{content:'The scripted repair is complete. Inspect the checks, compare the files, then undo the turn to restore the starter.'}};
       }
     }};

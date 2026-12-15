@@ -90,3 +90,5 @@ main.wrap.panel{display:block;width:100%;overflow-wrap:anywhere}
 .panel label{display:block;font-weight:bold;margin:1rem 0 .25rem}
 .panel .usa-button{margin:.7rem .6rem .7rem 0}
 @media(max-width:48rem){nav .wrap,footer .wrap{gap:.85rem .95rem}}
+
+.columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:2rem}.storage{margin:-1rem 0 1.5rem;color:#565c65}

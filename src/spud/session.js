@@ -30,6 +30,7 @@ class Session {
     this.pending=null;
     this.history=[];
     this.verification=null;
+    this.persist?.();
     this.emit('restore',{text:'Restored #'+id+' · run checks again.'});
   }
   async verify(){
@@ -42,7 +43,7 @@ class Session {
       const record=await flow.check(signal,true);
       flow.finish(record.ok?'verified':'failed_check');
       return record;
-    }finally{this.active=null}
+    }finally{this.active=null;this.persist?.()}
   }
   cancel(){this.active?.abort();}
   async run(prompt) {
@@ -129,7 +130,7 @@ class Session {
             target=String(args.path||args.name||args.gate||args.command||args.query||'').slice(0,180);
             send('request',{id,name,target});
             result=await this.tools.execute(name,args,signal);
-            if(result.changed)this.verification=null;
+            if(result.changed){this.verification=null;this.persist?.()}
           }catch(e){result={ok:false,text:e.message}}
           signal.throwIfAborted();
           flow?.action(name,result);
@@ -177,6 +178,7 @@ class Session {
       if(start&&this.revisions.capture('Turn').hash!==start.hash)this.undoId=start.id;
       if(start)this.revisions.pin=null;
       this.active=null;
+      this.persist?.();
     }
   }
 }

@@ -2,6 +2,7 @@
 pages.workspace={setup(){
   const state=ref({mode:'connecting',files:[],available:[]}),feed=ref([]),text=ref(''),error=ref('');
   const models=ref([]),file=ref(''),code=ref(''),saving=ref(''),log=ref(null),waiting=ref(false);
+  const projectName=ref('');
   const templates=ref([]),selection=ref(''),starting=ref(false);
   let timer,closed=false;
   async function action(fn){
@@ -33,7 +34,7 @@ pages.workspace={setup(){
   function chooser(s,busy){
     if(s.mode==='draft'||!templates.value.length)return null;
     const current=templates.value.find(t=>t.id===(s.template||selection.value));
-    const fresh=!s.template&&!s.files.length&&!feed.value.length;
+    const fresh=!s.name&&!s.template&&!s.files.length&&!feed.value.length;
     if(!fresh&&!s.template)return null;
     return h('section',{class:'chooser'},[
       fresh?h('label',{class:'usa-label',for:'template'},'New project'):h('h2',current?.title),
@@ -42,6 +43,7 @@ pages.workspace={setup(){
         h('option',{value:''},'Empty project · '+s.stack),
         ...templates.value.map(t=>h('option',{value:t.id},t.title))
       ]):null,
+      fresh&&current&&s.library?h('label',['Project name',h('input',{class:'usa-select',value:projectName.value,onInput:e=>projectName.value=e.target.value})]):null,
       current?h('p',current.guide):null,
       current?h('details',[
         h('summary','Review starter files and checks'),
@@ -53,11 +55,11 @@ pages.workspace={setup(){
       fresh&&current?button('Create project',()=>action(async()=>{
         starting.value=true;
         try{
-          await api('template',{id:current.id});
+          await api('template',{id:current.id,name:projectName.value});
           state.value=await api('state');
           selection.value='';
         }finally{starting.value=false}
-      }),busy):null,
+      }),busy||s.library&&!projectName.value.trim()):null,
       !fresh&&s.mode==='sandbox'?button('Run checks',()=>action(()=>api('check')),busy,'usa-button--outline'):null,
       !fresh&&s.mode==='workspace'?h('p','Checks require sandbox mode.'):null
     ]);
@@ -120,7 +122,8 @@ pages.workspace={setup(){
       s.demo?null:h('a',{class:'skip',href:'#task',onClick:e=>{e.preventDefault();document.getElementById('task').focus()}},'Skip to task'),
       h('main',{class:'wrap'},[
         h('div',{class:'work'},[
-          h('h1','Coding workspace'),
+          h('h1',s.name||'Coding workspace'),
+          s.saveError?h('p',{class:'error'},'Unsaved · '+s.saveError):s.library?h('p',{class:'storage'},s.name?'Autosaved in your project library':'Temporary session · Save through Projects before closing the server.'):null,
           chooser(s,busy),
           h('div',{class:'log',ref:log,'aria-live':'polite'},[
             ...events.map(event),
@@ -151,7 +154,7 @@ pages.workspace={setup(){
               [...new Set([currentModel,...models.value])].filter(Boolean).map(id=>h('option',{value:id,title:id},id.split(/[\\/]/).at(-1)))),
             h('p',{class:'endpoint'},s.endpoint),
             h('dl',['Stack',s.stack,'Access',s.mode].map((v,i)=>h(i%2?'dd':'dt',v))),
-            h('p',s.mode==='sandbox'?'Programs run in disposable Docker containers.':s.mode==='workspace'?'Files stay in memory. Execution is disabled.':'Text only. No file access.'),
+            h('p',s.mode==='sandbox'?'Programs run in disposable Docker containers.':s.mode==='workspace'?'Editing only. Execution is disabled.':'Text only. No file access.'),
             s.pending?button('Resume handoff',()=>action(()=>api('resume')),busy):null
           ]),
           s.mode!=='draft'?h('section',[

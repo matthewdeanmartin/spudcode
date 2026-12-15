@@ -13,7 +13,7 @@ test('template selection is explicit and does not grant execution',async()=>{
   await assert.rejects(toolbox({template:'bash',mode:'workspace',starter:true}));
   const tools=await toolbox({template:'bash',mode:'workspace'});
   assert.equal(tools.stack,'bash');
-  assert.match(tools.brief,/lib\/greet.sh/);
+  assert.match(tools.brief,/lib\/app.sh/);
   await assert.rejects(tools.execute('run_gate',{gate:'syntax'}));
   assert.equal(testReport('javascript',{status:0,stdout:'# Subtest: test/empty.test.mjs\n# pass 1'}).ok,false);
 });
@@ -33,7 +33,7 @@ test('browser picker previews layouts and cannot overwrite a project',async t=>{
 test('template gates can branch into test repair and recheck edits at the turn cap',async()=>{
   const tools=await toolbox({mode:'workspace',template:'browser'});
   tools.worker={execute:async({project,command})=>command.startsWith('grep')?{status:0}:
-    {status:project['src/greet.mjs'].includes('Welcome')?0:1,stdout:'# pass 1',stderr:''}};
+    {status:project['src/app.mjs'].includes('Welcome')?0:1,stdout:'# pass 1',stderr:''}};
   const events=[];
   const session=new Session({model:demoModel(),tools,sink:e=>events.push(e),maxTurns:2});
   const outcome=await session.run('walk through');
@@ -41,5 +41,5 @@ test('template gates can branch into test repair and recheck edits at the turn c
   assert.equal(outcome.verification.ok,true);
   assert.ok(events.some(e=>e.stage==='tests'));
   session.restore();
-  assert.match(tools.project.read('src/greet.mjs'),/Hello/);
+  assert.match(tools.project.read('src/app.mjs'),/Hello/);
 });

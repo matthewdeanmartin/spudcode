@@ -1,0 +1,26 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {Library,slug}=require('../src/spud/library');
+const {Session}=require('../src/spud/session');
+const {toolbox}=require('../src/spud/tools');
+test('named projects survive restart, reject conflicts, validate paths',async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'spud-library-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const library=new Library(root);
+  const start=async()=>new Session({tools:await toolbox({mode:'workspace',template:'bash'})});
+  const s=await start(),name='Weekly Reports';
+  library.attach(s,name);
+  assert.throws(()=>library.attach(s,name));
+  assert.equal(library.list()[0].name,name);
+  s.tools.project.write('bin/main.sh','echo ok');
+  s.revisions.capture('Edited');s.persist();
+  const next=await start();
+  library.attach(next,name,library.read(name));
+  assert.equal(next.tools.project.read('bin/main.sh'),'echo ok');
+  next.restore(1);
+  s.persist();
+  assert.match(s.saveError,/changed/);
+  assert.notEqual(library.read(name).files['bin/main.sh'],'echo ok');
+  for(const bad of ['../a','CON','', 'a/b'])assert.throws(()=>slug(bad));
+});

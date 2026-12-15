@@ -15,7 +15,7 @@ function options(args) {
     if(key==='--web'){opt.web=true;continue}
     if(key==='--starter'){opt.starter=true;continue}
     if(key==='--include'&&args[i+1]){opt.include.push(args[++i]);continue}
-    if(!['--template','--mode','--model','--endpoint','--task','--stack','--fallback','--secondary'].includes(key)||!args[i+1])throw Error('Unknown or incomplete option '+key);
+    if(!['--name','--open','--template','--mode','--model','--endpoint','--task','--stack','--fallback','--secondary'].includes(key)||!args[i+1])throw Error('Unknown or incomplete option '+key);
     opt[key.slice(2)]=args[++i];
   }
   if(!['draft','workspace','sandbox'].includes(opt.mode))throw Error('Unsupported mode');
@@ -28,29 +28,40 @@ function options(args) {
 }
 async function main(){
   const opt=options(process.argv.slice(2));
-  if(opt.help)return console.log('spud [--classic|--web] [--mode sandbox|workspace|draft] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--starter | --template ID | --templates] [--endpoint URL] [--model ID] [--fallback ID] [--secondary URL] [--task TEXT]');
+  if(opt.help)return console.log('spud [--classic|--web] [--mode sandbox|workspace|draft] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--name NAME | --open NAME] [--starter | --template ID | --templates] [--endpoint URL] [--model ID] [--fallback ID] [--secondary URL] [--task TEXT]');
   const {catalog}=require('../src/spud/catalog');
   const menu=()=>catalog.forEach((t,i)=>console.log(i+1,t.id,'·',t.title,'·',t.guide));
   if(opt.templates)return menu();
+  const library=new (require('../src/spud/library').Library)();
+  if(opt.open&&(opt.template||opt.name||opt.starter||opt.include.length||opt.stack))throw Error('Open a saved project without new files or stack flags');
+  const prior=opt.open?library.read(opt.open):null;
+  if(prior)Object.assign(opt,{name:prior.name,template:prior.template,stack:prior.stack});
   if(process.stdin.isTTY&&!opt.web&&!opt.task&&!opt.stack&&!opt.starter&&!opt.include.length&&opt.mode!=='draft'){
     menu();
     const chooser=require('node:readline/promises').createInterface({input:process.stdin,output:process.stdout});
     try{
       const choice=(await chooser.question('New project · number or ID (Enter for empty Python workspace) › ')).trim();
       if(choice)opt.template=catalog[Number(choice)-1]?.id||choice;
+      if(choice&&!opt.name)opt.name=(await chooser.question('Project name › ')).trim();
     }finally{chooser.close()}
+  }
+  if(opt.template&&!opt.name&&process.stdin.isTTY&&!opt.task){
+    const prompt=require('node:readline/promises').createInterface({input:process.stdin,output:process.stdout});
+    try{opt.name=(await prompt.question('Project name › ')).trim()}finally{prompt.close()}
+    if(!opt.name)throw Error('Choose a project name');
   }
   const model=new LocalModel(opt.endpoint,opt.model);
   const tools=await require('../src/spud/tools').toolbox(opt);
   const fallback=opt.fallback||opt.secondary?new LocalModel(opt.secondary||opt.endpoint,opt.fallback):null;
   if(opt.web){
     if(opt.task)throw Error('Use the web prompt or --task separately');
-    const app=await require('../src/spud/web').listen({...opt,model,tools,fallback});
+    const app=await require('../src/spud/web').listen({...opt,model,tools,fallback,library,prior});
     console.log('Open '+app.url);
     process.on('SIGINT',()=>app.close());
     return;
   }
   const session=new Session({model,tools,fallback,sink:e=>{const text=render(e);if(text)console.log(text)}});
+  if(opt.name)library.attach(session,opt.name,prior);
   process.on('SIGINT',()=>session.cancel());
   if(opt.task){
     const r=await session.run(opt.task);

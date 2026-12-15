@@ -13,8 +13,8 @@ named test file, since the layout gate requires both.
 | [Browser JS](browser/) | index.html loading src/main.mjs | module reference and JS syntax | node:test on pure logic |
 | [Hono](hono/) | src/index.mjs | JS syntax | node:test using app.request |
 | [Sinatra](sinatra/) | app.rb | ruby -c | Minitest with Rack::Test |
-| [Bash](bash/) | bin/greet.sh and lib/greet.sh | bash -n | Bats in test/ |
-| [PowerShell](powershell/) | src/Get-Greeting.ps1 | parse script blocks | Pester in tests/ |
+| [Bash](bash/) | bin/main.sh and lib/app.sh | bash -n | Bats in test/ |
+| [PowerShell](powershell/) | src/Invoke-Task.ps1 | parse script blocks | Pester in tests/ |
 | [SQLite](sqlite/) | schema.sql and queries/report.sql | create schema in memory | seed, run, compare ordered JSON rows |
 
 The [catalog](../src/spud/catalog.js) defines the precise commands outside
