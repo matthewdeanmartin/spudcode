@@ -46,13 +46,18 @@ async function listen({tools,model,fallback,mode,stack='python',port=0}){
       }
       const input=JSON.parse(Buffer.concat(chunks).toString());
       if(req.url==='/state')return json(200,{
-        mode,stack,model:session.model.id||'Auto',endpoint:session.model.endpoint,
+        mode,stack,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
         busy:!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name),
         events:events.filter(e=>e.seq>Number(input.after||0)),files:tools.project?.names||[]
       });
       if(req.url==='/cancel'){session.cancel();return json(200,{})}
       if(req.url==='/read'&&tools.project)return json(200,{content:tools.project.read(input.path)});
       if(session.active)return json(409,{error:'Task already running'});
+      if(req.url==='/diff'&&session.revisions)return json(200,{content:session.revisions.diff(input.id)});
+      if(req.url==='/restore'&&session.revisions){
+        session.restore(input.id);
+        return json(200,{});
+      }
       if(req.url==='/save'&&tools.project)return json(200,{path:tools.project.save()});
       if(req.url==='/models')return json(200,{ids:await session.model.models(new AbortController().signal)});
       if(req.url==='/select'){

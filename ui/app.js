@@ -40,6 +40,24 @@ createApp({setup(){
     const result=await api('read',{path:name});
     if(file.value===name)code.value=result.content;
   };
+  function revisions(s,busy){
+    if(!s.revisions?.length||s.revisions.length<2)return null;
+    const restore=id=>action(async()=>{
+      await api('restore',{id});
+      saving.value='';file.value='';
+    });
+    return h('details',[h('summary','Revision history'),
+      button('Undo last change',()=>restore(s.undo),busy||!s.undo,'usa-button--outline'),
+      ...s.revisions.slice(0,-1).reverse().map(r=>h('div',{class:'revision'},[
+        h('b','#'+r.id+' '+r.label+(r.verified?' · checked':'')),
+        h('div',{class:'row'},[
+          button('Compare',()=>action(async()=>{
+            code.value=(await api('diff',{id:r.id})).content;file.value='Changes since #'+r.id;
+          }),busy,'usa-button--unstyled'),
+          button('Restore',()=>restore(r.id),busy,'usa-button--unstyled')
+        ])
+      ]))]);
+  }
   function send(){
     if(!text.value.trim()||waiting.value||state.value.busy)return;
     action(async()=>{
@@ -118,6 +136,7 @@ createApp({setup(){
             !s.files.length?h('p','Files you create will appear here.'):button('Export to new folder',()=>action(async()=>{saving.value=(await api('save')).path}),busy,'usa-button--outline'),
             saving.value?h('p',saving.value):null
           ]):null,
+          revisions(s,busy),
           h('details',[h('summary','Available tools ('+s.available.length+')'),h('pre',s.available.join('\n'))]),
           total?h('p',{class:'tokens'},total.toLocaleString()+' output tokens in view'):null
         ])

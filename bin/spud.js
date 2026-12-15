@@ -62,11 +62,15 @@ async function main(){
         session.model=next;
         await session.run(session.pending);
       }
+      else if(text==='/history')console.table(session.revisions?.list()||[]);
+      else if(text==='/undo')session.restore();
+      else if(text.startsWith('/restore '))session.restore(Number(text.slice(9)));
+      else if(/^\/diff( |$)/.test(text)&&session.revisions)console.log(clean(session.revisions.diff(Number(text.slice(6))||session.undoId)));
       else if(text==='/files')console.log(tools.project?.names.join(', ')||'No files');
       else if(text.startsWith('/show ')&&tools.project)console.log(clean(tools.project.read(text.slice(6))));
       else if(text==='/save'&&tools.project)console.log('Exported to '+tools.project.save());
       else if(text==='/clear')session.history=[];
-      else if(text.startsWith('/'))console.log('/model [ID] · /stats · /resume · /files · /show NAME · /save · /clear · /quit · Ctrl+C cancels');
+      else if(text.startsWith('/'))console.log('/model [ID] · /stats · /resume · /history · /diff [ID] · /undo · /restore ID · /files · /show NAME · /save · /clear · /quit · Ctrl+C cancels');
       else if(text)await session.run(text);
     }catch(e){console.error(clean(e.message))}
     if(process.stdin.isTTY && !rl.closed)rl.prompt();

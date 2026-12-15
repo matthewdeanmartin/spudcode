@@ -32,6 +32,12 @@ async function main(){
     await page.locator('dialog pre').filter({hasText:'print('}).waitFor();
     assert.equal(await page.locator('dialog pre').innerText(),'print("Hello")');
     await page.getByText('Close',{exact:true}).click();
+    await page.getByText('Revision history').click();
+    await page.getByText('Compare',{exact:true}).first().click();
+    await page.locator('dialog pre').filter({hasText:'Added hello.py'}).waitFor();
+    await page.getByText('Close',{exact:true}).click();
+    await page.getByText('Undo last change').click();
+    await page.getByText('Files you create will appear here.').waitFor();
     await page.locator('textarea').fill('Cancel this turn');
     await page.getByText('Send task').click();
     await page.getByText('Stop',{exact:true}).click();

@@ -1,4 +1,5 @@
 'use strict';
+const {Revisions}=require('./revisions');
 const {Recovery}=require('./recovery');
 const {journal,clean}=require('./events');
 const {extractFromMessage}=require('../tools/tool_call_extractor');
@@ -12,16 +13,28 @@ class Session {
     this.fallback=fallback;
     this.required=required;
     this.tools=tools;
+    if(tools.project)this.revisions=new Revisions(tools.project);
     this.emit=journal(sink);
     this.budgetMs=budgetMs;
     this.maxTurns=maxTurns;
     this.maxTools=maxTools;
     this.history=[];
   }
+  restore(id=this.undoId){
+    if(this.active||!this.revisions)throw Error('Cannot restore now');
+    const prior=this.revisions.capture('Before restore');
+    this.revisions.restore(id);
+    this.undoId=prior.id;
+    this.pending=null;
+    this.history=[];
+    this.verification=null;
+    this.emit('restore',{text:'Restored #'+id+' · run checks again.'});
+  }
   cancel(){this.active?.abort();}
   async run(prompt) {
     if(this.active) throw Error('Session busy');
     if(typeof prompt!=='string'||!prompt.trim()||Buffer.byteLength(prompt)>32768) throw Error('Expected a task up to 32 KiB');
+    const start=this.revisions?.capture('Before turn');
     this.active=new AbortController();
     const timeout=AbortSignal.timeout(this.budgetMs);
     const signal=AbortSignal.any([timeout,this.active.signal]);
@@ -125,7 +138,10 @@ class Session {
       if(signal.aborted)return end(timeout.aborted?'deadline':'cancelled');
       send('error',{text:e.message});
       return end('error');
-    }finally{this.active=null}
+    }finally{
+      if(start&&this.revisions.capture('Turn').hash!==start.hash)this.undoId=start.id;
+      this.active=null;
+    }
   }
 }
 module.exports={Session,draft};

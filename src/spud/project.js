@@ -27,6 +27,11 @@ class Project {
     this.#files.set(name,text);
     return true;
   }
+  replace(files){
+    const staged=new Project();
+    for(const [name,body] of Object.entries(files))staged.write(name,body);
+    this.#files=staged.#files;
+  }
   patch(name,old_str,new_str){
     const edit=replaceOnce(this.read(name),old_str,new_str);
     if(edit.error)throw Error(edit.error);

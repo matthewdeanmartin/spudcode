@@ -54,6 +54,11 @@ files, 64 KiB each and 512 KiB serialized. Export before quitting.
 | bash | shell functions | Bats |
 | sqlite | SQL and fixture | result comparison |
 
+Revision history groups edits by turn. Use /history, /diff [ID], /undo or
+/restore ID, or compare and restore in Vue. The last 12 snapshots live in
+memory. Restoring clears conversation context and requires fresh checks.
+No Git installation is needed.
+
 Use /model to list models, /model ID to switch, /files and /show NAME
 to inspect, /save to export into a fresh spud-export-* folder, /stats
 for session details, /clear to forget chat history, /quit to exit.
