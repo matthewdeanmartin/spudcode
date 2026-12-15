@@ -66,7 +66,7 @@ async function toolbox({mode,stack='python',include=[],starter=false},project=ne
   return {
     project,worker,image:worker?.id,
     get brief(){return p.description+'. Flat project. Files: '+(project.names.join(', ')||'empty')+
-      '. Use tools to implement changes. '+(worker?'Test before claiming success. Shell writes are temporary.':'No execution. Report unverified work.')},
+      '. Use tools to implement changes. '+(worker?'Test before claiming success. Each command starts in a fresh project copy. Use relative paths. Only write_file and patch persist changes.':'No execution. Report unverified work.')},
     schemas:[...tools.values()].map(t=>t.schema),
     async execute(name,args,signal){
       const tool=tools.get(name);

@@ -36,7 +36,7 @@ class Revisions{
     }
     const entry={id:++this.seq,files,hash,label,verified};
     this.items.push(entry);
-    if(this.items.length>12)this.items.shift();
+    if(this.items.length>12)this.items.splice(this.items.findIndex(r=>r.id!==this.pin),1);
     return entry;
   }
   list(){return this.items.map(({id,label,verified})=>({id,label,verified}))}

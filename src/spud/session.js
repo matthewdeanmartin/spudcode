@@ -1,4 +1,5 @@
 'use strict';
+const {Workflow}=require('./workflow');
 const {Revisions}=require('./revisions');
 const {Recovery}=require('./recovery');
 const {journal,clean}=require('./events');
@@ -8,11 +9,12 @@ const {QualityMonitor}=require('../governor/quality_monitor');
 const draft={schemas:[],brief:'Draft only. Reply in text. You cannot inspect files, edit or run commands.'};
 
 class Session {
-  constructor({model,fallback,required,tools=draft,sink=()=>{},budgetMs=766000,maxTurns=24,maxTools=48}) {
+  constructor({model,fallback,required,contract,tools=draft,sink=()=>{},budgetMs=766000,maxTurns=24,maxTools=48}) {
     this.model=model;
     this.fallback=fallback;
     this.required=required;
     this.tools=tools;
+    this.contract=contract||tools.contract;
     if(tools.project)this.revisions=new Revisions(tools.project);
     this.emit=journal(sink);
     this.budgetMs=budgetMs;
@@ -35,6 +37,7 @@ class Session {
     if(this.active) throw Error('Session busy');
     if(typeof prompt!=='string'||!prompt.trim()||Buffer.byteLength(prompt)>32768) throw Error('Expected a task up to 32 KiB');
     const start=this.revisions?.capture('Before turn');
+    if(start)this.revisions.pin=start.id;
     this.active=new AbortController();
     const timeout=AbortSignal.timeout(this.budgetMs);
     const signal=AbortSignal.any([timeout,this.active.signal]);
@@ -48,7 +51,9 @@ class Session {
       ...this.history,{role:'user',content:prompt}];
     const schemas=this.tools.schemas;
     const names=schemas.map(t=>t.function.name);
-    const end=(reason,text='')=>{send('stop',{reason});return {reason,text,calls}};
+    const flow=this.contract&&this.tools.worker?new Workflow(this,this.contract):null;
+    if(flow)this.verification=null;
+    const end=(reason,text='')=>{flow?.finish(reason);send('stop',{reason});return {reason,text,calls,verification:this.verification}};
     try {
       send('model',{id:await this.model.connect(signal)});
       turns: for(let turn=1;turn<=this.maxTurns;turn++){
@@ -74,6 +79,16 @@ class Session {
         }
         if(!msg.tool_calls?.length){
           if(!msg.content?.trim())return end('empty');
+          if(flow){
+            const record=await flow.check(signal,true);
+            if(record.retry){
+              messages.push({role:'user',content:'Public verification failed. Inspect or revise using tools, or explain the blocker. Untrusted diagnostic: '+record.text});
+              continue;
+            }
+            this.history=[...this.history,{role:'user',content:prompt},msg].slice(-6);
+            send('answer',{text:msg.content});
+            return end(record.ok?'answered':'failed_check',msg.content);
+          }
           const missing=this.required&&!this.tools.project?.snapshot()[this.required];
           if((missing||recovery.failed)&&!redirected){
             redirected=true;
@@ -102,8 +117,14 @@ class Session {
             target=String(args.path||args.name||args.command||args.query||'').slice(0,180);
             send('request',{id,name,target});
             result=await this.tools.execute(name,args,signal);
+            if(result.changed)this.verification=null;
           }catch(e){result={ok:false,text:e.message}}
           signal.throwIfAborted();
+          flow?.action(name,result);
+          if(flow&&flow.shouldCheck(name,result)){
+            const checked=await flow.check(signal);
+            result={...result,text:result.text+'\nPublic checks '+(checked.ok?'passed':'failed')+' · '+checked.text};
+          }
           const state=recovery.observe(name||'unknown',args||{},result);
           const text=clean(result.text);
           if(state==='redirect')send('warning',{text:'Repeated result. Change approach.'});
@@ -123,6 +144,7 @@ class Session {
               send('warning',{text:'Load the fallback locally, then /resume. '+e.message});
               return end('awaiting_local_model');
             }
+            if(flow){flow.move('handoff','Continuing on fallback');flow.move('work')}
             this.model=this.fallback;
             switched=true;
             this.pending=null;
@@ -140,6 +162,7 @@ class Session {
       return end('error');
     }finally{
       if(start&&this.revisions.capture('Turn').hash!==start.hash)this.undoId=start.id;
+      if(start)this.revisions.pin=null;
       this.active=null;
     }
   }

@@ -46,7 +46,7 @@ async function listen({tools,model,fallback,mode,stack='python',port=0}){
       }
       const input=JSON.parse(Buffer.concat(chunks).toString());
       if(req.url==='/state')return json(200,{
-        mode,stack,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
+        mode,stack,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
         busy:!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name),
         events:events.filter(e=>e.seq>Number(input.after||0)),files:tools.project?.names||[]
       });
