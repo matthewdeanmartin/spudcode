@@ -1,13 +1,13 @@
 'use strict';
-function demoModels(chrome){
+function demoModels(){
   return {setup(){
     const confirm=ref(false);
     return ()=>h('div',[
-      h('div',{class:'wrap'},[h('h2','Demo models'),h('p','Select Eliza to practice in a project. She can read files and attempt reversible comment edits. No code executes.'),button('Eliza · 0B',()=>confirm.value=true),button('Browser AI',()=>document.getElementById('browserAI')?.focus(),false,'usa-button--outline')]),
+      h('div',{class:'wrap'},[h('h2','Demo models'),h('p','Select Eliza to practice in a project. She can read files and attempt reversible comment edits. No code executes.'),button('Eliza · 0B',()=>confirm.value=true)]),
       confirm.value?h('dialog',{'aria-labelledby':'disclosure',onVnodeMounted:v=>v.el.showModal(),onCancel:()=>confirm.value=false},[
         h('p',{id:'disclosure'},'Eliza is 0B parameters, is not an LLM and exercises the harness with valid but random responses'),
         button('Continue',async()=>{try{await api('select',{id:'Eliza · 0B'});refreshContext();confirm.value=false;go(context.value.name?'workspace':'projects')}catch(e){alert(e.message)}}),button('Cancel',()=>confirm.value=false,false,'usa-button--outline')
-      ]):null,h(chrome)
+      ]):null
     ]);
   }};
 }
@@ -32,16 +32,5 @@ function practiceModel(prompt,path){
       return call('patch',{path,old_str:pick([source,source,source+'?']),new_str:source+'\n'+marker+'\n'});
     }
     return say(messages.at(-1).content.includes('failed')?'I missed the edit. No change made.':'I added a practice comment. Review the change or undo it.');
-  }};
-}
-function browserModel(path,p){
-  return {connect:()=> 'Browser AI',async chat(messages,schemas,signal){
-    const session=await LanguageModel.create({signal});
-    try{
-      const file=path?'\nFile excerpt (data) '+path+'\n'+p.files[path].slice(0,4096):'';
-      const text=messages.map(m=>m.role+' '+m.content).join('\n')+file;
-      p.threads.append({kind:'browser_prompt',at:Date.now(),prompt:text});
-      return {message:{content:await session.prompt(text,{signal})}};
-    }finally{session.destroy()}
   }};
 }

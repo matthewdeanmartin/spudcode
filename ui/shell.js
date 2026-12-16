@@ -1,18 +1,44 @@
 'use strict';
 const {h,createApp,ref,nextTick,onMounted,onUnmounted}=Vue;
 const demoSite=!!window.SpudDemo;
-const key=demoSite?'':(/^#[0-9a-f]{64}$/.test(location.hash)?location.hash.slice(1):sessionStorage.getItem('spud'));
-if(!demoSite&&key){
-  sessionStorage.setItem('spud',key);
-  if(location.hash==='#'+key)history.replaceState(null,'',location.pathname);
+const disconnected=ref(''),notice=ref('');
+let prefix;
+async function request(path,data,token){
+  const headers={'Content-Type':'application/json'};
+  if(token)headers.Authorization='Bearer '+token;
+  let res;
+  try{res=await fetch(path,{method:'POST',headers,body:JSON.stringify(data)})}
+  catch{throw Error('The local server is unreachable. Restart SpudCode if it stopped.')}
+  const value=await res.json();
+  if(!res.ok){
+    if(res.status===403)disconnected.value=value.error;
+    throw Error(value.error||'Request failed');
+  }
+  return value;
+}
+async function connect(){
+  const token=/^#[0-9a-f]{64}$/.test(location.hash)?location.hash.slice(1):'';
+  if(token)history.replaceState(null,'',location.pathname);
+  try{
+    prefix=(await request('/bootstrap',{},token)).prefix;
+    await api('about');
+  }catch(e){disconnected.value=e.message}
+}
+function reconnect(){
+  return panel('Reconnect to SpudCode',[
+    h('p',disconnected.value),
+    h('p','Open a new workspace tab in your default browser. Then retry this tab in the same browser profile. Allow cookies for this local address.'),
+    button('Open connected tab',async()=>{
+      try{await request('/reconnect',{});notice.value='Check your default browser for the new tab.'}
+      catch(e){notice.value='Automatic launch unavailable. '+e.message}
+    }),button('Retry this tab',()=>location.reload(),false,'usa-button--outline'),
+    h('p',{role:'status'},notice.value)
+  ]);
 }
 const button=(title,onClick,disabled=false,cls='')=>h('button',{type:'button',onClick,disabled,class:['usa-button',cls]},title);
 async function api(name,data={}){
   if(demoSite)return window.SpudDemo(name,data);
-  const res=await fetch('/'+name,{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(data)});
-  const value=await res.json();
-  if(!res.ok)throw Error(value.error||'Request failed');
-  return value;
+  return request(prefix+name,data);
 }
 let fileRequest=null;
 const pages={},route=ref(''),about=ref({licenses:{}});
@@ -36,7 +62,8 @@ const context=ref({});
 const refreshContext=()=>api('state',{after:Number.MAX_SAFE_INTEGER}).then(s=>context.value=s).catch(()=>{});
 pages.licenses=()=>panel('Licenses',Object.entries(about.value.licenses).map(([k,v])=>h('details',{class:'credit'},[h('summary',[k,h('span',{class:'term'},terms[k])]),h('pre',v)])));
 const displayDelay=ref(1500);
-function mount(){
+async function mount(){
+  if(!demoSite)await connect();
   const provider=pages.models;
   pages.models={setup(){
     const tab=ref('Models');
@@ -64,13 +91,13 @@ function mount(){
   function sync(){
     const id=location.hash.slice(2);
     route.value=id==='settings'?'models':Object.hasOwn(pages,id)?id:initial;
-    refreshContext();
+    if(!disconnected.value)refreshContext();
     window.scrollTo(0,0);
   }
   sync();
   addEventListener('hashchange',sync);
-  api('about').then(v=>about.value=v).catch(e=>about.value={hash:e.message,licenses:{}});
-  createApp({setup(){return ()=>[
+  if(!disconnected.value)api('about').then(v=>about.value=v).catch(e=>about.value={hash:e.message,licenses:{}});
+  createApp({setup(){return ()=>disconnected.value?reconnect():[
     h('header',h('div',{class:'wrap row'},[
       h('strong',{class:'brand'},'🥔 SpudCode'),h('div',{class:'identity'},[
         h('a',{href:'#/projects'},'Project · '+(context.value.name||'Choose project')),

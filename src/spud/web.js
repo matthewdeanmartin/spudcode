@@ -2,7 +2,7 @@
 const http=require('node:http');
 const fs=require('node:fs');
 const path=require('node:path');
-const {randomBytes}=require('node:crypto');
+const {access}=require('./browser');
 const {Session}=require('./session');
 const {clean}=require('./events');
 const assets=new Map([
@@ -20,8 +20,8 @@ const assets=new Map([
   ['/vue.js',['vendor/vue.js','text/javascript']]
 ]);
 
-async function listen({library,prior,name,tools,model,fallback,mode,stack='python',port=0}){
-  const key=randomBytes(32).toString('hex');
+async function listen({launch,library,prior,name,tools,model,fallback,mode,stack='python',port=0}){
+  let browser;
   const info=require('./public').about();
   const recorded=require('../../ui/runs.json').concat(require('../../ui/template-runs.json'),require('../../ui/skill-runs.json'));
   const bench=new (require('./benchmarks').Benchmarks)();
@@ -48,8 +48,7 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
         const body=fs.readFileSync(path.join(__dirname,'../../ui',file));
         return res.writeHead(200,{'Content-Type':type.startsWith('text/')?type+'; charset=utf-8':type}).end(body);
       }
-      if(req.method!=='POST'||req.headers.authorization!=='Bearer '+key||req.headers['content-type']!=='application/json')
-        return json(403,{error:'Open the complete URL from the terminal.'});
+      if(await browser.authorize(req,res,json)!==true)return;
       const chunks=[];
       let size=0;
       for await(const part of req){
@@ -79,13 +78,14 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
       if(changing)return json(409,{error:'Loading project'});
       if(req.url==='/cancel'){session.cancel();return json(200,{})}
       if(req.url==='/read'&&tools.project)return json(200,{content:tools.project.read(input.path)});
+      if(req.url==='/projects')return library?json(200,{items:library.list(),root:library.root}):json(409,{error:'This preview has no project library. Start SpudCode with make web to save projects.'});
       if(session.active)return json(409,{error:'Task already running'});
       if(req.url==='/thread'&&threads){
         if(input.active&&(session.name!==input.name||threads.active!==input.active))throw Error('Project or session changed. Refresh first.');
         session.changeThread(input);
         return json(200,{});
       }
-      if(req.url==='/projects'&&library)return json(200,{items:library.list(),root:library.root});
+
       if(req.url==='/switch'&&library&&tools.project){
         if(session.saveError||(!session.name&&tools.project.names.length))throw Error('Save the current work before switching.');
         changing=true;
@@ -176,6 +176,7 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
   });
   await new Promise((ok,fail)=>server.once('error',fail).listen(port,'127.0.0.1',ok));
   origin='http://127.0.0.1:'+server.address().port;
-  return {url:origin+'/#'+key,close(){bench.cancel();session.cancel();server.close();server.closeAllConnections()}};
+  browser=access(origin,launch);
+  return {url:browser.issue(),close(){bench.cancel();session.cancel();server.close();server.closeAllConnections()}};
 }
 module.exports={listen};

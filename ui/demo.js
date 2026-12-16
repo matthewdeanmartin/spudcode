@@ -33,10 +33,10 @@
   function start(p,x){
     if(!p||!model)throw Error('Choose a project and a model first.');
     if(x.active!==p.threads.active||p.name!==x.name)throw Error('Session changed');
-    const path=x.path||(model==='Browser AI'?undefined:templates.find(t=>t.id===p.template)?.entry);
+    const path=x.path||templates.find(t=>t.id===p.template)?.entry;
     if(path&&!Object.hasOwn(p.files,path))throw Error('Unknown file');
     const prompt=x.task;
-    const client=model==='Browser AI'?browserModel(path,p):practiceModel(prompt,path);
+    const client=practiceModel(prompt,path);
     const tools={brief:'Practice only. No execution.',schemas:[],project:project(p),execute(name,args){
       if(args.path!==path)throw Error('Unknown file');
       if(name==='read_file')return {ok:true,text:p.files[path]};
@@ -46,7 +46,7 @@
       }
       return {ok:false,text:'Exact match failed. Read the current file.'};
     }};
-    if(path&&model!=='Browser AI')tools.schemas=['read_file','patch'].map(name=>({type:'function',function:{name}}));
+    if(path)tools.schemas=['read_file','patch'].map(name=>({type:'function',function:{name}}));
     const session=new SpudHarness.Session({inspect:true,model:client,tools,maxTurns:7,sink:e=>p.threads.append(e)});
     session.history=p.threads.resume(p.version);
     p.threads.append({kind:'task',text:prompt,at:Date.now()});
@@ -68,7 +68,7 @@
       case 'benchmark':return runs.find(r=>r.id===x.id);
       case 'templates':return {items:templates};
       case 'models':return {ids:[]};
-      case 'select':if(running)throw Error('Stop the session first.');model=x.id;return {};
+      case 'select':if(running)throw Error('Stop the session first.');if(x.id!=='Eliza · 0B')throw Error('Only Eliza is available.');model=x.id;return {};
       case 'cancel':running?.cancel();return {};
       case 'run':start(p,x);return {};
       case 'thread':

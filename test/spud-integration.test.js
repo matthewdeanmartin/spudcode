@@ -22,7 +22,11 @@ test('browser picker previews layouts and cannot overwrite a project',async t=>{
   const app=await listen({mode:'workspace',tools,model:demoModel()});
   t.after(()=>app.close());
   const {origin,hash}=new URL(app.url);
-  const api=(key,body={})=>fetch(origin+'/'+key,{method:'POST',headers:{authorization:'Bearer '+hash.slice(1),'content-type':'application/json'},body:JSON.stringify(body)});
+  const exchange=()=>fetch(origin+'/bootstrap',{method:'POST',headers:{origin,authorization:'Bearer '+hash.slice(1),'content-type':'application/json'},body:'{}'});
+  const response=await exchange();
+  const {prefix}=await response.json();
+  const cookie=response.headers.get('set-cookie').split(';')[0];
+  const api=(key,body={})=>fetch(origin+prefix+key,{method:'POST',headers:{origin,cookie,'content-type':'application/json'},body:JSON.stringify(body)});
   assert.equal((await (await api('templates')).json()).items.length,8);
   assert.equal((await api('template',{id:'../../test'})).status,400);
   assert.equal((await api('template',{id:'flask'})).status,200);

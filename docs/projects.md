@@ -43,4 +43,4 @@ Transcripts can include private prompts, answers and tool results. Named project
 
 Open **Files**, choose a file and select **Ask about**, **Change**, **Write tests for** or **Review**. Edit the suggested request in Workspace and send it. The installed model receives a path and can use its tools to inspect the project. The file is a focus hint, so other project files are still available. Review changes and run checks afterward.
 
-In the public demo Eliza uses read and patch tools for practice comments. The optional Browser AI integration can provide advice and reads up to 4,096 characters of an explicitly attached file. Neither can execute project code. Browser sessions use local storage, with one level of edit undo. Use one tab at a time.
+In the public demo Eliza uses read and patch tools for practice comments. The demo cannot download models, contact providers or execute project code. Browser sessions use local storage, with one level of edit undo. Use one tab at a time.

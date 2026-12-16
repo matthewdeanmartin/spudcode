@@ -292,7 +292,7 @@ pages.workspace={setup(){
               [...new Set([currentModel,...models.value])].filter(Boolean).map(id=>h('option',{value:id,title:id},id.split(/[\\/]/).at(-1)))),
             h('p',{class:'endpoint'},s.endpoint),
             s.chat?null:h('dl',['Stack',s.stack,'Access',s.mode].map((v,i)=>h(i%2?'dd':'dt',v))),
-            h('p',demoSite?(s.model==='Browser AI'?'Browser AI gives advice only. An attached file shares up to 4,096 characters with the on-device model.':s.chat?'Practice conversation only.':'Eliza can read a file and add a practice comment. No execution or grading.'):s.chat?'Conversation only.':s.mode==='sandbox'?'Programs run in disposable Docker containers.':s.mode==='workspace'?'Editing only. Execution is disabled.':'Text only. No file access.'),
+            h('p',demoSite?(s.chat?'Practice conversation only.':'Eliza can read a file and add a practice comment. No execution or grading.'):s.chat?'Conversation only.':s.mode==='sandbox'?'Programs run in disposable Docker containers.':s.mode==='workspace'?'Editing only. Execution is disabled.':'Text only. No file access.'),
             s.pending?button('Resume handoff',()=>action(()=>api('resume')),busy):null
           ]),
           !s.chat&&s.mode!=='draft'?h('section',[

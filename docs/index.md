@@ -1,6 +1,6 @@
 # Getting started
 
-[Open the public demo](https://matthewdeanmartin.github.io/spudcode/) for a practice run with no account, model or Docker. Choose **Settings → Models → Eliza · 0B**, then create or open a project. Try a file review or a reversible practice comment. No project code executes. Browser AI is a separate optional experiment that may download a model.
+[Open the public demo](https://matthewdeanmartin.github.io/spudcode/) for a practice run with no account, model or Docker. Choose **Settings → Models → Eliza · 0B**, then create or open a project. Try a file review or a reversible practice comment. No project code executes. The demo runs entirely in the browser using bundled data and Eliza.
 
 ## Run from a checkout
 
@@ -31,3 +31,7 @@ If the server lists one model, it is selected automatically. Otherwise use **Set
 ## First change
 
 Choose Flask, name the project **Lunch menu** and ask “Add a GET /lunch route that returns today's soup as JSON. Add a test for the response.” Inspect the diff and run checks. Try [the project guide](./projects.md) or [watch the tour](./tour.md).
+
+## Reconnecting locally
+
+The web command opens your default browser. The launch link works once for two minutes. Keep it private. Reuse the clean address in other tabs of that profile while the server runs. If the cookie is missing, choose **Open connected tab** and retry. In headless environments use `npm run web -- --no-browser` and open the printed link. A restart creates a new address and credentials.

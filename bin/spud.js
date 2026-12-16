@@ -10,6 +10,7 @@ function options(args) {
     if(key==='--templates')return {templates:true};
     if(key==='--help')return {help:true};
     if(key==='--classic')continue;
+    if(key==='--no-browser'){opt.noBrowser=true;continue}
     if(key==='--web'){opt.web=true;continue}
     if(key==='--starter'){opt.starter=true;continue}
     if(key==='--include'&&args[i+1]){opt.include.push(args[++i]);continue}
@@ -35,7 +36,7 @@ async function main(){
     }finally{rl.close()}
   }
   const opt=options(args);
-  if(opt.help)return console.log('spud [--classic|--web] [--mode sandbox|workspace|draft] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--name NAME | --open NAME] [--starter | --template ID | --templates] [--endpoint URL] [--model ID] [--fallback ID] [--secondary URL] [--task TEXT]');
+  if(opt.help)return console.log('spud [--classic|--web] [--no-browser] [--mode sandbox|workspace|draft] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--name NAME | --open NAME] [--starter | --template ID | --templates] [--endpoint URL] [--model ID] [--fallback ID] [--secondary URL] [--task TEXT]');
   const catalog=[...require('../src/spud/catalog').catalog,{id:'session',title:'Session Project',guide:'Conversation only, no files or checks'}];
   const menu=()=>catalog.forEach((t,i)=>console.log(i+1,t.id,'·',t.title,'·',t.guide));
   if(opt.templates)return menu();
@@ -68,8 +69,10 @@ async function main(){
   const fallback=opt.fallback||opt.secondary?new LocalModel(opt.secondary||opt.endpoint,opt.fallback):null;
   if(opt.web){
     if(opt.task)throw Error('Use the web prompt or --task separately');
-    const app=await require('../src/spud/web').listen({...opt,model,tools,fallback,library,prior});
+    const launch=opt.noBrowser||process.env.CI?undefined:require('../src/spud/browser').openBrowser;
+    const app=await require('../src/spud/web').listen({...opt,launch,model,tools,fallback,library,prior});
     console.log('Open '+app.url);
+    launch?.(app.url).catch(()=>console.warn('Automatic launch failed. Open the link above within two minutes.'));
     process.on('SIGINT',()=>app.close());
     return;
   }

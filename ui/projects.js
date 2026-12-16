@@ -1,14 +1,16 @@
 'use strict';
 pages.projects={setup(){
   const list=ref([]),root=ref(''),templates=ref([]),name=ref(''),id=ref('browser'),error=ref(''),pending=ref(false),state=ref({});
-  onMounted(async()=>{
+  async function load(){
+    error.value='';
     try{
       state.value=await api('state');
       templates.value=[...(await api('templates')).items,{id:'session',title:'Session Project',guide:'A standalone conversation. No project files, tools or automated checks. Expect less guidance for coding tasks.'}];
       const data=await api('projects');
       list.value=data.items;root.value=data.root;
-    }catch{error.value='Project storage is disabled in this session.'}
-  });
+    }catch(e){error.value=e.message}
+  }
+  onMounted(load);
   async function activate(title,open=false,save=false){
     pending.value=true;
     try{
@@ -19,6 +21,7 @@ pages.projects={setup(){
   return ()=>panel('Projects',[
     h('p',root.value?'Named projects autosave here · '+root.value:'Choose a project type to start.'),
     error.value?h('p',{class:'error',role:'alert'},error.value):null,
+    error.value&&!root.value?button('Retry',load):null,
     root.value?h('div',{class:'columns'},[
       h('section',[
         h('h2','New project'),

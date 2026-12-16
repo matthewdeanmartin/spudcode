@@ -34,26 +34,5 @@ pages.home=()=>panel('Small projects on local hardware',[
   ]))),
   h('details',{class:'credit'},[h('summary','Demo data and privacy'),h('p','Use fictional examples. Reset removes only SpudCode demo projects on this browser.'),button('Reset demo projects',()=>{if(confirm('Remove all demo projects from this browser?'))api('reset')})])
 ]);
-pages.models={setup(){
-  const status=ref('Check availability to get started.'),busy=ref(false),available=ref(false);
-
-  async function check(){
-    try{
-      const a=window.LanguageModel?await LanguageModel.availability():'unavailable';
-      available.value=a!=='unavailable';
-      status.value=available.value?'On-device model · '+a:'On-device inference is unavailable here. All recorded benchmarks still work.';
-    }catch(e){status.value=e.message}
-  }
-  return ()=>panel('Browser AI',[
-    h('p','Optional Chrome Prompt API experiment. This may download Gemini Nano and use CPU or GPU resources. Workspace can include recent messages and a file excerpt when you attach one. Browser AI gives advice only.'),
-    h('button',{id:'browserAI',class:'usa-button',onClick:check},'Check availability'),h('p',{role:'status'},status.value),
-    available.value?h('div',{class:'source'},[
-      button('Allow download and use Browser AI in Workspace',async()=>{
-        try{await api('select',{id:'Browser AI'});go(context.value.name?'workspace':'projects')}catch(e){status.value=e.message}
-      },busy.value),
-
-    ]):null,link('bench','Browse recorded benchmarks')
-  ]);
-}};
-pages.models=demoModels(pages.models);
+pages.models=demoModels();
 mount();
