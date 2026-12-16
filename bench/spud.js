@@ -1,6 +1,7 @@
 'use strict';
 // One OpenRouter model, one tool-enabled creation pass. The private grader
 // first sees the source after the session has returned.
+const cli=require('./cli');
 const kiosk=require('./kiosk');
 const {worker}=require('../containers/run');
 
@@ -15,9 +16,10 @@ async function run(model,sink=()=>{},app='dating',options={}){
   const blog=app==='kiosk';
   const tools=await toolbox({mode:'sandbox',stack:blog?'javascript':'python',template:starter?(blog?'browser':'python-cli'):undefined});
   signal?.throwIfAborted();
-  const required=starter?(blog?'src/store.mjs':'main.py'):(blog?'store.mjs':'game.py');
+  const extra=Object.hasOwn(cli.definitions,app)?cli.challenge(app,starter,tools):null;
+  const required=extra?extra.required:starter?(blog?'src/store.mjs':'main.py'):(blog?'store.mjs':'game.py');
   const gates=require('./public-gates')[app];
-  const contract=mode==='agent'?null:starter?{
+  const contract=mode==='agent'?null:extra?extra.contract:starter?{
     required:[...tools.contract.required,required],
     async check(files,execute,signal){
       const result=await tools.contract.check(files,execute,signal);
@@ -33,6 +35,7 @@ async function run(model,sink=()=>{},app='dating',options={}){
     prompt.replace('game.py from scratch','main.py in the starter, keeping logic in app.py and replacing tests/test_cli.py with matching pytest checks');
   if(starter)prompt+=' Implement the requested behavior and update the starter tests.';
 
+  if(extra)prompt=extra.prompt;
   const session=new Session({strategy:mode==='tdd'?'tdd':'guided',inspect:mode==='tdd'||!!options.record,model,tools,contract,required,budgetMs,record:!!options.record,sink:event=>{events.push(event);sink(event)}});
   const start=Date.now();
   signal?.addEventListener('abort',()=>session.cancel(),{once:true});
@@ -42,7 +45,7 @@ async function run(model,sink=()=>{},app='dating',options={}){
   const files=tools.project.snapshot();
   const changed=!starter||Object.keys(files).some(n=>files[n]!==initial[n]&&!n.startsWith('test/')&&!n.startsWith('tests/'));
   const source=changed&&files[required]?.trim()?files[required]:null;
-  const details=blog?await kiosk.grade(files,tools.worker.execute,starter):source ? grader.gradeTranscripts(source,await worker(null,null,'play',{source,inputs:grader.inputs(),...(starter?{filename:'main.py',app:files['app.py']||''}:{})}))
+  const details=extra?(source?await cli.grade(app,files,tools.worker.execute,signal):{summary:'No submission',checks:[]}):blog?await kiosk.grade(files,tools.worker.execute,starter):source ? grader.gradeTranscripts(source,await worker(null,null,'play',{source,inputs:grader.inputs(),...(starter?{filename:'main.py',app:files['app.py']||''}:{})}))
     : {summary:'Missing game.py',source:null,checks:[]};
   const score=source?details.checks.filter(c=>c.passed).length:null;
   return {app,files,initial,prompt,teaching:!!tools.teach,verification:outcome.verification,model:model.id,provider,trace:model.trace,mode,elapsedMs,score,details,

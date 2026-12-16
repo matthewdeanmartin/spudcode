@@ -3,7 +3,8 @@ function dropdown(label,field,items){
   return h('label',[label,h('select',{class:'usa-select',value:field.value,onChange:e=>field.value=e.target.value},
     items.map(([id,title])=>h('option',{value:id},title)))]);
 }
-const challenge=id=>id==='kiosk'?'Kiosk blog':'Second Date';
+const challengeTitles={kiosk:'Kiosk blog',dating:'Second Date',password:'Password generator',reader:'CLI reader'};
+const challenge=id=>challengeTitles[id]||id;
 const scoreText=r=>r.score==null?'—':r.score+'/9';
 pages.bench={setup(){
   const inspection=ref(null);
@@ -68,7 +69,7 @@ pages.bench={setup(){
         h('p',context.value.provider==='openrouter'?'OpenRouter charges may apply. Only the benchmark project is sent. Grading runs in local Docker.':'Uses a fresh Docker project and your local model. Your open files are excluded. Run logs include code and tool arguments.'),
         h('div',{class:'columns'},[
           dropdown('Model',model,ids.value.map(id=>[id,id.split(/[\\/]/).at(-1)])),
-          dropdown('Challenge',app,[['kiosk','Kiosk blog'],['dating','Second Date']]),
+          dropdown('Challenge',app,Object.entries(challengeTitles)),
           dropdown('Strategy',strategy,[['agent','Agent tools only'],['guided','Guided checks'],['template','Guided with starter'],['tdd','Test first with starter']])
         ]),
         h('label',['Session limit in seconds ',h('input',{type:'number',min:1,max:766,value:seconds.value,onInput:e=>seconds.value=e.target.value})]),
@@ -99,7 +100,7 @@ pages.bench={setup(){
           r.events.at(-1)?.granite?h('p',sessionTrace.projection(r.events.at(-1).granite)):null,
           !demoSite&&r.status!=='recorded'?button('Benchmark X-ray',()=>inspection.value={title:r.model,events:r.events.slice()}):null,
           h('p',[r.mode,r.status,r.stopReason,r.elapsedMs?Math.round(r.elapsedMs/1000)+'s':null].filter(Boolean).join(' · ')),
-          h('p',r.app==='kiosk'?'Score measures store behavior. Browser UI unverified.':'Nine terminal transcripts.'),
+          h('p',r.app==='kiosk'?'Score measures store behavior. Browser UI unverified.':r.app==='password'?'Nine policy and output checks. No security certification.':r.app==='reader'?'Nine paging and bookmark checks.':'Nine terminal transcripts.'),
           r.providerError?h('p',{class:'error'},'Provider error during this session. Any saved submission was still graded.'):null,
           pair?button('Compare '+pair.mode.toLowerCase()+' starter',()=>act(async()=>{peer.value=await api('benchmark',{id:pair.id})})):null,
           h('label',['Compare with',h('select',{class:'usa-select',value:peer.value?.id||'',onChange:e=>act(async()=>{peer.value=e.target.value?await api('benchmark',{id:e.target.value}):null})},[

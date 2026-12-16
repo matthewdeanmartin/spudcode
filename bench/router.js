@@ -6,8 +6,7 @@ const {run}=require('./spud');
 const cohort=require('./results/capability-v1.json').map(r=>r.model);
 async function main(args){
   if(disabled(process.env)){console.log('Skipped real-model benchmark in CI');return}
-  const app=args[0]==='--kiosk'?'kiosk':'dating';
-  if(app==='kiosk')args=args.slice(1);
+  const selection=['--suite','--kiosk','--password','--reader','--dating'].includes(args[0])?args.shift().slice(2):'dating';
   if(args.includes('--teach')){process.env.SPUD_TEACH='1';args=args.filter(a=>a!=='--teach')}
   const mode=args.includes('--tdd')?'tdd':args.includes('--template')?'template':'guided';
   args=args.filter(a=>a!=='--template'&&a!=='--tdd');
@@ -21,22 +20,25 @@ async function main(args){
   const build=metadata();
   const stats=path.join(base,'analytics');
   fs.mkdirSync(stats,{recursive:true,mode:0o700});
-  const dir=fs.mkdtempSync(path.join(base,'spud-'+app+'-'));
+  const suite=selection==='suite';
+  const apps=suite?['password','reader','dating','kiosk']:[selection];
+  const queue=apps.flatMap((_,round)=>ids.map((id,i)=>({id,app:apps[(round+i)%apps.length]})));
+  const dir=fs.mkdtempSync(path.join(base,'spud-'+selection+'-'));
   console.log(dir);
   async function consume(){
-    while(ids.length){
-      const id=ids.shift();
+    while(queue.length){
+      const {id,app}=queue.shift();
       const start=Date.now();
       try{
         const r=await run(adapter(id,key),undefined,app,{mode});
         const json=JSON.stringify(r,null,2);
         if(json.includes(key))throw Error('Unexpected credential in output');
-        fs.writeFileSync(path.join(dir,id.replace('/','-')+'.json'),json+'\n',{flag:'wx'});
+        fs.writeFileSync(path.join(dir,(suite?app+'-':'')+id.replace('/','-')+'.json'),json+'\n',{flag:'wx'});
         const row=summary({...r,...build,id:require('node:crypto').randomUUID(),seconds:766,started:start,status:'finished'});
         fs.writeFileSync(path.join(stats,row.id+'.summary.json'),JSON.stringify(row),{flag:'wx',mode:0o600});
-        console.log(id,r.score??'missing',r.stopReason,r.elapsedMs,r.toolCalls,r.trace.at(-1)?.status);
+        console.log(app,id,r.score??'missing',r.stopReason,r.elapsedMs,r.toolCalls,r.trace.at(-1)?.status);
         if(r.score===null||r.stopReason==='error')process.exitCode=1;
-      }catch(e){console.error(id,'runner failed',e.name,Date.now()-start);process.exitCode=2}
+      }catch(e){console.error(app,id,'runner failed',e.name,Date.now()-start);process.exitCode=2}
     }
   }
   await Promise.all(Array.from({length:4},consume));

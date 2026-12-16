@@ -129,7 +129,7 @@ async function start(session,mode,library){
           case '/bench':{
             if(mode!=='sandbox'||process.env.CI||process.env.GITHUB_ACTIONS)throw Error('Requires sandbox outside CI');
             const model=await choose('Model',await models());
-            const app=await choose('Challenge',['dating','kiosk']);
+            const app=await choose('Challenge',['dating','kiosk','password','reader']);
             const strategy=await choose('Strategy',['guided','agent','template','tdd']);
             const seconds=Number(await ask('Seconds (1–766)'));
             const {id}=libraryRuns().start(session.model.endpoint,{model,app,mode:strategy,seconds},session.model);
