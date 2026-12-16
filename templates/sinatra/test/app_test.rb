@@ -9,8 +9,7 @@ class AppTest < Minitest::Test
     App
   end
 
-  def test_greeting
-    get '/hello/Ada'
-    assert_equal 'Hello, Ada!', last_response.body
+  def test_app_loads
+    assert_respond_to app, :call
   end
 end

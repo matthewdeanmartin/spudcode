@@ -13,12 +13,12 @@ function cli(t,lines,...args){
   return r;
 }
 test('prompted CLI edits persist across project switches and can be undone',t=>{
-  const {stdout,stderr}=cli(t,['/new','bash','Soup','/edit','lib/app.sh','Hello','Welcome',
-    '/new flask','Lunch','/projects','/open','Soup','/find','Welcome','/diff','/undo','/show','lib/app.sh','/quit']);
+  const {stdout,stderr}=cli(t,['/new','bash','Soup','/edit','lib/app.sh','  :','  echo Ready',
+    '/new flask','Lunch','/projects','/open','Soup','/find','  echo Ready','/diff','/undo','/show','lib/app.sh','/quit']);
   assert.equal(stderr,'');
   assert.match(stdout,/Project · Lunch/);
-  assert.match(stdout,/lib\/app.sh:2.*Welcome/);
-  assert.match(stdout,/Restored #\d+[\s\S]*Hello/);
+  assert.match(stdout,/lib\/app.sh:2.*  echo Ready/);
+  assert.match(stdout,/Restored #\d+[\s\S]*  :/);
 });
 test('an unnamed workspace is protected when switching projects',t=>{
   const r=cli(t,['/new flask','/files','/quit'],'--template','bash');

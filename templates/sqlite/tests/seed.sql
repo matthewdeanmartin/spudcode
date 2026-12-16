@@ -1,1 +1,1 @@
-INSERT INTO people VALUES ('Ben'), ('Ada');
+-- Insert test fixtures here.

@@ -1,1 +1,1 @@
-CREATE TABLE people (name TEXT NOT NULL);
+-- Define tables here.

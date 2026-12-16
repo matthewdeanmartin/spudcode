@@ -1,5 +1,4 @@
-@test "names with spaces" {
-  run bash "$BATS_TEST_DIRNAME/../bin/main.sh" "Ada Lovelace"
+@test "entry point starts" {
+  run bash "$BATS_TEST_DIRNAME/../bin/main.sh"
   [ "$status" -eq 0 ]
-  [ "$output" = "Hello, Ada Lovelace!" ]
 }

@@ -1,8 +1,9 @@
 # Starter projects and gates
 
 These are ordinary source trees. Open any linked directory to review
-the exact files copied into a new project. Each includes one deliberately
-small example. Replace the example and its assertions together. New
+the exact files copied into a new project. Each includes a framework shell
+and a smoke test. Add behavior and corresponding tests together.
+An unchanged scaffold can show environment readiness only. New
 features can add files in the same directories. Keep the entry and the
 named test file, since the layout gate requires both.
 

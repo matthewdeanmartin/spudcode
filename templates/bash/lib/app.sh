@@ -1,3 +1,3 @@
-greet() {
-  printf 'Hello, %s!\n' "$1"
+main() {
+  :
 }

@@ -10,7 +10,10 @@ async function main(){
     const result=await gate.check(files,execute,undefined,'health');
     console.log(t.id,result.ok?'passed':result.text);
     assert.ok(result.ok,t.id);
-    const broken={...files,[t.test]:t.stack==='sqlite'?'["Wrong"]':files[t.test].replace('Hello,','Wrong,')};
+    const unchanged=await gate.check(files,execute);
+    assert.equal(unchanged.ok,false);
+    assert.equal(unchanged.gate,'scaffold');
+    const broken={...files,[t.test]:t.stack==='sqlite'?'["Wrong"]':files[t.test]+'\n) invalid syntax\n'};
     assert.notEqual(broken[t.test],files[t.test]);
     const failed=await gate.check(broken,execute,undefined,'tests');
     assert.equal(failed.ok,false,t.id+' accepted broken fixture');

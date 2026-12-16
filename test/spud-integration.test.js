@@ -41,5 +41,23 @@ test('template gates can branch into test repair and recheck edits at the turn c
   assert.equal(outcome.verification.ok,true);
   assert.ok(events.some(e=>e.stage==='tests'));
   session.restore();
-  assert.match(tools.project.read('src/app.mjs'),/Hello/);
+  assert.match(tools.project.read('src/app.mjs'),/export \{\}/);
+});
+
+test('readiness is distinct from delivery, including a test-only edit',async()=>{
+  const {contractFor,filesFor}=require('../src/spud/catalog');
+  const contract=contractFor('python-cli'),files=filesFor('python-cli');
+  const execute=async()=>({status:0,stdout:'1 passed'});
+  assert.equal((await contract.check(files,execute,undefined,'health')).ok,true);
+  for(const candidate of [files,{...files,'tests/test_cli.py':'assert True'}]){
+    const r=await contract.check(candidate,execute);
+    assert.equal(r.ok,false);
+    assert.equal(r.gate,'scaffold');
+  }
+  const tools=await toolbox({template:'python-cli',mode:'workspace'});
+  tools.worker={execute};
+  const model={connect:()=> 'fixture',chat:()=>({message:{content:'All done'}})};
+  const result=await new Session({tools,model}).run('Implement a calculator');
+  assert.equal(result.reason,'failed_check');
+  assert.equal(result.verification.ok,false);
 });

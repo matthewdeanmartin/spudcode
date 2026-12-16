@@ -57,7 +57,7 @@ async function main(){
       await page.getByText('Scaffold ready',{exact:true}).waitFor();
       assert.equal(await page.locator('.filename').count(),4);
       await page.locator('.filename').filter({hasText:'src/main.mjs'}).click();
-      await page.locator('dialog pre').filter({hasText:'addEventListener'}).waitFor();
+      await page.locator('dialog pre').filter({hasText:'app.mjs'}).waitFor();
     }finally{fresh.close()}
     const demo=await listen({tools:await toolbox({mode:'sandbox',template:'browser'}),
       model:require('./demo-project.cjs').demoModel(),mode:'sandbox'});

@@ -10,7 +10,7 @@ Create a lunch menu project, inspect the files, find a failed edit in a real ben
 
 ## Terminal walkthrough
 
-Inspect a Bash function, change its greeting, review the diff and undo it. These are real CLI responses to scripted inputs. Reading pauses were added for playback.
+Inspect a Bash function, add a status message, review the diff and undo it. These are real CLI responses to scripted inputs. Reading pauses were added for playback.
 
 <CliCast />
 

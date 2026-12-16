@@ -1,11 +1,10 @@
 import argparse
-from app import greet
+from app import run
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("name")
-    print(greet(parser.parse_args().name))
+    run(parser.parse_args())
 
 
 if __name__ == "__main__":

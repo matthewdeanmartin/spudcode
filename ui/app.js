@@ -202,7 +202,7 @@ pages.workspace={setup(){
           demoSite&&!s.model?button('Choose a model',()=>go('models')):s.demo?h('section',{class:'progress'},[
             h('h2','Scripted walkthrough'),
             h('p','No model is running. Watch a changed test fail, then see the implementation catch up. Docker runs the checks.'),
-            !events.some(e=>e.kind==='task')?button('Start walkthrough',()=>{text.value='Change the greeting from Hello to Welcome. Update the test first.';send()},busy):null
+            !events.some(e=>e.kind==='task')?button('Start walkthrough',()=>{text.value='Export a title called Welcome. Update the test first.';send()},busy):null
           ]):h('div',{class:'compose'},[
             h('label',{class:'usa-label',for:'task'},events.length?'Follow-up task':'Describe your task'),
             h('div',{class:'usa-hint',id:'hint'},s.mode==='draft'?'Ask a question or describe the plan you need.':'Include the result you want and any files the assistant should use.'),

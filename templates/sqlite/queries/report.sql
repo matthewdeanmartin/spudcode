@@ -1,1 +1,1 @@
-SELECT name FROM people ORDER BY name;
+SELECT 1;
