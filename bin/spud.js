@@ -17,7 +17,7 @@ function options(args) {
     opt[key.slice(2)]=args[++i];
   }
   if(!['draft','workspace','sandbox'].includes(opt.mode))throw Error('Unsupported mode');
-  if(opt.template){
+  if(opt.template&&opt.template!=='session'){
     const t=require('../src/spud/catalog').get(opt.template);
     if(opt.stack&&opt.stack!==t.stack)throw Error('Template and stack disagree');
     opt.stack=t.stack;
@@ -36,7 +36,7 @@ async function main(){
   }
   const opt=options(args);
   if(opt.help)return console.log('spud [--classic|--web] [--mode sandbox|workspace|draft] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--name NAME | --open NAME] [--starter | --template ID | --templates] [--endpoint URL] [--model ID] [--fallback ID] [--secondary URL] [--task TEXT]');
-  const {catalog}=require('../src/spud/catalog');
+  const catalog=[...require('../src/spud/catalog').catalog,{id:'session',title:'Session Project',guide:'Conversation only, no files or checks'}];
   const menu=()=>catalog.forEach((t,i)=>console.log(i+1,t.id,'·',t.title,'·',t.guide));
   if(opt.templates)return menu();
   const library=new (require('../src/spud/library').Library)();

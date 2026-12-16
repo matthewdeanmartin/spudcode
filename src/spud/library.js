@@ -13,7 +13,7 @@ class Library{
   file(name){return path.join(this.root,slug(name)+'.json')}
   read(name){
     const f=this.file(name),s=fs.lstatSync(f);
-    if(!s.isFile()||s.nlink!==1||s.size>8*1024*1024)throw Error('Invalid project file');
+    if(!s.isFile()||s.nlink!==1||s.size>32*1024*1024)throw Error('Invalid project file');
     const data=JSON.parse(fs.readFileSync(f,'utf8'));
     if(slug(data.name)!==slug(name)||data.version!==1)throw Error('Unsupported project');
     return data;
@@ -48,16 +48,31 @@ class Library{
       history.capture('Reopened');
       if(history.items.some(r=>r.id===prior.undo))session.undoId=prior.undo;
     }
+    const version=()=>digest(project.snapshot());
+    session.threads=new (require('./threads').Threads)(prior?.threads);
+    session.history=session.threads.resume(version());
+    session.changeThread=action=>{
+      if(session.active||session.saveError)throw Error('Session busy or not saved');
+      session.threads.remember(session.history,version());
+      session.threads.change(action);
+      session.pending=null;
+      session.history=session.threads.resume(version());
+      session.persist();
+      if(session.saveError)throw Error(session.saveError);
+    };
     fs.mkdirSync(this.root,{recursive:true,mode:0o700});
     function persist(){
       const temp=file+'.'+randomUUID()+'.tmp',next=randomUUID();
-      const payload={version:1,name:name.trim(),stack,template:contract?.id,updated:Date.now(),token:next,
+      session.threads.remember(session.history,version());
+      const payload={version:1,name:name.trim(),stack,threads:session.threads,template:session.tools.chat?'session':contract?.id,updated:Date.now(),token:next,
         files:project.snapshot(),undo:session.undoId,revisions:session.revisions.items};
       const lock=file+'.lock';
       const fd=fs.openSync(lock,'wx',0o600);
       try{
         if(token?this.read(name).token!==token:fs.existsSync(file))throw Error('Project exists or changed in another window. Reopen or choose another name.');
-        fs.writeFileSync(temp,JSON.stringify(payload),{flag:'wx',mode:0o600,flush:true});
+        const body=JSON.stringify(payload);
+        if(Buffer.byteLength(body)>32*1024*1024)throw Error('Project and conversation storage exceeds 32 MiB');
+        fs.writeFileSync(temp,body,{flag:'wx',mode:0o600,flush:true});
         fs.renameSync(temp,file);
         token=next;
         session.saveError=null;

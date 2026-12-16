@@ -4,15 +4,57 @@ pages.workspace={setup(){
   const models=ref([]),file=ref(''),code=ref(''),saving=ref(''),log=ref(null),waiting=ref(false);
   const projectName=ref('');
   const templates=ref([]),selection=ref(''),starting=ref(false);
-  let timer,closed=false;
+  const transcript=ref(null),locked=ref(false);
+  let timer,closed=false,generation=0;
+  async function change(op,id){
+    if(locked.value)return;
+    const title=['new','rename'].includes(op)?prompt('Session title',op==='rename'?state.value.threads.find(t=>t.id===id).title:''):undefined;
+    if(title===null)return;
+    locked.value=true;
+    try{
+      await api('thread',{op,id,title});
+      generation++;
+      clearTimeout(timer);
+      text.value='';feed.value=[];
+      await poll();
+    }finally{locked.value=false}
+  }
+  function conversations(s,busy){
+    if(!s.threads)return null;
+    const active=s.threads.find(t=>t.id===s.active);
+    return h('section',{class:'conversations'},[
+      h('label',['Session ',h('select',{disabled:busy,value:s.active,onChange:e=>action(()=>change('open',Number(e.target.value)))},
+        s.threads.filter(t=>!t.archived).map(t=>h('option',{value:t.id},t.title)))]),
+      button('New session',()=>action(()=>change('new')),busy),
+      h('details',[h('summary','Manage sessions and transcripts'),
+        button('Rename',()=>action(()=>change('rename',active.id)),busy,'usa-button--outline'),
+        button('Archive',()=>action(()=>change('archive',active.id)),busy,'usa-button--outline'),
+        ...s.threads.map(t=>h('div',{class:'revision'},[
+          h('b',t.title+(t.archived?' · archived':'')),
+          button('View transcript',()=>action(async()=>transcript.value={...t,...await api('transcript',{id:t.id})}),false,'usa-button--unstyled'),
+          t.archived?button('Reopen',()=>action(()=>change('open',t.id)),busy,'usa-button--unstyled'):null
+        ]))]),
+      transcript.value?h('dialog',{'aria-label':'Transcript',onVnodeMounted:v=>v.el.showModal(),onClose:()=>transcript.value=null},[
+        button('Close transcript',e=>e.currentTarget.closest('dialog').close()),h('h2',transcript.value.title),
+        ...transcript.value.events.map(e=>h('pre',e.kind+' · '+[e.name,e.target,e.text,e.reason,e.kind==='model'?e.id:''].filter(Boolean).join(' ')))
+      ]):null
+    ]);
+  }
   async function action(fn){
     error.value='';
     try{await fn()}catch(e){error.value=e.message}
   }
   async function poll(){
+    const current=generation;
     try{
       const data=await api('state',{after:feed.value.at(-1)?.seq||0});
+      if(current!==generation||closed)return;
+      if(state.value.active!==data.active||state.value.name!==data.name){
+        feed.value=[];
+        if(state.value.active){text.value='';file.value=''}
+      }
       state.value=data;
+      context.value=data;
       waiting.value=false;
       if(data.events.length){
         const stick=!log.value||log.value.scrollHeight-log.value.scrollTop-log.value.clientHeight<80;
@@ -21,7 +63,7 @@ pages.workspace={setup(){
         if(stick)await nextTick(()=>{if(log.value)log.value.scrollTop=log.value.scrollHeight});
       }
     }catch(e){error.value=e.message}
-    if(!closed)timer=setTimeout(poll,state.value.busy?350:900);
+    if(!closed&&current===generation)timer=setTimeout(poll,state.value.busy?350:900);
   }
   onMounted(()=>{poll();action(async()=>{templates.value=(await api('templates')).items});action(async()=>{models.value=(await api('models')).ids})});
   onUnmounted(()=>{closed=true;clearTimeout(timer)});
@@ -86,7 +128,7 @@ pages.workspace={setup(){
     if(!text.value.trim()||waiting.value||starting.value||state.value.busy||selection.value&&!state.value.template&&!feed.value.length)return;
     action(async()=>{
       waiting.value=true;
-      try{await api('run',{task:text.value});text.value='';saving.value=''}
+      try{await api('run',{task:text.value,active:state.value.active,name:state.value.name});text.value='';saving.value=''}
       finally{waiting.value=false}
     });
   }
@@ -102,7 +144,7 @@ pages.workspace={setup(){
     return h('section',props,[h('small',e.kind==='task'?'You':e.kind==='answer'?'SpudCode':e.kind),h('pre',e.text)]);
   }
   function examples(s){
-    const tasks=s.mode==='draft'?
+    const tasks=s.chat||s.mode==='draft'?
       ['Plan a script that backs up a folder.','Explain how to test a script with temporary files.']:
       [s.files.length?'Review the project and suggest a useful test.':'Write a script to list files by size.',
        s.stack==='sqlite'?'Write a query to find duplicate email addresses.':
@@ -113,7 +155,7 @@ pages.workspace={setup(){
     ]);
   }
   return ()=>{
-    const s=state.value,busy=s.busy||waiting.value||starting.value;
+    const s=state.value,busy=s.busy||locked.value||waiting.value||starting.value;
     const events=feed.value;
     const active=events.at(-1);
     const currentModel=s.model==='Auto'&&models.value.length===1?models.value[0]:s.model;
@@ -124,7 +166,8 @@ pages.workspace={setup(){
         h('div',{class:'work'},[
           h('h1',s.name||'Coding workspace'),
           s.saveError?h('p',{class:'error'},'Unsaved · '+s.saveError):s.library?h('p',{class:'storage'},s.name?'Autosaved in your project library':'Temporary session · Save through Projects before closing the server.'):null,
-          chooser(s,busy),
+          conversations(s,busy),
+          s.chat?h('p','Session Project · Conversation only. No files, tools or automated checks.'):chooser(s,busy),
           h('div',{class:'log',ref:log,'aria-live':'polite'},[
             ...events.map(event),
             busy?h('div',{class:'progress'},active?.kind==='stage'?'Checking project…':starting.value?'Creating project…':active?.kind==='request'?'Running '+active.name+' '+active.target:'Waiting for the local model…'):null
@@ -154,10 +197,10 @@ pages.workspace={setup(){
               [...new Set([currentModel,...models.value])].filter(Boolean).map(id=>h('option',{value:id,title:id},id.split(/[\\/]/).at(-1)))),
             h('p',{class:'endpoint'},s.endpoint),
             h('dl',['Stack',s.stack,'Access',s.mode].map((v,i)=>h(i%2?'dd':'dt',v))),
-            h('p',s.mode==='sandbox'?'Programs run in disposable Docker containers.':s.mode==='workspace'?'Editing only. Execution is disabled.':'Text only. No file access.'),
+            h('p',s.chat?'Conversation only.':s.mode==='sandbox'?'Programs run in disposable Docker containers.':s.mode==='workspace'?'Editing only. Execution is disabled.':'Text only. No file access.'),
             s.pending?button('Resume handoff',()=>action(()=>api('resume')),busy):null
           ]),
-          s.mode!=='draft'?h('section',[
+          !s.chat&&s.mode!=='draft'?h('section',[
             h('h2','Project files'),
             ...s.files.map(name=>button(name,()=>action(()=>open(name)),false,'usa-button--unstyled filename')),
             !s.files.length?h('p','Files you create will appear here.'):button('Browse and export',()=>go('files'),busy,'usa-button--outline'),

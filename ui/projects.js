@@ -4,7 +4,7 @@ pages.projects={setup(){
   onMounted(async()=>{
     try{
       state.value=await api('state');
-      templates.value=(await api('templates')).items;
+      templates.value=[...(await api('templates')).items,...(demoSite?[]:[{id:'session',title:'Session Project',guide:'A standalone conversation. No project files, tools or automated checks. Expect less guidance for coding tasks.'}])];
       const data=await api('projects');
       list.value=data.items;root.value=data.root;
     }catch{error.value='Project storage is disabled in this session.'}
@@ -32,7 +32,7 @@ pages.projects={setup(){
       ]),
       h('section',[h('h2','Saved projects'),!list.value.length?h('p','No saved projects yet.'):null,
         ...list.value.map(p=>h('div',{class:'credit'},[
-          h('strong',p.name),h('p',p.invalid?'Unreadable project':(p.template||p.stack)+' · '+new Date(p.updated).toLocaleString()),
+          h('strong',p.name),h('p',p.invalid?'Unreadable project':(p.template==='session'?'Session Project':p.template||p.stack)+' · '+new Date(p.updated).toLocaleString()),
           button('Open',()=>activate(p.name,true),pending.value||p.invalid,'usa-button--outline')
         ]))])
     ]):null

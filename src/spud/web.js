@@ -58,10 +58,13 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
       }
       const input=JSON.parse(Buffer.concat(chunks).toString());
       if(req.url==='/about')return json(200,info);
+      const threads=session.threads;
+      if(req.url==='/transcript'&&threads)return json(200,{events:threads.get(input.id).events});
       if(req.url==='/state')return json(200,{
+        threads:threads?.list,active:threads?.active,chat:!!tools.chat,
         mode,library:!!library,name:session.name,saveError:session.saveError,demo:!!session.model.demo,stack:tools.stack||stack,template:tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
         busy:changing||!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name),
-        events:events.filter(e=>e.seq>Number(input.after||0)),files:tools.project?.names||[]
+        events:(threads?threads.current.events:events).slice(-200).filter(e=>e.seq>Number(input.after||0)),files:tools.project?.names||[]
       });
       if(req.url==='/templates')return json(200,{items:catalog.catalog.map(t=>({...t,files:catalog.filesFor(t.id)}))});
       if(req.url==='/runs')return json(200,{rows:[...bench.list(),...recorded.map(({events,...row})=>row)],busy:!!bench.active});
@@ -76,6 +79,10 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
       if(req.url==='/cancel'){session.cancel();return json(200,{})}
       if(req.url==='/read'&&tools.project)return json(200,{content:tools.project.read(input.path)});
       if(session.active)return json(409,{error:'Task already running'});
+      if(req.url==='/thread'&&threads){
+        session.changeThread(input);
+        return json(200,{});
+      }
       if(req.url==='/projects'&&library)return json(200,{items:library.list(),root:library.root});
       if(req.url==='/switch'&&library&&tools.project){
         if(session.saveError||(!session.name&&tools.project.names.length))throw Error('Save the current work before switching.');
@@ -107,7 +114,7 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
         }finally{changing=false}
       }
       if(req.url==='/snapshot'&&tools.project)return json(200,{files:tools.project.snapshot(),name:session.name,version:require('./revisions').digest(tools.project.snapshot())});
-      if(req.url==='/edit'&&tools.project){
+      if(req.url==='/edit'&&tools.project&&!tools.chat){
         if(input.version!==require('./revisions').digest(tools.project.snapshot()))throw Error('Project changed. Reopen before editing.');
         session.manualEdit(input.path,()=>tools.project.write(input.path,input.content));
         return json(200,{error:session.saveError});
@@ -129,6 +136,7 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
       }
       if(req.url==='/run'||req.url==='/resume'){
         if(bench.active)throw Error('Benchmark busy');
+        if(input.active&&(threads?.active!==input.active||session.name!==input.name))throw Error('Session changed. Refresh first.');
         const resume=req.url==='/resume';
         const task=resume?session.pending:input.task;
         if(typeof task!=='string'||!task.trim()||Buffer.byteLength(task)>32768)throw Error('Expected task up to 32 KiB');
@@ -137,7 +145,7 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
           if(session.active||task!==session.pending)throw Error('Session changed');
           session.model=fallback;
         }
-        session.emit('task',{text:resume?'Resume local handoff':task});
+        if(!session.threads)session.emit('task',{text:resume?'Resume local handoff':task});
         session.run(task).catch(e=>session.emit('error',{text:clean(e.message)}));
         return json(202,{});
       }

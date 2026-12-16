@@ -15,6 +15,10 @@ function schema(name,description,fields){
   return {type:'function',function:{name,description,parameters:{type:'object',properties,required,additionalProperties:false}}};
 }
 async function toolbox({mode,stack='python',include=[],starter=false,template},project){
+  if(template==='session'){
+    if(include.length||starter)throw Error('Session Projects have no files');
+    return {...draft,chat:true,stack:'session',project:new Project()};
+  }
   const contract=template?catalog.contractFor(template):null;
   if(contract){
     if(mode==='draft'||starter||include.length||project)throw Error('Choose a template in a new workspace');

@@ -134,3 +134,8 @@ header .row{flex-wrap:wrap;padding-block:.85rem}
 .term{display:inline-block;color:#1b1b1b;margin-left:1rem}
 nav+div>.wrap:first-child{padding-top:1.6rem}
 @media(max-width:48rem){.identity{order:3;flex-basis:100%}}
+
+.conversations{margin:1rem 0}
+.conversations select,.conversations label{display:inline-block;max-width:100%;margin:0 .8rem .5rem 0}
+.conversations select{padding:.5rem;border:1px solid #565c65}
+.conversations details{margin:.65rem 0}

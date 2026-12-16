@@ -13,6 +13,8 @@ Use `/help` for the list. Interactive prompts can collect missing input. A final
 | --- | --- |
 | `/projects`, `/open`, `/new` | List, reopen or create named projects |
 | `/name`, `/save` | Name temporary work or export a copy |
+| `/sessions`, `/chat`, `/switch` | List, create or switch conversations in a named project |
+| `/rename`, `/archive`, `/transcript` | Rename or archive the active conversation or read an earlier transcript |
 | `/files`, `/show`, `/find` | List, inspect or search project files |
 | `/edit` | Replace one unique text fragment in a file |
 | `/check` | Run template checks in sandbox mode |

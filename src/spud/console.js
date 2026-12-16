@@ -6,6 +6,7 @@ const help=[
   'Projects   /new [template] · /projects · /open [name] · /name [name] · /save [directory]',
   'Files      /files · /show [file] · /find [text] · /edit [file] · /check',
   'History    /history · /diff [ID] · /undo · /restore [ID]',
+  'Sessions   /sessions · /chat · /switch · /rename · /archive · /transcript',
   'Agent      /model [ID] · /stats · /clear · /resume · /quit · Ctrl+C cancels',
   'Bench      /bench · /runs · /replay [ID]',
   'Type a task to ask the model. Leave an argument out for a prompt.'
@@ -110,7 +111,7 @@ async function start(session,mode,library){
           case '/open':{
             if(session.saveError||(!session.name&&p.names.length))throw Error('Save temporary work with /name or export with /save and restart before switching.');
             const prior=cmd==='/open'?library.read(arg||await choose('Project',saved())):null;
-            const template=prior?prior.template:await choose('Template',catalog.map(t=>t.id),arg);
+            const template=prior?prior.template:await choose('Template',[...catalog.map(t=>t.id),'session'],arg);
             const name=prior?.name||(await ask('Project name')).trim();
             const tools=await require('./tools').toolbox({mode,template,stack:prior?.stack});
             const next=create(session.model,tools,session.fallback);
@@ -140,7 +141,23 @@ async function start(session,mode,library){
             for(const event of runs.read(id).events)console.log(clean(render(event)));
             break;
           }
-          case '/clear':session.history=[];break;
+          case '/clear':session.history=[];session.persist?.();break;
+          case '/sessions':case '/chat':case '/switch':case '/rename':case '/archive':case '/transcript':{
+            const threads=session.threads;
+            if(!threads)throw Error('Name this workspace with /name first.');
+            if(cmd==='/sessions'){console.table(threads.list);break}
+            if(cmd==='/transcript'||cmd==='/switch'){
+              if(!arg)console.table(threads.list);
+              const id=Number(arg||await ask('Session ID'));
+              if(cmd==='/transcript'){
+                for(const event of threads.get(id).events)console.log(clean(render(event)));
+                break;
+              }
+              session.changeThread({op:'open',id});
+            }else if(cmd==='/archive')session.changeThread({op:'archive'});
+            else session.changeThread({op:cmd==='/chat'?'new':'rename',title:arg||await ask('Session title')});
+            console.log('Session · '+clean(threads.current.title));break;
+          }
           default:console.log(help);
         }
       }catch(e){console.error(clean(e.message))}
