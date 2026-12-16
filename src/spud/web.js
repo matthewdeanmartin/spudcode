@@ -29,6 +29,7 @@ async function listen({router=new (require('./router').Router)(),strategy,launch
   const info=require('./public').about();
   const recorded=require('../../ui/runs.json').concat(require('../../ui/template-runs.json'),require('../../ui/skill-runs.json'),require('../../ui/tdd-runs.json'),require('../../ui/suite-runs.json'));
   const metrics=require('./metrics');
+  const archive=require('./archive').archive(path.resolve(__dirname,'../../.smallcode/benchmarks'));
   const published=metrics.published(recorded);
   const batches=new (require('./benchmarks').Benchmarks)(path.resolve(__dirname,'../../.smallcode/benchmarks/analytics'));
   const jobs=library&&new (require('./jobs').Jobs)(library);
@@ -97,10 +98,15 @@ async function listen({router=new (require('./router').Router)(),strategy,launch
       if(req.url==='/analytics'){
         const rows=[...bench.list(),...batches.list()];
         const personal=metrics.personal(rows);
-        return json(200,{rows:[...published,...personal],excluded:rows.length-personal.length});
+        return json(200,{rows:archive.link([...published,...personal]),excluded:rows.length-personal.length});
       }
-      if(req.url==='/runs')return json(200,{rows:[...bench.list(),...recorded.map(({events,...row})=>row)],busy:!!bench.active});
-      if(req.url==='/benchmark')return json(200,recorded.find(r=>r.id===input.id)||bench.read(input.id));
+      if(req.url==='/runs')return json(200,{rows:[...bench.list(),...archive.list(),...archive.link(recorded).map(({events,...row})=>row)],busy:!!bench.active});
+      if(req.url==='/benchmark'){
+        if(typeof input.id!=='string')throw Error('Choose a recording');
+        if(input.id.startsWith('batch-'))return json(200,archive.read(input.id));
+        const row=recorded.find(r=>r.id===input.id);
+        return json(200,row?archive.link([row])[0]:bench.read(input.id));
+      }
       if(req.url==='/stop-bench'){bench.cancel();return json(200,{})}
       if(['/start-bench','/run','/resume','/background'].includes(req.url)&&session.model.provider==='openrouter'&&
           (input.provider!=='openrouter'||input.selected!==session.model.id))throw Error('Cloud model changed. Refresh before sending.');

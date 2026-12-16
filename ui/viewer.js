@@ -4,6 +4,7 @@
 function renderViewer(root,data,trace){
   const tasks=trace.analyse(data.events);
   const modes=['Overview','Run map','Timeline','Failures','Files','Statistics','Raw events'];
+  if(data.benchmark)modes.unshift('Benchmark');
   let current=tasks.length-1,mode=modes[0],query='';
   function el(tag,cls,...children){
     const node=document.createElement(tag);
@@ -68,7 +69,7 @@ function renderViewer(root,data,trace){
     const task=t.rows.find(r=>r.e.kind==='task'),model=t.rows.find(r=>r.e.kind==='model');
     if(task)body.append(text('p',task.e.text));
     if(model)body.append(text('p','Model · '+model.e.id));
-    const boxes=[['Elapsed',trace.ms(t.elapsed)],['Model wait',trace.ms(t.model)],['First save',trace.ms(t.first)],
+    const boxes=[['Elapsed',trace.ms(t.elapsed)],['Model wait',t.model?trace.ms(t.model):'—'],['First save',trace.ms(t.first)],
       ['Failed calls',t.failed+' / '+t.tools],['Saves',t.saves],['After last save',t.last==null?'—':trace.ms(t.elapsed-t.last)]];
     body.append(el('div','measures',...boxes.map(([label,value])=>el('div','',text('span',label),text('strong',value)))));
     if(t.granite){
@@ -81,6 +82,7 @@ function renderViewer(root,data,trace){
     }
     body.append(heading('Where the time went'));
     for(const [label,value,color] of [['Model requests',t.model,'blue'],['Worker jobs',t.worker,'green'],['Other elapsed time',Math.max(0,t.elapsed-t.worker-t.model),'gray']]){
+      if(!value)continue;
       body.append(el('div','meter',text('b',label),chart(value,t.elapsed,label+' '+trace.ms(value),color),text('span',trace.ms(value))));
     }
     body.append(text('p','Model time includes transport and prompt processing. Worker time includes startup. Missing timings count toward other elapsed time.'));
@@ -193,8 +195,11 @@ function renderViewer(root,data,trace){
     }
     const body=el('div','viewBody');
     root.append(el('h2','',data.title||'Session'),el('label','','Task ',choose),
-      el('div','verdict'+(t.bad?' bad':''),t.verdict+' · '+(t.reason||'No stop recorded')),tabs,body);
-    if(mode==='Overview')overview(t,body);
+      el('div','verdict'+(t.bad?' bad':''),(data.benchmark?'Session checks · ':'')+t.verdict+' · '+(t.reason||'No stop recorded')),tabs,body);
+    if(mode==='Benchmark'){
+      body.append(heading('Independent grade and submitted files'));
+      for(const item of data.benchmark.blocks)body.append(el('article',item.label.startsWith('FAIL')?'bad':'',formatted(item.label,item.text)));
+    }else if(mode==='Overview')overview(t,body);
     else if(mode==='Run map')map(t,body);
     else if(mode==='Statistics')statistics(t,body);
     else listing(t,body);

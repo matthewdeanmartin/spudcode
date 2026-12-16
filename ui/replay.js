@@ -134,7 +134,7 @@ function makeSessionTrace(){
     return 'Granite estimate '+ms(g.ms)+' end to end · '+g.tokens+' output tokens at '+g.rate.toFixed(2)+' tokens/s + '+ms(g.otherMs)+' outside model calls';
   }
   function stats(t){
-    const fields=[ms(t.elapsed)+' elapsed',ms(t.model)+' waiting for model',t.calls+' model calls'];
+    const fields=[ms(t.elapsed)+' elapsed',t.model?ms(t.model)+' waiting for model':'Model timing unavailable',t.calls+' model calls'];
     if(t.timed)fields.push(t.tokens+' output tokens',(1000*t.tokens/t.timed).toFixed(1)+' tokens/s effective');
     if(t.worker)fields.push(ms(t.worker)+' in workers');
     fields.push(t.tools+' tool calls',t.failed+' failed',t.saves+' saves',t.unchanged+' unchanged');
@@ -220,7 +220,7 @@ function makeSessionTrace(){
         if(Array.isArray(e.files))add('Bytes',e.files.map(f=>f.path+' · '+(f.from??'absent')+' → '+(f.to??'deleted')).join('\n'));
         add('Diff',e.diff);break;
       case 'transition':title='Workflow · '+e.from+' → '+e.to;break;
-      case 'stage':title='Stage · '+e.stage;break;
+      case 'stage':title=e.stage?'Stage · '+e.stage:'Stage (details unavailable)';break;
       case 'check':title=(e.ok?'Passed':'Failed')+' · '+(e.gate||'checks')+' · '+(e.version||'current files');break;
       case 'stop':title='Turn ended · '+String(e.reason).replaceAll('_',' ');break;
       case 'extracted':title='Converted model text to tool calls';break;
@@ -243,6 +243,10 @@ function makeSessionTrace(){
       'body{margin:auto;max-width:62rem;padding:1.4rem;font:17px/1.55 system-ui;color:#1b1b1b;overflow-wrap:anywhere;border-top:8px solid #005ea2}h1,h2{font-family:Georgia,serif;color:#162e51}h3{background:#e7f6f8;border-left:5px solid #008480;padding:.6rem 1rem;margin-top:2rem}pre{white-space:pre-wrap;tab-size:4;background:#f0f0f0;padding:1rem;font:15px/1.55 monospace;margin:.25rem 0 1rem}b{font-size:.88rem}a{color:#005ea2}.bad{background:#f4e3db;color:#8b0a03;border-left:6px solid #b50909;padding:.6rem}nav{position:sticky;top:0;background:white;border-bottom:1px solid #a9aeb1;padding:.7rem 0}h3{scroll-margin-top:6rem}</style><nav><strong>🥔 SpudCode</strong> · Private session report · <a href="#summary">Back to summary</a></nav>');
     heading(1,data.title||'Session',false,'summary');
     lines.push('Private report. Review code, arguments and output before sharing.\n');
+    if(data.benchmark){
+      heading(2,'Independent grade and submitted files');
+      for(const item of data.benchmark.blocks)block(item.label,item.text);
+    }
     for(const [index,t] of analyse(data.events).entries()){
       heading(2,'Task '+(index+1)+' · '+t.verdict,t.bad);
       const facts=stats(t);

@@ -45,3 +45,13 @@ the budget. Show the same interaction in the browser demo.
 text, replacement edits and invalid settings. A rejected change leaves
 the prior project intact. Raising a project limit grants no additional
 host access. Large-repository search remains outside the benchmark suite.
+
+## Specification Projects · coding through benchmarks
+
+A user describes a small app, chooses a supported template and approves examples of correct and incorrect behavior. The acceptance suite belongs to the user. The generated project never gets write access to the evaluator. A run should produce a usable project, a reproducible grade and evidence the user can inspect.
+
+1. **Author and calibrate.** Offer a plain-language brief and a short TOML manifest pointing to fixtures, required interfaces, timeouts and a supported test runner. Let a model propose cases for review. Allow a human to supply a reference solution. Check that a blank project, a constant answer and a deliberately broken implementation fail meaningful cases. Flag ambiguous requirements and flaky checks. Freeze the accepted suite and record its hash.
+2. **Build and compare.** Run the current model in fresh sandbox projects under an explicit time, cost and attempt budget. Keep examples and hidden grading separate. Offer fresh starts or repairs of the model's own candidate with bounded diagnostic feedback. Keep the best verified artifact and the full trace of each attempt. Jobs can continue unattended.
+3. **Promote and iterate.** Rank by required behavior first, then optional checks and user-selected tie breakers. Show incomplete outcomes and costs. Let the user compare files and open sessions before promoting a snapshot to an ordinary editable project. Retain regression tests, the original specification and provenance. Export to a chosen location without overwriting existing work.
+
+First milestone: reproduce a small Python CLI project from a user-authored brief, examples and hidden checks without editing SpudCode. No cloud dependency, new workflow language or automatic execution of candidates on the host. Changing a grader creates a new version. Keep old scores visible.

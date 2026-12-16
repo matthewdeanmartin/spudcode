@@ -1,0 +1,22 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {archive}=require('../src/spud/archive');
+test('discover private benchmark evidence by attempt and exclude paths, unrecognized files and partial writes',t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'archive-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const dir=path.join(root,'spud-suite-example');
+  fs.mkdirSync(dir);
+  const item={model:'local',score:3,app:'dating',toolCalls:1,elapsedMs:30,details:{checks:[]},files:{'main.py':'PRIVATE'},events:[{at:17}]};
+  fs.writeFileSync(path.join(dir,'partial.json'),'{');
+  fs.writeFileSync(path.join(root,'other.json'),JSON.stringify(item));
+  fs.writeFileSync(path.join(dir,'model.json'),JSON.stringify(item));
+  const a=archive(root);
+  const [row]=a.list();
+  assert.equal(a.list().length,1);
+  assert.ok(!JSON.stringify(row).includes('PRIVATE'));
+  assert.equal(a.link([item])[0].recording,row.id);
+  assert.equal(a.link([{...item,elapsedMs:31}])[0].recording,undefined);
+  assert.equal(a.read(row.id).files['main.py'],'PRIVATE');
+  assert.throws(()=>a.read('../other.json'));
+});

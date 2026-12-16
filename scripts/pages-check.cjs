@@ -151,6 +151,12 @@ async function check(){
     const content=require('node:fs').readFileSync(await csv.path(),'utf8');
     assert.equal(content.split('\n').length,141);
     assert.ok(!content.includes('events'));
+    await tab('Recordings');
+    await report.getByRole('button',{name:'Open in Session Viewer'}).first().click();
+    await page.getByText('Independent grade and submitted files').waitFor();
+    await page.getByText(/Public replay. Prompts/).waitFor();
+    await page.getByRole('button',{name:'Run map',exact:true}).click();
+    await page.getByText('Reply by reply').waitFor();
     await link('Credits');
     await page.getByText('SmallCode · Doorman11991').waitFor();
     await link('Licenses');

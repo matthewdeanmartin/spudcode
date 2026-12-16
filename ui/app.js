@@ -67,10 +67,11 @@ pages.viewer={setup(){
       if(file.size>32*1024*1024)throw Error('Choose a session under 32 MiB.');
       const data=JSON.parse(await file.text());
       if(!Array.isArray(data?.events)||!data.events.length||!data.events.every(e=>typeof e?.kind==='string'&&Number.isFinite(e.at)))throw Error('Choose a session JSON export with timestamped events.');
-      viewerSnapshot=current.value={title:String(data.title||file.name),events:data.events};
+      viewerSnapshot=current.value=data.details&&data.model?benchmarkSnapshot(data):{title:String(data.title||file.name),events:data.events,benchmark:data.benchmark};
     }catch(e){error.value=e instanceof SyntaxError?'Invalid session JSON.':e.message}
   }
   return ()=>panel('Session viewer',[
+    current.value?.benchmark?button('Back to Benchmarks',()=>go('bench'),false,'usa-button--unstyled'):null,
     h('p','Private snapshot. Open a local JSON export without importing it into a project. Files stay in this tab. Miniwebsite and JSON downloads include the raw prompts and replies.'),
     h('div',{class:'presets'},[
       h('label',['Open session JSON ',h('input',{type:'file',accept:'.json',onChange:e=>{load(e.target.files[0]);e.target.value=''}})]),

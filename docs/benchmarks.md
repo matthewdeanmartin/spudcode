@@ -12,6 +12,10 @@ Open **Analytics** in the main navigation. The page uses benchmark summaries, se
 | Cross-tabs | Compare models by harness or challenge, or count stop reasons by harness. Sort on a column and select score, speed, cost, tool usage or another measure. |
 | Challenge scores | Rank the two Python tasks out of 18. Compare with earlier Second Date and Kiosk means, or select one earlier condition. Check pass rates show all attempts and submitted programs separately. |
 
+### Open a benchmark session
+
+Choose **Analytics → Recordings** and filter by challenge and model, or select an attempt under **Benchmarks**. Choose **Open in Session Viewer**. The installed app also finds local batches in the managed benchmark directory. A private recording can include the task, tool arguments, full replies, failed checks, starter files and final code. The Benchmark tab keeps the independent grade separate from the agent's stop reason. Use Timeline, Files and Failures to investigate, then download the offline miniwebsite or report. You can also open a raw batch JSON from Session Viewer. Public replays omit private data. Earlier runs with no recording show scores only.
+
 ### Adding your runs
 
 In the installed app, run a benchmark and choose **Analytics → Refresh**. Use **Data** to switch between published results and your own results by provider. Once you have OpenRouter runs you can also compare those with the published series. Only summaries ever feed the charts. **Export data CSV** saves the entire selected data source, including attempts outside the current report filters. Local model identifiers may include machine paths. Review before sharing.

@@ -6,6 +6,41 @@ function dropdown(label,field,items){
 const challengeTitles={kiosk:'Kiosk blog',dating:'Second Date',password:'Password generator',reader:'CLI reader'};
 const challenge=id=>challengeTitles[id]||id;
 const scoreText=r=>r.score==null?'—':r.score+'/9';
+// Adapt both private recordings and compact public replays to the session renderer.
+function benchmarkSnapshot(r){
+  if(!Array.isArray(r?.events)||!r.events.length)throw Error('No recorded events yet.');
+  const compact=r.status==='recorded';
+  let number=0;
+  const events=r.events.map((e,i)=>{
+    const row={...e,seq:e.seq??i+1};
+    if(e.kind==='tool'){
+      row.id??=++number;
+      if(compact)row.text=[e.target,e.issue].filter(Boolean).join(' · ');
+    }
+    if(e.kind==='stop')row.reason??=r.stopReason;
+    return row;
+  });
+  const checks=r.details?.checks??r.passed?.map?.((passed,i)=>({name:r.checkNames?.[i]||'Check '+(i+1),passed}))??[];
+  const title=challenge(r.app||'dating')+' · '+r.model+' · '+(r.score==null?'No score':r.score+'/9');
+  const note=compact?'Public replay. Prompts, arguments, source and raw results were omitted.':
+    !events.some(e=>e.kind==='request'&&e.args!==undefined)?'No tool arguments recorded. Older traces can omit replies and changes.':'Private recording. Review source and tool arguments before sharing.';
+  const summary=[title,r.mode,r.stopReason,duration(r.elapsedMs),r.rubric,note].filter(Boolean).join(' · ');
+  const files=r.files??(r.details?.source?{'game.py':r.details.source}:{});
+  const blocks=[['Run',summary],['Specification',r.prompt],['Grader diagnostic',r.details?.diagnostic||r.details?.failure]];
+  for(const c of checks){
+    blocks.push([(c.passed?'PASS':'FAIL')+' · '+c.name,
+      ['input','expected','actual','error','diagnostic'].filter(k=>c[k]!=null).map(k=>k+'\n'+c[k]).join('\n')||'No transcript retained.']);
+  }
+  for(const [label,set] of [['Submission',files],['Starter',r.initial||{}]]){
+    for(const [path,content] of Object.entries(set))blocks.push([label+' · '+path,content]);
+  }
+  const benchmark={summary,blocks:blocks.filter(([k,v])=>v!=null&&v!=='').map(([label,value])=>({label,text:String(value)}))};
+  return {title,events,benchmark};
+}
+async function viewBenchmark(row){
+  const r=await api('benchmark',{id:row.recording||row.id});
+  openViewer(benchmarkSnapshot(r));
+}
 pages.bench={setup(){
   const inspection=ref(null);
   async function inspectFile(e){
@@ -19,7 +54,7 @@ pages.bench={setup(){
       if(!Array.isArray(run.events)||!run.events.length||run.events.length>10000||
         !run.events.every(row=>row&&typeof row.kind==='string'&&Number.isSafeInteger(row.seq)&&Number.isFinite(row.at)))
         throw Error('Choose a private SpudCode run JSON with numbered events.');
-      inspection.value={title:file.name,events:run.events};
+      openViewer(benchmarkSnapshot(run));
     }catch(err){error.value=err instanceof SyntaxError?'Invalid benchmark JSON.':err.message}
   }
   const history={model:ref(''),app:ref(''),mode:ref('')};
@@ -93,11 +128,13 @@ pages.bench={setup(){
       h('div',{class:'runGrid'},[
         h('section',[h('div',{class:'filterRuns'},[h('h2','Runs · '+visible.length),
           h('input',{type:'search','aria-label':'Filter runs',placeholder:'Model, challenge or strategy',value:filter.value,onInput:e=>filter.value=e.target.value})]),!visible.length?h('p',runs.value.length?'No matching runs.':'No runs yet.'):null,
-          ...visible.map(item=>button(challenge(item.app)+' · '+scoreText(item)+' · '+item.model.split(/[\\/]/).at(-1)+' · '+item.mode,()=>act(()=>view(item.id)),false,'usa-button--unstyled runItem '+(r?.id===item.id?'selected':'')))]),
+          ...visible.map(item=>button(challenge(item.app)+' · '+scoreText(item)+' · '+item.model.split(/[\\/]/).at(-1)+' · '+item.mode+(item.id.startsWith('batch-')?' · Local batch '+new Date(item.started).toLocaleString():''),()=>act(()=>view(item.id)),false,'usa-button--unstyled runItem '+(r?.id===item.id?'selected':'')))]),
         r?h('section',{class:'inspect'},[
           h('h2',challenge(r.app)+' · '+scoreText(r)),
           h('strong',r.model),
           r.events.at(-1)?.granite?h('p',sessionTrace.projection(r.events.at(-1).granite)):null,
+          button(r.recording?'Open private recording in Session Viewer':'Open in Session Viewer',()=>act(()=>viewBenchmark(r)),!r.events.length),
+          r.recording?button('View public replay',()=>openViewer(benchmarkSnapshot(r)),false,'usa-button--outline'):null,
           !demoSite&&r.status!=='recorded'?button('Benchmark X-ray',()=>inspection.value={title:r.model,events:r.events.slice()}):null,
           h('p',[r.mode,r.status,r.stopReason,r.elapsedMs?Math.round(r.elapsedMs/1000)+'s':null].filter(Boolean).join(' · ')),
           h('p',r.app==='kiosk'?'Score measures store behavior. Browser UI unverified.':r.app==='password'?'Nine policy and output checks. No security certification.':r.app==='reader'?'Nine paging and bookmark checks.':'Nine terminal transcripts.'),

@@ -121,7 +121,7 @@ if(typeof module!=='undefined')module.exports=benchmarkAnalytics();
 if(typeof window!=='undefined')pages.analytics={setup(){
   const calc=benchmarkAnalytics();
   const rows=ref([]),excluded=ref(0),error=ref(''),loading=ref(true),source=ref('Published');
-  const modes=['Harness trends','Model frontier','Compare runs','Cross-tabs','Challenge scores'];
+  const modes=['Harness trends','Model frontier','Compare runs','Cross-tabs','Challenge scores','Recordings'];
   const view=ref(modes[0]),app=ref('kiosk'),model=ref(''),metric=ref('score'),matched=ref(true),separate=ref(false);
   const left=ref('Neutral'),right=ref('Skills'),layout=ref('stages'),selected=ref('Skills'),focus=ref(''),order=ref('');
   const labels=challengeTitles,boardId=ref(''),historyId=ref('');
@@ -357,6 +357,15 @@ if(typeof window!=='undefined')pages.analytics={setup(){
       ...byCheck
     ];
   }
+  function recordings(groups,models){
+    const rows=groups.slice().reverse().flatMap(g=>g.rows.filter(r=>r.app===app.value&&(!model.value||r.model===model.value)).map(r=>[
+      modelCell(r.model),g.label,r.score==null?'Missing':r.score+'/9',seconds(r.elapsedMs),r.stopReason,
+      r.recording||r.id?btn(r.recording?.startsWith('batch-')?'View private session':'Open in Session Viewer',async()=>{
+        try{await viewBenchmark(r)}catch(e){error.value=e.message}
+      },{class:'reportLink'}):'Scores only'
+    ]));
+    return [tools(appChooser(),choose('Model',model,[['','All models'],...models.map(m=>[m,m])])),table(labels[app.value]+' · individual attempts',['Model','Harness','Grade','Elapsed','Stop','Recording'],rows)];
+  }
   function matrix(groups){
     const shapes={stages:'Models by harness',tasks:'Models by challenge',stops:'Stop reasons by harness'};
     const stage=list(groups,selected);
@@ -426,7 +435,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
         h('div',{class:'reportTabs',role:'group','aria-label':'Analytics reports'},
           modes.map(name=>btn(name,()=>view.value=name,{'aria-pressed':name===view.value}))),
         error.value?h('p',{class:'error'},error.value):loading.value?note('Loading benchmark summaries…'):
-          index===0?trends(groups,models):index===1?frontier(groups):index===2?comparison(groups):index===3?matrix(groups):challenges(groups),
+          index===0?trends(groups,models):index===1?frontier(groups):index===2?comparison(groups):index===3?matrix(groups):index===4?challenges(groups):recordings(groups,models),
         h('div',{class:'method'},[
           h('b','Reading these results'),
           h('p','Nine acceptance checks per attempt. Kiosk grades storage behavior only. A missing submission earns zero. Perfect means 9/9 even if the agent hit a limit.'),
