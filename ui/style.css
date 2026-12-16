@@ -191,3 +191,8 @@ nav+div>.wrap:first-child{padding-top:1.6rem}
 
 .activity{padding:.6rem .75rem;background:#f0f5fa;border-left:4px solid #005ea2;margin:.5rem 0}
 .activity>summary{font-size:1rem}
+
+.presets,.historyFilters{display:flex;gap:.75rem;flex-wrap:wrap;margin-block:1rem}
+.presets button{margin:0}
+.historyFilters label{flex:1 1 12rem;min-width:0}
+.historyFilters select{width:100%;max-width:100%}

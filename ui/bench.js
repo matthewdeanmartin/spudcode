@@ -6,6 +6,16 @@ function dropdown(label,field,items){
 const challenge=id=>id==='kiosk'?'Kiosk blog':'Second Date';
 const scoreText=r=>r.score==null?'—':r.score+'/9';
 pages.bench={setup(){
+  const history={model:ref(''),app:ref(''),mode:ref('')};
+  const finding=ref(false),diagnostic=ref('');
+  async function discover(){
+    finding.value=true;diagnostic.value='';ids.value=[];model.value='';
+    try{
+      ids.value=(await api('models')).ids;
+      model.value=ids.value.includes(context.value.model)?context.value.model:ids.value[0]||'';
+      if(!model.value)diagnostic.value='No models loaded. Load one on your server and retry.';
+    }catch(e){diagnostic.value=e.message}finally{finding.value=false}
+  }
   const peer=ref(null),filter=ref('');
   const runs=ref([]),current=ref(null),ids=ref([]),model=ref(''),app=ref('kiosk'),strategy=ref('guided'),seconds=ref(766),error=ref(''),busy=ref(false);
   let timer,closed=false;
@@ -23,7 +33,7 @@ pages.bench={setup(){
   }
   onMounted(()=>{
     poll();
-    if(!demoSite)api('models').then(v=>{ids.value=v.ids;model.value=v.ids[0]||''}).catch(()=>{});
+    if(!demoSite)discover();
   });
   onUnmounted(()=>{closed=true;clearTimeout(timer)});
   function start(){
@@ -34,7 +44,8 @@ pages.bench={setup(){
   }
   return ()=>{
     const r=current.value;
-    const visible=runs.value.filter(item=>[item.app,challenge(item.app),item.model,item.mode,item.stopReason].join(' ').toLowerCase().includes(filter.value.toLowerCase()));
+    const filters=Object.entries(history);
+    const visible=runs.value.filter(item=>filters.every(([key,f])=>!f.value||item[key]===f.value)&&[item.app,challenge(item.app),item.model,item.mode,item.stopReason].join(' ').toLowerCase().includes(filter.value.toLowerCase()));
     const pair=r?.tag&&runs.value.find(item=>item.tag&&item.app===r.app&&item.model===r.model&&item.mode===(r.mode==='Neutral'?'Greeting':'Neutral'));
     return panel('Benchmarks',[
       demoSite?null:h('details',{class:'chooser',open:true},[
@@ -47,9 +58,16 @@ pages.bench={setup(){
         ]),
         h('label',['Session limit in seconds ',h('input',{type:'number',min:1,max:766,value:seconds.value,onInput:e=>seconds.value=e.target.value})]),
         busy.value?button('Stop benchmark',()=>act(()=>api('stop-bench')),false,'usa-button--secondary'):button('Start benchmark',start,!model.value),
-        !model.value?h('p','Connect a local model server to start a run.'):null
+        diagnostic.value?h('p',{role:'status'},[diagnostic.value,' ',link('models','Provider settings'),' ',button('Retry',discover,finding.value,'usa-button--unstyled')]):null
       ]),
       error.value?h('p',{class:'error'},error.value):null,
+      h('h2','Run history'),
+      h('p','These models come from recorded runs. Playback works even when no model is connected.'),
+      h('div',{class:'historyFilters'},filters.map(([key,f])=>{
+        const label={model:'model',mode:'strategy',app:'challenge'}[key];
+        const choices=[...new Set(runs.value.map(row=>row[key]))].sort();
+        return dropdown('Recorded '+label,f,[['','All'],...choices.map(value=>[value,key==='app'?challenge(value):value])]);
+      })),
       h('div',{class:'runGrid'},[
         h('section',[h('div',{class:'filterRuns'},[h('h2','Runs · '+visible.length),
           h('input',{type:'search','aria-label':'Filter runs',placeholder:'Model, challenge or strategy',value:filter.value,onInput:e=>filter.value=e.target.value})]),!visible.length?h('p',runs.value.length?'No matching runs.':'No runs yet.'):null,

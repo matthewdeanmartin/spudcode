@@ -8,9 +8,20 @@ class LocalModel {
     this.endpoint = 'http://127.0.0.1:' + this.port + '/v1';
   }
   async models(signal) {
-    const {status,body} = await request(this.port, null, AbortSignal.any([signal,AbortSignal.timeout(6000)]));
-    if (status !== 200 || !Array.isArray(body.data)) throw Error('Cannot list local models');
-    return body.data.map(m=>m.id).filter(id=>typeof id==='string' && id);
+    let response;
+    try{
+      response=await request(this.port,null,AbortSignal.any([signal,AbortSignal.timeout(6000)]));
+    }catch(e){
+      signal.throwIfAborted();
+      if(e.name==='AbortError')throw Error('The local server did not respond within six seconds.');
+      if(e instanceof SyntaxError)throw Error('Expected JSON from /v1/models. Check the server type and port.');
+      throw Error('Cannot reach '+this.endpoint+'. Start the server or check its port.');
+    }
+    const {status,body}=response;
+    if(status===401||status===403)throw Error('This server requires authorization. Only local servers without API keys are supported.');
+    if(status!==200||!Array.isArray(body?.data)||body.data.some(m=>typeof m?.id!=='string'||!m.id.trim()))
+      throw Error('Incompatible /v1/models response (HTTP '+status+'). Check the OpenAI-compatible endpoint.');
+    return [...new Set(body.data.map(m=>m.id))];
   }
   async connect(signal) {
     const ids = await this.models(signal);

@@ -35,3 +35,9 @@ Choose Flask, name the project **Lunch menu** and ask “Add a GET /lunch route 
 ## Reconnecting locally
 
 The web command opens your default browser. The launch link works once for two minutes. Keep it private. Reuse the clean address in other tabs of that profile while the server runs. If the cookie is missing, choose **Open connected tab** and retry. In headless environments use `npm run web -- --no-browser` and open the printed link. A restart creates a new address and credentials.
+
+## Local models and benchmark history
+
+Open **Settings → Models**, choose a preset or enter a local OpenAI-compatible address, then connect. The installed Node process handles model requests at a fixed loopback address. No browser extension or CORS proxy is needed. Only HTTP on 127.0.0.1 with an explicit port and /v1 is accepted. The server must allow access without an API key.
+
+**Benchmarks → Run on this machine** uses models served now. The filters under **Run history** use recorded model names even if those models have never been installed here. The public demo has only recorded runs.

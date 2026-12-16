@@ -136,18 +136,18 @@ async function listen({launch,library,prior,name,tools,model,fallback,mode,stack
       if(req.url==='/provider'){
         if(session.model.demo||bench.active)throw Error('Provider is busy or locked');
         const client=new (require('./model').LocalModel)(input.endpoint);
-        const previous=session;
+        const previous=session.model;
         const ids=await client.models(new AbortController().signal);
-        if(session!==previous||session.active||changing||bench.active)throw Error('Session changed');
+        if(session.model!==previous||session.active||changing||bench.active)throw Error('Session changed');
         session.model=client;
         session.pending=null;
         return json(200,{ids});
       }
       if(req.url==='/models')return json(200,{ids:await session.model.models(new AbortController().signal)});
       if(req.url==='/select'){
-        const previous=session;
-        const ids=await session.model.models(new AbortController().signal);
-        if(changing||session!==previous||session.active||!ids.includes(input.id))throw Error('Model unavailable');
+        const previous=session.model;
+        const ids=await previous.models(new AbortController().signal);
+        if(changing||session.model!==previous||session.active||!ids.includes(input.id))throw Error('Model unavailable');
         session.model.id=input.id;
         return json(200,{});
       }

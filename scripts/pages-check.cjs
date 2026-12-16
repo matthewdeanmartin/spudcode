@@ -35,6 +35,11 @@ async function check(){
     await link('Benchmarks');
     await page.locator('.timeline button').first().waitFor();
     assert.equal(await page.locator('.runItem').count(),90);
+    const history=page.getByLabel('Recorded model');
+    await history.selectOption('qwen/qwen3-14b');
+    const count=await page.locator('.runItem').count();
+    assert.ok(count>0&&count<90);
+    await history.selectOption('');
     const filter=page.getByLabel('Filter runs');
     await filter.fill('neutral');
     assert.equal(await page.locator('.runItem').count(),20);
