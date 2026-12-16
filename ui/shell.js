@@ -61,7 +61,17 @@ const terms={SpudCode:'MIT',SmallCode:'MIT',Vue:'MIT',USWDS:'Public domain / CC0
   'SIL Open Font License':'OFL-1.1 · Source Sans Pro and Merriweather','smol-toml':'BSD-3-Clause'};
 const context=ref({});
 const refreshContext=()=>api('state',{after:Number.MAX_SAFE_INTEGER}).then(s=>context.value=s).catch(()=>{});
-pages.licenses=()=>panel('Licenses',Object.entries(about.value.licenses).map(([k,v])=>h('details',{class:'credit'},[h('summary',[k,h('span',{class:'term'},terms[k])]),h('pre',v)])));
+pages.licenses={setup(){
+  const selected=ref('');
+  return ()=>panel('Licenses',[
+    ...Object.keys(about.value.licenses).map(k=>h('div',{class:'credit'},[
+      button(k,()=>selected.value=k,false,'usa-button--unstyled'),h('span',{class:'term'},terms[k])
+    ])),
+    selected.value?h('dialog',{onVnodeMounted:v=>v.el.showModal(),onClose:()=>selected.value=''},[
+      button('Close license',e=>e.target.closest('dialog').close()),h('h2',selected.value),h('pre',about.value.licenses[selected.value])
+    ]):null
+  ]);
+}};
 const displayDelay=ref(1500);
 async function mount(){
   if(!demoSite)await connect();
@@ -89,13 +99,25 @@ async function mount(){
     ]);
   }};
   const initial=demoSite?'home':'workspace';
-  function sync(){
+  const routeKey=ref('');
+  let navigation=0;
+  async function sync(){
+    const ticket=++navigation;
     const id=location.hash.slice(2);
-    route.value=id==='settings'?'models':Object.hasOwn(pages,id)?id:initial;
+    if(id.startsWith('workspace/')&&!disconnected.value){
+      await refreshContext();
+      if(ticket!==navigation)return;
+      route.value=sessionHash(context.value)===location.hash?'workspace':'session';
+      routeKey.value=id;
+      window.scrollTo(0,0);
+      return;
+    }
+    routeKey.value=id;
+    route.value=id==='settings'?'models':id!=='session'&&Object.hasOwn(pages,id)?id:initial;
     if(!disconnected.value)refreshContext();
     window.scrollTo(0,0);
   }
-  sync();
+  await sync();
   addEventListener('hashchange',sync);
   if(demoSite)api('about').then(v=>about.value=v).catch(e=>about.value={hash:e.message,licenses:{}});
   createApp({setup(){return ()=>disconnected.value?reconnect():[
@@ -111,7 +133,7 @@ async function mount(){
     ['workspace','files'].includes(route.value)?h('div',{class:'wrap crumbs','aria-label':'Breadcrumb'},[
         link(demoSite?'home':'projects',demoSite?'Demo home':'All projects'),demoSite?[' › ',link('projects','All projects')]:null,' › ',route.value==='files'?'Files':'Workspace'
       ]):null,
-    h(pages[route.value],{key:route.value}),
+    h(pages[route.value],{key:routeKey.value}),
     h('footer',h('div',{class:'wrap'},[
       h('span',{title:about.value.hash},'SpudCode · '+(about.value.hash||'…').slice(0,10)),
       link('credits','Credits'),link('licenses','Licenses')

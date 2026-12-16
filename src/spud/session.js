@@ -10,7 +10,11 @@ const {QualityMonitor}=require('../governor/quality_monitor');
 const draft={schemas:[],brief:'Draft only. Reply in text. You cannot inspect files, edit or run commands.'};
 
 class Session {
-  constructor({strategy='guided',inspect=false,model,fallback,required,contract,record=false,tools=draft,sink=()=>{},budgetMs=766000,maxTurns=24,maxTools=48}) {
+  constructor({temporary=false,strategy='guided',inspect=false,model,fallback,required,contract,record=false,tools=draft,sink=()=>{},budgetMs=766000,maxTurns=24,maxTools=48}) {
+    if(temporary){
+      this.tempId=require('node:crypto').randomUUID();
+      this.temporary=new (require('./threads').Threads)();
+    }
     this.record=record||inspect;
     this.inspect=inspect;
     this.model=model;
@@ -21,7 +25,7 @@ class Session {
     this.setStrategy(strategy);
     if(tools.project)this.revisions=new Revisions(tools.project);
     this.emit=journal(e=>{
-      this.threads?.append(e);
+      (this.threads||this.temporary)?.append(e);
       sink(e);
     });
     if(inspect&&tools.worker?.execute){
@@ -59,8 +63,8 @@ class Session {
     this.history=[];
     this.tools.notes?.clear();
     this.pending=null;
-    this.persist?.();
     this.emit('edit',{text:'Edited '+path+' · recheck before delivery.'});
+    this.persist?.();
   }
   restore(id=this.undoId){
     if(this.active||!this.revisions)throw Error('Cannot restore now');
@@ -71,8 +75,8 @@ class Session {
     this.history=[];
     this.tools.notes?.clear();
     this.verification=null;
-    this.persist?.();
     this.emit('restore',{text:'Restored #'+id+' · run checks again.'});
+    this.persist?.();
   }
   async verify(){
     if(this.active)throw Error('Session busy');
@@ -109,7 +113,7 @@ class Session {
     const failedEdits=new Map();
     let sent=0,lastMessage;
     const names=schemas.map(t=>t.function.name);
-    if(this.threads)send('task',{text:prompt});
+    if(this.threads||this.temporary)send('task',{text:prompt});
     const flow=this.contract&&this.tools.worker?new Workflow(this,this.contract):null;
     if(flow){flow.testFirst=testFirst;this.verification=null}
     const end=(reason,text='')=>{flow?.finish(reason);send('stop',{reason});return {reason,text,calls,verification:this.verification}};
@@ -117,17 +121,24 @@ class Session {
       send('model',{id:await this.model.connect(signal)});
       turns: for(let turn=1;turn<=this.maxTurns;turn++){
         signal.throwIfAborted();
-        const started=performance.now();
         if(this.inspect){
           if(messages[sent-1]!==lastMessage)sent=0;
           send('input',{turn,offset:sent,messages:structuredClone(messages.slice(sent)),tools:sent?names.slice():structuredClone(schemas),
             endpoint:this.model.endpoint,stack:this.tools.stack,image:this.tools.image,template:this.tools.contract?.id});
           sent=messages.length;lastMessage=messages.at(-1);
         }
-        const {message,finish,usage}=await this.model.chat(messages,schemas,signal);
-        if(this.inspect)send('response',{turn,finish,ms:Math.round(performance.now()-started),message:structuredClone(message)});
+        const started=performance.now();
+        let reply;
+        try{reply=await this.model.chat(messages,schemas,signal)}
+        catch(e){
+          if(this.inspect)send('response',{turn,ms:Math.round(performance.now()-started),failed:true});
+          throw e;
+        }
+        const ms=Math.round(performance.now()-started);
+        const {message,finish,usage,decodeTps}=reply;
+        if(this.inspect)send('response',{turn,finish,ms,message:structuredClone(message)});
         signal.throwIfAborted();
-        send('usage',{turn,input:usage?.prompt_tokens,output:usage?.completion_tokens});
+        send('usage',{turn,ms,input:usage?.prompt_tokens,output:usage?.completion_tokens,decodeTps});
         const msg={role:'assistant',content:typeof message.content==='string'?message.content:null};
         if(finish==='length') {
           if(msg.content) send('answer',{text:msg.content});

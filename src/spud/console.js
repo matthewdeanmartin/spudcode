@@ -12,7 +12,7 @@ const help=[
   'Type a task to ask the model. Leave an argument out for a prompt.'
 ].join('\n');
 function create(model,tools,fallback){
-  return new Session({inspect:true,model,tools,fallback,sink:e=>{
+  return new Session({temporary:true,inspect:true,model,tools,fallback,sink:e=>{
     const text=render(e);
     if(text)console.log(text);
   }});
@@ -112,7 +112,7 @@ async function start(session,mode,library){
             console.log('Saved '+session.name);break;
           case '/new':
           case '/open':{
-            if(session.saveError||(!session.name&&p.names.length))throw Error('Save temporary work with /name or export with /save and restart before switching.');
+            if(session.saveError||(!session.name&&(p.names.length||session.temporary?.current.events.length)))throw Error('Save temporary work with /name or export with /save and restart before switching.');
             const prior=cmd==='/open'?library.read(arg||await choose('Project',saved())):null;
             const template=prior?prior.template:await choose('Template',[...catalog.map(t=>t.id),'session'],arg);
             const name=prior?.name||(await ask('Project name')).trim();

@@ -80,7 +80,7 @@ async function check(){
     await page.locator('.sessionbar > button').filter({hasText:'X-ray'}).click();
     await page.getByLabel('Event type').selectOption('request');
     await page.getByLabel('Search events').fill('read_file');
-    await page.locator('.xray summary').first().waitFor();
+    await page.locator('.xray .traceEvent').first().waitFor();
     await page.getByText('Close X-ray').click();
     await page.evaluate(()=>{Math.random=()=>0});
     await page.locator('#task').fill('Change the page');

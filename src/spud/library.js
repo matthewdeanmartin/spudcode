@@ -58,25 +58,25 @@ class Library{
       if(history.items.some(r=>r.id===prior.undo))session.undoId=prior.undo;
     }
     const version=()=>digest(project.snapshot());
-    session.threads=new (require('./threads').Threads)(prior?.threads);
+    const threads=(!prior&&session.temporary)||new (require('./threads').Threads)(prior?.threads);
     const notes=session.tools.notes;
     const remember=()=>{
-      session.threads.remember(session.history,version());
-      if(notes)session.threads.current.notes=[...notes];
+      threads.remember(session.history,version());
+      if(notes)threads.current.notes=[...notes];
     };
     const resume=()=>{
-      session.history=session.threads.resume(version());
+      session.history=threads.resume(version());
       if(!notes)return;
       notes.clear();
-      for(const [key,value] of (session.threads.current.notes||[]).slice(0,16)){
+      for(const [key,value] of (threads.current.notes||[]).slice(0,16)){
         if(typeof key==='string'&&key.length<=64&&typeof value==='string'&&value.length<=800)notes.set(key,value);
       }
     };
     if(prior)resume();
-    session.changeThread=action=>{
+    const changeThread=action=>{
       if(session.active||session.saveError)throw Error('Session busy or not saved');
       remember();
-      session.threads.change(action);
+      threads.change(action);
       session.pending=null;
       resume();
       session.persist();
@@ -86,7 +86,7 @@ class Library{
     function persist(){
       const temp=file+'.'+randomUUID()+'.tmp',next=randomUUID();
       remember();
-      const payload={version:1,baseline:contract?.baseline?.files,name:name.trim(),stack,threads:session.threads,template:session.tools.chat?'session':contract?.id,updated:Date.now(),token:next,
+      const payload={version:1,baseline:contract?.baseline?.files,name:name.trim(),stack,threads,template:session.tools.chat?'session':contract?.id,updated:Date.now(),token:next,
         files:project.snapshot(),undo:session.undoId,revisions:session.revisions.items};
       const lock=file+'.lock';
       const fd=fs.openSync(lock,'wx',0o600);
@@ -101,6 +101,40 @@ class Library{
       }finally{fs.closeSync(fd);fs.unlinkSync(lock);if(fs.existsSync(temp))fs.unlinkSync(temp)}
     }
     if(!prior)persist.call(this);
+    session.threads=threads;
+    session.temporary=null;
+    session.changeThread=changeThread;
+    session.importTranscript=data=>{
+      if(session.active||session.saveError)throw Error('Session busy or not saved');
+      if(data?.format!=='spud-session-v1'||!Array.isArray(data.events)||!data.events.length)
+        throw Error('Choose an exported session X-ray JSON.');
+      const title=threads.title(data.title);
+      const strings=['text','reason','name','target','stage','shell','from','to'];
+      for(const e of data.events){
+        if(!Number.isFinite(e?.at)||typeof e.kind!=='string'||!/^[a-z_]{1,32}$/.test(e.kind)||
+          strings.some(k=>e[k]!=null&&typeof e[k]!=='string')||
+          (e.kind==='model'&&typeof e.id!=='string')||(e.kind==='stop'&&typeof e.reason!=='string')||
+          (e.kind==='usage'&&[e.input,e.output,e.ms].some(n=>n!=null&&!Number.isFinite(n))))
+          throw Error('Invalid session event.');
+      }
+      remember();
+      const previous=threads.active;
+      threads.create(title);
+      try{
+        // Imported traces are display data only. Never replay messages or tools.
+        for(const e of data.events)threads.append(e);
+        session.history=[];
+        notes?.clear();
+        session.emit('warning',{text:'Imported transcript. Files are unchanged. Model context starts fresh.'});
+        persist.call(this);
+        session.pending=null;
+      }catch(e){
+        threads.items.pop();
+        threads.active=previous;
+        resume();
+        throw e;
+      }
+    };
     session.name=name.trim();
     session.persist=()=>{
       try{persist.call(this)}

@@ -63,8 +63,8 @@ pages.bench={setup(){
     const visible=runs.value.filter(item=>filters.every(([key,f])=>!f.value||item[key]===f.value)&&[item.app,challenge(item.app),item.model,item.mode,item.stopReason].join(' ').toLowerCase().includes(filter.value.toLowerCase()));
     const pair=r?.tag&&runs.value.find(item=>item.tag&&item.app===r.app&&item.model===r.model&&item.mode===(r.mode==='Neutral'?'Greeting':'Neutral'));
     return panel('Benchmarks',[
-      demoSite?null:h('details',{class:'chooser',open:true},[
-        h('summary','Run on this machine'),
+      demoSite?null:h('section',{class:'chooser'},[
+        h('h2','Run on this machine'),
         h('p','Uses a fresh Docker project and your local model. Your open files are excluded. Run logs include code and tool arguments.'),
         h('div',{class:'columns'},[
           dropdown('Model',model,ids.value.map(id=>[id,id.split(/[\\/]/).at(-1)])),

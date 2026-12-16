@@ -33,8 +33,8 @@ async function main(){
     await trace.setInputFiles(process.env.SPUD_TRACE||{name:'fixture.json',mimeType:'application/json',
       buffer:Buffer.from(JSON.stringify({events:[{kind:'tool',seq:28,at:1,text:'beforeEach is not defined'}]}))});
     await other.getByLabel('Search events').fill('beforeEach is not defined');
-    const entry=other.locator('.xray details').filter({hasText:'#28 ·'}).first();
-    await entry.locator('summary').click();
+    const entry=other.locator('.xray .traceEvent').filter({hasText:'#28 ·'}).first();
+    assert.equal(await other.locator('.xray details').count(),0);
     assert.match(await entry.locator('pre').innerText(),/beforeEach is not defined/);
     await other.getByText('Close X-ray').click();
     const previousModels=model.models;
@@ -73,7 +73,7 @@ async function main(){
     assert.match(await page.locator('.log').innerText(),/ModuleNotFoundError/);
     await page.locator('.sessionbar').getByText('X-ray',{exact:true}).click();
     await page.getByLabel('Event type').selectOption('execution');
-    await page.locator('.xray summary').first().waitFor();
+    await page.locator('.xray .traceEvent').first().waitFor();
     await page.getByText('Close X-ray').click();
     await page.locator('.meta').evaluate(e=>e.open=true);
     await page.locator('.filename').click();

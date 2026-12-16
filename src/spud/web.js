@@ -3,6 +3,7 @@ const http=require('node:http');
 const fs=require('node:fs');
 const path=require('node:path');
 const {access}=require('./browser');
+const {Threads}=require('./threads');
 const {Session}=require('./session');
 const {clean}=require('./events');
 const assets=new Map([
@@ -25,13 +26,8 @@ async function listen({strategy,launch,library,prior,name,tools,model,fallback,m
   const info=require('./public').about();
   const recorded=require('../../ui/runs.json').concat(require('../../ui/template-runs.json'),require('../../ui/skill-runs.json'),require('../../ui/tdd-runs.json'));
   const bench=new (require('./benchmarks').Benchmarks)();
-  const events=[];
   const catalog=require('./catalog');
-  const sink=event=>{
-    events.push(event);
-    if(events.length>200)events.shift();
-  };
-  let session=new Session({strategy,inspect:true,tools,model,fallback,sink});
+  let session=new Session({strategy,temporary:true,inspect:true,tools,model,fallback});
   if(library&&name)library.attach(session,name,prior);
   let changing=false;
   let origin;
@@ -52,18 +48,30 @@ async function listen({strategy,launch,library,prior,name,tools,model,fallback,m
       const chunks=[];
       let size=0;
       for await(const part of req){
-        if((size+=part.length)>524288)return json(413,{error:'Request too large'});
+        if((size+=part.length)>(req.url==='/import-thread'?32*1024*1024:524288))return json(413,{error:'Request too large'});
         chunks.push(part);
       }
       const input=JSON.parse(Buffer.concat(chunks).toString());
       if(req.url==='/about')return json(200,info);
       const threads=session.threads;
-      if(req.url==='/transcript')return json(200,{events:threads?threads.get(input.id).events:events});
+      const events=(threads||session.temporary).current.events;
+      if(req.url==='/transcript'){
+        let source=threads||session.temporary;
+        if(input.name&&input.name!==session.name){
+          if(!library)throw Error('No project library');
+          source=new Threads(library.read(input.name).threads);
+        }
+        if(input.tempId&&(session.name||input.tempId!==session.tempId))throw Error('This temporary session is no longer open.');
+        const t=source.get(input.id??source.active);
+        return json(200,{title:source===session.temporary?'Temporary session':t.title,events:t.events});
+      }
       if(req.url==='/state')return json(200,{
+        tempId:session.name?undefined:session.tempId,hasWork:!!events.length||!!tools.project?.names.length,
+        timing:Threads.timing(events,session.active),sessionLinks:true,canSave:!!(library&&tools.project),
         strategy:session.strategy,tdd:session.supportsTdd,guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
         mode,library:!!library,name:session.name,saveError:session.saveError,demo:!!session.model.demo,stack:tools.stack||stack,template:tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
         busy:changing||!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name),
-        events:require('./threads').Threads.page(threads?threads.current.events:events,input),files:tools.project?.names||[]
+        events:Threads.page(events,input),files:tools.project?.names||[]
       });
       if(req.url==='/templates')return json(200,{items:catalog.catalog.map(t=>({...t,files:catalog.filesFor(t.id)}))});
       if(req.url==='/runs')return json(200,{rows:[...bench.list(),...recorded.map(({events,...row})=>row)],busy:!!bench.active});
@@ -79,25 +87,66 @@ async function listen({strategy,launch,library,prior,name,tools,model,fallback,m
       if(req.url==='/read'&&tools.project)return json(200,{content:tools.project.read(input.path)});
       if(req.url==='/projects')return library?json(200,{items:library.list(),root:library.root}):json(409,{error:'This preview has no project library. Start SpudCode with make web to save projects.'});
       if(session.active)return json(409,{error:'Task already running'});
+      if(req.url==='/import-thread'&&threads){
+        if(session.name!==input.name||threads.active!==input.active)throw Error('Session changed. Refresh first.');
+        session.importTranscript(input.data);
+        return json(200,{});
+      }
       if(req.url==='/thread'&&threads){
         if(input.active&&(session.name!==input.name||threads.active!==input.active))throw Error('Project or session changed. Refresh first.');
         session.changeThread(input);
         return json(200,{});
       }
 
+      if(req.url==='/attach'&&library&&tools.project&&!session.name){
+        if(input.tempId!==session.tempId)throw Error('Temporary session changed.');
+        changing=true;
+        try{
+          const saved=library.read(input.name);
+          const next=await require('./tools').toolbox({mode,stack:saved.stack,template:saved.template});
+          const target=new Session({inspect:true,model:session.model,tools:next,fallback});
+          library.attach(target,saved.name,saved);
+          const files=tools.project.snapshot();
+          if(Object.keys(files).length&&(next.chat||next.stack!==tools.stack))
+            throw Error('To keep these files, choose a project with the same language or save a new project.');
+          const original=next.project.snapshot();
+          for(const [path,body] of Object.entries(files)){
+            if(Object.hasOwn(original,path)&&original[path]!==body)
+              throw Error('Cannot overwrite '+path+'. Save a new project to keep both versions.');
+            next.project.write(path,body);
+          }
+          const before=target.revisions.items.at(-1).id;
+          if(target.revisions.capture('Attached files').id!==before)target.undoId=before;
+          target.threads.create(target.threads.title(input.title));
+          target.history=[];
+          next.notes?.clear();
+          for(const e of events)target.threads.append(e);
+          if(Object.keys(original).every(k=>original[k]===files[k])){
+            target.history=session.history;
+            for(const [k,v] of tools.notes||[])next.notes?.set(k,v);
+          }else target.emit('warning',{text:'Attached to a different file set. Previous messages are visible. Model context starts fresh.'});
+          target.persist();
+          if(target.saveError)throw Error(target.saveError);
+          session=target;tools=next;
+          return json(200,{});
+        }finally{changing=false}
+      }
       if(req.url==='/switch'&&library&&tools.project){
-        if(session.saveError||(!session.name&&tools.project.names.length))throw Error('Save the current work before switching.');
+        if(session.saveError||(!session.name&&(tools.project.names.length||events.length)))throw Error('Save the current work before switching.');
         changing=true;
         try{
           const saved=input.open?library.read(input.name):null;
           const next=await require('./tools').toolbox({mode,stack:saved?.stack||'python',template:saved?saved.template:input.id});
-          const nextSession=new Session({inspect:true,model:session.model,tools:next,fallback,sink});
+          const nextSession=new Session({inspect:true,model:session.model,tools:next,fallback,temporary:true});
           library.attach(nextSession,input.name,saved);
-          tools=next;session=nextSession;events.length=0;
+          if(input.open&&input.thread!=null&&input.thread!==nextSession.threads.active)
+            nextSession.changeThread({op:'open',id:input.thread});
+          tools=next;session=nextSession;
           return json(200,{});
         }finally{changing=false}
       }
       if(req.url==='/name'&&library&&!session.name){
+        if(input.tempId&&input.tempId!==session.tempId)throw Error('Temporary session changed.');
         library.attach(session,input.name);
         return json(200,{});
       }
@@ -107,7 +156,7 @@ async function listen({strategy,launch,library,prior,name,tools,model,fallback,m
         changing=true;
         try{
           const next=await require('./tools').toolbox({mode,template:catalog.get(input.id).id});
-          const created=new Session({inspect:true,model:session.model,tools:next,fallback,sink});
+          const created=new Session({inspect:true,model:session.model,tools:next,fallback,temporary:true});
           if(library)library.attach(created,input.name);
           session=created;
           tools=next;
@@ -158,7 +207,7 @@ async function listen({strategy,launch,library,prior,name,tools,model,fallback,m
       }
       if(req.url==='/run'||req.url==='/resume'){
         if(bench.active)throw Error('Benchmark busy');
-        if(input.active&&(threads?.active!==input.active||session.name!==input.name))throw Error('Session changed. Refresh first.');
+        if((input.tempId&&(session.name||input.tempId!==session.tempId))||(input.active&&(threads?.active!==input.active||session.name!==input.name)))throw Error('Session changed. Refresh first.');
         const resume=req.url==='/resume';
         let task=resume?session.pending:input.task;
         if(!resume&&input.path){
@@ -171,7 +220,6 @@ async function listen({strategy,launch,library,prior,name,tools,model,fallback,m
           if(session.active||task!==session.pending)throw Error('Session changed');
           session.model=fallback;
         }
-        if(!session.threads)session.emit('task',{text:resume?'Resume local handoff':task});
         session.run(task).catch(e=>session.emit('error',{text:clean(e.message)}));
         return json(202,{});
       }

@@ -35,7 +35,10 @@ class LocalModel {
     const {body,status} = await request(this.port,payload,signal);
     if (status!==200 || !body.choices?.[0]?.message)
       throw Error('Local inference failed ('+status+'): '+String(body.error?.message||'empty answer').slice(0,300));
-    return {message:body.choices[0].message, finish:body.choices[0].finish_reason, usage:body.usage};
+    const timing=body.timings;
+    const output=body.usage?.completion_tokens??timing?.predicted_n;
+    return {message:body.choices[0].message,finish:body.choices[0].finish_reason,
+      usage:{...body.usage,completion_tokens:output},decodeTps:timing?.predicted_per_second};
   }
 }
 module.exports={LocalModel};

@@ -17,7 +17,8 @@ function render(e) {
     case 'tool':return (e.ok?'✓ ':'✗ ')+e.name+' '+e.target+' · '+e.ms+'ms\n'+e.text;
     case 'request':return '› '+e.name+' '+e.target;
     case 'model':return 'Model · '+e.id;
-    case 'usage':return e.output==null?'':'Tokens · '+e.input+' in / '+e.output+' out';
+    case 'usage':return 'Model · '+(Number.isFinite(e.ms)?(e.ms/1000).toFixed(2)+' s · ':'')+(e.input??'?')+' in / '+(e.output??'?')+' out'+
+      (Number.isFinite(e.output)&&e.ms>0?' · '+(1000*e.output/e.ms).toFixed(1)+' tokens/s':'');
     case 'stop':return 'Stopped · '+e.reason;
     default:return e.text||'';
   }

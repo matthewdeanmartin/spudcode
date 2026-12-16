@@ -15,7 +15,7 @@ Use **Projects** or the terminal chooser. Run `npm run templates` for the templa
 
 ## Where files live
 
-A temporary project lives in memory. Name it with **Projects** or `/name` before closing. The installed app autosaves named projects in `~/.spudcode/projects` with up to 12 revisions. The Pages demo saves only in browser storage. Use fictional examples there.
+A temporary project lives in memory until the server closes. Choose **Save to project** in Workspace, Projects or Files, or use `/name` in the terminal. The installed app autosaves named projects in `~/.spudcode/projects` with up to 12 revisions. The Pages demo saves only in browser storage. Use fictional examples there.
 
 **Files** supports browsing, search and manual edits. A project can hold 32 text files in its root and approved template directories, 64 KiB each and 512 KiB serialized. Use `--include NAME` once per current-directory input. Include only files the model may read.
 
@@ -38,6 +38,21 @@ Choose **Session Project** for a standalone conversation without files, tools or
 Each named project has a session selector. Start fresh with **New session**. Reopen archived conversations or read transcripts in **Manage sessions and transcripts**. Files and revisions belong to the project. Each conversation keeps separate messages and tool notes. The installed app sends at most six recent conversation messages, each limited to 2,048 characters, plus the current request and current turn. A change to the files invalidates old model context. The transcript stays readable.
 
 Transcripts can include private prompts, answers and tool results. Named projects including revisions and transcripts have a 32 MiB storage limit in the installed app. An autosave conflict leaves changes in memory. Export files before closing if saving fails.
+
+## Keep or share a session
+
+- **Save to project** keeps a temporary conversation even if it has no files. Choose a new name to save its files and revisions together. Choose an existing project and a session title to add the conversation. Compatible files are added without overwriting different contents. If the destination has extra files, the model starts with fresh context.
+- **Copy local link** points to a session on this running server. It requires an authorized browser. In the Pages demo, the link depends on this browser profile's saved data. Opening an inactive session shows a read-only snapshot until you choose **Continue in workspace**. A temporary link expires when you save the project or stop the server.
+- **Export session** downloads a readable Markdown transcript or full X-ray JSON. Use Markdown to discuss a run and JSON to diagnose it. Check both for sensitive text before sharing. Export files separately from **Files**.
+- To attach an export to an installed project, open **Manage sessions and transcripts → Import session JSON**. It creates a separate session without executing code, changing files or adding imported messages to the model context. Imports and the combined project are subject to the 32 MiB limit.
+
+If a temporary conversation is still open on an older server after updating, refresh that tab before stopping the server. Download the X-ray JSON before naming the project. Older servers kept only the last 200 temporary events. Save the files, start the updated server, reopen the project and import the downloaded session.
+
+## Read the timing
+
+The session bar tracks elapsed model time separately from tools. The active request shows a live wait timer. Effective tokens per second divides output tokens by model request time, including prompt processing and transport. Only calls reporting both usage and elapsed time contribute to this rate. The last decode rate appears when the provider reports it. A non-streaming request reports tokens when it finishes.
+
+**Compact** groups successful activity and keeps errors visible. **Show all** reveals tools, tests and timing for the whole conversation. **X-ray** opens a snapshot of the raw events with one detail switch for all results. Filter by event type or search for an error.
 
 ## Start a turn from a file
 

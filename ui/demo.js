@@ -74,8 +74,13 @@
       case 'thread':
         if(p.name!==x.name||p.threads.active!==x.active)throw Error('Session changed');
         p.threads.change(x);p.threads.resume(p.version);save();return {};
-      case 'transcript':return {events:p.threads.get(x.id).events};
-      case 'state':return {library:true,name:p?.name,template:p?.template,files:Object.keys(p?.files||{}),persistent,
+      case 'transcript':{
+        const from=x.name?saved.projects.find(item=>item.name===x.name):p;
+        if(!from)throw Error('This project is unavailable in this browser.');
+        const t=new SpudHarness.Threads(from.threads).get(x.id);
+        return {title:t.title,events:t.events};
+      }
+      case 'state':return {library:true,sessionLinks:true,name:p?.name,template:p?.template,files:Object.keys(p?.files||{}),persistent,
         mode:'browser',model,stack:templates.find(t=>t.id===p?.template)?.stack||'Conversation',chat:p?.template==='session',
         threads:p?.threads.list,active:p?.threads.active,busy:!!running,available:model==='Eliza · 0B'&&p?.template!=='session'?['read_file','patch']:[],
         events:SpudHarness.Threads.page(p?.threads.current.events||[],x),undo:!!p?.undo};
@@ -89,6 +94,11 @@
           const t=templates.find(t=>t.id===x.id);
           if(!t&&x.id!=='session')throw Error('Unknown template');
           saved.projects.unshift({name,template:x.id,updated:Date.now(),version:1,files:{...t?.files},threads:new SpudHarness.Threads()});
+        }
+        if(old&&x.thread!=null){
+          old.threads=new SpudHarness.Threads(old.threads);
+          old.threads.change({op:'open',id:x.thread});
+          old.threads.resume(old.version);
         }
         saved.current=old?.name||name;save();return {};
       }

@@ -38,17 +38,27 @@ pages.files={setup(){
     select(tabs.value.includes(active.value)?active.value:Object.keys(data.value.files)[0]||'');
   }
   onMounted(()=>act(refresh));
+  const timer=setInterval(()=>{
+    if(status.value.busy)act(async()=>{
+      status.value=await api('state');
+      if(!status.value.busy&&!editing.value)await refresh();
+    });
+  },1200);
+  onUnmounted(()=>clearInterval(timer));
   return ()=>{
     const files=data.value.files,names=Object.keys(files).sort();
     const groups=[...new Set(names.map(n=>n.includes('/')?n.split('/')[0]:''))];
     const src=files[active.value]||'',find=search.value.toLowerCase();
     const btn=n=>button(n.split('/').at(-1),()=>select(n),editing.value,'usa-button--unstyled '+(n===active.value?'selected':''));
     return panel(data.value.name||'Project files',[
-      h('p',data.value.name?'Edits update your named project. Export creates an independent copy.':'Temporary project. Export or save it in Projects before closing.'),
+      h('p',data.value.name?'Edits update your named project. Export creates an independent copy.':'Temporary work. Save the session with its files or download a copy before closing.'),
+      !data.value.name&&status.value.library?h('div',{class:'sessionTools'},[
+        h(SaveWork,{state:status.value,disabled:editing.value||status.value.busy}),h(SessionActions,{state:status.value})
+      ]):null,
       !names.length?h('p',['No files available. ',link('projects','Open a project')]):null,
       names.length?h('div',{class:'explorer'},[
-        h('div',{class:'tree'},groups.map(dir=>h('details',{open:true},[
-          h('summary',dir||'Project root'),...names.filter(n=>dir?n.startsWith(dir+'/'):!n.includes('/')).map(btn)
+        h('div',{class:'tree'},groups.map(dir=>h('section',[
+          h('strong',dir||'Project root'),...names.filter(n=>dir?n.startsWith(dir+'/'):!n.includes('/')).map(btn)
         ]))),
         h('div',{class:'source'},[
           h('div',{class:'tabs'},tabs.value.map(n=>button(n,()=>select(n),editing.value,n===active.value?'':'usa-button--outline'))),

@@ -1,6 +1,166 @@
 'use strict';
+function duration(ms){
+  if(!Number.isFinite(ms))return '—';
+  if(ms<1000)return Math.round(ms)+' ms';
+  if(ms<60000)return (ms/1000).toFixed(1)+' s';
+  return Math.floor(ms/60000)+'m '+Math.floor(ms%60000/1000)+'s';
+}
+const rate=(tokens,ms)=>Number.isFinite(tokens)&&ms>0?(tokens*1000/ms).toFixed(1)+' tokens/s':'rate unavailable';
+function modelTiming(events){
+  let ms=0,calls=0,tokens=0,timed=0,waitingSince,last,lastRate;
+  for(const e of events){
+    if(e.kind==='input')waitingSince=e.at;
+    if(e.kind==='response'){last=e;waitingSince=null;ms+=e.ms||0;calls++}
+    if(e.kind==='stop'){last=null;waitingSince=null}
+    if(e.kind==='usage'){
+      const time=e.ms??last?.ms;
+      if(Number.isFinite(e.output)&&time>0){tokens+=e.output;timed+=time}
+      lastRate=e.decodeTps;
+      last=null;
+    }
+  }
+  return {ms,calls,tokens,timed,lastRate,waitingSince};
+}
+function timingStrip(stats,busy){
+  const {ms,calls,tokens,timed,lastRate,waitingSince}=stats;
+  const pending=busy&&waitingSince!=null;
+  if(!calls&&!pending)return null;
+  const wait=pending?Math.max(0,Date.now()-waitingSince):0;
+  return h('div',{class:'timing'},[
+    pending?h('strong',{class:'waiting'},'Waiting for model · '+duration(wait)):null,
+    h('span','Model time '+duration(ms+wait)),
+    h('span',calls+' completed '+(calls===1?'call':'calls')),
+    h('span',timed?tokens.toLocaleString()+' output tokens':'Token count unavailable'),
+    h('b',{title:'Output tokens divided by model request time for calls with usage data, including prompt processing and transport.'},timed?rate(tokens,timed)+' effective':'Rate unavailable'),
+    Number.isFinite(lastRate)?h('span','Last decode '+lastRate.toFixed(1)+' tokens/s'):null
+  ]);
+}
+function sessionHash(s){
+  if(s.name&&s.active)return '#/workspace/'+encodeURIComponent(s.name)+'/'+s.active;
+  if(s.tempId)return '#/workspace/~/'+s.tempId;
+  return '';
+}
+function sessionInput(s){
+  return s.name?{name:s.name,id:s.active}:{tempId:s.tempId};
+}
+function downloadSession(data,raw){
+  const stats=modelTiming(data.events);
+  const lines=['# '+data.title,'','Model time '+duration(stats.ms)+' · '+rate(stats.tokens,stats.timed),''];
+  for(const e of data.events){
+    if(['task','answer','warning','error','recommendation','restore','stop','stage','tool','model','usage'].includes(e.kind)){
+      const label=e.kind==='task'?'You':e.kind==='answer'?'Assistant':e.kind;
+      lines.push('## '+[label,e.name,e.stage,e.kind==='model'?e.id:null].filter(Boolean).join(' '),'',
+        e.kind==='usage'?duration(e.ms)+' · '+(e.output??'?')+' output tokens · '+rate(e.output,e.ms):
+        String(e.text||e.reason||'').split('\n').map(line=>'    '+line).join('\n'),'');
+    }
+  }
+  const blob=new Blob([raw?JSON.stringify({format:'spud-session-v1',...data},null,2):lines.join('\n')],{type:raw?'application/json':'text/markdown;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='spud-session-'+Date.now()+(raw?'.json':'.md');
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+const SessionActions={props:['state'],setup(props){
+  const message=ref(''),data=ref(null);
+  async function copy(){
+    const url=location.origin+location.pathname+sessionHash(props.state);
+    try{
+      await navigator.clipboard.writeText(url);
+      message.value=demoSite?'Link copied. Opens in this browser profile.':'Local link copied. Requires access to this running server. Share the export elsewhere.';
+    }catch{message.value=url}
+  }
+  async function prepare(){
+    const s=props.state;
+    try{
+      const result=await api('transcript',sessionInput(s));
+      data.value={format:'spud-session-v1',project:s.name,title:result.title||s.threads?.find(t=>t.id===s.active)?.title||'Temporary session',
+        exportedAt:new Date().toISOString(),events:result.events};
+    }catch(e){message.value=e.message}
+  }
+  return ()=>h('div',{class:'sessionActions'},[
+    button('Export session',prepare,false,'usa-button--outline'),
+    props.state.sessionLinks&&sessionHash(props.state)?button('Copy local link',copy,false,'usa-button--unstyled'):null,
+    message.value?h('span',{role:'status'},message.value):null,
+    data.value?h('dialog',{'aria-label':'Export session',onVnodeMounted:v=>v.el.showModal(),onClose:()=>data.value=null},[
+      h('h2','Export session'),h('p',data.value.title+' · '+data.value.events.length+' recorded events'),
+      h('p','Review before sharing. Both formats can include private conversation, code and tool output. Full X-ray also contains model inputs and tool arguments.'),
+      h('div',{class:'presets'},[
+        button('Download Markdown',()=>downloadSession(data.value,false)),
+        button('Download X-ray JSON',()=>downloadSession(data.value,true),false,'usa-button--outline'),
+        button('Close',e=>e.currentTarget.closest('dialog').close(),false,'usa-button--unstyled')])
+    ]):null
+  ]);
+}};
+function transcriptRows(events,full){
+  const output=[];
+  let group=[],lastMs;
+  function flush(){
+    if(!group.length)return;
+    const failed=group.filter(e=>e.ok===false||e.stage==='recover');
+    const tools=group.filter(e=>e.kind==='tool').map(e=>e.name);
+    output.push(h('div',{class:'activity',key:'activity'+group[0].seq},[
+      group.length+' steps · '+([...new Set(tools)].join(', ')||group.at(-1).stage),
+      ...failed.map(e=>h('pre',{class:['error',e.stage]},e.text))
+    ]));
+    group=[];
+  }
+  for(const e of events){
+    if(e.kind==='response')lastMs=e.ms;
+    if(['input','request','response','execution','result','transition','extracted'].includes(e.kind))continue;
+    if(['tool','stage'].includes(e.kind)&&!full){group.push(e);continue}
+    if(['model','usage'].includes(e.kind)&&!full)continue;
+    flush();
+    const props={key:e.seq,class:['event',e.kind,e.stage,e.ok===false?'error':'']};
+    if(e.kind==='stop')output.push(h('div',props,'Turn ended · '+e.reason.replaceAll('_',' ')));
+    else if(e.kind==='usage'){
+      const ms=e.ms??lastMs;
+      output.push(h('div',props,'Model call '+e.turn+' · '+duration(ms)+' · '+(e.input??'?')+' in / '+(e.output??'?')+' out · '+rate(e.output,ms)));
+    }else{
+      const label=e.kind==='task'?'You':e.kind==='answer'?'SpudCode':e.kind==='tool'?
+        (e.ok?'✓ ':'✕ ')+e.name+' '+e.target+' · '+duration(e.ms):e.kind==='stage'?e.stage:e.kind==='model'?'Model · '+e.id:e.kind;
+      output.push(h('section',props,[h('small',label),e.text?h('pre',e.text):null]));
+    }
+  }
+  flush();
+  return output;
+}
+function density(full){
+  return h('div',{class:'density',role:'group','aria-label':'Detail level'},[false,true].map(value=>
+    h('button',{type:'button','aria-pressed':full.value===value,onClick:()=>full.value=value},value?'Show all':'Compact')));
+}
+function safeProject(name){try{return decodeURIComponent(name)}catch{return ''}}
+pages.session={setup(){
+  const data=ref(null),error=ref(''),full=ref(false),inspect=ref(false);
+  const [, ,project,id]=location.hash.split('/');
+  const target=project==='~'?{tempId:id}:{name:safeProject(project),active:Number(id)};
+  async function read(){
+    try{if(!target.tempId&&(!target.name||!Number.isSafeInteger(target.active)))throw Error('Invalid session link');data.value=await api('transcript',sessionInput(target))}catch(e){error.value=e.message}
+  }
+  onMounted(read);
+  async function resume(){
+    try{
+      const now=await api('state');
+      if(target.name===now.name){
+        if(target.active!==now.active)await api('thread',{op:'open',id:target.active,name:now.name,active:now.active});
+      }else await api('switch',{name:target.name,open:true,thread:target.active});
+      go('workspace');
+    }catch(e){error.value=e.message}
+  }
+  return ()=>panel(data.value?.title||'Saved session',[
+    error.value?h('p',{class:'error'},error.value):null,
+    link('workspace','Return to active workspace'),
+    data.value?h('section',[
+      h('p','Read-only snapshot · '+(target.name||'Temporary session')),
+      h('div',{class:'presets'},[target.name?button('Continue in workspace',resume):null,
+        density(full),button('X-ray',()=>inspect.value=true),h(SessionActions,{state:{...target,sessionLinks:true}})]),
+      timingStrip(modelTiming(data.value.events),false),
+      ...transcriptRows(data.value.events,full.value),
+      inspect.value?h(Inspector,{data:data.value,onClose:()=>inspect.value=false}):null
+    ]):null
+  ]);
+}};
 const Inspector={props:['data'],emits:['close'],setup(props,{emit}){
-  const search=ref(''),kind=ref(''),expanded=ref(false);
+  const search=ref(''),kind=ref(''),expanded=ref(true);
   return ()=>{
     const all=props.data.events;
     const summary=e=>[e.kind,e.name,e.stage,e.target,e.shell,e.from,e.to,e.reason,Number.isFinite(e.ms)?e.ms+'ms':'']
@@ -13,12 +173,13 @@ const Inspector={props:['data'],emits:['close'],setup(props,{emit}){
         h('input',{type:'search',placeholder:'Find text in any field','aria-label':'Search events',value:search.value,onInput:e=>search.value=e.target.value}),
         h('select',{'aria-label':'Event type',value:kind.value,onChange:e=>kind.value=e.target.value},[
           h('option',{value:''},'All types'),...[...new Set(all.map(e=>e.kind))].map(k=>h('option',{value:k},k))]),
-        button(expanded.value?'Collapse all':'Expand all',()=>expanded.value=!expanded.value,false,'usa-button--outline'),
+        density(expanded),
+        button('Download X-ray JSON',()=>downloadSession(props.data,true),false,'usa-button--outline'),
         h('b',rows.length+' of '+all.length)
       ]),
-      ...rows.map(e=>h('details',{key:e.seq+'-'+expanded.value,open:expanded.value},[
-        h('summary','#'+e.seq+' · '+new Date(e.at).toLocaleTimeString()+' · '+summary(e)),
-        h('pre',JSON.stringify(e,null,2))
+      ...rows.map(e=>h('article',{key:e.seq,class:'traceEvent'},[
+        h('strong','#'+e.seq+' · '+new Date(e.at).toLocaleTimeString()+' · '+summary(e)),
+        expanded.value?h('pre',JSON.stringify(e,null,2)):null
       ]))
     ]);
   };
@@ -26,12 +187,12 @@ const Inspector={props:['data'],emits:['close'],setup(props,{emit}){
 pages.workspace={setup(){
   const state=ref({mode:'connecting',files:[],available:[]}),feed=ref([]),text=ref(''),error=ref('');
   const models=ref([]),file=ref(''),code=ref(''),saving=ref(''),log=ref(null),waiting=ref(false);
-  const projectName=ref('');
+  const projectName=ref(''),full=ref(false);
   const templates=ref([]),selection=ref(''),starting=ref(false);
   const attachment=ref(''),projects=ref([]),inspection=ref(null),follow=ref(!demoSite);
   const inspect=id=>action(async()=>{
     const title=state.value.threads?.find(t=>t.id===id)?.title||'Temporary';
-    inspection.value={title,...await api('transcript',{id})};
+    inspection.value={title,...await api('transcript',{...sessionInput(state.value),id})};
   });
   async function switchProject(name){
     if(!name)return go('projects');
@@ -62,6 +223,22 @@ pages.workspace={setup(){
       await poll();
     }finally{locked.value=false}
   }
+  async function importSession(e,s){
+    const file=e.target.files[0];
+    e.target.value='';
+    if(!file)return;
+    if(file.size>32*1024*1024)throw Error('Choose a session JSON smaller than 32 MiB.');
+    if(text.value.trim())throw Error('Send or clear the current draft first.');
+    let data;
+    try{data=JSON.parse(await file.text())}catch{throw Error('Choose valid exported session JSON.')}
+    if(data?.format!=='spud-session-v1')throw Error('Choose an exported session X-ray JSON.');
+    locked.value=true;
+    try{
+      await api('import-thread',{name:s.name,active:s.active,data});
+      generation++;clearTimeout(timer);feed.value=[];attachment.value='';
+      await poll();
+    }finally{locked.value=false}
+  }
   function conversations(s,busy){
     if(!s.threads)return null;
     const active=s.threads.find(t=>t.id===s.active);
@@ -70,16 +247,21 @@ pages.workspace={setup(){
         s.threads.filter(t=>!t.archived).map(t=>h('option',{value:t.id},t.title)))]),
       button('New session',()=>action(()=>change('new')),busy),
       h('details',[h('summary','Manage sessions and transcripts'),
+        !demoSite&&s.sessionLinks?h('div',{class:'importTrace'},[
+          h('label',['Import session JSON ',h('input',{type:'file',accept:'.json',disabled:busy,onChange:e=>action(()=>importSession(e,s))})]),
+          h('p','Adds a session with fresh model context. Project files stay unchanged.')
+        ]):null,
         button('Rename',()=>action(()=>change('rename',active.id)),busy,'usa-button--outline'),
         button('Archive',()=>action(()=>change('archive',active.id)),busy,'usa-button--outline'),
         ...s.threads.map(t=>h('div',{class:'revision'},[
           h('b',t.title+(t.archived?' · archived':'')),
-          button('View transcript',()=>action(async()=>transcript.value={...t,...await api('transcript',{id:t.id})}),false,'usa-button--unstyled'),
+          button('View transcript',()=>action(async()=>transcript.value={...t,...await api('transcript',{name:s.name,id:t.id})}),false,'usa-button--unstyled'),
           button('X-ray',()=>inspect(t.id),false,'usa-button--unstyled'),
           t.archived?button('Reopen',()=>action(()=>change('open',t.id)),busy,'usa-button--unstyled'):null
         ]))]),
       transcript.value?h('dialog',{'aria-label':'Transcript',onVnodeMounted:v=>v.el.showModal(),onClose:()=>transcript.value=null},[
         button('Close transcript',e=>e.currentTarget.closest('dialog').close()),h('h2',transcript.value.title),
+        h(SessionActions,{state:{...s,active:transcript.value.id}}),
         ...transcript.value.events.map(e=>h('pre',e.kind+' · '+[e.name,e.target,e.text,e.reason,e.kind==='model'?e.id:''].filter(Boolean).join(' ')))
       ]):null
     ]);
@@ -97,7 +279,7 @@ pages.workspace={setup(){
     const before=feed.value[0]?.seq,current=generation;
     loadingHistory.value=true;
     try{
-      const data=await api('state',{before});
+      const data=await api('state',{before,all:full.value});
       if(closed||current!==generation||state.value.active!==data.active||state.value.name!==data.name)return;
       const height=log.value.offsetHeight;
       feed.value=[...data.events,...feed.value];
@@ -109,7 +291,7 @@ pages.workspace={setup(){
     const current=generation;
     try{
       const after=feed.value.at(-1)?.seq;
-      const data=await api('state',{after});
+      const data=await api('state',{after,all:full.value&&!after});
       if(current!==generation||closed)return;
       if(state.value.active!==data.active||state.value.name!==data.name){
         feed.value=[];
@@ -124,8 +306,11 @@ pages.workspace={setup(){
         }
         if(!demoSite||data.model)fileRequest=null;
       }
+      const identityChange=state.value.name!==data.name;
       state.value=data;
+      if(identityChange&&data.name)api('projects').then(r=>projects.value=r.items.filter(p=>!p.invalid)).catch(()=>{});
       context.value=data;
+      if(route.value==='workspace'&&(data.name||data.hasWork)&&data.sessionLinks&&sessionHash(data)&&location.hash!==sessionHash(data))history.replaceState(null,'',sessionHash(data));
       waiting.value=false;
       if(data.events.length){
         const stick=!after||log.value?.getBoundingClientRect().bottom<innerHeight+80;
@@ -136,6 +321,7 @@ pages.workspace={setup(){
     }catch(e){error.value=e.message}
     if(!closed&&current===generation)timer=setTimeout(poll,state.value.busy?350:900);
   }
+  Vue.watch(full,all=>{if(all&&feed.value[0]?.seq>1&&(state.value.active||state.value.tempId)&&!loadingHistory.value)earlier()});
   onMounted(()=>{poll();api('projects').then(r=>projects.value=r.items.filter(p=>!p.invalid)).catch(()=>{});action(async()=>{templates.value=(await api('templates')).items});action(async()=>{models.value=(await api('models')).ids})});
   onUnmounted(()=>{closed=true;clearTimeout(timer)});
   const open=async name=>{
@@ -160,7 +346,7 @@ pages.workspace={setup(){
       current?h('p',current.guide):null,
       current?h('details',[
         h('summary','Review starter files and checks'),
-        ...Object.entries(current.files).map(([path,content])=>h('details',[h('summary',path),h('pre',content)])),
+        ...Object.entries(current.files).map(([path,content])=>h('section',[h('strong',path),h('pre',content)])),
         h('b','Required paths'),h('pre',current.required.join('\n')),
         h('b','Build'),h('pre',current.syntax),
         h('b','Tests'),h('pre',current.command||'Compare seeded SQLite rows with tests/expected.txt')
@@ -199,45 +385,9 @@ pages.workspace={setup(){
     if(!text.value.trim()||locked.value||waiting.value||starting.value||state.value.busy||selection.value&&!state.value.template&&!feed.value.length)return;
     action(async()=>{
       waiting.value=true;
-      try{await api('run',{task:text.value,path:attachment.value,active:state.value.active,name:state.value.name});text.value='';attachment.value='';saving.value=''}
+      try{await api('run',{task:text.value,path:attachment.value,tempId:state.value.tempId,active:state.value.active,name:state.value.name});text.value='';attachment.value='';saving.value=''}
       finally{waiting.value=false}
     });
-  }
-  function event(e){
-    if(['input','response','execution','result','transition'].includes(e.kind))return null;
-    const props={key:e.seq,class:['event',e.kind,e.stage,e.ok===false?'error':'']};
-    if(e.kind==='tool')return h('details',{...props,open:!e.ok},[
-      h('summary',[(e.ok?'✓ ':'✕ ')+e.name+' '+e.target,h('small',e.ms+' ms')]),h('pre',e.text)]);
-    if(e.kind==='stage')return h('details',{...props,open:e.stage==='recover'},[h('summary',e.stage+' · '+e.text.split('\n')[0].slice(0,90)),h('pre',e.text)]);
-    if(e.kind==='request')return null;
-    if(e.kind==='usage')return null;
-    if(e.kind==='model')return null;
-    if(e.kind==='stop')return h('div',props,'Turn ended · '+e.reason.replaceAll('_',' '));
-    return h('section',props,[h('small',e.kind==='task'?'You':e.kind==='answer'?'SpudCode':e.kind),h('pre',e.text)]);
-  }
-  function conversation(events){
-    const result=[];
-    let group=[];
-    function flush(){
-      const actions=group.filter(e=>e.kind==='tool'||e.kind==='stage');
-      if(actions.length){
-        const failed=actions.filter(e=>e.ok===false||e.stage==='recover').length;
-        const last=actions.at(-1);
-        result.push(h('details',{class:'activity',key:'actions-'+actions[0].seq,open:!!failed},[
-          h('summary',actions.length+' steps · '+(failed?failed+' issues · ':'')+(last.name||last.text?.split('\n')[0]||last.stage).slice(0,90)),
-          ...actions.map(event)
-        ]));
-      }
-      group=[];
-    }
-    for(const e of events){
-      if(['stage','tool'].includes(e.kind)){group.push(e);continue}
-      if(['task','answer','stop','warning','restore','error','edit','recommendation'].includes(e.kind)){
-        flush();result.push(event(e));
-      }
-    }
-    flush();
-    return result;
   }
   function examples(s){
     const tasks=s.chat||s.mode==='draft'?
@@ -257,7 +407,7 @@ pages.workspace={setup(){
     const focused=!!s.name||events.length>0;
     const active=events.findLast(e=>!['transition','usage','model'].includes(e.kind));
     const currentModel=s.model==='Auto'&&models.value.length===1?models.value[0]:s.model;
-    const total=events.filter(e=>e.kind==='usage').reduce((n,e)=>n+(e.output||0),0);
+    const stats=s.timing||modelTiming(events);
     return h('div',{class:focused?'shell focused':'shell'},[
       s.demo?null:h('a',{class:'skip',href:'#task',onClick:e=>{e.preventDefault();document.getElementById('task').focus()}},'Skip to task'),
       h('main',{class:'wrap'},[
@@ -277,14 +427,19 @@ pages.workspace={setup(){
             action(async()=>{await api('strategy',{strategy,name:s.name,active:s.active});s.strategy=strategy});
           }},[h('option',{value:'guided'},'Guided checks'),h('option',{value:'tdd'},'Test first (TDD)')])]):null,
           focused&&s.template&&s.mode==='sandbox'&&!s.chat?button('Run checks',()=>action(()=>api('check')),busy,'usa-button--outline'):null,
-          focused&&s.files.length?button(demoSite?'Browse files':'Browse and export',()=>go('files'),busy,'usa-button--unstyled'):null
+          focused&&s.files.length?button(demoSite?'Browse files':'Browse and export',()=>go('files'),busy,'usa-button--unstyled'):null,
+          !demoSite?timingStrip(stats,s.busy):null
           ]),
+          focused?h('div',{class:'sessionTools'},[
+            density(full),h(SessionActions,{state:s}),
+            !s.name&&s.library?h(SaveWork,{state:s,disabled:busy}):null
+          ]):null,
           inspection.value?h(Inspector,{data:inspection.value,onClose:()=>inspection.value=null}):null,
           s.chat?h('p','Session Project · Conversation only. No files, tools or automated checks.'):focused?null:chooser(s,busy),
           h('div',{class:'log',ref:log,'aria-live':'polite'},[
-            s.active&&events[0]?.seq>1?button('Load earlier messages',earlier,loadingHistory.value):null,
-            ...conversation(events),
-            busy?h('div',{class:'progress'},active?.kind==='stage'?'Checking project…':starting.value?'Creating project…':active?.kind==='execution'?'Running inside Docker…':active?.kind==='request'?'Running '+active.name+' '+active.target:'Waiting for the local model…'):null
+            (s.active||s.tempId)&&events[0]?.seq>1?button('Load earlier messages',earlier,loadingHistory.value):null,
+            ...transcriptRows(events,full.value),
+            busy?h('div',{class:'progress'},active?.kind==='stage'?'Checking project…':starting.value?'Creating project…':active?.kind==='execution'?'Running inside Docker…':active?.kind==='request'?'Running '+active.name+' '+active.target:stats.waitingSince?'Waiting for the local model · '+duration(Date.now()-stats.waitingSince):'Working…'):null
           ]),
           error.value?h('p',{class:'error',role:'alert'},error.value):null,
           demoSite&&!s.model?button('Choose a model',()=>go('models')):s.demo?h('section',{class:'progress'},[
@@ -327,8 +482,7 @@ pages.workspace={setup(){
             !s.files.length?h('p','Files you create will appear here.'):null,
             saving.value?h('p',saving.value):null
           ]):null,
-          h('details',[h('summary','Available tools ('+s.available.length+')'),h('pre',s.available.join('\n'))]),
-          total?h('p',{class:'tokens'},total.toLocaleString()+' output tokens in view'):null
+          h('section',[h('h2','Available tools ('+s.available.length+')'),h('p',s.available.join(', '))])
         ])])
       ]),
       file.value?h('dialog',{'aria-label':file.value,onVnodeMounted:v=>v.el.showModal(),onClose:()=>file.value=''},[h('div',{class:'row'},[h('b',file.value),button('Close',e=>e.currentTarget.closest('dialog').close())]),h('pre',code.value)]):null

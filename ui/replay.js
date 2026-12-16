@@ -28,7 +28,7 @@ window.replay={props:['run','peer'],setup(props){
     const a=metrics(r),b=props.peer?metrics(props.peer):null;
     return h('div',[
       r.status==='recorded'?h('p',{class:'storageNote'},'Real OpenRouter run · '+(r.tag||(r.mode==='baseline'?'spud-s7':'spud-s9'))+'. Tool names and timing retained. Source, prompts and raw output omitted.'):null,
-      h('details',{open:!!b},[h('summary','Run statistics'),
+      h('section',[h('h3','Run statistics'),
         b?h('p','Compared with '+props.peer.model+' · '+props.peer.mode):null,
         h('table',[h('thead',h('tr',['Metric','Selected',...(b?['Other']:[])].map(t=>h('th',t)))),
           h('tbody',['Score','Tool calls','Failed tools','Rejected patches','Edits','Recovery events','Last edit','Output tokens','Output tokens/s incl. tools'].map((t,j)=>h('tr',[h('td',t),h('td',a[j]),b?h('td',b[j]):null])))])
@@ -60,7 +60,7 @@ window.replay={props:['run','peer'],setup(props){
           onVnodeUpdated:v=>{if(i===j&&playing.value)v.el.parentElement.scrollTop=v.el.offsetTop-64}
         },elapsed(r,x)+'s   '+eventName(x))))
       ]),
-      r.files?h('details',[h('summary','Final files'),...Object.entries(r.files).map(([name,src])=>h('details',[h('summary',name),h('pre',src)]))]):null
+      r.files?h('details',[h('summary','Final files'),...Object.entries(r.files).map(([name,src])=>h('section',[h('strong',name),h('pre',src)]))]):null
     ]);
   };
 }};
