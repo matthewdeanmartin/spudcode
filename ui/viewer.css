@@ -41,3 +41,9 @@
 .sessionViewer article[data-kind="usage"]{background:white;border-color:#c9c9c9;padding:.4rem 1rem}
 .sessionViewer article[data-kind="usage"] h4{font-weight:400;margin:0}
 .sessionViewer article[data-kind="request"]{border-color:#54278f}
+
+.stepHelp{position:relative;display:inline-block;vertical-align:middle;margin-inline:.4rem}
+.stepHelp button,.sessionViewer .stepHelp button{display:inline-grid;place-items:center;width:1.55rem;height:1.55rem;border:2px solid #005ea2;border-radius:50%;padding:0;color:#005ea2;background:white;font:700 1.05rem/1 Georgia,serif;cursor:help}
+.stepHelp button:is(:hover,:focus),.sessionViewer .stepHelp button:is(:hover,:focus){color:white;background:#005ea2;text-decoration:none;outline:2px solid #00bde3;outline-offset:2px}
+.stepHelp [role=tooltip]{position:absolute;z-index:15;width:min(21rem,calc(100vw - 2rem));padding:.7rem .9rem;text-align:left;background:#162e51;color:white;font:400 1rem/1.45 system-ui,sans-serif;box-shadow:0 3px 8px #0003;border-radius:.25rem;white-space:normal}
+.stepHelp [role=tooltip][hidden]{display:none}

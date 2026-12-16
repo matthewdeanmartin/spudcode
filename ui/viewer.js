@@ -1,7 +1,7 @@
 'use strict';
 // The same DOM renderer runs inside Vue and in a portable, offline session website.
 // Treat every string in the transcript as text, including Markdown and filenames.
-function renderViewer(root,data,trace){
+function renderViewer(root,data,trace,eventNumber){
   const tasks=trace.analyse(data.events);
   const modes=['Overview','Run map','Timeline','Failures','Files','Statistics','Raw events'];
   const files=data.benchmark?.blocks?.filter(b=>b.label.startsWith('Submission · '))||[];
@@ -64,6 +64,7 @@ function renderViewer(root,data,trace){
     const info=raw?{title:'#'+e.seq+' · '+e.kind,bad:e.ok===false,blocks:[{label:'',text:JSON.stringify(e,null,2)}]}:descriptor(row);
     if(!info)return;
     const entry=el('article',info.bad?'bad':'',el('h4','',info.title+' · +'+trace.ms(row.time)));
+    if(!raw&&trace.stepHelp(e))entry.firstChild.append(trace.stepTip(e));
     entry.dataset.row=row.index;entry.tabIndex=-1;
     if(!raw&&req&&(!['Transcript','Timeline'].includes(mode)||query)){
       const args=trace.callArgs(req,req.args);
@@ -134,7 +135,8 @@ function renderViewer(root,data,trace){
         const label=e.kind==='tool'?'#'+e.id+' '+e.name+' · '+r.status:e.kind==='skipped'?'Skipped '+e.name:e.stage||e.kind;
         const step=action(label,()=>jump(r),descriptor(r).bad?'bad':e.changed?'saved':'');
         step.title=e.target||e.text||label;
-        flow.append(step);
+        if(trace.stepHelp(e))flow.append(el('span','',step,trace.stepTip(e)));
+        else flow.append(step);
       }
       line.append(flow);body.append(line);
     }
@@ -229,6 +231,14 @@ function renderViewer(root,data,trace){
     else if(mode==='Run map')map(t,body);
     else if(mode==='Statistics')statistics(t,body);
     else listing(t,body);
+  }
+  if(eventNumber){
+    const i=tasks.findIndex(t=>t.rows.some(r=>r.e.seq===eventNumber));
+    if(i!==-1){
+      current=i;
+      jump(tasks[i].rows.find(r=>r.e.seq===eventNumber));
+      return;
+    }
   }
   draw();
 }

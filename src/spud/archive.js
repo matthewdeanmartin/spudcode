@@ -26,7 +26,7 @@ function archive(root){
             const app=r.app||(dir.name.startsWith('spud-router-')?'dating':null);
             if(!app)continue;
             const row=summary({...r,app,id,status:'finished',started:r.events[0].at});
-            item={file,row,mtime:stat.mtimeMs};
+            item={file,row,mtime:stat.mtimeMs,metrics:require('./tool-metrics').report({...r,app,id})};
             cache.set(id,item);
           }
           rows.push(item.row);
@@ -49,6 +49,6 @@ function archive(root){
         evidence:match?.evidence||(own?r.evidence:r.id&&r.source!=='My runs'?'public':undefined)};
     });
   }
-  return {list,read,link};
+  return {list,read,link,tools:()=>list().map(row=>cache.get(row.id).metrics)};
 }
 module.exports={archive};

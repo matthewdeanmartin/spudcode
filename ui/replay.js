@@ -63,6 +63,7 @@ function makeSessionTrace(){
         row.turn=e.turn||turn;
         largest=Math.max(largest,row.batch||1);
       }
+      if(e.kind==='transition'&&req)row.action=req.name;
       if(e.kind==='execution')job=e;
       if(e.kind==='result'){row.job=job;worker+=e.ms??(job?Math.max(0,e.at-job.at):0);job=null}
       if(['edit','restore','change'].includes(e.kind)||e.kind==='tool'&&e.changed&&!change){
@@ -207,6 +208,61 @@ function makeSessionTrace(){
     while(a.length>i&&b.length>i&&a.at(-1)===b.at(-1)){a.pop();b.pop()}
     return ['Changed '+title+' @ '+(i+1),...a.slice(i).map(x=>'- '+x),...b.slice(i).map(x=>'+ '+x)].join('\n');
   }
+  const stepGuide={
+    scope:'The harness identifies the project files and checks for this task.',
+    work:'The harness can process the next tool call or model reply.',
+    inspect:'A tool finished without changing project files. Reads, notes and rejected edits can all land here. Check the tool result for success or failure.',
+    edit:'A tool changed project files. Earlier test results may be stale.',
+    probe:'The harness ran a command or test, or is checking the implementation after repeated test edits. Check the result before assuming success.',
+    verify:'The harness checks the current files against the project requirements.',
+    recover:'A check failed. The harness selects feedback and decides whether another attempt is available.',
+    layout:'Check required paths and filenames before trying to run the project.',
+    syntax:'Fix parsing or syntax errors before running the tests again.',
+    tests:'Review the failing test and compare its expectation with the program output.',
+    handoff:'The session is switching to its configured fallback model.',
+    deliver:'The harness is ending this task. Check the verification result to see whether it passed.',
+    red:'Test first. Write an assertion that fails because the behavior is missing. A broken import or test setup does not qualify.',
+    setup:'Fix the test setup so the assertion can run.',
+    green:'A failing assertion was confirmed. Implement the behavior and rerun the checks.',
+    refactor:'The checks passed. Clean up and recheck the code, add another failing test or finish.'
+  };
+  function stepHelp(e){
+    if(e.kind!=='transition'&&e.kind!=='stage')return '';
+    const key=e.to||e.stage;
+    const help=Object.hasOwn(stepGuide,key)?stepGuide[key]:'The harness recorded a workflow step without a known description.';
+    return help+' The + time is elapsed since task start. A workflow marker itself does not call the model.';
+  }
+  let dismissTip,tipId=0;
+  function stepTip(e){
+    const wrap=document.createElement('span'),button=document.createElement('button'),tip=document.createElement('span');
+    wrap.className='stepHelp';
+    button.type='button';button.textContent='i';
+    button.setAttribute('aria-label','About '+(e.to||e.stage||'workflow')+' step');
+    tip.id='step-'+(++tipId);tip.hidden=true;
+    tip.setAttribute('role','tooltip');tip.textContent=stepHelp(e);
+    button.setAttribute('aria-describedby',tip.id);
+    wrap.append(button,tip);
+    function hide(){
+      if(dismissTip===hide)dismissTip=undefined;
+      tip.hidden=true;
+      document.removeEventListener('keydown',escape);
+    }
+    function escape(event){if(event.key==='Escape'){event.preventDefault();hide()}}
+    function show(){
+      dismissTip?.();dismissTip=hide;
+      tip.hidden=false;
+      tip.style.left='0px';tip.style.top='100%';
+      const box=tip.getBoundingClientRect();
+      tip.style.left=Math.min(0,innerWidth-box.right-12)+'px';
+      if(box.bottom>innerHeight-12&&box.top>box.height+36)tip.style.top=-box.height+'px';
+      document.addEventListener('keydown',escape);
+    }
+    wrap.onpointerenter=show;
+    wrap.onpointerleave=()=>{if(!button.matches(':focus-visible'))hide()};
+    button.onfocus=show;button.onblur=hide;
+    button.onclick=()=>{button.focus({preventScroll:true});show()};
+    return wrap;
+  }
   function describe(row){
     const {e}=row;
     const blocks=[];
@@ -284,7 +340,9 @@ function makeSessionTrace(){
         if(e.before&&e.after)add('Project',e.before+' → '+e.after);
         if(Array.isArray(e.files))add('Bytes',e.files.map(f=>f.path+' · '+(f.from??'absent')+' → '+(f.to??'deleted')).join('\n'));
         add('Diff',e.diff);break;
-      case 'transition':title='Workflow · '+e.from+' → '+e.to;break;
+      case 'transition':
+        title='Workflow · '+e.from+' → '+e.to+(e.to==='inspect'&&row.action?' · '+row.action:'');
+        break;
       case 'stage':title=e.stage?'Stage · '+e.stage:'Stage (details unavailable)';break;
       case 'check':title=(e.ok?'Passed':'Failed')+' · '+(e.gate||'checks')+' · '+(e.version||'current files');break;
       case 'stop':title='Turn ended · '+String(e.reason).replaceAll('_',' ');break;
@@ -339,7 +397,7 @@ function makeSessionTrace(){
     }
     return lines.join('\n')+'\n';
   }
-  return {analyse,stats,ms,outcome,describe,report,argsText,callArgs,coverage,projection};
+  return {analyse,stats,ms,outcome,describe,report,argsText,callArgs,coverage,projection,stepHelp,stepTip};
 }
 const sessionTrace=makeSessionTrace();
 if(typeof module!=='undefined')module.exports={...sessionTrace,factory:makeSessionTrace};
@@ -397,7 +455,7 @@ if(typeof window!=='undefined')window.replay={props:['run','peer'],setup(props){
         h('input',{type:'range',min:0,max:len-1,value:i,'aria-label':'Event',onInput:event=>jump(Number(event.target.value))}),
         h('div',{class:'frame'},[
           h('b','Event '+(i+1)+' of '+len+' · '+elapsed(r,e)+'s'),
-          h('p',eventName(e)),h('p',last?(elapsed(r,e)-elapsed(r,last))+'s since last edit':'No edits yet'),
+          h('p',[eventName(e),sessionTrace.stepHelp(e)?h('span',{key:i,onVnodeMounted:v=>v.el.append(sessionTrace.stepTip(e))}):null]),h('p',last?(elapsed(r,e)-elapsed(r,last))+'s since last edit':'No edits yet'),
           frame?[h('strong',frame.title),...frame.blocks.map(b=>h('div',[h('b',b.label),h('pre',b.text)]))]:e.text?h('pre',e.text):null,
           last?.content!=null?h('details',[h('summary','Last edited file · '+last.target),h('pre',last.content)]):null
         ]),

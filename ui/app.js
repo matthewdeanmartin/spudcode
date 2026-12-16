@@ -86,7 +86,7 @@ pages.viewer={setup(){
         const data=await api('transcript',key==='~'?{tempId:id}:{name:decodeURIComponent(key),id:Number(id)});
         if(!data.events.length)throw Error('No events in this session yet.');
         current.value=data;
-      }else if(['bench','replay'].includes(kind)&&path.length===3&&key){
+      }else if(['bench','replay'].includes(kind)&&key&&(path.length===3||path.length===5&&id==='event'&&/^\d+$/.test(path[4]))){
         current.value=await loadBenchmark(decodeURIComponent(key),kind==='replay');
       }else throw Error('Invalid recording link.');
     }catch(e){error.value='Cannot open recording. '+e.message}
@@ -103,6 +103,7 @@ pages.viewer={setup(){
     }catch(e){error.value=e instanceof SyntaxError?'Invalid session JSON.':e.message}
   }
   return ()=>panel('Session viewer',[
+    path[3]==='event'?button('Back to tool outcomes',()=>go('analytics/tools'),false,'usa-button--unstyled'):null,
     current.value?.benchmark?button('Back to Benchmarks',()=>go('bench'),false,'usa-button--unstyled'):null,
     loading.value?h('p','Loading recording…'):null,
     linked&&current.value?button('Copy session link',copy,false,'usa-button--outline'):null,
@@ -122,7 +123,7 @@ pages.viewer={setup(){
       button('Download X-ray JSON',()=>downloadSession(current.value,true),false,'usa-button--outline')
     ]):null,
     current.value?h('div',{class:'sessionViewer',key:current.value.events,onVnodeMounted:v=>{
-      try{renderViewer(v.el,current.value,sessionTrace)}catch{error.value='Cannot display this recording. Check the session format.'}
+      try{renderViewer(v.el,current.value,sessionTrace,Number(path[4]))}catch{error.value='Cannot display this recording. Check the session format.'}
     }}):null
   ]);
 }};
@@ -207,7 +208,7 @@ function transcriptRows(events,full){
       const compact=!full&&!info.bad&&!['answer','task','warning','error','recommendation'].includes(e.kind);
       const title=e.kind==='tool'&&e.target?info.title+' · '+e.target:info.title;
       output.push(h('section',attrs,[
-        h('div',{class:'eventLine'},[h('strong',title),h('span','+'+sessionTrace.ms(row.time))]),
+        h('div',{class:'eventLine'},[h('strong',[title,sessionTrace.stepHelp(e)?h('span',{onVnodeMounted:v=>v.el.append(sessionTrace.stepTip(e))}):null]),h('span','+'+sessionTrace.ms(row.time))]),
         ...info.blocks.filter(b=>full||b.label!=='Call').map(b=>evidenceBlock(b,compact))
       ]));
     }

@@ -11,6 +11,7 @@ const assets=new Map([
   ['/shell.js',['shell.js','text/javascript']],
   ['/projects.js',['projects.js','text/javascript']],
   ['/files.js',['files.js','text/javascript']],
+  ['/tool-report.js',['tool-report.js','text/javascript']],
   ['/analytics.js',['analytics.js','text/javascript']],
   ['/bench.js',['bench.js','text/javascript']],
   ['/viewer.css',['viewer.css','text/css']],
@@ -95,6 +96,14 @@ function workspace({router=new (require('./router').Router)(),strategy,library,p
         events:Threads.page(events,input),files:tools.project?.names||[]
       });
       if(req.url==='/templates')return json(200,{items:catalog.catalog.map(t=>({...t,files:catalog.filesFor(t.id)}))});
+      if(req.url==='/tool-metrics'){
+        const rows=archive.tools();
+        for(const r of bench.list()){
+          if(r.status!=='finished'||!r.evidence)continue;
+          rows.push(require('./tool-metrics').report(bench.read(r.id)));
+        }
+        return json(200,{rows});
+      }
       if(req.url==='/analytics'){
         const rows=[...bench.list(),...batches.list()];
         const personal=metrics.personal(rows);

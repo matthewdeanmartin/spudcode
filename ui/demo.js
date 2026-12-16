@@ -64,6 +64,8 @@
     if(running&&['switch','thread','run','select','edit','restore','reset'].includes(action))throw Error('Finish or stop the active turn first.');
     switch(action){
       case 'about':return about;
+      case 'tool-metrics':return {rows:runs.map(({id,app,model,score,events})=>({id,app,model,score,
+        calls:events.flatMap((e,index)=>e.kind==='tool'?[{tool:e.name,ok:e.ok,seq:index+1,issue:e.issue}]:[])}))};
       case 'analytics':return {rows:window.datasetSpud.analytics};
       case 'runs':return {rows:runs,busy:false};
       case 'benchmark':return runs.find(r=>r.id===x.id);

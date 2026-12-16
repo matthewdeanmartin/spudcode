@@ -164,6 +164,20 @@ async function check(){
     await page.getByText(/Public replay. Prompts/).waitFor();
     await page.getByRole('button',{name:'Run map',exact:true}).click();
     await page.getByText('Reply by reply').waitFor();
+    await link('Analytics');
+    await tab('Tool outcomes');
+    await page.getByText('Observed outcomes by model').waitFor();
+    await page.getByLabel('Tool',{exact:true}).selectOption('bash');
+    await page.getByRole('link',{name:/^Event #/}).first().click();
+    await page.locator('.sessionViewer article:focus').waitFor();
+    // Early public runs did not retain workflow stages. Use a known staged replay.
+    await page.goto(origin+'/spudcode/#/viewer/replay/spud-s47-reader/event/3');
+    const help=page.locator('.sessionViewer .stepHelp button').first();
+    await help.hover();
+    await page.getByRole('tooltip').waitFor();
+    assert.match(await page.getByRole('tooltip').innerText(),/elapsed since task start/);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.getByRole('tooltip').count(),0);
     await link('Credits');
     await page.getByText('SmallCode · Doorman11991').waitFor();
     await link('Licenses');

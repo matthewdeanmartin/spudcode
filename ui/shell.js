@@ -117,7 +117,7 @@ async function mount(){
       return;
     }
     routeKey.value=id;
-    route.value=id.startsWith('viewer/')?'viewer':id==='analytics/bonsai'?'analytics':id==='settings'?'models':id!=='session'&&Object.hasOwn(pages,id)?id:initial;
+    route.value=id.startsWith('viewer/')?'viewer':['analytics/bonsai','analytics/tools'].includes(id)?'analytics':id==='settings'?'models':id!=='session'&&Object.hasOwn(pages,id)?id:initial;
     if(!disconnected.value)refreshContext();
     window.scrollTo(0,0);
   }

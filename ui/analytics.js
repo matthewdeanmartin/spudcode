@@ -122,8 +122,8 @@ if(typeof window!=='undefined')pages.analytics={setup(){
   const calc=benchmarkAnalytics();
   const studyLink=location.hash==='#/analytics/bonsai';
   const rows=ref([]),excluded=ref(0),error=ref(''),loading=ref(true),source=ref(studyLink?'Bonsai study':'Published');
-  const modes=['Harness trends','Model frontier','Compare runs','Cross-tabs','Challenge scores','Recordings'];
-  const view=ref(studyLink?'Recordings':modes[0]),app=ref('kiosk'),model=ref(''),metric=ref('score'),matched=ref(true),separate=ref(false);
+  const modes=['Harness trends','Model frontier','Compare runs','Cross-tabs','Challenge scores','Recordings','Tool outcomes'];
+  const view=ref(location.hash==='#/analytics/tools'?'Tool outcomes':studyLink?'Recordings':modes[0]),app=ref('kiosk'),model=ref(''),metric=ref('score'),matched=ref(true),separate=ref(false);
   const left=ref('Neutral'),right=ref('Skills'),layout=ref('stages'),selected=ref('Skills'),focus=ref(''),order=ref('');
   const labels=challengeTitles,boardId=ref(''),historyId=ref('');
   const names={score:'Mean checks / 9',time:'Median seconds',success:'Perfect runs %',submission:'Submission %',tools:'Median tool calls',
@@ -438,6 +438,15 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     const groups=calc.stages(data,separate.value);
     const models=[...new Set(data.map(r=>r.model))].sort();
     const index=modes.indexOf(view.value);
+    const tabs=h('div',{class:'reportTabs',role:'group','aria-label':'Analytics reports'},
+      modes.map(name=>btn(name,()=>{
+        view.value=name;
+        if(name==='Tool outcomes')history.replaceState(null,'','#/analytics/tools');
+        else if(location.hash==='#/analytics/tools')history.replaceState(null,'','#/analytics');
+      },{'aria-pressed':name===view.value})));
+    if(view.value==='Tool outcomes')return panel('Benchmark analytics',[
+      h('section',{class:'analytics'},[tabs,h(ToolReport)])
+    ]);
     return panel('Benchmark analytics',[
       h('section',{class:'analytics'},[
         h('div',{class:'reportHead'},[
@@ -450,8 +459,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
           btn('Export data CSV',()=>download(data),{class:'reportLink',disabled:!data.length})
         ]),
         source.value==='Bonsai study'?note('One attempt per task and version. Both CLI programs use v2 grading. The Repairs run made no automatic argument repairs. Open Recordings for the evidence.'):source.value!=='Published'?toggle('Separate repeat attempts per model and challenge',separate):null,
-        h('div',{class:'reportTabs',role:'group','aria-label':'Analytics reports'},
-          modes.map(name=>btn(name,()=>view.value=name,{'aria-pressed':name===view.value}))),
+        tabs,
         error.value?h('p',{class:'error'},error.value):loading.value?note('Loading benchmark summaries…'):
           index===0?trends(groups,models):index===1?frontier(groups):index===2?comparison(groups):index===3?matrix(groups):index===4?challenges(groups):recordings(groups,models),
         h('div',{class:'method'},[
