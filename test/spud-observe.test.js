@@ -26,3 +26,18 @@ test('batch order survives malformed arguments, invalid layout and a worker call
     assert.deepEqual([e.turn,e.position,e.batch,e.callId],[1,3,3,'call-2']);
   }
 });
+
+test('record actual saved lines, no-op, manual edit and rollback independently',async()=>{
+  const path='file.py',content='x = 1';
+  const {session,events}=await fixture([['write_file',{path,content}],['write_file',{path,content}],['patch',{path,old_str:'1',new_str:'2'}]]);
+  const changes=events.filter(e=>e.kind==='change');
+  assert.equal(changes.length,2);
+  assert.equal(changes[1].before,changes[0].after);
+  assert.equal(changes[1].diff,'Changed file.py @ 1\n- x = 1\n+ x = 2');
+  assert.equal(events.find(e=>e.kind==='tool'&&e.id===2).text,'Unchanged');
+  session.manualEdit(path,()=>session.tools.project.write(path,'x = 3'));
+  session.restore();
+  assert.match(events.at(-2).diff,/\+ x = 3/);
+  assert.match(events.at(-1).diff,/- x = 3/);
+  assert.equal(events.at(-1).after,changes.at(-1).after);
+});

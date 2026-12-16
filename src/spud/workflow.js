@@ -113,13 +113,13 @@ class Workflow{
   finish(reason){
     const s=this.session;
     if(this.best&&digest(s.tools.project.snapshot())!==this.best.hash&&reason!=='cancelled'){
-      s.revisions.capture('Latest attempt');
+      const prior=s.revisions.capture('Latest attempt');
       s.tools.project.replace(this.best.files);
       s.verification={ok:true,gate:this.best.gate,hash:this.best.hash,text:'Reselected checked snapshot'};
       s.history=[];
       s.pending=null;
       s.tools.notes?.clear();
-      s.emit('restore',{revision:this.best.id,gate:this.best.gate,text:'Selected the last checked revision. Latest attempt retained in history.'});
+      s.emit('restore',{...s.delta(prior.files),revision:this.best.id,gate:this.best.gate,text:'Selected the last checked revision. Latest attempt retained in history.'});
     }
     if(this.state!=='deliver'){
       if(!routes[this.state].includes('deliver'))this.move('work');

@@ -1,7 +1,7 @@
 'use strict';
 const {TestFirst,available}=require('./tdd');
 const {Workflow}=require('./workflow');
-const {Revisions}=require('./revisions');
+const {Revisions,changes,version}=require('./revisions');
 const {Recovery}=require('./recovery');
 const {journal,clean}=require('./events');
 const {extractFromMessage}=require('../tools/tool_call_extractor');
@@ -34,7 +34,7 @@ class Session {
       tools.worker.execute=async(job,signal)=>{
         const {project,...input}=job;
         const start=performance.now();
-        this.emit('execution',{input,shell:job.command?'bash --noprofile --norc -c':'direct',files:Object.keys(project||{})});
+        this.emit('execution',{input,version:project&&version(project),shell:job.command?'bash --noprofile --norc -c':'direct',files:Object.keys(project||{})});
         try{
           const output=await execute(job,signal);
           this.emit('result',{output,ms:Math.round(performance.now()-start)});
@@ -53,6 +53,9 @@ class Session {
     if(value!=='guided'&&(value!=='tdd'||!this.supportsTdd))throw Error('TDD needs a sandboxed Python or JavaScript template.');
     this.strategy=value;
   }
+  delta(before){
+    return before&&(this.record||this.threads)?changes(before,this.tools.project.snapshot()):{};
+  }
   manualEdit(path,change){
     if(this.active||!this.revisions)throw Error('Cannot edit now');
     this.tools.project.read(path);
@@ -64,7 +67,7 @@ class Session {
     this.history=[];
     this.tools.notes?.clear();
     this.pending=null;
-    this.emit('edit',{text:'Edited '+path+' · recheck before delivery.'});
+    this.emit('edit',{...this.delta(before.files),text:'Edited '+path+' · recheck before delivery.'});
     this.persist?.();
   }
   restore(id=this.undoId){
@@ -76,7 +79,7 @@ class Session {
     this.history=[];
     this.tools.notes?.clear();
     this.verification=null;
-    this.emit('restore',{text:'Restored #'+id+' · run checks again.'});
+    this.emit('restore',{...this.delta(prior.files),text:'Restored #'+id+' · run checks again.'});
     this.persist?.();
   }
   async verify(){
@@ -200,6 +203,7 @@ class Session {
           }catch(e){result={ok:false,issue:'arguments',text:e.message}}
           this.activeTool={name,target};
           send('request',{name,target,...((this.record||this.threads)?{args:args??raw}:{})});
+          const before=(this.record||this.threads)&&this.tools.project?.snapshot();
           if(!result)try{
             let edit={name,args};
             if(testFirst){
@@ -210,8 +214,13 @@ class Session {
               }
             }
             if(!result)result=await this.tools.execute(edit.name,edit.args,signal);
-            if(result.changed){this.verification=null;this.persist?.()}
+            if(result.changed){
+              this.verification=null;
+              if(before)send('change',{name,target,...this.delta(before),applied:edit.name});
+              this.persist?.();
+            }
           }catch(e){result={ok:false,issue:e.code||'rejected',text:e.message}}
+          const toolMs=Math.round(performance.now()-start);
           signal.throwIfAborted();
           if(result.changed)failedEdits.delete(target);
           if(!result.ok&&!result.blocked&&!['arguments','layout','absent'].includes(result.issue)&&this.tools.alternate&&['patch','apply_diff'].includes(name)){
@@ -233,7 +242,7 @@ class Session {
           const state=recovery.observe(name||'unknown',args||{},result);
           const text=clean(result.text);
           if(state==='redirect')send('warning',{text:'Repeated result. Change approach.'});
-          send('tool',{id,name,target,issue:result.issue||(result.blocked?'blocked':undefined),...((this.record||this.threads)&&result.changed?{content:this.tools.project.read(target)}:{}),ok:!!result.ok,ms:Math.round(performance.now()-start),text,exit:result.exit,changed:!!result.changed});
+          send('tool',{id,name,target,toolMs,issue:result.issue||(result.blocked?'blocked':undefined),...((this.record||this.threads)&&result.changed?{content:this.tools.project.read(target)}:{}),ok:!!result.ok,ms:Math.round(performance.now()-start),text,exit:result.exit,changed:!!result.changed});
           this.call=null;
           messages.push({role:'tool',tool_call_id:call?.id,content:(result.ok?'':'Error: ')+text+
             (state==='redirect'?'\nRepeated result. Change approach.':'')});

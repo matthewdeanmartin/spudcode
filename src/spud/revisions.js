@@ -20,6 +20,21 @@ function diff(before,after){
   return out.join('\n')||'No changes';
 }
 
+// The browser harness uses an equality key containing source, never publish that key.
+function version(files){
+  const hash=digest(files);
+  return /^[a-f0-9]{64}$/.test(hash)?hash.slice(0,12):undefined;
+}
+function changes(before,after){
+  const files=[];
+  for(const path of new Set([...Object.keys(before),...Object.keys(after)])){
+    if(before[path]===after[path])continue;
+    files.push({path,from:before[path]==null?null:Buffer.byteLength(before[path]),
+      to:after[path]==null?null:Buffer.byteLength(after[path])});
+  }
+  return {files,before:version(before),after:version(after),diff:diff(before,after)};
+}
+
 class Revisions{
   constructor(project){
     this.project=project;
@@ -53,4 +68,4 @@ class Revisions{
     return this.capture('Restored #'+id);
   }
 }
-module.exports={Revisions,digest,diff};
+module.exports={Revisions,digest,diff,changes,version};
