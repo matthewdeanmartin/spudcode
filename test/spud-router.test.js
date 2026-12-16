@@ -50,3 +50,19 @@ test('cloud opt-in switches models without exposing credentials or accepting a s
   assert.equal(events.events.at(-1).reason,'answered');
   assert.ok(!JSON.stringify([await status(),events,router]).includes(key));
 });
+
+test('Granite projection replaces only model time and withholds estimates for incomplete usage',()=>{
+  const {Projection}=require('../src/spud/projection');
+  const g=new Projection(undefined,0);
+  g.add(1892,18000);
+  assert.equal(g.snapshot(21714).ms,377034);
+  g.add(undefined,100);
+  assert.equal(g.snapshot(21814).missing,true);
+  assert.throws(()=>new Projection(0));
+  const other=new Projection(10,0);
+  other.add(200,500);other.add(300,500);
+  const granite=other.snapshot(4000);
+  assert.equal(granite.ms,53000);
+  const md=require('../ui/replay').report({events:[{kind:'stop',reason:'answered',at:0,granite}]});
+  assert.match(md,/Granite estimate 53.0 s end to end/);
+});

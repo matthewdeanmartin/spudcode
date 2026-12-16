@@ -203,6 +203,7 @@ async function listen({router=new (require('./router').Router)(),strategy,launch
         if(session.model!==previous||session.active||changing||bench.active)throw Error('Session changed');
         if(cloud&&!ids.includes(client.id))throw Error('Choose a listed OpenRouter model.');
         if(!cloud)localEndpoint=client.endpoint;
+        if(cloud&&input.graniteTps!=null)router.graniteTps=require('./projection').rate(input.graniteTps);
         session.model=client;
         session.fallback=cloud?null:fallback;
         session.pending=null;

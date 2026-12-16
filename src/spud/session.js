@@ -98,6 +98,7 @@ class Session {
   async run(prompt) {
     if(this.active) throw Error('Session busy');
     if(typeof prompt!=='string'||!prompt.trim()||Buffer.byteLength(prompt)>32768) throw Error('Expected a task up to 32 KiB');
+    const estimate=this.model.provider==='openrouter'?new (require('./projection').Projection)(this.model.graniteTps):null;
     const start=this.revisions?.capture('Before turn');
     if(start)this.revisions.pin=start.id;
     this.active=new AbortController();
@@ -120,7 +121,12 @@ class Session {
     const names=schemas.map(t=>t.function.name);
     const flow=this.contract&&this.tools.worker?new Workflow(this,this.contract):null;
     if(flow){flow.testFirst=testFirst;this.verification=null}
-    const end=(reason,text='')=>{flow?.finish(reason);send('stop',{reason,...(this.verification?.ok?{verification:this.verification.gate==='smoke'?'Starter checks only · behavior unverified':'Public checks passed'}:{})});return {reason,text,calls,verification:this.verification}};
+    const end=(reason,text='')=>{
+      flow?.finish(reason);
+      const verification=this.verification?.ok?(this.verification.gate==='smoke'?'Starter checks only · behavior unverified':'Public checks passed'):undefined;
+      send('stop',{reason,verification,granite:estimate?.snapshot()});
+      return {reason,text,calls,verification:this.verification};
+    };
     try {
       send('model',{id:await this.model.connect(signal),provider:this.model.provider||'local'});
       turns: for(let turn=1;turn<=this.maxTurns;turn++){
@@ -135,6 +141,7 @@ class Session {
         let reply;
         try{reply=await this.model.chat(messages,schemas,signal)}
         catch(e){
+          if(estimate)estimate.incomplete=true;
           if(this.inspect)send('response',{turn,ms:Math.round(performance.now()-started),failed:true});
           throw e;
         }
@@ -142,7 +149,8 @@ class Session {
         const {message,finish,usage,decodeTps}=reply;
         if(this.inspect)send('response',{turn,finish,ms,message:structuredClone(message)});
         signal.throwIfAborted();
-        send('usage',{turn,ms,input:usage?.prompt_tokens,output:usage?.completion_tokens,decodeTps});
+        estimate?.add(usage?.completion_tokens,ms);
+        send('usage',{turn,ms,granite:estimate?.snapshot(),input:usage?.prompt_tokens,output:usage?.completion_tokens,decodeTps});
         const msg={role:'assistant',content:typeof message.content==='string'?message.content:null};
         if(finish==='length') {
           if(msg.content) send('answer',{text:msg.content});

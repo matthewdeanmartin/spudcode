@@ -71,6 +71,14 @@ function renderViewer(root,data,trace){
     const boxes=[['Elapsed',trace.ms(t.elapsed)],['Model wait',trace.ms(t.model)],['First save',trace.ms(t.first)],
       ['Failed calls',t.failed+' / '+t.tools],['Saves',t.saves],['After last save',t.last==null?'—':trace.ms(t.elapsed-t.last)]];
     body.append(el('div','measures',...boxes.map(([label,value])=>el('div','',text('span',label),text('strong',value)))));
+    if(t.granite){
+      body.append(heading('Same work on Granite'),text('p',trace.projection(t.granite)));
+      if(Number.isFinite(t.granite.ms)){
+        const max=Math.max(t.granite.ms,t.granite.elapsedMs);
+        for(const [label,value] of [['Actual',t.granite.elapsedMs],['Granite estimate',t.granite.ms]])
+          body.append(el('div','meter',text('b',label),chart(value,max,label+' '+trace.ms(value)),text('strong',trace.ms(value))));
+      }
+    }
     body.append(heading('Where the time went'));
     for(const [label,value,color] of [['Model requests',t.model,'blue'],['Worker jobs',t.worker,'green'],['Other elapsed time',Math.max(0,t.elapsed-t.worker-t.model),'gray']]){
       body.append(el('div','meter',text('b',label),chart(value,t.elapsed,label+' '+trace.ms(value),color),text('span',trace.ms(value))));

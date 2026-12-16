@@ -96,6 +96,7 @@ pages.bench={setup(){
         r?h('section',{class:'inspect'},[
           h('h2',challenge(r.app)+' · '+scoreText(r)),
           h('strong',r.model),
+          r.events.at(-1)?.granite?h('p',sessionTrace.projection(r.events.at(-1).granite)):null,
           !demoSite&&r.status!=='recorded'?button('Benchmark X-ray',()=>inspection.value={title:r.model,events:r.events.slice()}):null,
           h('p',[r.mode,r.status,r.stopReason,r.elapsedMs?Math.round(r.elapsedMs/1000)+'s':null].filter(Boolean).join(' · ')),
           h('p',r.app==='kiosk'?'Score measures store behavior. Browser UI unverified.':'Nine terminal transcripts.'),

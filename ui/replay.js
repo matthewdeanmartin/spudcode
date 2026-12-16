@@ -114,7 +114,8 @@ function makeSessionTrace(){
     }
     const bad=failures.size>0||(!verified&&['failed_check','missing'].includes(reason));
     const verdict=bad?'Failed · unresolved checks':verified||proof||'Unverified';
-    return {rows,reason,verdict,bad,model,worker,calls,tokens,timed,tools,failed,saves,unchanged,largest,
+    const granite=rows.findLast(r=>r.e.granite)?.e.granite;
+    return {rows,granite,reason,verdict,bad,model,worker,calls,tokens,timed,tools,failed,saves,unchanged,largest,
       first,firstRun,firstTests,last,elapsed:events.at(-1).at-start,failures:[...failures.values()]};
   }
   function analyse(events){
@@ -127,6 +128,11 @@ function makeSessionTrace(){
     if(group.length)tasks.push(task(group));
     return tasks;
   }
+  function projection(g){
+    if(!g)return '';
+    if(!Number.isFinite(g.ms)||!Number.isFinite(g.rate))return 'Granite estimate unavailable · missing usage';
+    return 'Granite estimate '+ms(g.ms)+' end to end · '+g.tokens+' output tokens at '+g.rate.toFixed(2)+' tokens/s + '+ms(g.otherMs)+' outside model calls';
+  }
   function stats(t){
     const fields=[ms(t.elapsed)+' elapsed',ms(t.model)+' waiting for model',t.calls+' model calls'];
     if(t.timed)fields.push(t.tokens+' output tokens',(1000*t.tokens/t.timed).toFixed(1)+' tokens/s effective');
@@ -135,6 +141,7 @@ function makeSessionTrace(){
     if(t.largest>1)fields.push('Largest batch '+t.largest);
     if(t.tools)fields.push('First save '+ms(t.first),'First successful run '+ms(t.firstRun),'First successful test command '+ms(t.firstTests));
     if(t.last!=null)fields.push(ms(t.elapsed-t.last)+' since last save');
+    if(t.granite)fields.push(projection(t.granite));
     return fields;
   }
   function argsText(args){
@@ -256,7 +263,7 @@ function makeSessionTrace(){
     }
     return lines.join('\n')+'\n';
   }
-  return {analyse,stats,ms,outcome,describe,report,argsText};
+  return {analyse,stats,ms,outcome,describe,report,argsText,projection};
 }
 const sessionTrace=makeSessionTrace();
 if(typeof module!=='undefined')module.exports={...sessionTrace,factory:makeSessionTrace};

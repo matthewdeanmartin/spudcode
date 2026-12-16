@@ -23,7 +23,8 @@ function render(e) {
     case 'model':return 'Model · '+e.id;
     case 'usage':return 'Model · '+(Number.isFinite(e.ms)?(e.ms/1000).toFixed(2)+' s · ':'')+(e.input??'?')+' in / '+(e.output??'?')+' out'+
       (Number.isFinite(e.output)&&e.ms>0?' · '+(1000*e.output/e.ms).toFixed(1)+' tokens/s':'');
-    case 'stop':return 'Stopped · '+e.reason;
+    case 'stop':return 'Stopped · '+e.reason+(!e.granite?'':e.granite.missing?' · Granite estimate unavailable':
+      ' · Granite estimate '+(e.granite.ms/60000).toFixed(2)+' min at '+e.granite.rate.toFixed(2)+' effective tokens/s');
     default:return e.text||'';
   }
 }

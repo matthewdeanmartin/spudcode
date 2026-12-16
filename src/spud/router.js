@@ -2,6 +2,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const {parseEnv}=require('node:util');
+const {rate,baseline}=require('./projection');
 const endpoint='https://openrouter.ai/api/v1';
 function disabled(env){return !!(env.CI || env.GITHUB_ACTIONS || env.GITHUB_RUN_ID)}
 function adapter(id,key,send=fetch){
@@ -33,6 +34,7 @@ function config(env=process.env,root=path.resolve(__dirname,'../..')){
     }
     const key=(data.OPENROUTER_API_KEY||data.OPENROUTER||'').trim();
     if(!values.key&&key){values.key=key;values.source=label}
+    if(!values.graniteTps&&data.SPUD_GRANITE_TPS)values.graniteTps=Number(data.SPUD_GRANITE_TPS);
     values.model||=data.SPUD_OPENROUTER_MODEL||data.OPENROUTER_MODEL;
   }
   return values;
@@ -42,11 +44,12 @@ class Router{
   #send;
   constructor(settings=config(),send=fetch){
     this.#settings=settings;
+    this.graniteTps=settings.graniteTps||baseline;
     this.#send=send;
   }
   status(){
     const {key,source,model,disabled}=this.#settings;
-    return {ready:!!key&&!disabled,source,model,disabled:!!disabled};
+    return {graniteTps:this.graniteTps,ready:!!key&&!disabled,source,model,disabled:!!disabled};
   }
   ensure(){
     if(this.#settings.disabled)throw Error('OpenRouter is disabled in CI.');
@@ -67,7 +70,7 @@ class Router{
     this.ensure();
     if(typeof id!=='string'||!id.trim())throw Error('Choose an OpenRouter model.');
     const router=this;
-    return {provider:'openrouter',endpoint,id,trace:[],models:signal=>router.models(signal),
+    return {provider:'openrouter',endpoint,id,get graniteTps(){return rate(router.graniteTps)},trace:[],models:signal=>router.models(signal),
       async connect(signal){
         if(!(await this.models(signal)).includes(this.id))throw Error('Choose a tool-capable OpenRouter model.');
         return this.id;

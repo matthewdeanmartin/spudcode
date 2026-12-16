@@ -97,6 +97,7 @@ pages.projects={setup(){
 pages.models={setup(){
   const state=ref({}),ids=ref([]),error=ref('');
   const endpoint=ref(''),pending=ref(false);
+  const granite=ref('');
   const cloudIds=ref([]),filter=ref(''),selection=ref(''),listing=ref(false),cloudError=ref('');
   async function catalog(){
     listing.value=true;cloudError.value='';
@@ -110,7 +111,7 @@ pages.models={setup(){
   async function activate(){
     listing.value=true;
     try{
-      await api('provider',{provider:'openrouter',id:selection.value});
+      await api('provider',{provider:'openrouter',id:selection.value,graniteTps:granite.value?Number(granite.value):undefined});
       await refreshContext();go('workspace');
     }catch(e){cloudError.value=e.message}finally{listing.value=false}
   }
@@ -130,6 +131,8 @@ pages.models={setup(){
         h('label',['Tool-capable models · '+choices.length,h('select',{class:'usa-select',value:selection.value,onChange:e=>selection.value=e.target.value},[
           h('option',{value:''},'Choose a model'),...choices.map(id=>h('option',{value:id},id))
         ])]),
+        h('label',['Granite effective output tokens/s for estimates',h('input',{class:'usa-input',type:'number',min:0.01,step:0.01,value:granite.value,placeholder:String(r.graniteTps.toFixed(2)),onInput:e=>granite.value=e.target.value})]),
+        h('p','Leave blank to keep '+r.graniteTps.toFixed(2)+' tokens/s. Estimate assumes the same output volume and tool time.'),
         button('Use OpenRouter',activate,!selection.value||listing.value||state.value.busy)
       ]):null,
       cloudError.value?h('p',{class:'error'},cloudError.value):null

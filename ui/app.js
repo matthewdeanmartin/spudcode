@@ -163,7 +163,7 @@ function transcriptRows(events,full){
       if(!full&&['transition','execution','result','input','response','extracted'].includes(e.kind)&&!e.failed)continue;
       const info=sessionTrace.describe(row);
       if(!info)continue;
-      if(!summary&&['answer','stop'].includes(e.kind)&&t.tools){
+      if(!summary&&['answer','stop'].includes(e.kind)&&(t.tools||t.granite)){
         output.push(taskSummary(t));summary=true;
       }
       const attrs={key:e.seq,'data-index':row.index,tabindex:info.bad?-1:undefined,
@@ -176,7 +176,7 @@ function transcriptRows(events,full){
         ...info.blocks.filter(b=>full||b.label!=='Call').map(b=>evidenceBlock(b,compact))
       ]));
     }
-    if(!summary&&t.tools)output.push(taskSummary(t));
+    if(!summary&&(t.tools||t.granite))output.push(taskSummary(t));
     return h('div',{class:'taskLog',key:t.rows[0].e.seq},output);
   });
 }
