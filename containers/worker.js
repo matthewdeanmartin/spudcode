@@ -82,7 +82,12 @@ function play(input) {
   return input.inputs.map(stdin => {
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(),'case-'));
     fs.writeFileSync(path.join(cwd,filename),input.source);
-    const r = spawnSync('python3',['-I','-S','-B',filename], {
+    const args=['-I','-S','-B'];
+    if(input.app!==undefined){
+      fs.writeFileSync(path.join(cwd,'app.py'),input.app,{flag:'wx'});
+      args.push('-c','import sys,runpy; sys.path.insert(0,"."); runpy.run_path("main.py",run_name="__main__")');
+    }else args.push(filename);
+    const r = spawnSync('python3',args, {
       cwd, input:stdin, encoding:'utf8', timeout:3000, killSignal:'SIGKILL',
       maxBuffer:16384, env:{PATH:'/usr/local/bin:/usr/bin:/bin'},
     });

@@ -7,7 +7,7 @@ async function main(){
   for(const t of catalog.filter(t=>!selected.length||selected.includes(t.id))){
     const files=filesFor(t.id),gate=contractFor(t.id);
     const {execute}=await sandbox(profile(t.stack));
-    const result=await gate.check(files,execute);
+    const result=await gate.check(files,execute,undefined,'health');
     console.log(t.id,result.ok?'passed':result.text);
     assert.ok(result.ok,t.id);
     const broken={...files,[t.test]:t.stack==='sqlite'?'["Wrong"]':files[t.test].replace('Hello,','Wrong,')};

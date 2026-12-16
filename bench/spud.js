@@ -22,7 +22,8 @@ async function run(model,sink=()=>{},app='dating',options={}){
     async check(files,execute,signal){
       const result=await tools.contract.check(files,execute,signal);
       if(blog||!result.ok)return result;
-      return gates.check({'game.py':files['main.py']},execute,signal);
+      return gates.check({'game.py':files['main.py']},job=>worker(null,null,'play',
+        {...job,filename:'main.py',app:files['app.py']},undefined,signal),signal);
     }
   }:gates;
   const events=[];
@@ -30,7 +31,7 @@ async function run(model,sink=()=>{},app='dating',options={}){
   let prompt=blog?kiosk.prompt:task.prompt;
   if(starter)prompt=blog?prompt.replaceAll('store.test.mjs','test/app.test.mjs').replaceAll('store.mjs','src/store.mjs').replaceAll('app.mjs','src/main.mjs'):
     prompt.replace('game.py from scratch','main.py in the starter, keeping logic in app.py and replacing tests/test_cli.py with matching pytest checks');
-  if(starter)prompt+=' Replace the sample implementation and tests.';
+  if(starter)prompt+=' Implement the requested behavior and update the starter tests.';
 
   const session=new Session({model,tools,contract,required,budgetMs,record:!!options.record,sink:event=>{events.push(event);sink(event)}});
   const start=Date.now();
@@ -39,8 +40,9 @@ async function run(model,sink=()=>{},app='dating',options={}){
   signal?.throwIfAborted();
   const elapsedMs=Date.now()-start;
   const files=tools.project.snapshot();
-  const source=files[required]?.trim()?files[required]:null;
-  const details=blog?await kiosk.grade(files,tools.worker.execute,starter):source ? grader.gradeTranscripts(source,await worker(null,null,'play',{source,inputs:grader.inputs()}))
+  const changed=!starter||Object.keys(files).some(n=>files[n]!==initial[n]&&!n.startsWith('test/')&&!n.startsWith('tests/'));
+  const source=changed&&files[required]?.trim()?files[required]:null;
+  const details=blog?await kiosk.grade(files,tools.worker.execute,starter):source ? grader.gradeTranscripts(source,await worker(null,null,'play',{source,inputs:grader.inputs(),...(starter?{filename:'main.py',app:files['app.py']||''}:{})}))
     : {summary:'Missing game.py',source:null,checks:[]};
   const score=source?details.checks.filter(c=>c.passed).length:null;
   return {app,files,initial,prompt,verification:outcome.verification,model:model.id,provider,trace:model.trace,mode,elapsedMs,score,details,

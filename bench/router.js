@@ -27,6 +27,8 @@ async function main(args){
   if(disabled(process.env)){console.log('Skipped real-model benchmark in CI');return}
   const app=args[0]==='--kiosk'?'kiosk':'dating';
   if(app==='kiosk')args=args.slice(1);
+  const mode=args.includes('--template')?'template':'guided';
+  args=args.filter(a=>a!=='--template');
   const ids=args.length===1&&args[0]==='--all'?[...cohort]:[...args];
   if(!ids.length||ids.some(id=>!cohort.includes(id)))throw Error('Choose --all or model IDs from capability-v1');
   const config=parseEnv(fs.readFileSync(path.resolve(__dirname,'../../.env'),'utf8'));
@@ -41,7 +43,7 @@ async function main(args){
       const id=ids.shift();
       const start=Date.now();
       try{
-        const r=await run(adapter(id,key),undefined,app);
+        const r=await run(adapter(id,key),undefined,app,{mode});
         const json=JSON.stringify(r,null,2);
         if(json.includes(key))throw Error('Unexpected credential in output');
         fs.writeFileSync(path.join(dir,id.replace('/','-')+'.json'),json+'\n',{flag:'wx'});

@@ -54,7 +54,7 @@ async function main(){
       await page.getByText('src/main.mjs',{exact:true}).first().click();
       await page.getByText('Create project').click();
       await page.getByText('Run checks').click();
-      await page.getByText('Checks passed',{exact:true}).waitFor();
+      await page.getByText('Scaffold ready',{exact:true}).waitFor();
       assert.equal(await page.locator('.filename').count(),4);
       await page.locator('.filename').filter({hasText:'src/main.mjs'}).click();
       await page.locator('dialog pre').filter({hasText:'addEventListener'}).waitFor();

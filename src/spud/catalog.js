@@ -78,6 +78,14 @@ function contractFor(id){
     const result=testReport(t.stack,await execute({project,command:t.command},signal));
     return {...result,gate:'tests'};
   }
-  return {...t,check};
+  const seed=filesFor(id);
+  return {...t,async check(project,execute,signal,only='all'){
+    const result=await check(project,execute,signal,only);
+    if(!result.ok||only!=='all')return result;
+    const implementation=Object.keys(project).some(n=>
+      !/^(tests?\/|spec\/)/.test(n)&&n!==t.test&&project[n].trim()!==(seed[n]||'').trim());
+    if(!implementation)return {ok:false,gate:'scaffold',text:'Scaffold ready. No implementation change yet. Add the requested behavior and tests.'};
+    return {...result,text:'Project checks passed. Review requested behavior separately. '+result.text};
+  }};
 }
 module.exports={catalog,get,filesFor,contractFor,scaffold};

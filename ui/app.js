@@ -206,7 +206,7 @@ pages.workspace={setup(){
             !s.files.length?h('p','Files you create will appear here.'):button('Browse and export',()=>go('files'),busy,'usa-button--outline'),
             saving.value?h('p',saving.value):null
           ]):null,
-          s.verification?h('section',[h('strong',s.verification.ok?'Checks passed':'Checks failed'),h('pre',s.verification.text)]):null,
+          s.verification?h('section',[h('strong',s.verification.gate==='scaffold'?'Scaffold ready':s.verification.ok?'Checks passed':'Checks failed'),h('pre',s.verification.text)]):null,
           revisions(s,busy),
           h('details',[h('summary','Available tools ('+s.available.length+')'),h('pre',s.available.join('\n'))]),
           total?h('p',{class:'tokens'},total.toLocaleString()+' output tokens in view'):null

@@ -84,7 +84,7 @@ async function toolbox({mode,stack='python',include=[],starter=false,template},p
   }
   return {
     project,worker,contract,stack,image:worker?.id,
-    get brief(){return (contract?contract.guide+'. Preserve these paths: '+contract.required.join(', ')+'. Edit examples and tests together. '+(worker?'run_tests checks the full project. run_gate can isolate a failure. ':''):p.description+'. Flat project. ')+'Files: '+(project.names.join(', ')||'empty')+
+    get brief(){return (contract?contract.guide+'. Preserve these paths: '+contract.required.join(', ')+'. Update implementation and tests together. '+(worker?'run_tests checks the full project. run_gate can isolate a failure. ':''):p.description+'. Flat project. ')+'Files: '+(project.names.join(', ')||'empty')+
       '. Use tools to implement changes. '+(worker?'Test before claiming success. Each command starts in a fresh project copy. Use relative paths. Use file tools for persistent edits.':'No execution. Report unverified work.')},
     schemas:[...tools.values()].map(t=>t.schema).filter(s=>s.function.name!=='apply_diff'),
     alternate:tools.get('apply_diff').schema,
