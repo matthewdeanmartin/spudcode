@@ -7,7 +7,8 @@ function filename(name,dirs=[]) {
   const original=name;
   if(typeof name==='string'&&name.includes('/')){
     const parts=name.split('/');
-    if(parts.length!==2||!dirs.includes(parts[0]))throw Error('Use a template directory');
+    if(parts.length!==2||!dirs.includes(parts[0]))throw Object.assign(Error('Rejected path '+original+'. '+(dirs.length?
+      'Use the project root or one of these directories: '+dirs.join(', '):'Flat project. Use a filename in the project root, without directories.')),{code:'layout'});
     name=parts[1];
   }
   if(typeof name!=='string'||!/^[A-Za-z0-9_][\w.-]{0,89}\.(?:py|js|mjs|cjs|html|css|rb|sh|bats|ps1|sql|txt|json|md|csv|toml)$/i.test(name)
@@ -23,7 +24,7 @@ class Project {
   get names(){return [...this.#files.keys()]}
   snapshot(){return Object.fromEntries(this.#files)}
   read(name){
-    if(!this.#files.has(filename(name,this.dirs)))throw Error('File absent. Available: '+this.names.join(', '));
+    if(!this.#files.has(filename(name,this.dirs)))throw Object.assign(Error('File absent. Available: '+(this.names.join(', ')||'(empty)')),{code:'absent'});
     return this.#files.get(name);
   }
   write(name,text){

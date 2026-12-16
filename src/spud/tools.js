@@ -76,10 +76,10 @@ async function toolbox({mode,stack='python',include=[],starter=false,template},p
     async function run(job,signal){
       const r=await worker.execute({project:project.snapshot(),...job},signal);
       const ok=r.status===0&&!r.error;
-      const text=[r.stdout,r.stderr,r.error].filter(Boolean).join('\n').trim();
-      return {ok,exit:r.status,text:'Exit '+r.status+'\n'+require('./tap').relative(clean(text)).slice(-4096)};
+      const text=require('./tap').relative(clean([r.stdout,r.stderr,r.error].filter(Boolean).join('\n').trim()));
+      return {ok,exit:r.status,text:'Exit '+r.status+'\n'+(text.length>4096?'[Earlier output omitted]\n':'')+text.slice(-4096)};
     }
-    add('run','Run a '+stack+' file in Docker',['path','stdin?'],(a,s)=>run({path:a.path,stdin:a.stdin},s));
+    add('run','Run a '+stack+' file in Docker',['path','stdin?'],(a,s)=>{project.read(a.path);return run({path:a.path,stdin:a.stdin},s)});
     add('bash','Run a command in an isolated snapshot. Shell writes disappear.',['command'],(a,s)=>run({command:a.command},s));
     if(contract)add('run_gate','Check layout, syntax or tests separately',['gate'],async(a,signal)=>{
       if(!['layout','syntax','tests'].includes(a.gate))throw Error('Choose layout, syntax or tests');

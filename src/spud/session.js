@@ -24,10 +24,11 @@ class Session {
     this.contract=contract||tools.contract;
     this.setStrategy(strategy);
     if(tools.project)this.revisions=new Revisions(tools.project);
-    this.emit=journal(e=>{
+    const publish=journal(e=>{
       (this.threads||this.temporary)?.append(e);
       sink(e);
     });
+    this.emit=(kind,data)=>publish(kind,{...this.call,...data});
     if(inspect&&tools.worker?.execute){
       const execute=tools.worker.execute;
       tools.worker.execute=async(job,signal)=>{
@@ -38,7 +39,7 @@ class Session {
           const output=await execute(job,signal);
           this.emit('result',{output,ms:Math.round(performance.now()-start)});
           return output;
-        }catch(error){this.emit('result',{text:error.message});throw error}
+        }catch(error){this.emit('result',{text:error.message,ms:Math.round(performance.now()-start)});throw error}
       };
     }
     this.budgetMs=budgetMs;
@@ -182,19 +183,24 @@ class Session {
         }
         if(!names.length)return end('tools_disabled');
         messages.push(msg);
-        for(const call of msg.tool_calls){
+        for(const [index,call] of msg.tool_calls.entries()){
           signal.throwIfAborted();
           if(calls>=this.maxTools){await flow?.closeLoop(signal);return end('tool_budget')}
           const id=++calls;
-          const name=call.function?.name;
+          const name=call?.function?.name||'unknown';
+          this.call={turn,id,position:index+1,batch:msg.tool_calls.length,callId:call?.id,origin:message.tool_calls?.length?'native':'extracted'};
           const start=performance.now();
-          let result,target='',args={};
+          let result,target='',args;
+          const raw=call?.function?.arguments;
           try{
-            if(!names.includes(name))throw Error('Unavailable tool');
-            args=typeof call.function.arguments==='string'?JSON.parse(call.function.arguments):call.function.arguments;
+            args=typeof raw==='string'?JSON.parse(raw):raw;
             if(!args||Array.isArray(args)||typeof args!=='object')throw Error('Expected object arguments');
             target=String(args.path||args.name||args.gate||args.command||args.query||'').slice(0,180);
-            send('request',{id,name,target,...((this.record||this.threads)?{args}:{})});
+            if(!names.includes(name))throw Error('Unavailable tool');
+          }catch(e){result={ok:false,issue:'arguments',text:e.message}}
+          this.activeTool={name,target};
+          send('request',{name,target,...((this.record||this.threads)?{args:args??raw}:{})});
+          if(!result)try{
             let edit={name,args};
             if(testFirst){
               try{edit=testFirst.resolve(name,args)}
@@ -205,10 +211,10 @@ class Session {
             }
             if(!result)result=await this.tools.execute(edit.name,edit.args,signal);
             if(result.changed){this.verification=null;this.persist?.()}
-          }catch(e){result={ok:false,text:e.message}}
+          }catch(e){result={ok:false,issue:e.code||'rejected',text:e.message}}
           signal.throwIfAborted();
           if(result.changed)failedEdits.delete(target);
-          if(!result.ok&&!result.blocked&&this.tools.alternate&&['patch','apply_diff'].includes(name)){
+          if(!result.ok&&!result.blocked&&!['arguments','layout','absent'].includes(result.issue)&&this.tools.alternate&&['patch','apply_diff'].includes(name)){
             if(!names.includes('apply_diff')){schemas.push(this.tools.alternate);names.push('apply_diff')}
             const count=(failedEdits.get(target)||0)+1;
             failedEdits.set(target,count);
@@ -227,8 +233,9 @@ class Session {
           const state=recovery.observe(name||'unknown',args||{},result);
           const text=clean(result.text);
           if(state==='redirect')send('warning',{text:'Repeated result. Change approach.'});
-          send('tool',{id,name,target,...((this.record||this.threads)&&result.changed?{content:this.tools.project.read(target)}:{}),ok:!!result.ok,ms:Math.round(performance.now()-start),text,exit:result.exit,changed:!!result.changed});
-          messages.push({role:'tool',tool_call_id:call.id,content:(result.ok?'':'Error: ')+text+
+          send('tool',{id,name,target,issue:result.issue||(result.blocked?'blocked':undefined),...((this.record||this.threads)&&result.changed?{content:this.tools.project.read(target)}:{}),ok:!!result.ok,ms:Math.round(performance.now()-start),text,exit:result.exit,changed:!!result.changed});
+          this.call=null;
+          messages.push({role:'tool',tool_call_id:call?.id,content:(result.ok?'':'Error: ')+text+
             (state==='redirect'?'\nRepeated result. Change approach.':'')});
           if(state==='stalled'){
             const handoff=recovery.handoff(prompt,this.tools.project?.names||[]);
@@ -257,6 +264,10 @@ class Session {
       await flow?.closeLoop(signal);
       return end('turn_budget');
     }catch(e){
+      if(this.call){
+        send('tool',{...this.activeTool,ok:false,issue:'interrupted',text:signal.aborted?'Interrupted · '+(timeout.aborted?'deadline':'cancelled'):e.message});
+        this.call=null;
+      }
       if(signal.aborted)return end(timeout.aborted?'deadline':'cancelled');
       send('error',{text:e.message});
       return end('error');
