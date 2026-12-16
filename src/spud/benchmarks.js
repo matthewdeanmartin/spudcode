@@ -13,7 +13,13 @@ class Benchmarks{
     if(this.active)rows.push(summary(this.current));
     if(fs.existsSync(this.root))for(const file of fs.readdirSync(this.root)){
       if(!/^[a-f0-9-]{36}\.summary\.json$/.test(file))continue;
-      try{rows.push(summary(JSON.parse(fs.readFileSync(path.join(this.root,file),'utf8'))))}catch{}
+      try{
+        const data=JSON.parse(fs.readFileSync(path.join(this.root,file),'utf8'));
+        if(data.id!==file.split('.')[0])continue;
+        if(!fs.existsSync(path.join(this.root,data.id+'.json')))delete data.evidence;
+        else if(!data.evidence)data.evidence=summary(this.read(data.id)).evidence;
+        rows.push(summary(data));
+      }catch{}
     }
     return rows.sort((a,b)=>b.started-a.started);
   }

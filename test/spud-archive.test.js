@@ -17,6 +17,10 @@ test('discover private benchmark evidence by attempt and exclude paths, unrecogn
   assert.ok(!JSON.stringify(row).includes('PRIVATE'));
   assert.equal(a.link([item])[0].recording,row.id);
   assert.equal(a.link([{...item,elapsedMs:31}])[0].recording,undefined);
+  const cohort={...item,id:'summary-only',source:'My runs',seconds:766};
+  assert.equal(a.link([cohort])[0].recording,row.id);
+  assert.equal(a.link([cohort])[0].evidence,'code');
+  assert.equal(a.link([{...cohort,id:'own',evidence:'full'}])[0].recording,'own');
   assert.equal(a.read(row.id).files['main.py'],'PRIVATE');
   assert.throws(()=>a.read('../other.json'));
 });

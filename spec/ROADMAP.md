@@ -55,3 +55,7 @@ A user describes a small app, chooses a supported template and approves examples
 3. **Promote and iterate.** Rank by required behavior first, then optional checks and user-selected tie breakers. Show incomplete outcomes and costs. Let the user compare files and open sessions before promoting a snapshot to an ordinary editable project. Retain regression tests, the original specification and provenance. Export to a chosen location without overwriting existing work.
 
 First milestone: reproduce a small Python CLI project from a user-authored brief, examples and hidden checks without editing SpudCode. No cloud dependency, new workflow language or automatic execution of candidates on the host. Changing a grader creates a new version. Keep old scores visible.
+
+## Safety Epic (backlog only)
+
+Explore benchmark reviews by a stronger model for safety issues in generated applications. Additional security checks, evidence requirements, evaluator choice and scoring are TBD. No implementation scheduled.

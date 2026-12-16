@@ -59,7 +59,39 @@ function openViewer(data){
   go('viewer');
 }
 pages.viewer={setup(){
-  const current=Vue.shallowRef(viewerSnapshot),error=ref('');
+  const path=location.hash.slice(2).split('/');
+  const linked=path.length>1;
+  const current=Vue.shallowRef(linked?null:viewerSnapshot),error=ref(''),copied=ref(''),loading=ref(linked);
+  function replace(data){
+    viewerSnapshot=data;
+    if(linked)go('viewer');
+    else current.value=data;
+  }
+  function showWorkspace(s){
+    const hash=sessionHash(s);
+    if(hash)go('viewer/session/'+hash.slice('#/workspace/'.length));
+  }
+  async function copy(){
+    const url=location.origin+location.pathname+location.hash;
+    try{
+      await navigator.clipboard.writeText(url);
+      copied.value=demoSite&&path[1]==='replay'?'Public replay link copied.':'Local link copied. Use a miniwebsite to share outside this installation.';
+    }catch{copied.value=url}
+  }
+  onMounted(async()=>{
+    if(!linked)return;
+    try{
+      const [,kind,key,id]=path;
+      if(kind==='session'&&path.length===4&&key&&id){
+        const data=await api('transcript',key==='~'?{tempId:id}:{name:decodeURIComponent(key),id:Number(id)});
+        if(!data.events.length)throw Error('No events in this session yet.');
+        current.value=data;
+      }else if(['bench','replay'].includes(kind)&&path.length===3&&key){
+        current.value=await loadBenchmark(decodeURIComponent(key),kind==='replay');
+      }else throw Error('Invalid recording link.');
+    }catch(e){error.value='Cannot open recording. '+e.message}
+    finally{loading.value=false}
+  });
   async function load(file){
     error.value='';
     try{
@@ -67,22 +99,21 @@ pages.viewer={setup(){
       if(file.size>32*1024*1024)throw Error('Choose a session under 32 MiB.');
       const data=JSON.parse(await file.text());
       if(!Array.isArray(data?.events)||!data.events.length||!data.events.every(e=>typeof e?.kind==='string'&&Number.isFinite(e.at)))throw Error('Choose a session JSON export with timestamped events.');
-      viewerSnapshot=current.value=data.details&&data.model?benchmarkSnapshot(data):{title:String(data.title||file.name),events:data.events,benchmark:data.benchmark};
+      replace(data.details&&data.model?benchmarkSnapshot(data):{title:String(data.title||file.name),events:data.events,benchmark:data.benchmark});
     }catch(e){error.value=e instanceof SyntaxError?'Invalid session JSON.':e.message}
   }
   return ()=>panel('Session viewer',[
     current.value?.benchmark?button('Back to Benchmarks',()=>go('bench'),false,'usa-button--unstyled'):null,
-    h('p','Private snapshot. Open a local JSON export without importing it into a project. Files stay in this tab. Miniwebsite and JSON downloads include the raw prompts and replies.'),
+    loading.value?h('p','Loading recording…'):null,
+    linked&&current.value?button('Copy session link',copy,false,'usa-button--outline'):null,
+    copied.value?h('p',{role:'status'},copied.value):null,
+    current.value?.benchmark?.compact?h('p','Public replay only. The private transcript and code stay on the recording machine.'):
+      h('p',current.value?'Private session. Review prompts, code and tool output before sharing.':'Open a local JSON export here or choose a session in Analytics → Recordings.'),
+    !current.value?h('a',{href:'#/analytics/bonsai'},'Browse Bonsai recordings'):null,
     h('div',{class:'presets'},[
       h('label',['Open session JSON ',h('input',{type:'file',accept:'.json',onChange:e=>{load(e.target.files[0]);e.target.value=''}})]),
-      context.value.active||context.value.tempId?button('View current session',async()=>{
-        try{
-          const data=await api('transcript',sessionInput(context.value));
-          if(!data.events.length)throw Error('This session has no recorded events yet.');
-          viewerSnapshot=current.value=data;error.value='';
-        }catch(e){error.value=e.message}
-      }):null,
-      current.value?button('Clear snapshot',()=>{viewerSnapshot=current.value=null},false,'usa-button--unstyled'):null]),
+      context.value.active||context.value.tempId?button('View current session',()=>showWorkspace(context.value)):null,
+      current.value?button('Clear snapshot',()=>replace(null),false,'usa-button--unstyled'):null]),
     error.value?h('p',{class:'error',role:'alert'},error.value):null,
     current.value?h('div',{class:'presets'},[
       button('Download miniwebsite',()=>downloadSession(current.value,'site')),
@@ -111,7 +142,7 @@ const SessionActions={props:['state'],setup(props){
       data.value={format:'spud-session-v1',project:s.name,title:result.title||s.threads?.find(t=>t.id===s.active)?.title||'Temporary session',
         exportedAt:new Date().toISOString(),events:result.events};
       if(view===true){
-        if(result.events.length)openViewer(data.value);
+        if(result.events.length){const hash=sessionHash(s);if(hash)go('viewer/session/'+hash.slice('#/workspace/'.length));else openViewer(data.value)}
         else message.value='Start a task to record a session.';
         data.value=null;
       }
@@ -156,8 +187,11 @@ function taskSummary(t){
   ]);
 }
 function transcriptRows(events,full){
-  return sessionTrace.analyse(events).map(t=>{
+  const tasks=sessionTrace.analyse(events);
+  const note=sessionTrace.coverage(tasks);
+  return tasks.map((t,index)=>{
     const output=[];
+    if(!index&&note)output.push(h('p',{class:'storageNote'},note));
     let summary=false;
     for(const row of t.rows){
       const {e}=row;

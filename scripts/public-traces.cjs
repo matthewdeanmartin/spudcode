@@ -18,6 +18,7 @@ function redact(events){
         /ReferenceError/.test(e.text)?'ReferenceError':/SyntaxError/.test(e.text)?'SyntaxError':
         /not found|No such file/.test(e.text)?'Missing file or command':'Tool failed';
     }
+    if(e.kind==='warning'&&/^Intercepted empty_response\b/.test(e.text))safe.code='empty_response';
     if(e.kind==='usage'){
       for(const k of ['turn','input','output'])if(Number.isSafeInteger(e[k]))safe[k]=e[k];
     }

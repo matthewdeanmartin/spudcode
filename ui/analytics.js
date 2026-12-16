@@ -360,15 +360,29 @@ if(typeof window!=='undefined')pages.analytics={setup(){
       ...byCheck
     ];
   }
+  const evidence=ref('');
   function recordings(groups,models){
     const study=source.value==='Bonsai study';
-    const rows=groups.slice().reverse().flatMap(g=>g.rows.filter(r=>(study||r.app===app.value)&&(!model.value||r.model===model.value)).map(r=>[
-      study?labels[r.app]:modelCell(r.model),g.label+' · '+(r.rubric||'v1'),r.score==null?'Missing':r.score+'/9',seconds(r.elapsedMs),r.stopReason,
-      r.recording||r.id?btn(r.recording?.startsWith('batch-')?'View private session':'Open in Session Viewer',async()=>{
-        try{await viewBenchmark(r)}catch(e){error.value=e.message}
-      },{class:'reportLink'}):'Scores only'
-    ]));
-    return [study?note('Ternary Bonsai 2 9B · select a session for the diagnosis, individual checks and tool history.'):tools(appChooser(),choose('Model',model,[['','All models'],...models.map(m=>[m,m])])),table((study?'All four challenges':labels[app.value])+' · individual attempts',[study?'Challenge':'Model','Harness','Grade','Elapsed','Stop','Recording'],rows)];
+    const attempts=groups.slice().reverse().flatMap(g=>g.rows
+      .filter(r=>(study||r.app===app.value)&&(!model.value||r.model===model.value))
+      .map(r=>({r,label:g.label,level:recordingType(r)})));
+    const rows=attempts.filter(item=>!evidence.value||item.level===evidence.value).map(({r,label,level})=>[
+      study?labels[r.app]:modelCell(r.model),label+' · '+(r.rubric||'v1'),r.score==null?'Missing':r.score+'/9',seconds(r.elapsedMs),r.stopReason,
+      recordingLabels[level],
+      level==='scores'?'—':btn(level==='full'?'Read transcript':'Open in Session Viewer',()=>{
+        try{viewBenchmark(r)}catch(e){error.value=e.message}
+      },{class:'reportLink'})
+    ]);
+    const choices=Object.entries(recordingLabels).map(([key,name])=>[key,name+' ('+attempts.filter(a=>a.level===key).length+')']);
+    return [
+      study?note('Ternary Bonsai 2 9B · one before and after pair per challenge.'):null,
+      tools(...(study?[]:[appChooser(),choose('Model',model,[['','All models'],...models.map(m=>[m,m])])]),
+        choose('Recording detail',evidence,[['','All recordings and scores'],...choices])),
+      note(demoSite?'This offline demo has public replays and scores. Open the installed app on the recording machine for transcripts and code.':
+        'Full sessions include model inputs, replies and tool activity. Older runs may still have submitted files.'),
+      rows.length?table((study?'All four challenges':labels[app.value])+' · individual attempts',[study?'Challenge':'Model','Harness','Grade','Elapsed','Stop','Evidence','Recording'],rows):
+        empty('No matching recordings. Try a different data source or recording detail.')
+    ];
   }
   function matrix(groups){
     const shapes={stages:'Models by harness',tasks:'Models by challenge',stops:'Stop reasons by harness'};

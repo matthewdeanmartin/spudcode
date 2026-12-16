@@ -41,8 +41,13 @@ function archive(root){
     return {...JSON.parse(fs.readFileSync(cache.get(id).file,'utf8')),...row};
   }
   function link(rows){
-    const ids=new Map(list().map(r=>[key(r),r.id]));
-    return rows.map(r=>({...r,recording:ids.get(key(r))||(r.source==='My runs'&&!r.seconds?r.id:undefined)}));
+    const ids=new Map(list().map(r=>[key(r),r]));
+    return rows.map(r=>{
+      const own=r.source==='My runs'&&!!r.evidence;
+      const match=!own&&ids.get(key(r));
+      return {...r,recording:match?.id||(own?r.id:undefined),
+        evidence:match?.evidence||(own?r.evidence:r.id&&r.source!=='My runs'?'public':undefined)};
+    });
   }
   return {list,read,link};
 }

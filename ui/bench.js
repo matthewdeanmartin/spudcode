@@ -15,7 +15,8 @@ function benchmarkSnapshot(r){
     const row={...e,seq:e.seq??i+1};
     if(e.kind==='tool'){
       row.id??=++number;
-      if(compact)row.text=[e.target,e.issue].filter(Boolean).join(' · ');
+      if(compact)row.publicReplay=true;
+      else if(!e.ok&&!e.issue&&/^TDD \d+ · /.test(e.text))row.issue='blocked';
     }
     if(e.kind==='stop')row.reason??=r.stopReason;
     return row;
@@ -23,22 +24,33 @@ function benchmarkSnapshot(r){
   const checks=r.details?.checks??r.passed?.map?.((passed,i)=>({name:r.checkNames?.[i]||'Check '+(i+1),passed}))??[];
   const title=challenge(r.app||'dating')+' · '+r.model+' · '+(r.score==null?'No score':r.score+'/9');
   const note=compact?'Public replay. Prompts, arguments, source and raw results were omitted.':
-    !events.some(e=>e.kind==='request'&&e.args!==undefined)?'No tool arguments recorded. Older traces can omit replies and changes.':'Private recording. Review source and tool arguments before sharing.';
+    'Private recording. Review source and tool arguments before sharing.';
   const summary=[title,r.mode,r.stopReason,duration(r.elapsedMs),r.rubric||"v1",note].filter(Boolean).join(' · ');
   const files=r.files??(r.details?.source?{'game.py':r.details.source}:{});
   const blocks=[['Run',summary],['Specification',r.prompt],['Grader diagnostic',r.details?.diagnostic||r.details?.failure]];
   for(const c of checks){
     blocks.push([(c.passed?'PASS':'FAIL')+' · '+c.name,
-      ['input','expected','actual','error','diagnostic'].filter(k=>c[k]!=null).map(k=>k+'\n'+c[k]).join('\n')||'No transcript retained.']);
+      ['input','expected','actual','error','diagnostic'].filter(k=>c[k]!=null).map(k=>k+'\n'+c[k]).join('\n')||'Only the check result was recorded.']);
   }
   for(const [label,set] of [['Submission',files],['Starter',r.initial||{}]]){
     for(const [path,content] of Object.entries(set))blocks.push([label+' · '+path,content]);
   }
-  const benchmark={summary,blocks:blocks.filter(([k,v])=>v!=null&&v!=='').map(([label,value])=>({label,text:String(value)}))};
+  const benchmark={summary,compact,blocks:blocks.filter(([k,v])=>v!=null&&(v!==''||k.startsWith('Submission · '))).map(([label,value])=>({label,text:String(value)}))};
   return {title,events,benchmark};
 }
-async function viewBenchmark(row){
-  const r=await api('benchmark',{id:row.recording||row.id});
+const recordingLabels={full:'Full session',code:'Code + partial log',partial:'Partial log',public:'Public replay',scores:'Scores only'};
+function recordingType(row){
+  return row.evidence||(row.status==='recorded'||row.id&&(row.study||row.source==='Published')?'public':row.status?'partial':'scores');
+}
+function viewBenchmark(row,replay=false){
+  const id=(row.source==='My runs'?row.recording:row.id)||row.recording;
+  if(!id)throw Error('No recording for this score.');
+  go('viewer/'+(replay||demoSite?'replay/':'bench/')+encodeURIComponent(id));
+}
+async function loadBenchmark(id,replay){
+  const row=await api('benchmark',{id});
+  if(!row||replay&&row.status!=='recorded')throw Error('Public replay unavailable.');
+  const r=!replay&&row.recording?await api('benchmark',{id:row.recording}):row;
   const snapshot=benchmarkSnapshot(r);
   if(row.study){
     snapshot.benchmark.blocks.unshift({label:'Investigation',text:row.finding});
@@ -46,7 +58,7 @@ async function viewBenchmark(row){
       snapshot.benchmark.blocks.unshift({label:'Grading versions',text:'Reader v1 awarded '+row.originalScore+'/9. On the same source, the calibrated v2 grader awarded '+row.score+'/9. Private files retain the original transcript.'});
     }
   }
-  openViewer(snapshot);
+  return snapshot;
 }
 pages.bench={setup(){
   const inspection=ref(null);
@@ -64,6 +76,7 @@ pages.bench={setup(){
       openViewer(benchmarkSnapshot(run));
     }catch(err){error.value=err instanceof SyntaxError?'Invalid benchmark JSON.':err.message}
   }
+  const evidence=ref('');
   const history={model:ref(''),app:ref(''),mode:ref('')};
   const finding=ref(false),diagnostic=ref('');
   async function discover(){
@@ -103,7 +116,7 @@ pages.bench={setup(){
   return ()=>{
     const r=current.value;
     const filters=Object.entries(history);
-    const visible=runs.value.filter(item=>filters.every(([key,f])=>!f.value||item[key]===f.value)&&[item.app,challenge(item.app),item.model,item.mode,item.stopReason].join(' ').toLowerCase().includes(filter.value.toLowerCase()));
+    const visible=runs.value.filter(item=>(!evidence.value||recordingType(item)===evidence.value)&&filters.every(([key,f])=>!f.value||item[key]===f.value)&&[item.app,challenge(item.app),item.model,item.mode,item.stopReason].join(' ').toLowerCase().includes(filter.value.toLowerCase()));
     const pair=r?.tag&&runs.value.find(item=>item.tag&&item.app===r.app&&item.model===r.model&&item.mode===(r.mode==='Neutral'?'Greeting':'Neutral'));
     return panel('Benchmarks',[
       demoSite?null:h('section',{class:'chooser'},[
@@ -135,13 +148,14 @@ pages.bench={setup(){
       h('div',{class:'runGrid'},[
         h('section',[h('div',{class:'filterRuns'},[h('h2','Runs · '+visible.length),
           h('input',{type:'search','aria-label':'Filter runs',placeholder:'Model, challenge or strategy',value:filter.value,onInput:e=>filter.value=e.target.value})]),!visible.length?h('p',runs.value.length?'No matching runs.':'No runs yet.'):null,
-          ...visible.map(item=>button(challenge(item.app)+' · '+scoreText(item)+' · '+item.model.split(/[\\/]/).at(-1)+' · '+item.mode+(item.id.startsWith('batch-')?' · Local batch '+new Date(item.started).toLocaleString():''),()=>act(()=>view(item.id)),false,'usa-button--unstyled runItem '+(r?.id===item.id?'selected':'')))]),
+          dropdown('Recording detail',evidence,[['','All recordings'],...Object.entries(recordingLabels).filter(([k])=>k!=='scores')]),
+          ...visible.map(item=>button(challenge(item.app)+' · '+scoreText(item)+' · '+item.model.split(/[\\/]/).at(-1)+' · '+item.mode+' · '+recordingLabels[recordingType(item)]+(item.id.startsWith('batch-')?' · Local batch '+new Date(item.started).toLocaleString():''),()=>act(()=>view(item.id)),false,'usa-button--unstyled runItem '+(r?.id===item.id?'selected':'')))]),
         r?h('section',{class:'inspect'},[
           h('h2',challenge(r.app)+' · '+scoreText(r)),
           h('strong',r.model),
           r.events.at(-1)?.granite?h('p',sessionTrace.projection(r.events.at(-1).granite)):null,
-          button(r.recording?'Open private recording in Session Viewer':'Open in Session Viewer',()=>act(()=>viewBenchmark(r)),!r.events.length),
-          r.recording?button('View public replay',()=>act(()=>viewBenchmark({...r,recording:null})),false,'usa-button--outline'):null,
+          button(r.evidence==='full'?'Read transcript in Session Viewer':r.recording?'Open private recording in Session Viewer':'Open in Session Viewer',()=>act(()=>viewBenchmark(r)),!r.events.length),
+          r.recording?button('View public replay',()=>act(()=>viewBenchmark(r,true)),false,'usa-button--outline'):null,
           !demoSite&&r.status!=='recorded'?button('Benchmark X-ray',()=>inspection.value={title:r.model,events:r.events.slice()}):null,
           h('p',[r.mode,r.status,r.rubric||"v1",r.stopReason,r.elapsedMs?Math.round(r.elapsedMs/1000)+'s':null].filter(Boolean).join(' · ')),
           h('p',r.app==='kiosk'?'Score measures store behavior. Browser UI unverified.':r.app==='password'?'Nine policy and output checks. No security certification.':r.app==='reader'?'Nine paging and bookmark checks.':'Nine terminal transcripts.'),

@@ -6,7 +6,7 @@ function makeSessionTrace(){
   const ms=n=>!Number.isFinite(n)?'—':n<1000?n+' ms':n<60000?(n/1000).toFixed(1)+' s':Math.floor(n/60000)+'m '+Math.floor(n%60000/1000)+'s';
   function outcome(e){
     if(e.issue==='interrupted')return 'Interrupted';
-    if(e.issue==='blocked')return 'Held by workflow';
+    if(e.issue==='blocked'||e.issue==='Workflow blocked edit')return 'Held by workflow';
     if(!e.ok){
       if(e.issue==='layout'||/Use a template directory/.test(e.text))return 'Path rejected';
       if(/File absent|Unknown file/.test(e.text))return 'File missing';
@@ -112,6 +112,24 @@ function makeSessionTrace(){
       }
       if(e.kind==='change'||e.kind==='tool'&&e.changed)last=time;
     }
+    // Token accounting is not a message. Explain the next recorded action even
+    // in older logs where the provider response itself wasn't retained.
+    let usage;
+    for(const row of rows){
+      const e=row.e;
+      if(e.kind==='usage'){
+        usage=row;
+        const prior=rows[row.index-1]?.e;
+        usage.next=prior?.kind==='response'?'See the preceding model reply.':'No reply text or tool action retained for this call.';
+      }else if(usage){
+        if(['input','response','stop'].includes(e.kind)){usage=null;continue}
+        if(empty(e))usage.next='Empty response. No usable text or tool call reached the harness.';
+        else if(e.kind==='request'||e.kind==='tool')usage.next=e.name+(e.target?' · '+e.target:'');
+        else if(e.kind==='answer')usage.next='The model gave a final answer.';
+        else continue;
+        usage=null;
+      }
+    }
     const bad=failures.size>0||(!verified&&['failed_check','missing'].includes(reason));
     const verdict=bad?'Failed · unresolved checks':verified||proof||'Unverified';
     const granite=rows.findLast(r=>r.e.granite)?.e.granite;
@@ -146,8 +164,33 @@ function makeSessionTrace(){
     if(t.granite)fields.push(projection(t.granite));
     return fields;
   }
+  const parameterless=new Set(['list_files','memory_load','run_tests']);
+  function callArgs(e,args){
+    if(args===undefined)return '';
+    const emptyObject=args!==null&&typeof args==='object'&&!Array.isArray(args)&&!Object.keys(args).length;
+    if(parameterless.has(e.name)&&(emptyObject||typeof args==='string'&&/^\s*{\s*}\s*$/.test(args)))return '';
+    return emptyObject?'Received an empty object ({}) for a tool that expects arguments.':argsText(args);
+  }
+  function coverage(tasks){
+    let count=0,publicReplay=false;
+    for(const t of tasks)for(const {e,req,args} of t.rows){
+      if(parameterless.has(e.name))continue;
+      if((e.kind==='request'||e.kind==='skipped')&&e.args===undefined||
+        e.kind==='tool'&&!req&&args===undefined){
+        count++;
+        if(e.publicReplay)publicReplay=true;
+      }
+    }
+    if(!count)return '';
+    if(publicReplay)return 'The public replay omits tool arguments and source code.';
+    return 'The recording lacks argument values for '+count+' tool '+(count===1?'call':'calls')+
+      '. This is a gap in the log. Invalid calls are marked separately.';
+  }
+  function empty(e){
+    return e.kind==='warning'&&(e.code==='empty_response'||/^Intercepted empty_response\b/.test(e.text));
+  }
   function argsText(args){
-    if(args===undefined)return 'Arguments unavailable in this recording';
+    if(args===undefined)return '';
     if(!args||typeof args!=='object'||Array.isArray(args))return 'Raw arguments · '+String(args);
     return Object.entries(args).map(([key,value])=>{
       const text=typeof value==='string'?value:JSON.stringify(value);
@@ -173,27 +216,43 @@ function makeSessionTrace(){
       case 'task':title='You';break;
       case 'model':title='Model';add('Selected',e.id);break;
       case 'answer':title='Model answer · check claims against saved files';break;
-      case 'input':
-        if(!row.received)return;
-        title='Model call '+e.turn+' received '+row.received+' tool result'+(row.received===1?'':'s');
+      case 'input':{
+        title='To model · call '+e.turn+(row.received?' · '+row.received+' tool result'+(row.received===1?'':'s'):'');
+        for(const m of Array.isArray(e.messages)?e.messages:[]){
+          if(m?.role==='system'||m?.role==='user')add(m.role==='system'?'Harness instructions':'Task or feedback',m.content);
+        }
         break;
-      case 'response':
-        if(!e.failed&&!row.proposal)return;
-        title='Model call '+e.turn+(e.failed?' failed':' · proposed answer withheld by harness');
-        add('Model text',row.proposal);
+      }
+      case 'response':{
+        const message=e.message||{};
+        const calls=Array.isArray(message.tool_calls)?message.tool_calls:[];
+        title='Model reply '+e.turn+(e.failed?' failed':row.proposal?' · proposed answer withheld by harness':'');
+        if(e.finish)title+=' · '+e.finish;
+        add('Model text',row.proposal||message.content?.trim?.());
+        add('Refusal',message.refusal);
+        add('Requested tools',calls.map(c=>c?.function?.name||'Unknown tool').join(', '));
+        if(!calls.length&&!blocks.length&&!e.failed)add('Reply','No visible message or tool call in the recorded response.');
+        if(typeof message.reasoning==='string')add('Provider reasoning',message.reasoning);
+        break;
+      }
+      case 'warning':
+        title='Harness warning';bad=true;
+        if(empty(e))add('Empty response','The harness found no usable reply or tool call. Output tokens count provider usage, even when there is no message to display.');
+        else if(!e.text)add('Recording','The public replay omits the warning text.');
         break;
       case 'usage':
-        title='Model call '+e.turn+' · '+ms(row.ms)+' · '+(e.input??'?')+' in / '+(e.output??'?')+' out';
+        title='Model call '+e.turn+' · '+(row.ms!=null?ms(row.ms)+' · ':'')+(e.input??'?')+' input tokens / '+(e.output??'?')+' output tokens';
         if(row.ms>0&&Number.isFinite(e.output))title+=' · '+(1000*e.output/row.ms).toFixed(1)+' tokens/s';
         if(row.count>1)add('Batch',row.count+' calls requested together. The model could only react to results in a later reply.');
+        if(row.next)add('What happened',row.next);
         break;
       case 'skipped':
         title='Skipped · '+e.name+' · '+e.position+'/'+e.batch+' in reply '+e.turn;
-        add('Arguments',argsText(e.args));break;
+        add('Arguments',callArgs(e,e.args));break;
       case 'repair':title='Repaired arguments · '+e.name;break;
       case 'request':
         title='Request #'+e.id+' · '+e.name+(row.batch?' · '+row.position+'/'+row.batch+' in reply '+row.turn:'');
-        add('Arguments',argsText(e.args));
+        add('Arguments',callArgs(e,e.args));
         if(e.original!==undefined)add('Original call',argsText(e.original));
         if(e.callId)add('Call',e.origin+' · '+e.callId);
         break;
@@ -212,7 +271,11 @@ function makeSessionTrace(){
       case 'tool':
         title='Result #'+e.id+' · '+e.name+' · '+row.status+' · '+ms(e.ms);
         if(e.exit!=null)title+=' · exit '+e.exit;
-        if(!row.req)add('Request',argsText(row.args));
+        if(e.target)add('Target',e.target);
+        if(!row.req)add('Request',callArgs(e,row.args));
+        if(e.issue==='Workflow blocked edit')add('Workflow decision','Test-first mode blocked the edit before it ran. This replay omits the exact test requirement.');
+        else if(e.issue==='blocked')add('Workflow decision','The harness prevented this edit. No file was changed.');
+        else if(e.issue)add('Diagnostic',e.issue);
         if(e.toolMs!=null&&e.ms>e.toolMs+1)add('Timing',ms(e.toolMs)+' tool time · '+ms(e.ms-e.toolMs)+' follow-up and checks');
         add('Saved file',row.snapshot);
         break;
@@ -227,7 +290,7 @@ function makeSessionTrace(){
       case 'stop':title='Turn ended · '+String(e.reason).replaceAll('_',' ');break;
       case 'extracted':title='Converted model text to tool calls';break;
     }
-    add(e.kind==='tool'?'Tool output':'',e.text);
+    add(e.kind==='tool'?(e.issue==='blocked'?'Workflow guidance':'Tool output'):'',e.text);
     return {title,bad,blocks};
   }
   function report(data,html=false){
@@ -249,7 +312,9 @@ function makeSessionTrace(){
       heading(2,'Independent grade and submitted files');
       for(const item of data.benchmark.blocks)block(item.label,item.text);
     }
-    for(const [index,t] of analyse(data.events).entries()){
+    const tasks=analyse(data.events),note=coverage(tasks);
+    if(note)block('Recording detail',note);
+    for(const [index,t] of tasks.entries()){
       heading(2,'Task '+(index+1)+' · '+t.verdict,t.bad);
       const facts=stats(t);
       if(html)lines.push('<ul>'+facts.map(x=>'<li>'+escape(x)+'</li>').join('')+'</ul>');
@@ -274,7 +339,7 @@ function makeSessionTrace(){
     }
     return lines.join('\n')+'\n';
   }
-  return {analyse,stats,ms,outcome,describe,report,argsText,projection};
+  return {analyse,stats,ms,outcome,describe,report,argsText,callArgs,coverage,projection};
 }
 const sessionTrace=makeSessionTrace();
 if(typeof module!=='undefined')module.exports={...sessionTrace,factory:makeSessionTrace};
@@ -305,9 +370,13 @@ if(typeof window!=='undefined')window.replay={props:['run','peer'],setup(props){
   return ()=>{
     const r=props.run,all=r.events,len=all.length,i=cursor.value<0?len-1:Math.min(cursor.value,len-1),e=all[i];
     const before=all.slice(0,i+1),last=before.filter(x=>x.changed).at(-1);
+    const rows=sessionTrace.analyse(r.events).flatMap(t=>t.rows);
+    const row=rows[i];
+    const frame=row&&['usage','warning','response','request','tool'].includes(e.kind)?
+      sessionTrace.describe(r.status==='recorded'?{...row,e:{...e,publicReplay:true}}:row):null;
     const a=metrics(r),b=props.peer?metrics(props.peer):null;
     return h('div',[
-      r.status==='recorded'?h('p',{class:'storageNote'},'Real OpenRouter run · '+(r.tag||(r.mode==='baseline'?'spud-s7':'spud-s9'))+'. Tool names and timing retained. Source, prompts and raw output omitted.'):null,
+      r.status==='recorded'?h('p',{class:'storageNote'},r.recording?'Compact playback. Open Session Viewer above for the private recording.':'Real OpenRouter run · '+(r.tag||(r.mode==='baseline'?'spud-s7':'spud-s9'))+'. Tool names and timing retained. Source, prompts and raw output omitted.'):null,
       h('section',[h('h3','Run statistics'),
         b?h('p','Compared with '+props.peer.model+' · '+props.peer.mode):null,
         h('table',[h('thead',h('tr',['Metric','Selected',...(b?['Other']:[])].map(t=>h('th',t)))),
@@ -329,9 +398,7 @@ if(typeof window!=='undefined')window.replay={props:['run','peer'],setup(props){
         h('div',{class:'frame'},[
           h('b','Event '+(i+1)+' of '+len+' · '+elapsed(r,e)+'s'),
           h('p',eventName(e)),h('p',last?(elapsed(r,e)-elapsed(r,last))+'s since last edit':'No edits yet'),
-          e.text?h('pre',e.text):null,
-          e.args?h('pre',JSON.stringify(e.args,null,2)):null,
-          e.kind==='usage'?h('p','Input tokens · '+(e.input??'unknown')):null,
+          frame?[h('strong',frame.title),...frame.blocks.map(b=>h('div',[h('b',b.label),h('pre',b.text)]))]:e.text?h('pre',e.text):null,
           last?.content!=null?h('details',[h('summary','Last edited file · '+last.target),h('pre',last.content)]):null
         ]),
         h('div',{class:'timeline'},all.map((x,j)=>h('button',{

@@ -4,7 +4,11 @@
 function renderViewer(root,data,trace){
   const tasks=trace.analyse(data.events);
   const modes=['Overview','Run map','Timeline','Failures','Files','Statistics','Raw events'];
+  const files=data.benchmark?.blocks?.filter(b=>b.label.startsWith('Submission · '))||[];
   if(data.benchmark)modes.unshift('Benchmark');
+  if(files.length)modes.unshift('Final code');
+  if(!data.benchmark?.compact)modes.unshift('Transcript');
+  let compact=false;
   let current=tasks.length-1,mode=modes[0],query='';
   function el(tag,cls,...children){
     const node=document.createElement(tag);
@@ -61,8 +65,15 @@ function renderViewer(root,data,trace){
     if(!info)return;
     const entry=el('article',info.bad?'bad':'',el('h4','',info.title+' · +'+trace.ms(row.time)));
     entry.dataset.row=row.index;entry.tabIndex=-1;
-    if(!raw&&req)entry.append(formatted('Arguments',trace.argsText(req.args)));
-    for(const b of info.blocks)entry.append(formatted(b.label,b.text));
+    if(!raw&&req&&(!['Transcript','Timeline'].includes(mode)||query)){
+      const args=trace.callArgs(req,req.args);
+      if(args)entry.append(formatted('Arguments',args));
+    }
+    for(const b of info.blocks){
+      if(mode==='Transcript'&&compact&&!info.bad&&['Provider reasoning','Call','What happened','Harness instructions','Bytes','Project'].includes(b.label))continue;
+      entry.append(formatted(b.label,b.text));
+    }
+    if(!raw)entry.dataset.kind=e.kind;
     return entry;
   }
   function overview(t,body){
@@ -163,6 +174,7 @@ function renderViewer(root,data,trace){
       let n=0;
       for(const r of t.rows){
         const e=r.e;
+        if(mode==='Transcript'&&compact&&!query&&!e.failed&&e.ok!==false&&['transition','execution','result','input','extracted'].includes(e.kind))continue;
         if(mode==='Failures'&&!(e.ok===false||e.failed||['error','warning','recommendation'].includes(e.kind)||e.stage==='recover'))continue;
         if(mode==='Files'&&!(['edit','change','restore'].includes(e.kind)||['tool','skipped'].includes(e.kind)&&
           ['write_file','patch','apply_diff','apply_draft'].includes(e.name)))continue;
@@ -173,6 +185,13 @@ function renderViewer(root,data,trace){
       count.textContent=n+' records';
       if(!n)list.append(text('p',query?'No matching records.':'No records in this view.'));
     };
+    if(mode==='Transcript'){
+      const hasInputs=t.rows.some(r=>r.e.kind==='input');
+      const prompt=data.benchmark?.blocks?.find(b=>b.label==='Specification');
+      if(!hasInputs&&prompt)body.append(formatted('Benchmark task',prompt.text));
+      if(data.benchmark&&!hasInputs)body.append(text('p','Partial recording. This run predates model-message capture. The tool history and any submitted files are still available.'));
+      body.append(action(compact?'Show all':'Compact',()=>{compact=!compact;draw()}));
+    }
     input.oninput=()=>{query=input.value;show()};
     if(mode==='Files')body.append(text('p','Saved changes, rejected edits, unchanged writes and restorations in order. The arguments show intent. Diffs show what was saved.'));
     if(raw)body.append(text('p','Private raw events include prompts, replies, file contents and tool results.'));
@@ -196,7 +215,14 @@ function renderViewer(root,data,trace){
     const body=el('div','viewBody');
     root.append(el('h2','',data.title||'Session'),el('label','','Task ',choose),
       el('div','verdict'+(t.bad?' bad':''),(data.benchmark?'Session checks · ':'')+t.verdict+' · '+(t.reason||'No stop recorded')),tabs,body);
-    if(mode==='Benchmark'){
+    const note=trace.coverage(tasks);
+    if(note&&['Transcript','Timeline','Files','Failures'].includes(mode))body.append(text('p',note));
+    const versions=data.benchmark?.blocks?.find(b=>b.label==='Grading versions');
+    if(versions&&mode!=='Benchmark')body.append(text('p',versions.text));
+    if(mode==='Final code'){
+      body.append(heading('Files submitted for grading'),text('p','The final snapshot includes unchanged starter files. Files shows the edit history.'));
+      for(const item of files)body.append(el('article','',formatted(item.label,item.text)));
+    }else if(mode==='Benchmark'){
       body.append(heading('Independent grade and submitted files'));
       for(const item of data.benchmark.blocks)body.append(el('article',item.label.startsWith('FAIL')?'bad':'',formatted(item.label,item.text)));
     }else if(mode==='Overview')overview(t,body);

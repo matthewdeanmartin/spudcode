@@ -154,7 +154,12 @@ async function check(){
     await report.getByLabel('Data',{exact:true}).selectOption('Bonsai study');
     await report.getByText(/8 attempts · 1 model/).waitFor();
     await tab('Recordings');
+    await report.getByLabel('Recording detail').selectOption('full');
+    await report.getByText(/No matching recordings/).waitFor();
+    await report.getByLabel('Recording detail').selectOption('public');
     await report.getByRole('button',{name:'Open in Session Viewer'}).first().click();
+    await page.waitForURL('**/#/viewer/replay/spud-*');
+    await page.reload();
     await page.getByText('Independent grade and submitted files').waitFor();
     await page.getByText(/Public replay. Prompts/).waitFor();
     await page.getByRole('button',{name:'Run map',exact:true}).click();
