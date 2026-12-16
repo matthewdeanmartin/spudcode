@@ -33,6 +33,8 @@ Both challenges use the Python CLI starter and pytest. The model can inspect fil
 * **Password generator** takes a length, comma-separated character classes and exclusions. It must cover each requested class and reject impossible policies. The grader includes a 13-digit password, exclusions leaving one usable symbol, and fresh samples. Passing these examples cannot establish security. Random output can give an incorrect implementation different scores across invocations.
 * **CLI reader** prints one numbered UTF-8 page per invocation. It must preserve indentation and blank lines, save the page number by name in bookmarks.json beside the program and load it from another working directory after a second bookmark is saved.
 
+The original pilot uses v1. New Python pair runs use v2. Invalid options need a working positive control, generators must pass repeated samples, and reader defaults are checked separately from Unicode and indentation. Keep v1 and v2 scores separate. The installed viewer and Analytics recordings show the rubric.
+
 The [pilot review](https://github.com/matthewdeanmartin/spudcode/blob/main/bench/results/spud-s42-review.md) covers false positives and score stability. Treat pilot scores as exploratory.
 
 For one paid OpenRouter attempt per model on each of the two tasks, configure the [provider](./fast-feedback.md) and Docker. Use this command.

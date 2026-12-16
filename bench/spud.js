@@ -48,7 +48,7 @@ async function run(model,sink=()=>{},app='dating',options={}){
   const details=extra?(source?await cli.grade(app,files,tools.worker.execute,signal):{summary:'No submission',checks:[]}):blog?await kiosk.grade(files,tools.worker.execute,starter):source ? grader.gradeTranscripts(source,await worker(null,null,'play',{source,inputs:grader.inputs(),...(starter?{filename:'main.py',app:files['app.py']||''}:{})}))
     : {summary:'Missing game.py',source:null,checks:[]};
   const score=source?details.checks.filter(c=>c.passed).length:null;
-  return {app,files,initial,prompt,teaching:!!tools.teach,verification:outcome.verification,model:model.id,provider,trace:model.trace,mode,elapsedMs,score,details,
+  return {app,rubric:extra?'v2':'v1',files,initial,prompt,teaching:!!tools.teach,verification:outcome.verification,model:model.id,provider,trace:model.trace,mode,elapsedMs,score,details,
     image:tools.image,toolsOffered:tools.schemas.map(s=>s.function.name),stopReason:outcome.reason,
     toolCalls:outcome.calls,events};
 }

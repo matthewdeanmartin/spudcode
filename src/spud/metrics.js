@@ -11,7 +11,7 @@ function published(runs){
   const tags={guided:'S9',Greeting:'S22 control',Neutral:'S22',Skills:'S23',TDD:'S27',Adaptive:'S42'};
   const order=['baseline',...Object.keys(tags)];
   return [...earlier,...runs].map(({id,app,mode,model,score,elapsedMs,toolCalls,cost,stopReason,providerError,graniteMs,build,skipped,checkNames,passed})=>({
-    id,app,model,score,elapsedMs,toolCalls,cost,stopReason,providerError,graniteMs,build,skipped,checkNames,passed,
+    id,app,rubric:'v1',model,score,elapsedMs,toolCalls,cost,stopReason,providerError,graniteMs,build,skipped,checkNames,passed,
     stage:mode==='baseline'?'Agent':mode==='guided'?'Guided':mode,
     revision:mode==='baseline'?(app==='dating'?'S6':'S7'):tags[mode],
     order:order.indexOf(mode),source:'Published',provider:'openrouter'
@@ -22,13 +22,13 @@ function metadata(){
 }
 function summary(r){
   const {id,model,app,mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching}=r;
-  return {id,model,app,mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching,
+  return {id,model,app,rubric:r.rubric||'v1',mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching,
     cost:r.cost??costOf(r.trace),graniteMs:r.graniteMs??r.events?.at(-1)?.granite?.ms};
 }
 function personal(rows){
   return rows.filter(r=>r.status==='finished').map(r=>{
     const {app,model,score,elapsedMs,toolCalls,cost,stopReason,provider,revision,adaptive,teaching,seconds,mode,started,graniteMs}=r;
-    return {id:r.id,app,model,score,elapsedMs,toolCalls,cost,stopReason,provider:provider||'unknown',source:'My runs',
+    return {id:r.id,app,rubric:r.rubric||'v1',model,score,elapsedMs,toolCalls,cost,stopReason,provider:provider||'unknown',source:'My runs',
       revision:revision||'unknown',adaptive,teaching,seconds,stage:mode,order:started,graniteMs};
   });
 }

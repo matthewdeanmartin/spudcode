@@ -7,7 +7,7 @@ async function repeat(app,run,execute){
   const masks=[run.details.checks.map(c=>+c.passed).join('')];
   const repeats=app==='password'?4:1;
   for(let i=0;i<repeats;i++){
-    const {checks}=await grade(app,run.files,execute);
+    const {checks}=await grade(app,run.files,execute,undefined,false,'v1');
     masks.push(checks.map(c=>+c.passed).join(''));
   }
   return masks;
@@ -18,7 +18,7 @@ async function controls(execute){
     reader:'import sys\nif len(sys.argv)>2: sys.exit(2)\nprint("not a reader")',
     password:'import sys\nif len(sys.argv)>1: sys.exit(2)\nprint("Abcdefghijklm1!Q")'
   })){
-    const result=await grade(app,{'main.py':body},execute);
+    const result=await grade(app,{'main.py':body},execute,undefined,false,'v1');
     console.log(app,result.summary,result.checks.filter(t=>t.passed).map(t=>t.name));
   }
 }

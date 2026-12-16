@@ -13,6 +13,9 @@ for name, body in plan["files"].items():
 
 rows = []
 for step in plan["steps"]:
+    if "repeatOf" in step and rows[step["repeatOf"]]["code"] is None:
+        rows.append(dict(code=None, out="", err="earlier sample timed out"))
+        continue
     if "--load" in step["args"]:
         other = root / "reopen"
         other.mkdir(exist_ok=True)

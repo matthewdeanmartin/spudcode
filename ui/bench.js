@@ -24,7 +24,7 @@ function benchmarkSnapshot(r){
   const title=challenge(r.app||'dating')+' · '+r.model+' · '+(r.score==null?'No score':r.score+'/9');
   const note=compact?'Public replay. Prompts, arguments, source and raw results were omitted.':
     !events.some(e=>e.kind==='request'&&e.args!==undefined)?'No tool arguments recorded. Older traces can omit replies and changes.':'Private recording. Review source and tool arguments before sharing.';
-  const summary=[title,r.mode,r.stopReason,duration(r.elapsedMs),r.rubric,note].filter(Boolean).join(' · ');
+  const summary=[title,r.mode,r.stopReason,duration(r.elapsedMs),r.rubric||"v1",note].filter(Boolean).join(' · ');
   const files=r.files??(r.details?.source?{'game.py':r.details.source}:{});
   const blocks=[['Run',summary],['Specification',r.prompt],['Grader diagnostic',r.details?.diagnostic||r.details?.failure]];
   for(const c of checks){
@@ -136,7 +136,7 @@ pages.bench={setup(){
           button(r.recording?'Open private recording in Session Viewer':'Open in Session Viewer',()=>act(()=>viewBenchmark(r)),!r.events.length),
           r.recording?button('View public replay',()=>openViewer(benchmarkSnapshot(r)),false,'usa-button--outline'):null,
           !demoSite&&r.status!=='recorded'?button('Benchmark X-ray',()=>inspection.value={title:r.model,events:r.events.slice()}):null,
-          h('p',[r.mode,r.status,r.stopReason,r.elapsedMs?Math.round(r.elapsedMs/1000)+'s':null].filter(Boolean).join(' · ')),
+          h('p',[r.mode,r.status,r.rubric||"v1",r.stopReason,r.elapsedMs?Math.round(r.elapsedMs/1000)+'s':null].filter(Boolean).join(' · ')),
           h('p',r.app==='kiosk'?'Score measures store behavior. Browser UI unverified.':r.app==='password'?'Nine policy and output checks. No security certification.':r.app==='reader'?'Nine paging and bookmark checks.':'Nine terminal transcripts.'),
           r.checkNames&&r.passed?h('ol',{class:'checkResults'},r.checkNames.map((name,i)=>
             h('li',[h('strong',{class:r.passed[i]?'gain':'loss'},r.passed[i]?'Pass · ':'Fail · '),name]))):null,

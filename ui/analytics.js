@@ -111,7 +111,7 @@ function benchmarkAnalytics(){
       if(typeof v==='string'&&/^\s*[=+@-]/.test(s))s="'"+s;
       return '"'+s.replaceAll('"','""')+'"';
     };
-    const fields=['source','provider','app','model','revision','stage','order','score','elapsedMs','graniteMs','toolCalls','cost','stopReason','seconds','adaptive','teaching'];
+    const fields=['source','provider','app','rubric','model','revision','stage','order','score','elapsedMs','graniteMs','toolCalls','cost','stopReason','seconds','adaptive','teaching'];
     return [fields.join(','),...rows.map(r=>fields.map(k=>quote(r[k])).join(','))].join('\r\n');
   }
   return {stats,stages,trend,compare,frontier,csv,combinedRows,challengeScores};
@@ -315,7 +315,9 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     if(a===b)return [filters,empty('Choose two different conditions.')];
     const result=calc.compare(a,b,app.value);
     const cell=v=>!v?'—':!v.submitted?'No submission':fmt(v.score,2);
+    const rubric=g=>g.rows.find(r=>r.app===app.value)?.rubric||'v1';
     return [filters,h('h2','What changed for the same models?'),
+      rubric(a)!==rubric(b)?h('p',{class:'error'},'Grading rules changed from '+rubric(a)+' to '+rubric(b)+'. Regrade frozen submissions before attributing changes to the harness.'):null,
       summary([['Mean change / 9',delta(result.gain)],['Improved',String(result.wins)],['Tied',String(result.tied)],['Regressed',String(result.losses)],['Matched models',String(result.pairs)]]),
       note('Positive scores and shorter times are improvements. Each matched model counts once. A missing submission earns zero. A dash means there was no observation.'),
       table(labels[app.value]+' · '+a.label+' → '+b.label,['Model','Before / 9','After / 9','Score Δ','Before time','After time','Time Δ','Attempts A / B'],
@@ -359,7 +361,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
   }
   function recordings(groups,models){
     const rows=groups.slice().reverse().flatMap(g=>g.rows.filter(r=>r.app===app.value&&(!model.value||r.model===model.value)).map(r=>[
-      modelCell(r.model),g.label,r.score==null?'Missing':r.score+'/9',seconds(r.elapsedMs),r.stopReason,
+      modelCell(r.model),g.label+' · '+(r.rubric||'v1'),r.score==null?'Missing':r.score+'/9',seconds(r.elapsedMs),r.stopReason,
       r.recording||r.id?btn(r.recording?.startsWith('batch-')?'View private session':'Open in Session Viewer',async()=>{
         try{await viewBenchmark(r)}catch(e){error.value=e.message}
       },{class:'reportLink'}):'Scores only'

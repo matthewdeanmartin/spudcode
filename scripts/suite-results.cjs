@@ -12,7 +12,7 @@ async function labels(){
   // Ask each grader for its own labels using empty responses, without running any code.
   const fake=async()=>({status:1,stdout:''});
   const cli=require('../bench/cli');
-  const tests=await Promise.all(apps.map(app=>cli.grade(app,{},fake)));
+  const tests=await Promise.all(apps.map(app=>cli.grade(app,{},fake,undefined,false,'v1')));
   return Object.fromEntries(apps.map((app,i)=>[app,tests[i].checks.map(c=>c.name)]));
 }
 function project(r,app,model,names){

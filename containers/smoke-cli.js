@@ -49,9 +49,13 @@ async function main(){
     const empty=await score('raise SystemExit(1)');
     assert.equal(empty.checks.filter(c=>c.passed).length,0);
     const broken=await score(app==='reader'?body.replace("Path(__file__).with_name","Path"):body.replace('if c not in a.exclude','').replace("print(''.join(out))","print('!' if a.exclude else ''.join(out))"));
-    assert.deepEqual(broken.checks.map(c=>c.passed),app==='reader'?[true,true,true,true,true,true,false,false,true]:
+    assert.deepEqual(broken.checks.map(c=>c.passed),app==='reader'?[true,true,true,true,true,true,false,false,false]:
       [true,true,true,true,false,true,false,true,true]);
-    console.log(app,'reference 9, broken 7, empty 0');
+    const fake=await score(app==='reader'?
+      'import sys\nif len(sys.argv)>2: sys.exit(2)\nprint("junk")':
+      'import sys\nif len(sys.argv)>1: sys.exit(2)\nprint("Abcdefghijklm1!Q")');
+    assert.equal(fake.checks.filter(c=>c.passed).length,0);
+    console.log(app,'reference 9, broken',broken.checks.filter(c=>c.passed).length,'empty and false-positive controls 0');
   }
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

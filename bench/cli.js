@@ -45,8 +45,9 @@ function password(publicOnly){
     add('Impossible length',2,'digit,symbol,lower','',true);
     add('Empty required class',12,'lower,digit',pools.digit,true);
     add('Unknown class',16,'upper,other','',true);
+    const first=tests[0];
     const samples=[0,steps.push({args:[]})-1,steps.push({args:[]})-1];
-    tests.push({name:'Fresh default samples',pass:rows=>samples.every(i=>tests[0].pass([rows[i]]))&&new Set(samples.map(i=>rows[i].out.trim())).size===3});
+    tests.push({name:'Fresh default samples',pass:rows=>samples.every(i=>first.pass([rows[i]]))&&new Set(samples.map(i=>rows[i].out.trim())).size===3});
   }
   return {files:{},steps,tests};
 }
@@ -79,8 +80,61 @@ function reader(publicOnly){
   }
   return {files,steps,tests};
 }
-async function grade(app,project,execute,signal,publicOnly=false){
-  const {steps,files,tests}=app==='password'?password(publicOnly):reader(publicOnly);
+
+function calibratedPassword(){
+  const {steps,files,tests}=password(false);
+  // Keep the three existing default samples. Test freshness separately on custom letters.
+  const distinct=tests[8].pass;
+  tests[0]={name:'Default policy and variation',pass:distinct};
+  function repeat(index){
+    const test=tests[index];
+    const ids=[index];
+    for(let j=0;j<2;j++)ids.push(steps.push({...steps[index],repeatOf:index})-1);
+    const pass=rows=>ids.every(i=>{
+      const copy=rows.slice();copy[index]=rows[i];return test.pass(copy);
+    });
+    return {...test,pass};
+  }
+  // A one-symbol alphabet has only one correct output.
+  for(const i of [1,2,3,4])tests[i]=repeat(i);
+  const letters=steps.push({args:['--length','10','--classes','lower']})-1;
+  steps.push({...steps[letters],repeatOf:letters});
+  tests[8]={name:'Fresh lowercase samples',pass:rows=>{
+    const sample=rows.slice(letters,letters+2);
+    return sample.every(r=>valid(r)&&/^[a-z]{10}\n?$/.test(r.out))&&sample[0].out.trim()!==sample[1].out.trim();
+  }};
+  const controls=[
+    [['--length','3','--classes','digit,symbol,lower'],s=>s.length===3&&/[0-9]/.test(s)&&/[!@#$%]/.test(s)&&/[a-z]/.test(s)],
+    [['--length','12','--classes','lower,digit','--exclude','012345678'],s=>/^[a-z9]{12}$/.test(s)&&s.includes('9')&&/[a-z]/.test(s)],
+    [['--length','16','--classes','upper,digit'],s=>/^[A-Z0-9]{16}$/.test(s)&&/[A-Z]/.test(s)&&/\d/.test(s)]
+  ];
+  for(const [i,[args,accept]] of controls.entries()){
+    const index=steps.push({args})-1;
+    pair(tests[5+i],rows=>valid(rows[index])&&accept(rows[index].out.replace(/\r?\n$/,'')));
+  }
+  return {steps,files,tests};
+}
+function pair(test,positive){
+  const rejected=test.pass;
+  test.pass=rows=>positive(rows)&&rejected(rows);
+  test.paired=true;
+}
+function calibratedReader(){
+  const result=reader(false),{steps,tests}=result;
+  // Plain text isolates paging from the separate whitespace and UTF-8 example.
+  result.files['plain.txt']=Array.from({length:16},(_,i)=>'row '+(i+1)).join('\n');
+  steps[0].args[0]='plain.txt';
+  tests[0].pass=rows=>valid(rows[0])&&rows[0].out.replace(/\r\n/g,'\n').replace(/\n$/,'')===
+    Array.from({length:10},(_,i)=>(i+1)+': row '+(i+1)).join('\n');
+  const index=steps.push({args:['plain.txt','--page','5','--size','3']})-1;
+  const page=rows=>valid(rows[index])&&rows[index].out.replace(/\r\n/g,'\n').replace(/\n$/,'')==='13: row 13\n14: row 14\n15: row 15';
+  for(const i of [3,4,5])pair(tests[i],page);
+  pair(tests[8],tests[7].pass);
+  return result;
+}
+async function grade(app,project,execute,signal,publicOnly=false,rubric='v2'){
+  if(!['v1','v2'].includes(rubric))throw Error('Unknown grading version');
+  const {steps,files,tests}=!publicOnly&&rubric==='v2'?(app==='password'?calibratedPassword():calibratedReader()):app==='password'?password(publicOnly):reader(publicOnly);
   // Only fixed arguments and fixture data enter the probe. Validation stays outside Docker.
   const input={command:['python3','-B','../main.py'],files,steps};
   const run=await execute({project,command:"python3 -I -B -c '"+probe.replaceAll("'","'\\''")+"'",
@@ -89,10 +143,13 @@ async function grade(app,project,execute,signal,publicOnly=false){
   try{rows=JSON.parse(run.stdout)}catch{}
   const usable=run.status===0&&Array.isArray(rows)&&rows.length===steps.length&&
     rows.every(r=>typeof r?.out==='string'&&typeof r.err==='string')&&rows.some(r=>valid(r)&&r.out.trim());
-  const checks=tests.map(({name,pass})=>({name,passed:Boolean(usable&&pass(rows))}));
+  const checks=tests.map(({name,pass,paired})=>{
+    const passed=Boolean(usable&&pass(rows));
+    return {name,passed,...(!passed&&paired?{diagnostic:'Requires both a valid control and the expected boundary behavior.'}:{})};
+  });
   const count=checks.filter(c=>c.passed).length;
-  const diagnostic=publicOnly&&count<checks.length?rows?.find?.(r=>r.err)?.err||run.error||'':'';
-  return {passed:count===checks.length,checks,summary:count+'/'+checks.length+' CLI checks',diagnostic};
+  const diagnostic=count<checks.length?(Array.isArray(rows)&&rows.find(r=>r?.err&&r.code!==0&&(publicOnly||/Traceback|timeout|SyntaxError/.test(r.err)))?.err)||run.error||(!usable?'No usable program output.':''):'';
+  return {rubric,passed:count===checks.length,checks,summary:count+'/'+checks.length+' CLI checks',diagnostic};
 }
 function challenge(app,starter,tools){
   const prompt=definitions[app].prompt+(starter?
