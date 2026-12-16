@@ -10,7 +10,7 @@ credentials, npm installation or browser automation library ships in it.
 The static adapter offers disposable browser projects, manual edits and
 recorded experiments. It does not run submitted code. Browser storage is
 local to the origin and can be cleared. Use fictional samples on shared
-machines. Optional Chrome prompting starts only on explicit interaction.
+machines. The demo has no provider connection or model download.
 Eliza is exclusive to the static demo. It feeds keyword-based random tool
 calls through the shared session and workflow in a disposable exercise or a browser-only project.
 A text comparison replaces execution. No practice session enters benchmark data.

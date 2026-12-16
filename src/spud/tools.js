@@ -55,8 +55,13 @@ async function toolbox({mode,stack='python',include=[],starter=false,template},p
     const file=require('node:path').join(__dirname,'../../skills','spud-'+name,'SKILL.md');
     return require('node:fs').readFileSync(file,'utf8').split(/^---\s*$/m).at(-1).trim();
   }
-  const teaching=contract?
-    ' '+guide(contract.id)+' Write a working implementation early. Replace smoke tests with behavior assertions that fail on a broken implementation. '+(worker?'Use run_tests. The command shell is Bash. ':'')+'Stop after verifying. ':'';
+  const skill=contract?guide(contract.id):'';
+  function guidance(testFirst){
+    if(!contract)return '';
+    const order=testFirst?'':'Write a working implementation early. ';
+    return ' '+skill+' '+order+'Replace smoke tests with behavior assertions that fail on a broken implementation. '+
+      (worker?'Use run_tests. The command shell is Bash. ':'')+'Stop after verifying. ';
+  }
   add('use_skill','Read a short guide: debugging or tdd',['name'],a=>{
     if(!['debugging','tdd'].includes(a.name))throw Error('Choose debugging or tdd');
     return guide(a.name);
@@ -72,7 +77,7 @@ async function toolbox({mode,stack='python',include=[],starter=false,template},p
       const r=await worker.execute({project:project.snapshot(),...job},signal);
       const ok=r.status===0&&!r.error;
       const text=[r.stdout,r.stderr,r.error].filter(Boolean).join('\n').trim();
-      return {ok,exit:r.status,text:'Exit '+r.status+'\n'+clean(text).slice(-4096)};
+      return {ok,exit:r.status,text:'Exit '+r.status+'\n'+require('./tap').relative(clean(text)).slice(-4096)};
     }
     add('run','Run a '+stack+' file in Docker',['path','stdin?'],(a,s)=>run({path:a.path,stdin:a.stdin},s));
     add('bash','Run a command in an isolated snapshot. Shell writes disappear.',['command'],(a,s)=>run({command:a.command},s));
@@ -90,10 +95,17 @@ async function toolbox({mode,stack='python',include=[],starter=false,template},p
   }
   return {
     project,worker,contract,stack,notes,image:worker?.id,
-    guidance:teaching,teach:!!teaching&&process.env.SPUD_TEACH==='1',
+    guidance:guidance(false),teach:!!contract&&process.env.SPUD_TEACH==='1',
     get brief(){return this.instructions()},
-    instructions(phase){return (this.teach?(phase?teaching.replace('Write a working implementation early. ',''):teaching):'')+(contract?contract.guide+'. Preserve these paths: '+contract.required.join(', ')+'. '+(phase?phase+' Imports may need a stub. Test edits run automatically. Use run_tests to confirm green, then refactor or start another cycle. ':'Update implementation and tests together. ')+(worker?'run_tests checks the full project. run_gate can isolate a failure. ':''):p.description+'. Flat project. ')+'Files: '+(project.names.join(', ')||'empty')+
-      '. Use tools to implement changes. '+(worker?'Test before claiming success. Each command starts in a fresh project copy. Use relative paths. Use file tools for persistent edits.':'No execution. Report unverified work.')},
+    instructions(phase){
+      const order=phase?phase+' Imports may need a stub. Test edits run automatically. Use run_tests to confirm green, then refactor or start another cycle. ':
+        'Update implementation and tests together. ';
+      const layout=contract?contract.guide+'. Preserve these paths: '+contract.required.join(', ')+'. '+order+
+        (worker?'run_tests checks the full project. run_gate can isolate a failure. ':''):p.description+'. Flat project. ';
+      const execution=worker?'Test before claiming success. Each command starts in a fresh project copy. Use relative paths. Use file tools for persistent edits.':
+        'No execution. Report unverified work.';
+      return (this.teach?guidance(phase):'')+layout+'Files: '+(project.names.join(', ')||'empty')+'. Use tools to implement changes. '+execution;
+    },
     schemas:[...tools.values()].map(t=>t.schema).filter(s=>s.function.name!=='apply_diff'),
     alternate:tools.get('apply_diff').schema,
     async execute(name,args,signal){

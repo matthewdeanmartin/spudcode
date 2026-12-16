@@ -1,4 +1,5 @@
 'use strict';
+const tap=require('./tap');
 const {clean}=require('./events');
 const {digest}=require('./revisions');
 
@@ -13,8 +14,8 @@ function assertionFailure(t,r){
   const output=(r.stdout||'')+'\n'+(r.stderr||'');
   if(t.stack==='python')return output.split('\n').some(line=>
     line.startsWith('FAILED '+t.test+'::')&&/ - (assert |AssertionError\b|Failed: DID NOT RAISE)/.test(line));
-  return output.split(/^not ok \d+ - /m).slice(1).some(section=>{
-    const diagnostic=section.split(/^(?:# Subtest:|ok \d+|  \.\.\.)/m)[0];
+  return output.split(/^[ \t]*not ok \d+ - /m).slice(1).some(section=>{
+    const diagnostic=section.split(/^[ \t]*(?:# Subtest:|ok \d+|\.\.\.)/m)[0];
     return diagnostic.includes('/'+t.test+':')&&/\bERR_ASSERTION\b/.test(diagnostic);
   });
 }
@@ -44,7 +45,7 @@ class TestFirst{
     if(!result.changed)return;
     const project=this.tools.project.snapshot();
     if(path===this.test){
-      if(this.phase==='refactor')this.cycle++;
+      if(this.phase==='refactor'){this.cycle++;this.before=null}
       this.move('red','Checking the new assertion.');
     }
     if(this.phase==='green'){this.hint='TDD · run_tests to verify this edit.';return}
@@ -56,11 +57,28 @@ class TestFirst{
     const run=await this.tools.worker.execute({project,command:this.template.command},signal);
     signal.throwIfAborted();
     const output=(run.stdout||'')+'\n'+(run.stderr||'');
-    const detail=clean(run.error||output).slice(-750);
+    const failure=this.template.stack==='javascript'&&tap.failure(output);
+    const detail=tap.relative(clean(run.error||failure?.text||output).slice(-750));
     if(assertionFailure(this.template,run)){
+      this.before??=project;
       this.redHash=digest(project);
       this.move('green','Assertion failed. Implement the behavior, keep the test and run_tests.\n'+detail);
-    }else if(run.status===0&&!run.error){
+    }else if(run.status===0&&!run.error&&!failure){
+      // A corrected test can pass after implementation. Verify it still
+      // detects the original defect in a separate, disposable snapshot.
+      if(path===this.test&&this.before){
+        const original={...this.before,[this.test]:project[this.test]};
+        if(digest(original)!==digest(project)){
+          this.session.emit('stage',{stage:'red',text:'Rechecking the corrected test against the earlier implementation.'});
+          const prior=await this.tools.worker.execute({project:original,command:this.template.command},signal);
+          signal.throwIfAborted();
+          if(assertionFailure(this.template,prior)){
+            this.redHash=digest(original);
+            this.move('green','The corrected test fails on the earlier implementation. Use run_tests on current files.');
+            return;
+          }
+        }
+      }
       this.move('red','No failing assertion. Strengthen '+this.test+' before changing code.');
     }else if(/ERR_MODULE_NOT_FOUND|ModuleNotFoundError|ImportError|does not provide an export named/.test(output)){
       this.move('setup','Resolve the import with a minimal stub. An assertion still needs to fail.\n'+detail);

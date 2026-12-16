@@ -27,9 +27,9 @@ Choose from eight templates across Python, JavaScript, Ruby, PowerShell, Bash an
 
 Use a Session Project for standalone conversations. In a coding project you can keep multiple conversations around the same files, or start a request from the file browser.
 
-Use **Settings** to choose a model and **X-ray** to inspect tool calls, failures and model context.
+Use **Settings** to choose a model and **X-ray** to inspect tool calls, failures and model context. Sandboxed Python and JavaScript templates also offer an experimental test-first workflow. [See the results](bench/results/spud-s28.md) and [trace a failed run](docs/kiosk-review.md).
 
-The browser demo includes 90 recorded benchmark runs and Eliza, a rule-based practice bot. The installed assistant uses a local endpoint. Its sandbox runs generated code in a disposable Docker copy. Review exports before using them.
+The browser demo includes 110 recorded benchmark runs and Eliza, a rule-based practice bot. The installed assistant uses a local endpoint. Its sandbox runs generated code in a disposable Docker copy. Review exports before using them.
 
 [Projects and checks](docs/projects.md) · [CLI](docs/cli.md) · [Benchmarks](docs/benchmarks.md) · [Offline setup](docs/offline.md) · [Design](Design.md) · [Roadmap](spec/ROADMAP.md)
 

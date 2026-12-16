@@ -33,7 +33,7 @@ async function run(model,sink=()=>{},app='dating',options={}){
     prompt.replace('game.py from scratch','main.py in the starter, keeping logic in app.py and replacing tests/test_cli.py with matching pytest checks');
   if(starter)prompt+=' Implement the requested behavior and update the starter tests.';
 
-  const session=new Session({strategy:mode==='tdd'?'tdd':'guided',inspect:mode==='tdd',model,tools,contract,required,budgetMs,record:!!options.record,sink:event=>{events.push(event);sink(event)}});
+  const session=new Session({strategy:mode==='tdd'?'tdd':'guided',inspect:mode==='tdd'||!!options.record,model,tools,contract,required,budgetMs,record:!!options.record,sink:event=>{events.push(event);sink(event)}});
   const start=Date.now();
   signal?.addEventListener('abort',()=>session.cancel(),{once:true});
   const outcome=await session.run(prompt);

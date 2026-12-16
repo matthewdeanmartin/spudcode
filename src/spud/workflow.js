@@ -1,13 +1,16 @@
 'use strict';
+const tap=require('./tap');
 const {digest}=require('./revisions');
 const {clean}=require('./events');
 const {assertion}=require('../managed/feedback');
 
 function testReport(stack,r){
   const raw=(r.stdout||'')+'\n'+(r.stderr||'');
-  if(r.status!==0||r.error){
+  const failure=stack==='javascript'&&tap.failure(raw);
+  if(failure?.setup)return {ok:false,setup:true,exit:r.status,text:clean(tap.relative('Test setup failed. Check test imports and hooks. '+failure.text))};
+  if(r.status!==0||r.error||failure){
     const info=assertion(stack,r);
-    return {ok:false,exit:r.status,text:clean((r.error||'Exit '+r.status)+' '+JSON.stringify(info)+'\n'+raw.slice(-950))};
+    return {ok:false,exit:r.status,text:clean(tap.relative((r.error||'Exit '+r.status)+' '+(failure?failure.text+' ':'')+JSON.stringify(info)+'\n'+raw.slice(-850)))};
   }
   const evidence={
     javascript:/^# pass [1-9]\d*/m,python:/\b[1-9]\d* passed\b/,
@@ -87,7 +90,7 @@ class Workflow{
       const next={
         layout:'Inspect available files and restore missing paths.',
         syntax:'Inspect the build error, then use the syntax gate before rerunning tests.',
-        tests:'Compare the failing assertion with the intended behavior. Check the implementation and the test.'
+        tests:result.setup?'Repair the test setup before investigating behavior.':'Compare the failing assertion with the intended behavior. Check the implementation and the test.'
       };
       if(Object.hasOwn(next,record.gate)){
         this.move(record.gate,next[record.gate]);

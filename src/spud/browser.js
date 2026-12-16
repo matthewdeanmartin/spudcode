@@ -36,7 +36,7 @@ function access(origin,launch){
         links.delete(token);
         res.setHeader('Set-Cookie',cookie+'; Path='+prefix+'; HttpOnly; SameSite=Strict');
       }
-      return json(200,{prefix});
+      return json(200,{prefix,canLaunch:!!launch});
     }
     if(req.url==='/reconnect'){
       if(!launch||req.headers['sec-fetch-site']!=='same-origin')return deny();

@@ -56,13 +56,7 @@ test('installed web sessions bind a file request to its project and reject stale
   const tools=await toolbox({mode:'workspace'});
   const app=await require('../src/spud/web').listen({library,model,tools,mode:'workspace'});
   t.after(()=>{app.close();fs.rmSync(root,{recursive:true,force:true})});
-  const {origin,hash}=new URL(app.url);
-  const exchange=()=>fetch(origin+'/bootstrap',{method:'POST',headers:{origin,authorization:'Bearer '+hash.slice(1),'content-type':'application/json'},body:'{}'});
-  const response=await exchange();
-  const {prefix}=await response.json();
-  const cookie=response.headers.get('set-cookie').split(';')[0];
-  const post=(path,input={})=>fetch(origin+prefix+path,{method:'POST',
-    headers:{origin,cookie,'content-type':'application/json'},body:JSON.stringify(input)});
+  const {post}=await require('./helpers/spud-web-client')(app.url);
   const ok=async(path,input)=>{
     const r=await post(path,input);
     const data=await r.json();

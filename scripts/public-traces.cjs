@@ -14,14 +14,14 @@ function redact(events){
       safe.target=files.has(e.target)?e.target:'';
       safe.ok=!!e.ok;safe.changed=!!e.changed;
       if(Number.isInteger(e.ms))safe.ms=e.ms;
-      if(!e.ok)safe.issue=/old_str not found/.test(e.text)?'Missing patch anchor':
+      if(!e.ok)safe.issue=['write_file','patch','apply_diff'].includes(e.name)&&/^TDD /.test(e.text)?'Workflow blocked edit':/old_str not found/.test(e.text)?'Missing patch anchor':
         /ReferenceError/.test(e.text)?'ReferenceError':/SyntaxError/.test(e.text)?'SyntaxError':
         /not found|No such file/.test(e.text)?'Missing file or command':'Tool failed';
     }
     if(e.kind==='usage'){
       for(const k of ['turn','input','output'])if(Number.isSafeInteger(e[k]))safe[k]=e[k];
     }
-    if(e.kind==='stage'&&['work','recover','verify','layout','syntax','tests','deliver','handoff'].includes(e.stage))safe.stage=e.stage;
+    if(e.kind==='stage'&&['red','setup','green','refactor','work','recover','verify','layout','syntax','tests','deliver','handoff'].includes(e.stage))safe.stage=e.stage;
     return safe;
   });
 }

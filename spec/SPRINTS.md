@@ -61,3 +61,5 @@ workspace authority on the host. Verify a browser workflow, cancellation,
 diagnostics, regression suite, installation and benchmark replays.
 Document limitations, release steps and the supported stacks. Commit
 each sprint without co-authors and tag tested revisions. No remote push.
+
+See [sprints 24–28](SPRINTS_24_28.md) for local browser access, session layout, provider discovery, test-first coding and benchmark evidence.

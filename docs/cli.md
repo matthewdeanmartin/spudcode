@@ -28,4 +28,4 @@ Use `/help` for the list. Interactive prompts can collect missing input. A final
 
 For scripts, supply all options. `--task TEXT` runs one task and prints the snapshot. The web app adds a full text editor and visual side-by-side benchmark comparison. The CLI prints local traces and supports exact single-fragment edits.
 
-Example: `npm run cli -- --template python-cli --name Reports --strategy tdd`.
+To start test first, run `npm run cli -- --template python-cli --name Reports --strategy tdd`.

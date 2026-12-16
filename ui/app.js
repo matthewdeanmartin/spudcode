@@ -3,6 +3,8 @@ const Inspector={props:['data'],emits:['close'],setup(props,{emit}){
   const search=ref(''),kind=ref(''),expanded=ref(false);
   return ()=>{
     const all=props.data.events;
+    const summary=e=>[e.kind,e.name,e.stage,e.target,e.shell,e.from,e.to,e.reason,Number.isFinite(e.ms)?e.ms+'ms':'']
+      .filter(v=>typeof v==='string'&&v).join(' ').slice(0,140);
     const rows=all.filter(e=>(!kind.value||e.kind===kind.value)&&(!search.value||JSON.stringify(e).toLowerCase().includes(search.value.toLowerCase())));
     return h('dialog',{class:'xray','aria-label':'Session X-ray',onVnodeMounted:v=>v.el.showModal(),onClose:()=>emit('close')},[
       h('div',{class:'row'},[h('h2','Session X-ray · '+props.data.title),button('Close X-ray',e=>e.currentTarget.closest('dialog').close())]),
@@ -15,7 +17,7 @@ const Inspector={props:['data'],emits:['close'],setup(props,{emit}){
         h('b',rows.length+' of '+all.length)
       ]),
       ...rows.map(e=>h('details',{key:e.seq+'-'+expanded.value,open:expanded.value},[
-        h('summary','#'+e.seq+' · '+new Date(e.at).toLocaleTimeString()+' · '+[e.kind,e.name,e.stage,e.target,e.shell,e.from,e.to,e.reason,e.ms!=null?e.ms+'ms':''].filter(Boolean).join(' ').slice(0,140)),
+        h('summary','#'+e.seq+' · '+new Date(e.at).toLocaleTimeString()+' · '+summary(e)),
         h('pre',JSON.stringify(e,null,2))
       ]))
     ]);
@@ -270,7 +272,7 @@ pages.workspace={setup(){
           conversations(s,busy),
           button('X-ray',()=>inspect(s.active),false,'usa-button--outline'),
           focused?h('label',[h('input',{type:'checkbox',checked:follow.value,onChange:e=>{follow.value=e.target.checked;if(e.target.checked)latest()}}),' Follow']):null,
-          s.tdd?h('label',['Workflow ',h('select',{value:s.strategy,disabled:busy,onChange:e=>{
+          s.tdd?h('label',['Workflow ',h('select',{'aria-label':'Workflow',value:s.strategy,disabled:busy,onChange:e=>{
             const strategy=e.target.value;
             action(async()=>{await api('strategy',{strategy,name:s.name,active:s.active});s.strategy=strategy});
           }},[h('option',{value:'guided'},'Guided checks'),h('option',{value:'tdd'},'Test first (TDD)')])]):null,

@@ -6,6 +6,21 @@ function dropdown(label,field,items){
 const challenge=id=>id==='kiosk'?'Kiosk blog':'Second Date';
 const scoreText=r=>r.score==null?'—':r.score+'/9';
 pages.bench={setup(){
+  const inspection=ref(null);
+  async function inspectFile(e){
+    const file=e.target.files[0];
+    if(!file)return;
+    e.target.value='';
+    error.value='';
+    try{
+      if(file.size>32*1024*1024)throw Error('Choose a trace under 32 MiB.');
+      const run=JSON.parse(await file.text());
+      if(!Array.isArray(run.events)||!run.events.length||run.events.length>10000||
+        !run.events.every(row=>row&&typeof row.kind==='string'&&Number.isSafeInteger(row.seq)&&Number.isFinite(row.at)))
+        throw Error('Choose a private SpudCode run JSON with numbered events.');
+      inspection.value={title:file.name,events:run.events};
+    }catch(err){error.value=err instanceof SyntaxError?'Invalid benchmark JSON.':err.message}
+  }
   const history={model:ref(''),app:ref(''),mode:ref('')};
   const finding=ref(false),diagnostic=ref('');
   async function discover(){
@@ -61,6 +76,12 @@ pages.bench={setup(){
         diagnostic.value?h('p',{role:'status'},[diagnostic.value,' ',link('models','Provider settings'),' ',button('Retry',discover,finding.value,'usa-button--unstyled')]):null
       ]),
       error.value?h('p',{class:'error'},error.value):null,
+      !demoSite?h('details',{class:'credit'},[
+        h('summary','Inspect a private benchmark trace'),
+        h('p','Open an exported JSON run from this computer. It stays in this tab. Older runs may omit model inputs, outputs and file edits.'),
+        h('label',['Private trace ',h('input',{type:'file',accept:'.json',onChange:inspectFile})])
+      ]):null,
+      inspection.value?h(Inspector,{data:inspection.value,onClose:()=>inspection.value=null}):null,
       h('h2','Run history'),
       h('p','These models come from recorded runs. Playback works even when no model is connected.'),
       h('div',{class:'historyFilters'},filters.map(([key,f])=>{
@@ -75,6 +96,7 @@ pages.bench={setup(){
         r?h('section',{class:'inspect'},[
           h('h2',challenge(r.app)+' · '+scoreText(r)),
           h('strong',r.model),
+          !demoSite&&r.status!=='recorded'?button('Benchmark X-ray',()=>inspection.value={title:r.model,events:r.events.slice()}):null,
           h('p',[r.mode,r.status,r.stopReason,r.elapsedMs?Math.round(r.elapsedMs/1000)+'s':null].filter(Boolean).join(' · ')),
           h('p',r.app==='kiosk'?'Score measures store behavior. Browser UI unverified.':'Nine terminal transcripts.'),
           r.providerError?h('p',{class:'error'},'Provider error during this session. Any saved submission was still graded.'):null,

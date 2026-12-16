@@ -2,7 +2,7 @@
 const {h,createApp,ref,nextTick,onMounted,onUnmounted}=Vue;
 const demoSite=!!window.SpudDemo;
 const disconnected=ref(''),notice=ref('');
-let prefix;
+let prefix,canLaunch=false;
 async function request(path,data,token){
   const headers={'Content-Type':'application/json'};
   if(token)headers.Authorization='Bearer '+token;
@@ -20,18 +20,19 @@ async function connect(){
   const token=/^#[0-9a-f]{64}$/.test(location.hash)?location.hash.slice(1):'';
   if(token)history.replaceState(null,'',location.pathname);
   try{
-    prefix=(await request('/bootstrap',{},token)).prefix;
-    await api('about');
+    const access=await request('/bootstrap',{},token);
+    prefix=access.prefix;canLaunch=access.canLaunch;
+    about.value=await api('about');
   }catch(e){disconnected.value=e.message}
 }
 function reconnect(){
   return panel('Reconnect to SpudCode',[
     h('p',disconnected.value),
-    h('p','Open a new workspace tab in your default browser. Then retry this tab in the same browser profile. Allow cookies for this local address.'),
-    button('Open connected tab',async()=>{
+    h('p',canLaunch?'Open a new workspace tab in your default browser. Then retry this tab in the same browser profile. Allow cookies for this local address.':'Use the original launch link in this browser profile. If it expired, restart SpudCode for a new link.'),
+    canLaunch?button('Open connected tab',async()=>{
       try{await request('/reconnect',{});notice.value='Check your default browser for the new tab.'}
       catch(e){notice.value='Automatic launch unavailable. '+e.message}
-    }),button('Retry this tab',()=>location.reload(),false,'usa-button--outline'),
+    }):null,button('Retry this tab',()=>location.reload(),false,'usa-button--outline'),
     h('p',{role:'status'},notice.value)
   ]);
 }
@@ -96,7 +97,7 @@ async function mount(){
   }
   sync();
   addEventListener('hashchange',sync);
-  if(!disconnected.value)api('about').then(v=>about.value=v).catch(e=>about.value={hash:e.message,licenses:{}});
+  if(demoSite)api('about').then(v=>about.value=v).catch(e=>about.value={hash:e.message,licenses:{}});
   createApp({setup(){return ()=>disconnected.value?reconnect():[
     h('header',h('div',{class:'wrap row'},[
       h('strong',{class:'brand'},'🥔 SpudCode'),h('div',{class:'identity'},[

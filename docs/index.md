@@ -14,7 +14,7 @@ Use Node.js 22.13+ with npm. Run commands in the SpudCode directory. If you have
 | Prepare execution | `npm run setup` | Install locked packages and build Linux amd64 Docker images |
 | Run checks | `npm run web` or `npm run cli` | Sandbox mode |
 
-The first three work without npm install or Docker. Open the private loopback URL printed by the web command. Keep the URL private and stop the process with Ctrl+C when finished. Docker Desktop should be running in Linux container mode before setup. On Windows, make sure the Docker CLI is on PATH.
+The first three work without npm install or Docker. The web command opens your browser. Keep the printed fallback link private and stop the process with Ctrl+C when finished. Docker Desktop should be running in Linux container mode before setup. On Windows, make sure the Docker CLI is on PATH.
 
 ## Connect a model
 

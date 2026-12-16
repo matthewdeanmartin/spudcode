@@ -34,11 +34,11 @@ async function check(){
     await page.locator('#new-name').waitFor();
     await link('Benchmarks');
     await page.locator('.timeline button').first().waitFor();
-    assert.equal(await page.locator('.runItem').count(),90);
+    assert.equal(await page.locator('.runItem').count(),110);
     const history=page.getByLabel('Recorded model');
     await history.selectOption('qwen/qwen3-14b');
     const count=await page.locator('.runItem').count();
-    assert.ok(count>0&&count<90);
+    assert.ok(count>0&&count<110);
     await history.selectOption('');
     const filter=page.getByLabel('Filter runs');
     await filter.fill('neutral');
@@ -53,6 +53,8 @@ async function check(){
     await page.locator('.runItem').first().click();
     await page.getByText('Compare greeting starter').click();
     await page.getByText(/Compared with .*Greeting/).waitFor();
+    await filter.fill('tdd');
+    assert.equal(await page.locator('.runItem').count(),20);
     await filter.fill('skills');
     assert.equal(await page.locator('.runItem').count(),20);
     await page.locator('.runItem').first().click();
@@ -120,7 +122,7 @@ async function check(){
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,name);
     }
     assert.deepEqual(errors,[]);
-    console.log('Pages works at a project subpath. 90 runs, playback, comparison, browser storage, navigation and mobile checks passed.');
+    console.log('Pages works at a project subpath. 110 runs, playback, comparison, browser storage, navigation and mobile checks passed.');
   }finally{server.close();await browser.close()}
 }
 check().catch(e=>{console.error(e);process.exitCode=1});

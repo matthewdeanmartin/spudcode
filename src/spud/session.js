@@ -184,13 +184,15 @@ class Session {
             if(!args||Array.isArray(args)||typeof args!=='object')throw Error('Expected object arguments');
             target=String(args.path||args.name||args.gate||args.command||args.query||'').slice(0,180);
             send('request',{id,name,target,...((this.record||this.threads)?{args}:{})});
-            testFirst?.allow(name,args.path);
-            result=await this.tools.execute(name,args,signal);
+            if(testFirst){
+              try{testFirst.allow(name,args.path)}catch(e){result={ok:false,blocked:true,text:e.message}}
+            }
+            if(!result)result=await this.tools.execute(name,args,signal);
             if(result.changed){this.verification=null;this.persist?.()}
           }catch(e){result={ok:false,text:e.message}}
           signal.throwIfAborted();
           if(result.changed)failedEdits.delete(target);
-          if(!result.ok&&this.tools.alternate&&['patch','apply_diff'].includes(name)){
+          if(!result.ok&&!result.blocked&&this.tools.alternate&&['patch','apply_diff'].includes(name)){
             if(!names.includes('apply_diff')){schemas.push(this.tools.alternate);names.push('apply_diff')}
             const count=(failedEdits.get(target)||0)+1;
             failedEdits.set(target,count);

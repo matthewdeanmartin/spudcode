@@ -6,11 +6,12 @@ const {redact}=require('./public-traces.cjs');
 const models=require('../bench/results/capability-v1.json').map(r=>r.model);
 const conditions=['control-dating','neutral-dating','control-kiosk','neutral-kiosk'];
 function compile(dirs,skills=false){
+  const tdd=skills==='tdd';
   assert.equal(dirs.length,skills?2:4,'Expected greeting dating, neutral dating, greeting kiosk and neutral kiosk');
   const rows=[];
-  for(const [i,label] of (skills?['skills-dating','skills-kiosk']:conditions).entries()){
+  for(const [i,label] of (tdd?['tdd-dating','tdd-kiosk']:skills?['skills-dating','skills-kiosk']:conditions).entries()){
     const [condition,app]=label.split('-');
-    const tag=skills?'spud-s23-skills':condition==='control'?'spud-s22-control':'spud-s22';
+    const tag=tdd?'spud-s27':skills?'spud-s23-skills':condition==='control'?'spud-s22-control':'spud-s22';
     const dir='templates/'+(app==='dating'?'python-cli':'browser');
     const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).replace(/\r\n/g,'\n');
     const seed=Object.fromEntries(git('ls-tree','-r','--name-only',tag,dir).trim().split('\n').map(file=>[
@@ -19,7 +20,8 @@ function compile(dirs,skills=false){
     for(const model of models){
       const file=path.join(dirs[i],model.replace('/','-')+'.json');
       const r=JSON.parse(fs.readFileSync(file,'utf8'));
-      assert.equal(r.app,app);assert.equal(r.model,model);assert.equal(r.mode,'template');
+      assert.equal(r.app,app);assert.equal(r.model,model);assert.equal(r.mode,tdd?'tdd':'template');
+      if(tdd){assert.equal(r.teaching,false);assert.ok(r.events.some(e=>e.stage==='red'))}
       assert.deepEqual(r.initial,seed);
       const {score,elapsedMs,stopReason,toolCalls}=r;
       assert.ok(score===null||Number.isInteger(score)&&score>=0&&score<=9);
@@ -35,7 +37,7 @@ function compile(dirs,skills=false){
       const {tests,caughtBroken}=r.details;
       assert.ok([undefined,'absent','empty','passed','failed'].includes(tests));
       assert.ok([undefined,true,false].includes(caughtBroken));
-      rows.push({...(skills?{restored:events.some(e=>e.kind==='restore')}:{}),testChanged,htmlChanged,tests,caughtBroken,cost,id:label+'-'+models.indexOf(model),app,model,tag,mode:skills?'Skills':condition==='control'?'Greeting':'Neutral',status:'recorded',
+      rows.push({...(skills?{restored:events.some(e=>e.kind==='restore')}:{}),testChanged,htmlChanged,tests,caughtBroken,cost,id:label+'-'+models.indexOf(model),app,model,tag,mode:tdd?'TDD':skills?'Skills':condition==='control'?'Greeting':'Neutral',status:'recorded',
         score,elapsedMs,stopReason,providerError,toolCalls,events});
     }
   }

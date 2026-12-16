@@ -51,7 +51,7 @@ In a sandboxed Python or JavaScript template, select **Workflow → Test first (
 
 1. The agent can inspect files and must change the template test first. The harness runs it immediately.
 2. An import failure opens a setup step for a stub. Setup alone cannot satisfy red. An assertion failure in the designated file unlocks implementation.
-3. The agent edits, investigates, and calls `run_tests`. A changed test restarts red. A passing suite allows refactoring, another test cycle or a final answer. Delivery rechecks the files. Prior passing snapshots remain available if an attempt fails.
+3. The agent edits, investigates, and calls `run_tests`. A changed test restarts red. If the corrected test already passes, the harness also tries it against the earlier implementation in a disposable copy. A failing assertion there can confirm red. A passing suite allows refactoring, another test cycle or a final answer. Delivery rechecks the files. Prior passing snapshots remain available if an attempt fails.
 4. Open **X-ray** for phase changes, Docker commands and output. A passing test does not prove the assertion reflects the intended behavior. Use Guided checks for exploration, questions or tasks that should already pass.
 
 Other stacks still use Guided checks. The public demo plays recordings and cannot run these tests.

@@ -18,6 +18,7 @@ async function main(){
   const app=await listen({launch:url=>{link=url},tools,model,mode:'sandbox'});
   try{
     const page=await (await browser.newContext()).newPage();
+    page.setDefaultTimeout(12000);
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(app.url);
@@ -26,6 +27,31 @@ async function main(){
     const {origin}=new URL(app.url);
     await other.goto(origin+'/#/projects');
     await other.getByText(/preview has no project library/).waitFor();
+    await other.getByRole('link',{name:'Benchmarks',exact:true}).click();
+    await other.getByText('Inspect a private benchmark trace').click();
+    const trace=other.getByLabel('Private trace',{exact:true});
+    await trace.setInputFiles(process.env.SPUD_TRACE||{name:'fixture.json',mimeType:'application/json',
+      buffer:Buffer.from(JSON.stringify({events:[{kind:'tool',seq:28,at:1,text:'beforeEach is not defined'}]}))});
+    await other.getByLabel('Search events').fill('beforeEach is not defined');
+    const entry=other.locator('.xray details').filter({hasText:'#28 ·'}).first();
+    await entry.locator('summary').click();
+    assert.match(await entry.locator('pre').innerText(),/beforeEach is not defined/);
+    await other.getByText('Close X-ray').click();
+    const previousModels=model.models;
+    model.models=async()=>{throw Error('Provider fixture offline')};
+    await other.getByRole('link',{name:'Settings',exact:true}).click();
+    await other.getByText('Provider fixture offline',{exact:true}).waitFor();
+    const settings=other.locator('.preferences aside');
+    const top=(await settings.boundingBox()).y;
+    await settings.getByText('Privacy',{exact:true}).click();
+    assert.equal(await other.getByText('Provider fixture offline',{exact:true}).count(),0);
+    assert.equal((await settings.boundingBox()).y,top);
+    await other.getByRole('link',{name:'Benchmarks',exact:true}).click();
+    await other.getByText('Provider settings',{exact:true}).waitFor();
+    assert.ok(await other.getByLabel('Recorded model').locator('option').count()>1);
+    model.models=previousModels;
+    await other.getByText('Retry',{exact:true}).click();
+    await other.waitForFunction(()=>document.querySelector('.chooser select')?.value==='demo');
     await other.close();
     const guest=await browser.newPage();
     await guest.goto(origin+'/#/bench');
@@ -75,6 +101,14 @@ async function main(){
       await page.getByText('Review starter files and checks').click();
       await page.getByText('src/main.mjs',{exact:true}).first().click();
       await page.getByText('Create project').click();
+      const workflow=page.getByLabel('Workflow',{exact:true});
+      await page.getByText('Run checks').waitFor();
+      await workflow.selectOption('tdd');
+      await page.waitForFunction(()=>context.value.strategy==='tdd');
+      await page.reload();
+      await page.waitForFunction(()=>document.querySelector('.sessionbar select')?.value==='tdd');
+      await workflow.selectOption('guided');
+      await page.waitForFunction(()=>context.value.strategy==='guided');
       await page.getByText('Run checks').click();
       await page.getByText('Scaffold ready',{exact:true}).waitFor();
       await page.locator('.meta').evaluate(e=>e.open=true);

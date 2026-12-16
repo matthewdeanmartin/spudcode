@@ -5,7 +5,7 @@ function eventName(e){
 }
 function metrics(r){
   const tools=r.events.filter(e=>e.kind==='tool');
-  const tokens=r.events.reduce((n,e)=>n+(e.output||0),0);
+  const tokens=r.events.reduce((n,e)=>n+(e.kind==='usage'&&Number.isFinite(e.output)?e.output:0),0);
   const edits=tools.filter(e=>e.changed);
   return [scoreText(r),tools.length,tools.filter(e=>!e.ok).length,tools.filter(e=>!e.ok&&e.name==='patch').length,edits.length,
     r.events.filter(e=>e.stage==='recover'||e.kind==='recommendation').length,

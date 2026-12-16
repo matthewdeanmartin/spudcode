@@ -14,6 +14,9 @@ async function check(){
     page.on('response',r=>{if(!r.ok())errors.push(r.url())});
     page.on('request',r=>{if(!r.url().startsWith(base)&&!r.url().startsWith('data:'))errors.push(r.url())});
     await page.goto(base);
+    await page.getByText('Why a kiosk run fell from 9 to 1').click();
+    await page.locator('.vp-doc table').waitFor();
+    await page.goto(base);
     await page.getByText('Read the guide').click();
     await page.getByText('Watch a run',{exact:true}).first().click();
     await page.locator('video').waitFor();

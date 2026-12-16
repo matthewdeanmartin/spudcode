@@ -54,3 +54,29 @@ test('editing the test to force a pass cannot bypass the green phase',async()=>{
   const r=await run([[path,'fail'],[path,'weakened']],async({project})=>project[path]==='fail'?red:ok);
   assert.equal(r.result.reason,'failed_check');
 });
+
+test('a nested TAP assertion counts, a zero-exit suite setup failure does not',()=>{
+  const {testReport}=require('../src/spud/workflow');
+  const js={stack:'javascript',test:path};
+  assert.equal(assertionFailure(js,{status:1,stdout:red.stdout.replace(/^/gm,'    ')}),true);
+  const run={status:0,stdout:[
+    'not ok 1 - example',"  type: 'suite'","  location: '/tmp/check-Zx9/test/app.test.mjs:13:1'",
+    "  error: 'hook is not defined'","  name: 'ReferenceError'",'  ...','# tests 0','# pass 0'
+  ].join('\n')};
+  assert.equal(assertionFailure(js,run),false);
+  const report=testReport('javascript',run);
+  assert.equal(report.ok,false);
+  assert.match(report.text,/test\/app.test.mjs:13:1.*ReferenceError.*hook is not defined/);
+  assert.doesNotMatch(report.text,/check-Zx9/);
+  assert.equal(testReport('javascript',{status:0,stdout:'not ok 1 - future # TODO\n# pass 1'}).ok,true);
+});
+
+test('a repaired test must distinguish the original implementation from the current one',async()=>{
+  for(const discriminates of [true,false]){
+    const source='src/app.mjs';
+    const r=await run([[path,'wrong expectation'],[source,'implementation'],[path,'corrected'],null],
+      async({project:p})=>p[path]==='wrong expectation'||(discriminates&&p[source]!=='implementation')?red:ok);
+    assert.equal(r.result.reason,discriminates?'answered':'failed_check');
+    assert.equal(r.project.read(source),'implementation');
+  }
+});
