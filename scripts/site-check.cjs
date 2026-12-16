@@ -25,7 +25,7 @@ async function check(){
       await img.scrollIntoViewIfNeeded();
       await img.evaluate(i=>i.decode());
     }
-    assert.equal(await page.locator('.vp-doc img').count(),3);
+    assert.equal(await page.locator('.vp-doc img').count(),4);
     assert.deepEqual(errors,[]);
     console.log('Guide navigation, screenshots, WebM and asciicast playback passed.');
   }finally{server.close();await browser.close()}

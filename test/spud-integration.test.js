@@ -49,11 +49,12 @@ test('readiness is distinct from delivery, including a test-only edit',async()=>
   const contract=contractFor('python-cli'),files=filesFor('python-cli');
   const execute=async()=>({status:0,stdout:'1 passed'});
   assert.equal((await contract.check(files,execute,undefined,'health')).ok,true);
-  for(const candidate of [files,{...files,'tests/test_cli.py':'assert True'}]){
+  for(const candidate of [files,{...files,'README.md':'notes'},{...files,'tests/test_cli.py':'assert True'}]){
     const r=await contract.check(candidate,execute);
     assert.equal(r.ok,false);
     assert.equal(r.gate,'scaffold');
   }
+  assert.equal((await contract.check({...files,'app.py':'print(123)'},execute)).gate,'smoke');
   const tools=await toolbox({template:'python-cli',mode:'workspace'});
   tools.worker={execute};
   const model={connect:()=> 'fixture',chat:()=>({message:{content:'All done'}})};

@@ -2,8 +2,8 @@
 // Local, explicit redaction step. Never run against the project library or in Pages CI.
 const fs=require('node:fs'),path=require('node:path');
 const results=require('../bench/results/spud-s9.json');
-const names=new Set(['run','run_tests','write_file','patch','bash','list_files','search','read_file','memory_load','memory_remember','use_skill']);
-const files=new Set(['game.py','index.html','app.mjs','store.mjs','store.test.mjs']);
+const names=new Set(['run_gate','apply_diff','run','run_tests','write_file','patch','bash','list_files','search','read_file','memory_load','memory_remember','use_skill']);
+const files=new Set(['main.py','app.py','tests/test_cli.py','src/main.mjs','src/app.mjs','src/store.mjs','test/app.test.mjs','game.py','index.html','app.mjs','store.mjs','store.test.mjs']);
 const kinds=new Set(['usage','warning','tool','stage','stop','restore','error']);
 function redact(events){
   const start=events[0].at;
@@ -21,7 +21,7 @@ function redact(events){
     if(e.kind==='usage'){
       for(const k of ['turn','input','output'])if(Number.isSafeInteger(e[k]))safe[k]=e[k];
     }
-    if(e.kind==='stage'&&['work','recover','verify','deliver','handoff'].includes(e.stage))safe.stage=e.stage;
+    if(e.kind==='stage'&&['work','recover','verify','layout','syntax','tests','deliver','handoff'].includes(e.stage))safe.stage=e.stage;
     return safe;
   });
 }

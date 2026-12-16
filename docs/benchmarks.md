@@ -1,6 +1,6 @@
 # Benchmarks
 
-The public demo has 30 recorded OpenRouter attempts across two tasks and three conditions. Compare tool choices, inspect a failed patch and look at elapsed time. Missing submissions count as zero. The kiosk score measures the data store. A single attempt cannot establish which model is best.
+The public demo has 70 recorded OpenRouter attempts across two tasks. The first 30 compare guided runs with a tool-only baseline. Another 40 pair greeting examples with neutral starters across ten models and two tasks. Filter by **Greeting** or **Neutral**, select a run and choose **Compare** to inspect the matching attempt. These two experiments used different harness versions. Compare starters within the paired experiment. Compare tool choices, inspect a failed patch and look at elapsed time. Missing submissions count as zero. The kiosk score measures the data store. Review the starter-file indicators as well. The test report shows whether the project's tests caught a deliberately broken store. An untouched test file can pass without testing the requested features. A single attempt cannot establish which model is best.
 
 For a new run, use **Benchmarks** or `/bench` in the installed sandbox after setup. Choose a local model, Second Date or the kiosk blog, a strategy and a time limit of 1–766 seconds. Each starts a fresh Docker project.
 
@@ -10,4 +10,4 @@ For a new run, use **Benchmarks** or `/bench` in the installed sandbox after set
 
 Private traces, proposed edits, resulting files and scores stay under `~/.spudcode/runs`. Use `/runs` and `/replay` or compare in the web interface. Eliza practice sessions never enter these results.
 
-[Benchmark methodology](https://github.com/matthewdeanmartin/spudcode/blob/main/bench/README.md) · [Recorded results](https://github.com/matthewdeanmartin/spudcode/blob/main/bench/results/spud-s9.md)
+[Starter experiment results](https://github.com/matthewdeanmartin/spudcode/blob/main/bench/results/spud-s22.md) · [Benchmark methodology](https://github.com/matthewdeanmartin/spudcode/blob/main/bench/README.md) · [Recorded results](https://github.com/matthewdeanmartin/spudcode/blob/main/bench/results/spud-s9.md)

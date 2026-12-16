@@ -51,8 +51,8 @@ class Threads{
   }
   resume(version){
     const t=this.current;
-    if(t.version!==version&&t.history.length){
-      t.history=[];
+    if(t.version!==version&&(t.history.length||t.notes?.length)){
+      t.history=[];t.notes=[];
       this.append({kind:'warning',at:Date.now(),text:'Project files changed. Starting with fresh model context. Earlier messages remain in the transcript.'});
     }
     return t.history.filter(m=>['user','assistant'].includes(m.role)).slice(-6);

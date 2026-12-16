@@ -74,7 +74,7 @@ class Workflow{
     this.session.verification=record;
     if(record.ok){
       this.best=revisions.capture('Verified',true);
-      this.move(finish?'deliver':'work','Checks passed · '+record.text);
+      this.move(finish?'deliver':'work',(record.gate==='smoke'?'Starter checks only · ':'Checks passed · ')+record.text);
     }else{
       this.move('recover','Checks failed · '+record.text);
       const next={
@@ -107,7 +107,7 @@ class Workflow{
       if(!routes[this.state].includes('deliver'))this.move('work');
       this.move('deliver');
     }
-    s.emit('stage',{stage:'deliver',text:s.verification?.ok?'Public checks passed':'Partial · no current passing checks'});
+    s.emit('stage',{stage:'deliver',text:s.verification?.gate==='smoke'?'Starter checks only · behavior unverified':s.verification?.ok?'Public checks passed':'Partial · no current passing checks'});
   }
 }
 module.exports={Workflow,testReport,routes};

@@ -63,6 +63,8 @@ async function start(session,mode,library){
         if(['/quit','/q'].includes(cmd))break;
         if(['/show','/edit','/find','/name','/save','/new','/open','/restore','/diff'].includes(cmd)&&!p)
           throw Error('Choose workspace or sandbox mode first');
+        if(session.tools.chat&&['/files','/show','/edit','/find','/undo','/restore','/history','/diff','/check','/save'].includes(cmd))
+          throw Error('Session Project is conversation only. Use /new for a coding project.');
         switch(cmd){
           case '/model':{
             const ids=await models();
@@ -141,7 +143,7 @@ async function start(session,mode,library){
             for(const event of runs.read(id).events)console.log(clean(render(event)));
             break;
           }
-          case '/clear':session.history=[];session.persist?.();break;
+          case '/clear':session.history=[];session.tools.notes?.clear();session.persist?.();break;
           case '/sessions':case '/chat':case '/switch':case '/rename':case '/archive':case '/transcript':{
             const threads=session.threads;
             if(!threads)throw Error('Name this workspace with /name first.');

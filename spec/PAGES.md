@@ -12,14 +12,16 @@ recorded experiments. It does not run submitted code. Browser storage is
 local to the origin and can be cleared. Use fictional samples on shared
 machines. Optional Chrome prompting starts only on explicit interaction.
 Eliza is exclusive to the static demo. It feeds keyword-based random tool
-calls through the shared session and workflow on a disposable one-line file.
+calls through the shared session and workflow in a disposable exercise or a browser-only project.
 A text comparison replaces execution. No practice session enters benchmark data.
 The installed app handles Docker and locally served models.
 
 ## What is public
 
 The bundled ui/runs.json contains 30 real OpenRouter sessions from the
-two-app comparison. Events contain relative times, tool categories, known
+two-app comparison. ui/template-runs.json adds 40 matched template runs.
+Use scripts/template-results.cjs with the four private folders described in
+[the starter report](../bench/results/spud-s22.md). Events contain relative times, tool categories, known
 challenge filenames, coarse errors, edits and usage counts. There are no
 raw answers, prompts, shell commands, arbitrary tool arguments, private
 paths or submitted programs. Historical edits cannot be reconstructed.

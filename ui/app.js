@@ -21,14 +21,16 @@ pages.workspace={setup(){
   let timer,closed=false,generation=0;
   async function change(op,id){
     if(locked.value)return;
+    const draft=text.value,attached=attachment.value;
+    if(op!=='rename'&&draft.trim()&&!confirm('Discard the unsent message and change sessions?'))return;
     const title=['new','rename'].includes(op)?prompt('Session title',op==='rename'?state.value.threads.find(t=>t.id===id).title:''):undefined;
     if(title===null)return;
     locked.value=true;
     try{
-      await api('thread',{op,id,title});
+      await api('thread',{op,id,title,name:state.value.name,active:state.value.active});
       generation++;
       clearTimeout(timer);
-      text.value='';attachment.value='';feed.value=[];
+      text.value=op==='rename'?draft:'';attachment.value=op==='rename'?attached:'';feed.value=[];
       await poll();
     }finally{locked.value=false}
   }
@@ -128,7 +130,7 @@ pages.workspace={setup(){
     ]);
   }
   function revisions(s,busy){
-    if(!s.revisions?.length||s.revisions.length<2)return null;
+    if(s.chat||!s.revisions?.length||s.revisions.length<2)return null;
     const restore=id=>action(async()=>{
       await api('restore',{id});
       saving.value='';file.value='';
@@ -223,7 +225,7 @@ pages.workspace={setup(){
               onChange:e=>action(()=>api('select',{id:e.target.value}))},
               [...new Set([currentModel,...models.value])].filter(Boolean).map(id=>h('option',{value:id,title:id},id.split(/[\\/]/).at(-1)))),
             h('p',{class:'endpoint'},s.endpoint),
-            h('dl',['Stack',s.stack,'Access',s.mode].map((v,i)=>h(i%2?'dd':'dt',v))),
+            s.chat?null:h('dl',['Stack',s.stack,'Access',s.mode].map((v,i)=>h(i%2?'dd':'dt',v))),
             h('p',demoSite?(s.model==='Browser AI'?'Browser AI gives advice only. An attached file shares up to 4,096 characters with the on-device model.':s.chat?'Practice conversation only.':'Eliza can read a file and add a practice comment. No execution or grading.'):s.chat?'Conversation only.':s.mode==='sandbox'?'Programs run in disposable Docker containers.':s.mode==='workspace'?'Editing only. Execution is disabled.':'Text only. No file access.'),
             s.pending?button('Resume handoff',()=>action(()=>api('resume')),busy):null
           ]),
@@ -233,7 +235,7 @@ pages.workspace={setup(){
             !s.files.length?h('p','Files you create will appear here.'):button(demoSite?'Browse files':'Browse and export',()=>go('files'),busy,'usa-button--outline'),
             saving.value?h('p',saving.value):null
           ]):null,
-          s.verification?h('section',[h('strong',s.verification.gate==='scaffold'?'Scaffold ready':s.verification.ok?'Checks passed':'Checks failed'),h('pre',s.verification.text)]):null,
+          s.verification?h('section',[h('strong',s.verification.gate==='smoke'?'Starter checks only':s.verification.gate==='scaffold'?'Scaffold ready':s.verification.ok?'Checks passed':'Checks failed'),h('pre',s.verification.text)]):null,
           demoSite&&s.undo?h('section',[
             button('View changes',()=>action(async()=>{code.value=(await api('diff')).content;file.value='Last edit'})),
             button('Undo last change',()=>action(()=>api('restore')),busy,'usa-button--outline')

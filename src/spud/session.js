@@ -35,6 +35,7 @@ class Session {
     this.revisions.capture('Manual edit');
     this.verification=null;
     this.history=[];
+    this.tools.notes?.clear();
     this.pending=null;
     this.persist?.();
     this.emit('edit',{text:'Edited '+path+' · recheck before delivery.'});
@@ -46,6 +47,7 @@ class Session {
     this.undoId=prior.id;
     this.pending=null;
     this.history=[];
+    this.tools.notes?.clear();
     this.verification=null;
     this.persist?.();
     this.emit('restore',{text:'Restored #'+id+' · run checks again.'});
@@ -82,11 +84,11 @@ class Session {
     const schemas=[...this.tools.schemas];
     const failedEdits=new Map();
     const names=schemas.map(t=>t.function.name);
+    if(this.threads)send('task',{text:prompt});
     const flow=this.contract&&this.tools.worker?new Workflow(this,this.contract):null;
     if(flow)this.verification=null;
     const end=(reason,text='')=>{flow?.finish(reason);send('stop',{reason});return {reason,text,calls,verification:this.verification}};
     try {
-      if(this.threads)send('task',{text:prompt});
       send('model',{id:await this.model.connect(signal)});
       turns: for(let turn=1;turn<=this.maxTurns;turn++){
         signal.throwIfAborted();

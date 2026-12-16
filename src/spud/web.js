@@ -23,7 +23,7 @@ const assets=new Map([
 async function listen({library,prior,name,tools,model,fallback,mode,stack='python',port=0}){
   const key=randomBytes(32).toString('hex');
   const info=require('./public').about();
-  const recorded=require('../../ui/runs.json');
+  const recorded=require('../../ui/runs.json').concat(require('../../ui/template-runs.json'));
   const bench=new (require('./benchmarks').Benchmarks)();
   const events=[];
   const catalog=require('./catalog');
@@ -80,6 +80,7 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
       if(req.url==='/read'&&tools.project)return json(200,{content:tools.project.read(input.path)});
       if(session.active)return json(409,{error:'Task already running'});
       if(req.url==='/thread'&&threads){
+        if(input.active&&(session.name!==input.name||threads.active!==input.active))throw Error('Project or session changed. Refresh first.');
         session.changeThread(input);
         return json(200,{});
       }
@@ -115,6 +116,7 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
       }
       if(req.url==='/snapshot'&&tools.project)return json(200,{files:tools.project.snapshot(),name:session.name,version:require('./revisions').digest(tools.project.snapshot())});
       if(req.url==='/edit'&&tools.project&&!tools.chat){
+        if(input.name&&input.name!==session.name)throw Error('Project changed. Refresh first.');
         if(input.version!==require('./revisions').digest(tools.project.snapshot()))throw Error('Project changed. Reopen before editing.');
         session.manualEdit(input.path,()=>tools.project.write(input.path,input.content));
         return json(200,{error:session.saveError});
@@ -125,7 +127,7 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
         session.restore(input.id);
         return json(200,{});
       }
-      if(req.url==='/save'&&tools.project)return json(200,{path:tools.project.save()});
+      if(req.url==='/save'&&tools.project&&!tools.chat)return json(200,{path:tools.project.save()});
       if(req.url==='/models')return json(200,{ids:await session.model.models(new AbortController().signal)});
       if(req.url==='/select'){
         const previous=session;

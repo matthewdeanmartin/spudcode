@@ -44,27 +44,49 @@ class Library{
         if(!Number.isSafeInteger(r.id))throw Error('Invalid revision');
         return {...r,hash:digest(r.files)};
       });
+      // Keep the starter that this project was created with across template upgrades.
+      if(contract?.baseline){
+        const original=prior.baseline||history.items.find(r=>r.id===1)?.files;
+        if(original){
+          const validated=new Project(project.dirs);
+          validated.replace(original);
+          contract.baseline.files=validated.snapshot();
+        }
+      }
       history.seq=Math.max(0,...history.items.map(r=>r.id));
       history.capture('Reopened');
       if(history.items.some(r=>r.id===prior.undo))session.undoId=prior.undo;
     }
     const version=()=>digest(project.snapshot());
     session.threads=new (require('./threads').Threads)(prior?.threads);
-    session.history=session.threads.resume(version());
+    const notes=session.tools.notes;
+    const remember=()=>{
+      session.threads.remember(session.history,version());
+      if(notes)session.threads.current.notes=[...notes];
+    };
+    const resume=()=>{
+      session.history=session.threads.resume(version());
+      if(!notes)return;
+      notes.clear();
+      for(const [key,value] of (session.threads.current.notes||[]).slice(0,16)){
+        if(typeof key==='string'&&key.length<=64&&typeof value==='string'&&value.length<=800)notes.set(key,value);
+      }
+    };
+    if(prior)resume();
     session.changeThread=action=>{
       if(session.active||session.saveError)throw Error('Session busy or not saved');
-      session.threads.remember(session.history,version());
+      remember();
       session.threads.change(action);
       session.pending=null;
-      session.history=session.threads.resume(version());
+      resume();
       session.persist();
       if(session.saveError)throw Error(session.saveError);
     };
     fs.mkdirSync(this.root,{recursive:true,mode:0o700});
     function persist(){
       const temp=file+'.'+randomUUID()+'.tmp',next=randomUUID();
-      session.threads.remember(session.history,version());
-      const payload={version:1,name:name.trim(),stack,threads:session.threads,template:session.tools.chat?'session':contract?.id,updated:Date.now(),token:next,
+      remember();
+      const payload={version:1,baseline:contract?.baseline?.files,name:name.trim(),stack,threads:session.threads,template:session.tools.chat?'session':contract?.id,updated:Date.now(),token:next,
         files:project.snapshot(),undo:session.undoId,revisions:session.revisions.items};
       const lock=file+'.lock';
       const fd=fs.openSync(lock,'wx',0o600);

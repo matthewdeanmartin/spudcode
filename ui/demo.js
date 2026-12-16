@@ -71,7 +71,9 @@
       case 'select':if(running)throw Error('Stop the session first.');model=x.id;return {};
       case 'cancel':running?.cancel();return {};
       case 'run':start(p,x);return {};
-      case 'thread':p.threads.change(x);p.threads.resume(p.version);save();return {};
+      case 'thread':
+        if(p.name!==x.name||p.threads.active!==x.active)throw Error('Session changed');
+        p.threads.change(x);p.threads.resume(p.version);save();return {};
       case 'transcript':return {events:p.threads.get(x.id).events};
       case 'state':return {library:true,name:p?.name,template:p?.template,files:Object.keys(p?.files||{}),persistent,
         mode:'browser',model,stack:templates.find(t=>t.id===p?.template)?.stack||'Conversation',chat:p?.template==='session',
@@ -95,7 +97,7 @@
       case 'restore':project(p).replace(p.undo);delete p.undo;p.threads.resume(p.version);save();return {};
       case 'snapshot':return {files:{...p?.files},version:p?.version,name:p?.name};
       case 'edit':
-        if(!p||p.version!==x.version)throw Error('Refresh this file first.');
+        if(!p||p.name!==x.name||p.version!==x.version)throw Error('Refresh this file first.');
         edit(p,x.path,x.content);p.threads.resume(p.version);save();return {};
       case 'reset':localStorage.removeItem(key);location.reload();return {};
       default:throw Error('Requires the installed app.');

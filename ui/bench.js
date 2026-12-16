@@ -6,7 +6,7 @@ function dropdown(label,field,items){
 const challenge=id=>id==='kiosk'?'Kiosk blog':'Second Date';
 const scoreText=r=>r.score==null?'—':r.score+'/9';
 pages.bench={setup(){
-  const peer=ref(null);
+  const peer=ref(null),filter=ref('');
   const runs=ref([]),current=ref(null),ids=ref([]),model=ref(''),app=ref('kiosk'),strategy=ref('guided'),seconds=ref(766),error=ref(''),busy=ref(false);
   let timer,closed=false;
   async function act(fn){error.value='';try{await fn()}catch(e){error.value=e.message}}
@@ -34,6 +34,8 @@ pages.bench={setup(){
   }
   return ()=>{
     const r=current.value;
+    const visible=runs.value.filter(item=>[item.app,challenge(item.app),item.model,item.mode,item.stopReason].join(' ').toLowerCase().includes(filter.value.toLowerCase()));
+    const pair=r?.tag&&runs.value.find(item=>item.tag&&item.app===r.app&&item.model===r.model&&item.mode!==r.mode);
     return panel('Benchmarks',[
       demoSite?null:h('details',{class:'chooser',open:true},[
         h('summary','Run on this machine'),
@@ -49,13 +51,16 @@ pages.bench={setup(){
       ]),
       error.value?h('p',{class:'error'},error.value):null,
       h('div',{class:'runGrid'},[
-        h('section',[h('h2','Runs'),!runs.value.length?h('p','No runs yet.'):null,
-          ...runs.value.map(item=>button(challenge(item.app)+' · '+scoreText(item)+' · '+item.model.split(/[\\/]/).at(-1)+' · '+item.mode,()=>act(()=>view(item.id)),false,'usa-button--unstyled runItem '+(r?.id===item.id?'selected':'')))]),
+        h('section',[h('div',{class:'filterRuns'},[h('h2','Runs · '+visible.length),
+          h('input',{type:'search','aria-label':'Filter runs',placeholder:'Model, challenge or strategy',value:filter.value,onInput:e=>filter.value=e.target.value})]),!visible.length?h('p',runs.value.length?'No matching runs.':'No runs yet.'):null,
+          ...visible.map(item=>button(challenge(item.app)+' · '+scoreText(item)+' · '+item.model.split(/[\\/]/).at(-1)+' · '+item.mode,()=>act(()=>view(item.id)),false,'usa-button--unstyled runItem '+(r?.id===item.id?'selected':'')))]),
         r?h('section',{class:'inspect'},[
           h('h2',challenge(r.app)+' · '+scoreText(r)),
           h('strong',r.model),
           h('p',[r.mode,r.status,r.stopReason,r.elapsedMs?Math.round(r.elapsedMs/1000)+'s':null].filter(Boolean).join(' · ')),
           h('p',r.app==='kiosk'?'Score measures store behavior. Browser UI unverified.':'Nine terminal transcripts.'),
+          r.providerError?h('p',{class:'error'},'Provider error during this session. Any saved submission was still graded.'):null,
+          pair?button('Compare '+pair.mode.toLowerCase()+' starter',()=>act(async()=>{peer.value=await api('benchmark',{id:pair.id})})):null,
           h('label',['Compare with',h('select',{class:'usa-select',value:peer.value?.id||'',onChange:e=>act(async()=>{peer.value=e.target.value?await api('benchmark',{id:e.target.value}):null})},[
             h('option',{value:''},'Choose another run'),...runs.value.filter(x=>x.app===r.app&&x.id!==r.id).map(x=>h('option',{value:x.id},x.model+' · '+x.mode+' · '+scoreText(x)))
           ])]),

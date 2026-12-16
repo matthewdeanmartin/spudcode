@@ -55,7 +55,7 @@ pages.files={setup(){
           editing.value?h('div',[
             h('textarea',{rows:17,'aria-label':'Source',spellcheck:false,value:draft.value,onInput:e=>draft.value=e.target.value}),
             button('Save edit',()=>act(async()=>{
-              const r=await api('edit',{version:data.value.version,path:active.value,content:draft.value});
+              const r=await api('edit',{name:data.value.name,version:data.value.version,path:active.value,content:draft.value});
               editing.value=false;await refresh();message.value=r.error||'Saved to project. Run checks again.';
             })),button('Cancel edit',()=>editing.value=false,false,'usa-button--outline')
           ]):h('div',[

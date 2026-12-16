@@ -24,6 +24,14 @@ pages.home=()=>panel('Small projects on local hardware',[
       h('p',rows.filter(r=>r.score!=null).length+' submissions · '+rows.filter(r=>r.stopReason==='turn_budget').length+' turn limits')]);
   })),
   h('p','One attempt per model and condition. Missing submissions earn no points. The blog score measures the store only.'),
+  h('h2','Starter comparison'),
+  h('p','Same ten models and acceptance checks. Each starts with either a greeting example or a domain-neutral shell. Filter Benchmarks by Greeting or Neutral to compare individual runs.'),
+  h('div',{class:'templateGrid'},['dating','kiosk'].map(app=>h('section',[
+    h('b',challenge(app)),...['Greeting','Neutral'].map(mode=>{
+      const rows=records.filter(r=>r.app===app&&r.mode===mode);
+      return h('p',mode+' · '+rows.reduce((n,r)=>n+(r.score||0),0)+' / 90 · '+rows.filter(r=>r.stopReason==='deadline'||r.providerError).length+' deadlines or provider errors');
+    })
+  ]))),
   h('details',{class:'credit'},[h('summary','Demo data and privacy'),h('p','Use fictional examples. Reset removes only SpudCode demo projects on this browser.'),button('Reset demo projects',()=>{if(confirm('Remove all demo projects from this browser?'))api('reset')})])
 ]);
 pages.models={setup(){
@@ -47,10 +55,12 @@ pages.models={setup(){
   }
   onUnmounted(()=>controller?.abort());
   return ()=>panel('On-device model',[
-    h('p','Optional Chrome Prompt API experiment. This may download Gemini Nano and use CPU or GPU resources. Only the text you enter is sent to the browser model. No file access or execution.'),
+    h('p','Optional Chrome Prompt API experiment. This may download Gemini Nano and use CPU or GPU resources. Workspace can include recent messages and a file excerpt when you attach one. Browser AI gives advice only.'),
     button('Check availability',check,busy.value),h('p',{role:'status'},status.value),
     available.value?h('div',{class:'source'},[
-      button('Use Browser AI in Workspace',async()=>{await api('select',{id:'Browser AI'});go('workspace')}),
+      button('Allow download and use Browser AI in Workspace',async()=>{
+        try{await api('select',{id:'Browser AI'});go('workspace')}catch(e){status.value=e.message}
+      },busy.value),
       h('textarea',{rows:5,'aria-label':'Prompt',value:text.value,onInput:e=>text.value=e.target.value}),
       busy.value?button('Cancel',()=>controller.abort()):button('Allow download and run locally',ask,!text.value.trim()),h('pre',answer.value)
     ]):null,link('bench','Browse recorded benchmarks')

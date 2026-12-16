@@ -2,7 +2,7 @@
 
 ## Web walkthrough
 
-Create a lunch menu project, inspect the files, find a failed edit in a real benchmark and try Eliza. The final sequence uses randomized responses. No model or personal workspace was used to capture the tour.
+Create a lunch menu project, inspect the files, find a failed edit in a real benchmark and ask Eliza to review a file. The final sequence uses randomized responses. No model or personal workspace was used to capture the tour.
 
 <video controls playsinline preload="metadata" width="1280" poster="./public/media/home.png" src="./public/media/tour.webm"></video>
 
@@ -19,6 +19,8 @@ Inspect a Bash function, add a status message, review the diff and undo it. Thes
 ## Screenshots
 
 ![The demo dashboard with three recorded experiments](./public/media/home.png)
+
+![Choosing a session in the project workspace](./public/media/workspace.png)
 
 ![Inspecting a template in the Files panel](./public/media/files.png)
 

@@ -45,3 +45,63 @@ test('Session Project persists without file tools and bounds context separately 
   assert.equal(b.threads.current.events[0].text.length,3006);
   assert.equal(b.tools.chat,true);
 });
+
+test('installed web sessions bind a file request to its project and reject stale turns',async t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'spud-web-threads-'));
+  const library=new Library(root),requests=[];
+  const model={id:'fixture',connect:()=> 'fixture',chat(messages,schemas){
+    requests.push([messages.at(-1).content,schemas.length]);
+    return {message:{content:'Reviewed'}};
+  }};
+  const tools=await toolbox({mode:'workspace'});
+  const app=await require('../src/spud/web').listen({library,model,tools,mode:'workspace'});
+  t.after(()=>{app.close();fs.rmSync(root,{recursive:true,force:true})});
+  const {origin,hash}=new URL(app.url);
+  const post=(path,input={})=>fetch(origin+'/'+path,{method:'POST',
+    headers:{origin,authorization:'Bearer '+hash.slice(1),'content-type':'application/json'},body:JSON.stringify(input)});
+  const ok=async(path,input)=>{
+    const r=await post(path,input);
+    const data=await r.json();
+    assert.ok(r.ok,data.error);
+    return data;
+  };
+  await ok('switch',{id:'browser',name:'Demo'});
+  const ask={name:'Demo',active:1,path:'src/main.mjs',task:'Review'};
+  await ok('run',ask);
+  const first=await ok('state');
+  assert.equal(first.active,1);
+  assert.equal(first.events.at(-1).reason,'answered');
+  assert.match(requests[0][0],/Focus file: src\/main.mjs/);
+  assert.ok(requests[0][1]>0);
+  await ok('thread',{op:'new',title:'Next'});
+  assert.equal((await post('run',ask)).status,400);
+  await ok('switch',{id:'session',name:'Notebook'});
+  await ok('run',{name:'Notebook',active:1,task:'Hi'});
+  assert.deepEqual(requests[1],['Hi',0]);
+  await ok('switch',{open:true,name:'Demo'});
+  assert.equal((await ok('state')).active,2);
+  assert.equal((await ok('transcript',{id:1})).events.at(-1).reason,'answered');
+});
+
+test('reopening a project preserves its original scaffold across template upgrades',async t=>{
+  const open=await fixture(t,'flask');
+  const a=await open();
+  const path='app/__init__.py';
+  const old='# older scaffold';
+  a.tools.contract.baseline.files[path]=old;
+  a.tools.project.write(path,old);
+  a.persist();
+  const b=await open(true);
+  const r=await b.tools.contract.check(b.tools.project.snapshot(),async()=>({status:0,stdout:'1 passed'}));
+  assert.equal(r.gate,'scaffold');
+});
+
+test('memory tools cannot read notes from another conversation',async t=>{
+  const open=await fixture(t,'bash'),s=await open();
+  await s.tools.execute('memory_remember',{name:'task',content:'write a script'});
+  s.changeThread({op:'new',title:'Other'});
+  assert.equal((await s.tools.execute('memory_load',{})).text,'{}');
+  const reopened=await open(true);
+  reopened.changeThread({op:'open',id:1});
+  assert.match((await reopened.tools.execute('memory_load',{})).text,/write a script/);
+});

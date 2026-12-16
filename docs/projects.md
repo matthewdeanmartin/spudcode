@@ -25,6 +25,8 @@ A temporary project lives in memory. Name it with **Projects** or `/name` before
 
 The model receives the stack conventions, task and tool descriptions. It can search, read, patch, replace, take notes, consult debugging or testing guides and request checks. A failed patch unlocks checked unified hunks. Repeated outcomes trigger guidance and eventually a stop.
 
+The starter smoke test establishes that the environment works. An unchanged scaffold or edits confined to tests and documentation cannot pass the delivery gate. If the implementation changes and the only tests are the starter checks, Workspace labels the result **Starter checks only**. A changed implementation and passing tests still need human review against the requested behavior.
+
 The workflow is a state machine with loops. A template can trigger checks on the first complete edit and again before delivery. Failures return the model to layout, syntax or test repair. The session can recover a previously verified snapshot. Review the assertions and the final code.
 
 In sandbox mode **Run checks** and `/check` use Docker without inference. Each execution gets a disposable copy with no network or host project mount. Shell edits disappear. File tools update the project. A missing image blocks execution. Rebuild images with `npm run images` after a template runtime upgrade.
@@ -33,7 +35,7 @@ In sandbox mode **Run checks** and `/check` use Docker without inference. Each e
 
 Choose **Session Project** for a standalone conversation without files, tools or automated checks. Use `npm run cli -- --template session --name Notes` for the same experience in a terminal.
 
-Each named project has a session selector. Start fresh with **New session**. Reopen archived conversations or read transcripts in **Manage sessions and transcripts**. Files and revisions belong to the project. Each conversation has its own history. The installed app sends at most six recent conversation messages, each limited to 2,048 characters, plus the current request and current turn. A change to the files invalidates old model context. The transcript stays readable.
+Each named project has a session selector. Start fresh with **New session**. Reopen archived conversations or read transcripts in **Manage sessions and transcripts**. Files and revisions belong to the project. Each conversation keeps separate messages and tool notes. The installed app sends at most six recent conversation messages, each limited to 2,048 characters, plus the current request and current turn. A change to the files invalidates old model context. The transcript stays readable.
 
 Transcripts can include private prompts, answers and tool results. Named projects including revisions and transcripts have a 32 MiB storage limit in the installed app. An autosave conflict leaves changes in memory. Export files before closing if saving fails.
 

@@ -78,13 +78,18 @@ function contractFor(id){
     const result=testReport(t.stack,await execute({project,command:t.command},signal));
     return {...result,gate:'tests'};
   }
-  const seed=filesFor(id);
-  return {...t,async check(project,execute,signal,only='all'){
+  const baseline={files:filesFor(id)};
+  return {...t,baseline,async check(project,execute,signal,only='all'){
     const result=await check(project,execute,signal,only);
     if(!result.ok||only!=='all')return result;
     const implementation=Object.keys(project).some(n=>
-      !/^(tests?\/|spec\/)/.test(n)&&n!==t.test&&project[n].trim()!==(seed[n]||'').trim());
+      !/^(tests?\/|spec\/)/.test(n)&&n!==t.test&&
+      /\.(?:py|js|mjs|cjs|html|css|rb|sh|ps1|sql)$/i.test(n)&&
+      project[n].trim()!==(baseline.files[n]||'').trim());
     if(!implementation)return {ok:false,gate:'scaffold',text:'Scaffold ready. No implementation change yet. Add the requested behavior and tests.'};
+    const changedTests=Object.keys(project).some(n=>
+      (n===t.test||/^(tests?|spec)\//.test(n))&&project[n].trim()!==(baseline.files[n]||'').trim());
+    if(!changedTests)return {...result,gate:'smoke',text:'Only the starter checks ran. Add tests for the requested behavior.'};
     return {...result,text:'Project checks passed. Review requested behavior separately. '+result.text};
   }};
 }

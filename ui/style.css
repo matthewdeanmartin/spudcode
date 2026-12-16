@@ -151,3 +151,8 @@ nav+div>.wrap:first-child{padding-top:1.6rem}
 
 .projectPicker{display:block;margin-bottom:1.7rem}
 .projectPicker select{max-width:100%;padding:.5rem;border:1px solid #565c65}
+
+.filterRuns{position:sticky;top:0;background:white;padding-bottom:.65rem}
+.filterRuns input{width:100%;padding:.55rem;margin-top:.5rem}
+.templateGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem;margin-block:1rem}
+.templateGrid section{padding:1rem;background:#e7f6f8;border-left:5px solid #005ea2}

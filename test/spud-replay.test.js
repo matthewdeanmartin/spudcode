@@ -32,3 +32,22 @@ test('public recordings match the committed results and contain only public fiel
     assert.doesNotMatch(JSON.stringify(r),/sk-or-|[a-z]:\\\\|\/tmp\/|Bearer |@/i);
   }
 });
+
+test('paired starter replays contain only public metrics and all model pairs',()=>{
+  const runs=require('../ui/template-runs.json');
+  const allowed=new Set(['kind','at','turn','input','output','name','target','ok','changed','ms','issue','stage']);
+  assert.equal(runs.length,40);
+  assert.equal(new Set(runs.map(r=>r.id)).size,40);
+  for(const {model} of require('../bench/results/capability-v1.json')){
+    for(const app of ['dating','kiosk']){
+      const pair=runs.filter(r=>r.model===model&&r.app===app);
+      assert.deepEqual(pair.map(r=>r.mode),['Greeting','Neutral']);
+      for(const r of pair){
+        const completed=r.events.filter(e=>e.kind==='tool').length;
+        assert.ok(completed===r.toolCalls||r.stopReason==='deadline'&&completed+1===r.toolCalls);
+        for(const e of r.events)assert.ok(Object.keys(e).every(k=>allowed.has(k)));
+        assert.doesNotMatch(JSON.stringify(r),/sk-or-|[a-z]:\\|\/tmp\/|Bearer |@/i);
+      }
+    }
+  }
+});

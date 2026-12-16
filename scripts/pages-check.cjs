@@ -29,12 +29,20 @@ async function check(){
     assert.match(await page.locator('main').innerText(),/Checks failed/);
     await link('Benchmarks');
     await page.locator('.timeline button').first().waitFor();
-    assert.equal(await page.locator('.runItem').count(),30);
+    assert.equal(await page.locator('.runItem').count(),70);
+    const filter=page.getByLabel('Filter runs');
+    await filter.fill('neutral');
+    assert.equal(await page.locator('.runItem').count(),20);
+    await filter.fill('');
     await page.getByText('Missing patch anchor',{exact:false}).last().click();
     await page.getByText('Play',{exact:true}).click();
     await page.getByText('Pause',{exact:true}).click();
     await page.getByLabel('Compare with').selectOption({index:1});
     await page.locator('table').waitFor();
+    await filter.fill('neutral');
+    await page.locator('.runItem').first().click();
+    await page.getByText('Compare greeting starter').click();
+    await page.getByText(/Compared with .*Greeting/).waitFor();
     await link('Projects');
     await page.locator('#new-name').fill('Kiosk demo');
     await page.getByText('Create project',{exact:true}).click();
@@ -52,6 +60,15 @@ async function check(){
     await page.getByText('View transcript').first().click();
     await page.getByRole('dialog').getByText(/task · Review/).first().waitFor();
     await page.getByText('Close transcript').click();
+    await page.evaluate(()=>{Math.random=()=>0});
+    await page.locator('#task').fill('Change the page');
+    await page.getByText('Send task',{exact:true}).click();
+    await page.getByText(/I added a practice comment/).waitFor();
+    await page.getByText('View changes',{exact:true}).click();
+    await page.locator('dialog pre').filter({hasText:'Practice edit'}).waitFor();
+    await page.getByText('Close',{exact:true}).click();
+    await page.getByText('Undo last change').click();
+    await page.getByText('Undo last change').waitFor({state:'hidden'});
     await page.getByText('Browse files').click();
     await page.getByText('Edit file').click();
     await page.getByLabel('Source').fill('<script>should stay text</script>');
@@ -65,6 +82,9 @@ async function check(){
     await page.getByText('Create project',{exact:true}).click();
     await page.getByText(/Session Project · Conversation/).waitFor();
     assert.equal(await page.locator('.filename').count(),0);
+    await page.locator('.projectPicker select').selectOption('Kiosk demo');
+    await page.getByRole('heading',{name:'Kiosk demo'}).waitFor();
+    assert.equal(await page.locator('.conversations select option').count(),2);
     await link('Credits');
     await page.getByText('SmallCode · Doorman11991').waitFor();
     await link('Licenses');
@@ -75,7 +95,7 @@ async function check(){
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,name);
     }
     assert.deepEqual(errors,[]);
-    console.log('Pages works at a project subpath. 30 runs, playback, comparison, browser storage, navigation and mobile checks passed.');
+    console.log('Pages works at a project subpath. 70 runs, playback, comparison, browser storage, navigation and mobile checks passed.');
   }finally{server.close();await browser.close()}
 }
 check().catch(e=>{console.error(e);process.exitCode=1});

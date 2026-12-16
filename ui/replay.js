@@ -27,13 +27,17 @@ window.replay={props:['run','peer'],setup(props){
     const before=all.slice(0,i+1),last=before.filter(x=>x.changed).at(-1);
     const a=metrics(r),b=props.peer?metrics(props.peer):null;
     return h('div',[
-      r.status==='recorded'?h('p',{class:'storageNote'},'Real OpenRouter run · '+(r.mode==='baseline'?'spud-s7':'spud-s9')+'. Tool names and timing retained. Source, prompts and raw output omitted.'):null,
+      r.status==='recorded'?h('p',{class:'storageNote'},'Real OpenRouter run · '+(r.tag||(r.mode==='baseline'?'spud-s7':'spud-s9'))+'. Tool names and timing retained. Source, prompts and raw output omitted.'):null,
       h('details',{open:!!b},[h('summary','Run statistics'),
         b?h('p','Compared with '+props.peer.model+' · '+props.peer.mode):null,
         h('table',[h('thead',h('tr',['Metric','Selected',...(b?['Other']:[])].map(t=>h('th',t)))),
           h('tbody',['Score','Tool calls','Failed tools','Rejected patches','Edits','Recovery events','Last edit','Output tokens','Output tokens/s incl. tools'].map((t,j)=>h('tr',[h('td',t),h('td',a[j]),b?h('td',b[j]):null])))])
       ]),
+      r.tag&&!r.testChanged?h('p',{class:'progress'},'The starter test file was unchanged.'):null,
+      r.htmlChanged===false?h('p','The starter HTML was unchanged. Browser behavior was not graded.'):null,
       r.tests||r.details?.tests?h('p','Submitted tests · '+(r.tests||r.details.tests)):null,
+      typeof (r.caughtBroken??r.details?.caughtBroken)==='boolean'?h('p',
+        (r.caughtBroken??r.details?.caughtBroken)?'Tests caught the deliberately broken store.':'Tests still passed with a deliberately broken store.'):null,
       !len?h('p','Waiting for events…'):h('div',[
         h('div',{class:'playbar'},[
           button(playing.value?'Pause':'Play',play),button('Previous',()=>jump(i-1),i<=0,'usa-button--outline'),

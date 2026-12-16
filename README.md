@@ -25,7 +25,9 @@ Prefer a terminal? Run `npm run cli` and type `/help`. With Make installed, `mak
 
 Choose from eight templates across Python, JavaScript, Ruby, PowerShell, Bash and SQLite. A small, known layout gives the model room to focus on the task. Opening an arbitrary repository is outside the design. A guided state machine lets the model revisit failed checks, change editing strategy or stop. Passing the template tests only covers what those tests assert.
 
-The browser demo includes 30 recorded benchmark runs and Eliza, a rule-based practice bot. The installed assistant uses a local endpoint. Its sandbox runs generated code in a disposable Docker copy. Review exports before using them.
+Use a Session Project for standalone conversations. In a coding project you can keep multiple conversations around the same files, or start a request from the file browser.
+
+The browser demo includes 70 recorded benchmark runs and Eliza, a rule-based practice bot. The installed assistant uses a local endpoint. Its sandbox runs generated code in a disposable Docker copy. Review exports before using them.
 
 [Projects and checks](docs/projects.md) · [CLI](docs/cli.md) · [Benchmarks](docs/benchmarks.md) · [Offline setup](docs/offline.md) · [Design](Design.md) · [Roadmap](spec/ROADMAP.md)
 

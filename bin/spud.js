@@ -30,7 +30,7 @@ async function main(){
     const rl=require('node:readline/promises').createInterface({input:process.stdin,output:process.stdout});
     try{
       if(args.at(-1)==='--open')console.table(new (require('../src/spud/library').Library)().list());
-      if(args.at(-1)==='--template')console.table(require('../src/spud/catalog').catalog.map(({id,title})=>({id,title})));
+      if(args.at(-1)==='--template')console.table([...require('../src/spud/catalog').catalog.map(({id,title})=>({id,title})),{id:'session',title:'Session Project'}]);
       args.push((await rl.question(args.at(-1).slice(2)+' › ')).trim());
     }finally{rl.close()}
   }
@@ -43,7 +43,7 @@ async function main(){
   if(opt.open&&(opt.template||opt.name||opt.starter||opt.include.length||opt.stack))throw Error('Open a saved project without new files or stack flags');
   let prior=opt.open?library.read(opt.open):null;
   if(prior)Object.assign(opt,{name:prior.name,template:prior.template,stack:prior.stack});
-  if(process.stdin.isTTY&&!opt.web&&!opt.task&&!opt.stack&&!opt.starter&&!opt.include.length&&opt.mode!=='draft'){
+  if(process.stdin.isTTY&&!opt.web&&!opt.task&&!opt.template&&!opt.stack&&!opt.starter&&!opt.include.length&&opt.mode!=='draft'){
     menu();
     const saved=library.list().filter(p=>!p.invalid);
     if(saved.length&&!opt.name)console.log('O · Open a saved project');

@@ -27,9 +27,18 @@ scenes:
   - pause: 2
 - name: Try a practice session
   do:
-  - click: 'a[href="#/models"]'
+  - click: 'nav a[href="#/models"]'
   - click: 'button:has-text("Eliza")'
   - pause: 1
   - click: 'button:has-text("Continue")'
   - click: 'button:has-text("Run Eliza")'
-  - pause: 7
+  - pause: 5
+  - click: 'button:has-text("Use Eliza in Workspace")'
+  - wait_for: '#task'
+  - pause: 1
+  - screenshot: docs/public/media/workspace.png
+  - click: 'button:has-text("Browse files")'
+  - click: 'button:text-is("Review")'
+  - click: 'button:has-text("Send task")'
+  - wait_for: 'text=Turn ended'
+  - pause: 2
