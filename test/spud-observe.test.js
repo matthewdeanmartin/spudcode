@@ -41,3 +41,19 @@ test('record actual saved lines, no-op, manual edit and rollback independently',
   assert.match(events.at(-1).diff,/- x = 3/);
   assert.equal(events.at(-1).after,changes.at(-1).after);
 });
+
+const trace=require('../ui/replay');
+test('claims, memory and unrelated probes cannot verify broken files',()=>{
+  const rows=[{kind:'task',at:10},{kind:'response',at:110,ms:100,message:{tool_calls:[{},{}]}},
+    {kind:'usage',output:10,at:110},{kind:'request',id:1,at:111},
+    {kind:'tool',id:1,name:'write_file',ok:true,changed:true,at:112},
+    {kind:'tool',name:'run',ok:false,text:'SyntaxError',at:150},
+    {kind:'tool',name:'memory_remember',ok:true,at:152},
+    {kind:'tool',name:'bash',target:'pwd',ok:true,at:160},
+    {kind:'answer',text:'Everything passed',at:180},{kind:'stop',reason:'answered',at:182}];
+  const [t]=trace.analyse(rows);
+  assert.deepEqual([t.model,t.tokens,t.largest,t.first,t.failed,t.bad],[100,10,2,102,1,true]);
+  assert.equal(trace.analyse([...rows,{kind:'check',ok:true,gate:'smoke'}])[0].verdict,'Starter checks only · behavior unverified');
+  assert.equal(trace.analyse([...rows,{kind:'check',ok:true},{kind:'edit'}])[0].verdict,'Unverified');
+  assert.equal(trace.analyse([...rows,{kind:'task',at:200}])[1].tools,0);
+});

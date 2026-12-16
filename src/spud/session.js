@@ -120,7 +120,7 @@ class Session {
     if(this.threads||this.temporary)send('task',{text:prompt});
     const flow=this.contract&&this.tools.worker?new Workflow(this,this.contract):null;
     if(flow){flow.testFirst=testFirst;this.verification=null}
-    const end=(reason,text='')=>{flow?.finish(reason);send('stop',{reason});return {reason,text,calls,verification:this.verification}};
+    const end=(reason,text='')=>{flow?.finish(reason);send('stop',{reason,...(this.verification?.ok?{verification:this.verification.gate==='smoke'?'Starter checks only · behavior unverified':'Public checks passed'}:{})});return {reason,text,calls,verification:this.verification}};
     try {
       send('model',{id:await this.model.connect(signal)});
       turns: for(let turn=1;turn<=this.maxTurns;turn++){
@@ -242,7 +242,7 @@ class Session {
           const state=recovery.observe(name||'unknown',args||{},result);
           const text=clean(result.text);
           if(state==='redirect')send('warning',{text:'Repeated result. Change approach.'});
-          send('tool',{id,name,target,toolMs,issue:result.issue||(result.blocked?'blocked':undefined),...((this.record||this.threads)&&result.changed?{content:this.tools.project.read(target)}:{}),ok:!!result.ok,ms:Math.round(performance.now()-start),text,exit:result.exit,changed:!!result.changed});
+          send('tool',{id,name,target,toolMs,gate:result.gate,issue:result.issue||(result.blocked?'blocked':undefined),...((this.record||this.threads)&&result.changed?{content:this.tools.project.read(target)}:{}),ok:!!result.ok,ms:Math.round(performance.now()-start),text,exit:result.exit,changed:!!result.changed});
           this.call=null;
           messages.push({role:'tool',tool_call_id:call?.id,content:(result.ok?'':'Error: ')+text+
             (state==='redirect'?'\nRepeated result. Change approach.':'')});

@@ -1,4 +1,127 @@
 'use strict';
+// Shared by the private session view, Markdown export and offline report command.
+// Pair by event order within a task. Model call IDs and local ordinals can repeat.
+const sessionTrace=(()=>{
+  const editTools=['write_file','patch','apply_diff','apply_draft'];
+  const ms=n=>!Number.isFinite(n)?'—':n<1000?n+' ms':n<60000?(n/1000).toFixed(1)+' s':Math.floor(n/60000)+'m '+Math.floor(n%60000/1000)+'s';
+  function outcome(e){
+    if(e.issue==='interrupted')return 'Interrupted';
+    if(e.issue==='blocked')return 'Held by workflow';
+    if(!e.ok){
+      if(e.issue==='layout'||/Use a template directory/.test(e.text))return 'Path rejected';
+      if(/File absent|Unknown file/.test(e.text))return 'File missing';
+      if(/no tests ran|No passing tests/i.test(e.text))return 'No tests ran or passed';
+      if(/SyntaxError/.test(e.text))return 'Syntax error';
+      if(e.issue==='arguments')return 'Invalid request';
+      return editTools.includes(e.name)?'Edit rejected':'Failed';
+    }
+    if(e.changed)return 'Saved';
+    if(editTools.includes(e.name))return 'Unchanged';
+    if(e.name==='memory_remember')return 'Note only';
+    return 'OK';
+  }
+  function task(events){
+    const rows=[],start=events[0].at,failures=new Map();
+    let req,response,batch,turn,position,change,job,verified,reason,proof,first,firstRun,firstTests,last;
+    let model=0,worker=0,tokens=0,timed=0,calls=0,tools=0,failed=0,saves=0,unchanged=0,largest=0;
+    for(const e of events){
+      const time=e.at-start;
+      const row={e,time};
+      rows.push(row);
+      if(e.kind==='input')turn=e.turn;
+      if(e.kind==='response'||e.kind==='extracted'){
+        if(e.kind==='response'){
+          response=e;model+=e.ms||0;calls++;
+        }
+        turn=e.turn;
+        batch=e.calls||e.message?.tool_calls;
+        position=0;
+      }
+      if(e.kind==='usage'){
+        turn=e.turn;
+        row.ms=e.ms??response?.ms;
+        if(!response){model+=e.ms||0;calls++;position=0}
+        if(Number.isFinite(e.output)&&row.ms>0){tokens+=e.output;timed+=row.ms}
+        response=null;
+      }
+      if(e.kind==='request'){
+        req=e;
+        position=(position||0)+1;
+        row.batch=e.batch||batch?.length;
+        row.position=e.position||position;
+        row.turn=e.turn||turn;
+        largest=Math.max(largest,row.batch||1);
+      }
+      if(e.kind==='execution')job=e;
+      if(e.kind==='result'){row.job=job;worker+=e.ms??(job?Math.max(0,e.at-job.at):0);job=null}
+      if(['edit','restore','change'].includes(e.kind)||e.kind==='tool'&&e.changed&&!change){
+        failures.clear();verified=null;proof=null;
+        if(e.kind==='change'||e.kind==='tool'){first??=time;saves++}
+        if(e.kind==='change')change=e;
+        if(e.kind==='restore'&&e.revision!=null)verified='Restored checked revision #'+e.revision;
+      }
+      if(e.kind==='check'){
+        if(e.ok){
+          failures.clear();
+          verified=e.gate==='smoke'?'Starter checks only · behavior unverified':'Public checks passed';
+          if(e.gate!=='smoke')firstTests??=time;
+        }else{failures.set('checks',e);verified=null}
+      }
+      if(e.kind==='tool'){
+        tools++;
+        row.req=req&&req.id===e.id?req:null;
+        row.change=change;
+        row.status=outcome(e);
+        if(!e.ok)failed++;
+        if(row.status==='Unchanged')unchanged++;
+        if(['run','run_tests','run_gate','bash'].includes(e.name)){
+          const key=e.name+' '+(e.target||'');
+          if(!e.ok)failures.set(key,e);
+          else{
+            failures.delete(key);
+            if(e.name==='run'){firstRun??=time;proof='Run succeeded · tests unverified'}
+            if(e.name==='run_tests'&&e.gate!=='smoke'){
+              proof='Test command succeeded';firstTests??=time;
+            }
+          }
+        }
+        req=null;change=null;
+      }
+      if(e.kind==='stop'){
+        reason=e.reason;
+        if(e.verification&&!verified)verified=e.verification;
+      }
+      if(e.kind==='change'||e.kind==='tool'&&e.changed)last=time;
+    }
+    const bad=failures.size>0||(!verified&&['failed_check','missing'].includes(reason));
+    const verdict=bad?'Failed · unresolved checks':verified||proof||'Unverified';
+    return {rows,reason,verdict,bad,model,worker,calls,tokens,timed,tools,failed,saves,unchanged,largest,
+      first,firstRun,firstTests,last,elapsed:events.at(-1).at-start,failures:[...failures.values()]};
+  }
+  function analyse(events){
+    const tasks=[];
+    let group=[];
+    for(const e of events){
+      if(e.kind==='task'&&group.length){tasks.push(task(group));group=[]}
+      group.push(e);
+    }
+    if(group.length)tasks.push(task(group));
+    return tasks;
+  }
+  function stats(t){
+    const fields=[ms(t.elapsed)+' elapsed',ms(t.model)+' waiting for model',t.calls+' model calls'];
+    if(t.timed)fields.push(t.tokens+' output tokens',(1000*t.tokens/t.timed).toFixed(1)+' tokens/s effective');
+    if(t.worker)fields.push(ms(t.worker)+' in workers');
+    fields.push(t.tools+' tool calls',t.failed+' failed',t.saves+' saves',t.unchanged+' unchanged');
+    if(t.largest>1)fields.push('Largest batch '+t.largest);
+    if(t.tools)fields.push('First save '+ms(t.first),'First successful run '+ms(t.firstRun),'First successful test command '+ms(t.firstTests));
+    if(t.last!=null)fields.push(ms(t.elapsed-t.last)+' since last save');
+    return fields;
+  }
+  return {analyse,stats,ms,outcome};
+})();
+if(typeof module!=='undefined')module.exports=sessionTrace;
+
 const elapsed=(r,e)=>Math.round((r.status==='recorded'?e.at:e.at-(r.events[0]?.at||r.started))/1000);
 function eventName(e){
   return [e.kind==='tool'?e.ok?e.changed?'Edited':'OK':'Failed':e.kind,e.stage,e.name,e.target,e.issue,e.kind==='usage'?'Turn '+e.turn+' · '+(e.output??'?')+' tokens':''].filter(Boolean).join(' · ');
@@ -11,7 +134,7 @@ function metrics(r){
     r.events.filter(e=>e.stage==='recover'||e.kind==='recommendation').length,
     edits.length?elapsed(r,edits.at(-1))+'s':'—',tokens||'—',r.elapsedMs&&tokens?(1000*tokens/r.elapsedMs).toFixed(1):'—'];
 }
-window.replay={props:['run','peer'],setup(props){
+if(typeof window!=='undefined')window.replay={props:['run','peer'],setup(props){
   const cursor=ref(-1),playing=ref(false);
   let timer;
   function jump(i){cursor.value=i;clearInterval(timer);playing.value=false}

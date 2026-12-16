@@ -80,6 +80,7 @@ class Workflow{
     }
     const record={ok:!!result.ok,gate:missing.length?'layout':result.gate,hash,text:clean(result.text).slice(0,1400)};
     this.session.verification=record;
+    if(this.session.inspect)this.session.emit('check',{ok:record.ok,gate:record.gate,text:record.text,version:/^[a-f0-9]{64}$/.test(hash)?hash.slice(0,12):undefined,final:finish});
     if(record.ok){
       this.failures.key=null;
       this.testFirst?.passed(files);
