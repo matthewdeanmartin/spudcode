@@ -8,10 +8,10 @@ function published(runs){
   const earlier=require('../../bench/results/spud-s6.json').map(r=>({
     ...r,app:'dating',mode:'baseline',cost:costOf(r.trace)
   }));
-  const tags={guided:'S9',Greeting:'S22 control',Neutral:'S22',Skills:'S23',TDD:'S27'};
+  const tags={guided:'S9',Greeting:'S22 control',Neutral:'S22',Skills:'S23',TDD:'S27',Adaptive:'S42'};
   const order=['baseline',...Object.keys(tags)];
-  return [...earlier,...runs].map(({app,mode,model,score,elapsedMs,toolCalls,cost,stopReason,providerError})=>({
-    app,model,score,elapsedMs,toolCalls,cost,stopReason,providerError,
+  return [...earlier,...runs].map(({app,mode,model,score,elapsedMs,toolCalls,cost,stopReason,providerError,graniteMs,build,skipped,checkNames,passed})=>({
+    app,model,score,elapsedMs,toolCalls,cost,stopReason,providerError,graniteMs,build,skipped,checkNames,passed,
     stage:mode==='baseline'?'Agent':mode==='guided'?'Guided':mode,
     revision:mode==='baseline'?(app==='dating'?'S6':'S7'):tags[mode],
     order:order.indexOf(mode),source:'Published',provider:'openrouter'

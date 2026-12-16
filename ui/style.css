@@ -318,3 +318,17 @@ nav+div>.wrap:first-child{padding-top:1.6rem}
 
 .widePlot svg{width:auto}
 .reportPlot .leader{stroke:#565c65;stroke-width:1.5}
+
+.reportPlot .series.password{stroke:#6253a2;stroke-dasharray:3 3}
+.reportPlot .marker.password{fill:#6253a2}
+.legend.password:before{background:#6253a2;border-radius:0;transform:rotate(45deg)}
+.reportPlot .series.reader{stroke:#0068b1}
+.reportPlot .marker.reader{fill:#0068b1}
+.legend.reader:before{background:#0068b1;border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.multiTrend .trendKey>div{padding:.55rem 0}
+.multiTrend .trendKey .peak{font-size:1.3rem}
+.multiTrend .trendKey p{margin:.15rem 0}
+.checkResults{margin:1rem 0;padding-left:1.4rem;columns:2 16rem}
+.checkResults .gain{color:#216e1f}
+.checkResults .loss{color:#b50909}
+.checkResults li{break-inside:avoid}

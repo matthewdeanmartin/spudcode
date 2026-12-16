@@ -101,6 +101,8 @@ pages.bench={setup(){
           !demoSite&&r.status!=='recorded'?button('Benchmark X-ray',()=>inspection.value={title:r.model,events:r.events.slice()}):null,
           h('p',[r.mode,r.status,r.stopReason,r.elapsedMs?Math.round(r.elapsedMs/1000)+'s':null].filter(Boolean).join(' · ')),
           h('p',r.app==='kiosk'?'Score measures store behavior. Browser UI unverified.':r.app==='password'?'Nine policy and output checks. No security certification.':r.app==='reader'?'Nine paging and bookmark checks.':'Nine terminal transcripts.'),
+          r.checkNames&&r.passed?h('ol',{class:'checkResults'},r.checkNames.map((name,i)=>
+            h('li',[h('strong',{class:r.passed[i]?'gain':'loss'},r.passed[i]?'Pass · ':'Fail · '),name]))):null,
           r.providerError?h('p',{class:'error'},'Provider error during this session. Any saved submission was still graded.'):null,
           pair?button('Compare '+pair.mode.toLowerCase()+' starter',()=>act(async()=>{peer.value=await api('benchmark',{id:pair.id})})):null,
           h('label',['Compare with',h('select',{class:'usa-select',value:peer.value?.id||'',onChange:e=>act(async()=>{peer.value=e.target.value?await api('benchmark',{id:e.target.value}):null})},[

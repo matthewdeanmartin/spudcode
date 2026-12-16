@@ -15,7 +15,14 @@ pages.home=()=>panel('Small projects on local hardware',[
     h('aside',[h('h2','About this demo'),h('p','No account or server required. The recorded runs used OpenRouter. Your samples stay in this browser. Live Docker checks and hardware benchmarks require the installed app.'),
       h('p',[h('a',{href:'./docs/'},'Read the guide')]),h('a',{href:'https://github.com/matthewdeanmartin/spudcode'},'Installation and source')])
   ]),
-  h('h2','Recorded experiments'),
+  h('h2','Two new Python challenges · ten models'),
+  h('p','We asked each model to build two command line tools. See Challenge scores in Analytics to compare these with earlier Second Date and Kiosk results.'),
+  h('div',{class:'templateGrid'},['password','reader'].map(app=>{
+    const rows=records.filter(r=>r.app===app&&r.mode==='Adaptive');
+    return h('section',[h('b',challenge(app)),h('p',rows.reduce((n,r)=>n+(r.score||0),0)+' / 90 checks passed · '+rows.filter(r=>r.score===9).length+' perfect scores')]);
+  })),
+  button('Compare models in Analytics',()=>go('analytics')),
+  h('h2','Earlier experiments'),
   h('p','Each of 10 models gets one attempt at 9 acceptance checks. Missing submissions count as zero. A turn limit can end a run even when all checks pass.'),
   h('div',{class:'scores'},groups.map(([group,task,mode,note])=>{
     const rows=records.filter(r=>r.id.startsWith(group+'-'));

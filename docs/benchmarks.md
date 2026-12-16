@@ -2,7 +2,7 @@
 
 ## Analytics
 
-Open **Analytics** in the main navigation. The page uses benchmark summaries, separate from project sessions. The published data contains the 110 replays plus ten [earlier Second Date grades](https://github.com/matthewdeanmartin/spudcode/blob/main/bench/results/spud-s6.md). The baseline pairs sprint 6 for Second Date with sprint 7 for Kiosk. The sprint 22 greeting and neutral variants used the same harness with different starter files.
+Open **Analytics** in the main navigation. The page uses benchmark summaries, separate from project sessions. The published data contains the 130 replays plus ten [earlier Second Date grades](https://github.com/matthewdeanmartin/spudcode/blob/main/bench/results/spud-s6.md). The baseline pairs sprint 6 for Second Date with sprint 7 for Kiosk. The sprint 22 greeting and neutral variants used the same harness with different starter files.
 
 | Report | How to use it |
 | --- | --- |
@@ -10,6 +10,7 @@ Open **Analytics** in the main navigation. The page uses benchmark summaries, se
 | Model frontier | Choose a challenge and harness. Select a point to inspect a model. A model qualifies when no other measured model is faster with at least the same score, or scores higher in the same time. A timed submission is required. |
 | Compare runs | Choose two conditions. The summary weighs matched models equally. Green indicates more checks or less time. Red indicates fewer checks or more time. Swap the direction to reverse the comparison. |
 | Cross-tabs | Compare models by harness or challenge, or count stop reasons by harness. Sort on a column and select score, speed, cost, tool usage or another measure. |
+| Challenge scores | Rank the two Python tasks out of 18. Compare with earlier Second Date and Kiosk means, or select one earlier condition. Check pass rates show all attempts and submitted programs separately. |
 
 ### Adding your runs
 
@@ -21,11 +22,28 @@ Results group by build, UTC day and settings. To compare repeats on the same day
 
 Treat these comparisons as observations. Different tools, prompts, models, network conditions and provider routing can all move the lines. Kiosk evaluates storage behavior only. Estimated Granite seconds, where recorded, use the [same-work projection](./fast-feedback.md).
 
+## Python CLI pilot
+
+Both challenges use the Python CLI starter and pytest. The model can inspect files, edit, run commands and receive feedback from two public examples. After the session ends, an independent grader checks the final program in Docker. A starter with no implementation changes earns no credit. A high score measures behavior and says nothing about whether the agent wrote useful tests.
+
+* **Password generator** takes a length, comma-separated character classes and exclusions. It must cover each requested class and reject impossible policies. The grader includes a 13-digit password, exclusions leaving one usable symbol, and fresh samples. Passing these examples cannot establish security. Random output can give an incorrect implementation different scores across invocations.
+* **CLI reader** prints one numbered UTF-8 page per invocation. It must preserve indentation and blank lines, save the page number by name in bookmarks.json beside the program and load it from another working directory after a second bookmark is saved.
+
+The [pilot review](https://github.com/matthewdeanmartin/spudcode/blob/main/bench/results/spud-s42-review.md) covers false positives and score stability. Treat pilot scores as exploratory.
+
+For one paid OpenRouter attempt per model on each of the two tasks, configure the [provider](./fast-feedback.md) and Docker. Use this command.
+
+~~~sh
+node bench/router.js --cli-pair --template --all
+~~~
+
+Replace the pair flag with **--password** or **--reader** for a single task. **--suite** includes the two older tasks as well. Use a roster model ID in place of **--all** for one model. Never upload the raw output directory. It may contain model messages, tool arguments and code. The public demo ships only reviewed summaries and filtered events. Real model calls are skipped in CI.
+
 ## Running a benchmark
 
-The public demo has 110 recorded OpenRouter attempts across two tasks. The first 30 compare guided runs with a tool-only baseline. Another 40 pair greeting examples with neutral starters across ten models and two tasks. Filter by **Greeting** or **Neutral**, select a run and choose **Compare** to inspect the matching attempt. Another 20 add project instructions to the neutral templates. Filter by **Skills** and use **Compare neutral starter**. These experiments used different harness versions. Compare starters within the paired experiment. Compare tool choices, inspect a failed patch and look at elapsed time. Missing submissions count as zero. The kiosk score measures the data store. Review the starter-file indicators as well. The test report shows whether the project's tests caught a deliberately broken store. An untouched test file can pass without testing the requested features. A single attempt cannot establish which model is best.
+The public demo has 130 recorded OpenRouter attempts across four tasks. The first 30 compare guided runs with a tool-only baseline. Another 40 pair greeting examples with neutral starters across ten models and two tasks. Filter by **Greeting** or **Neutral**, select a run and choose **Compare** to inspect the matching attempt. Another 20 add project instructions to the neutral templates. Filter by **Skills** and use **Compare neutral starter**. Twenty more try test-first development. The final 20 use adaptive tool batching on the Python pair. These experiments used different harness versions. Compare starters within the paired experiment. Compare tool choices, inspect a failed patch and look at elapsed time. Missing submissions count as zero. The kiosk score measures the data store. Review the starter-file indicators as well. The test report shows whether the project's tests caught a deliberately broken store. An untouched test file can pass without testing the requested features. A single attempt cannot establish which model is best.
 
-For a new run, use **Benchmarks** or `/bench` in the installed sandbox after setup. Choose a model from the active [local or OpenRouter provider](./fast-feedback.md), Second Date or the kiosk blog, a strategy and a time limit of 1–766 seconds. Each starts a fresh Docker project.
+For a new run, use **Benchmarks** or `/bench` in the installed sandbox after setup. Choose a model from the active [local or OpenRouter provider](./fast-feedback.md), a challenge, a strategy and a time limit of 1–766 seconds. Each starts a fresh Docker project.
 
 * **Agent** gives the model tools.
 * **Guided** adds public checks and recovery.

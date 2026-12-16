@@ -34,11 +34,11 @@ async function check(){
     await page.locator('#new-name').waitFor();
     await link('Benchmarks');
     await page.locator('.timeline button').first().waitFor();
-    assert.equal(await page.locator('.runItem').count(),110);
+    assert.equal(await page.locator('.runItem').count(),130);
     const history=page.getByLabel('Recorded model');
     await history.selectOption('qwen/qwen3-14b');
     const count=await page.locator('.runItem').count();
-    assert.ok(count>0&&count<110);
+    assert.ok(count>0&&count<130);
     await history.selectOption('');
     const filter=page.getByLabel('Filter runs');
     await filter.fill('neutral');
@@ -60,6 +60,11 @@ async function check(){
     await page.locator('.runItem').first().click();
     await page.getByText('Compare neutral starter').click();
     await page.getByText(/Compared with .*Neutral/).waitFor();
+    await filter.fill('CLI reader');
+    assert.equal(await page.locator('.runItem').count(),10);
+    await page.locator('.runItem').filter({hasText:'granite-4.2-8b'}).click();
+    await page.locator('.checkResults').waitFor();
+    assert.equal(await page.locator('.checkResults li').count(),9);
     await link('Projects');
     await page.locator('#new-name').fill('Kiosk demo');
     await page.getByText('Create project',{exact:true}).click();
@@ -114,11 +119,11 @@ async function check(){
     assert.equal(await page.locator('.conversations select option').count(),2);
     await link('Analytics');
     const report=page.locator('.analytics');
-    await report.getByText(/120 attempts/).waitFor();
+    await report.getByText(/140 attempts/).waitFor();
     const tab=name=>report.getByRole('button',{name,exact:true}).click();
-    assert.equal(await report.locator('.marker').count(),12);
+    assert.equal(await report.locator('.marker').count(),14);
     await report.getByLabel('Model',{exact:true}).selectOption('ibm-granite/granite-4.2-8b');
-    assert.match(await report.locator('tbody tr').last().innerText(),/6/);
+    assert.match(await report.locator('tbody tr').nth(5).innerText(),/6/);
     await tab('Compare runs');
     assert.match(await report.locator('.reportNumbers').innerText(),/−2.5/);
     await report.getByLabel('Challenge',{exact:true}).selectOption('dating');
@@ -135,9 +140,16 @@ async function check(){
     assert.equal(await report.locator('thead th').count(),3);
     await report.getByLabel('Layout',{exact:true}).selectOption('stops');
     await report.getByText('turn budget',{exact:true}).waitFor();
+    await tab('Challenge scores');
+    assert.equal(await report.locator('table').count(),3);
+    assert.equal(await report.locator('table').first().locator('tbody tr').count(),10);
+    await report.getByLabel('Historical results').selectOption('Neutral');
+    await tab('Model frontier');
+    await report.getByLabel('Challenge',{exact:true}).selectOption('reader');
+    await report.getByText(/Model results · S42/).waitFor();
     const [csv]=await Promise.all([page.waitForEvent('download'),tab('Export data CSV')]);
     const content=require('node:fs').readFileSync(await csv.path(),'utf8');
-    assert.equal(content.split('\n').length,121);
+    assert.equal(content.split('\n').length,141);
     assert.ok(!content.includes('events'));
     await link('Credits');
     await page.getByText('SmallCode · Doorman11991').waitFor();
@@ -149,7 +161,7 @@ async function check(){
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,name);
     }
     assert.deepEqual(errors,[]);
-    console.log('Pages works at a project subpath. 110 runs, playback, comparison, browser storage, navigation and mobile checks passed.');
+    console.log('Pages works at a project subpath. 130 runs, playback, comparison, browser storage, navigation and mobile checks passed.');
   }finally{server.close();await browser.close()}
 }
 check().catch(e=>{console.error(e);process.exitCode=1});

@@ -87,6 +87,24 @@ function benchmarkAnalytics(){
       o.score>=r.score&&o.time<=r.time&&(o.time<r.time||o.score>r.score));
     return rows.sort((a,b)=>Number(b.front)-Number(a.front)||b.score-a.score||a.time-b.time);
   }
+  function challengeScores(groups,stage,ids,history){
+    if(!stage)return [];
+    const earlier=groups.filter(g=>g.order<stage.order&&(!history||g.id===history));
+    const rows=[];
+    for(const [model,attempts] of group(stage.rows.filter(r=>ids.includes(r.app)),r=>r.model)){
+      const cells=ids.map(id=>stage.apps[id]?.get(model));
+      const total=cells.every(Boolean)?cells.reduce((sum,c)=>sum+c.score,0):null;
+      const prior=earlier.flatMap(g=>g.rows.filter(r=>r.model===model));
+      rows.push({model,cells,total,previous:['dating','kiosk'].map(app=>stats(prior.filter(r=>r.app===app))),...stats(attempts)});
+    }
+    return rows.sort((a,b)=>(b.total??-1)-(a.total??-1)||a.time-b.time);
+  }
+  // A published batch can also be present in the author's local archive.
+  function combinedRows(rows){
+    const fingerprint=(r,hash)=>JSON.stringify([hash,r.app,r.model,r.elapsedMs,r.score,r.toolCalls]);
+    const known=new Set(rows.filter(r=>r.source==='Published'&&r.build).map(r=>fingerprint(r,r.build)));
+    return rows.filter(r=>r.provider==='openrouter'&&(r.source==='Published'||!known.has(fingerprint(r,r.revision))));
+  }
   function csv(rows){
     const quote=v=>{
       let s=String(v??'');
@@ -96,17 +114,17 @@ function benchmarkAnalytics(){
     const fields=['source','provider','app','model','revision','stage','order','score','elapsedMs','graniteMs','toolCalls','cost','stopReason','seconds','adaptive','teaching'];
     return [fields.join(','),...rows.map(r=>fields.map(k=>quote(r[k])).join(','))].join('\r\n');
   }
-  return {stats,stages,trend,compare,frontier,csv};
+  return {stats,stages,trend,compare,frontier,csv,combinedRows,challengeScores};
 }
 if(typeof module!=='undefined')module.exports=benchmarkAnalytics();
 
 if(typeof window!=='undefined')pages.analytics={setup(){
   const calc=benchmarkAnalytics();
   const rows=ref([]),excluded=ref(0),error=ref(''),loading=ref(true),source=ref('Published');
-  const modes=['Harness trends','Model frontier','Compare runs','Cross-tabs'];
+  const modes=['Harness trends','Model frontier','Compare runs','Cross-tabs','Challenge scores'];
   const view=ref(modes[0]),app=ref('kiosk'),model=ref(''),metric=ref('score'),matched=ref(true),separate=ref(false);
   const left=ref('Neutral'),right=ref('Skills'),layout=ref('stages'),selected=ref('Skills'),focus=ref(''),order=ref('');
-  const labels={kiosk:'Kiosk blog',dating:'Second Date'};
+  const labels=challengeTitles,boardId=ref(''),historyId=ref('');
   const names={score:'Mean checks / 9',time:'Median seconds',success:'Perfect runs %',submission:'Submission %',tools:'Median tool calls',
     cost:'Median reported USD',granite:'Estimated Granite seconds',n:'Attempts',errors:'Errors',deadlines:'Deadlines'};
   const fmt=(n,d=1)=>n==null?'—':Number(n.toFixed(d)).toString();
@@ -126,7 +144,8 @@ if(typeof window!=='undefined')pages.analytics={setup(){
   const tools=(...items)=>h('div',{class:'analyticsFilters'},items);
   const note=text=>h('p',{class:'reportNote'},text);
   const empty=text=>h('p',{class:'noResults'},text);
-  const appChooser=()=>choose('Challenge',app,Object.entries(labels));
+  const includes=(r,s)=>s===combined?r.provider==='openrouter':sourceKey(r)===s;
+  const appChooser=()=>choose('Challenge',app,Object.entries(labels).filter(([id])=>rows.value.some(r=>includes(r,source.value)&&r.app===id)));
   const pair=g=>[g.id,g.label];
   const list=(groups,field,distance=1)=>{
     const available=groups.filter(g=>g.apps[app.value]);
@@ -169,7 +188,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     ])]);
   }
   function trends(groups,models){
-    const data=Object.keys(labels).map(appId=>({appId,points:calc.trend(groups,appId,model.value,matched.value)}));
+    const data=Object.keys(labels).filter(id=>groups.some(g=>g.apps[id])).map(appId=>({appId,points:calc.trend(groups,appId,model.value,matched.value)}));
     const width=Math.max(660,groups.length*(groups.some(g=>g.day)?140:108)+40);
     const x=i=>groups.length===1?width/2:76+i*(width-150)/(groups.length-1);
     const lines=groups.flatMap((g,i)=>[
@@ -183,6 +202,12 @@ if(typeof window!=='undefined')pages.analytics={setup(){
         if(points[i-1]?.score!=null)lines.push(h('line',{class:'series '+appId,x1:x(i-1),x2:x(i),y1:260-points[i-1].score*25,y2:y}));
         const label=labels[appId]+' · '+groups[i].label+' · '+fmt(p.score,2)+'/9 · '+p.models+' models';
         const attrs={class:'marker '+appId};
+        const cx=x(i);
+        if(appId==='password'||appId==='reader'){
+          const d=appId==='reader'?'M '+(cx+10)+' '+(y-7)+' l 7 13 h -14 Z':'M '+(cx-10)+' '+(y-8)+' l 8 8 -8 8 -8 -8 Z';
+          lines.push(h('g',[h('title',label),h('path',{...attrs,d})]));
+          return;
+        }
         lines.push(h('g',[h('title',label),appId==='kiosk'?h('circle',{...attrs,cx:x(i),cy:y,r:7}):
           h('rect',{...attrs,x:x(i)-5,y:y-5,width:10,height:10})]));
       });
@@ -196,7 +221,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
         h('b',{class:'legend '+appId},labels[appId]),
         !peak?note('No comparable observations'):h('div',[
           h('strong',{class:'peak'},fmt(high,2)+' / 9'),
-          h('span','Best mean · '+peak.label),
+          h('span',(valid.length===1?'One condition · ':'Best mean · ')+peak.label),
           valid.length>1?h('p',['First to last ',delta(valid.at(-1).score-valid[0].score),' checks']):null
         ])
       ]);
@@ -204,19 +229,19 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     return [
       tools(choose('Model',model,[['','All models'],...models.map(m=>[m,m])]),!model.value?toggle('Same models at every stage',matched):null),
       h('h2','Checks passed across harness versions'),
-      h('div',{class:'trendLayout'},[
+      h('div',{class:['trendLayout',data.length>2?'multiTrend':'']},[
         shown?chart('Mean checks by harness stage',width,lines):empty('No common models. Clear the matching filter to see all available runs.'),
         h('div',{class:'trendKey'},changes)
       ]),
       note('Each point averages the selected models equally within one challenge. '+(source.value==='Published'?'Agent uses S6 for Second Date and S7 for Kiosk. Both S22 starters used the same harness. ':'Stages group runs by build, UTC day and configuration, ordered by first attempt. ')+
         'Changes in strategy, routing and sampling can all affect the result.'),
-      table('Stage results',['Harness','Kiosk / 9','Change','Second Date / 9','Change','Attempts','Perfect','No submission'],
+      table('Stage results',['Harness',...data.flatMap(d=>[labels[d.appId]+' / 9','Change']),'Attempts','Perfect','No submission'],
         groups.map((g,i)=>{
           const cells=data.map(d=>d.points[i]);
           return [g.label,...cells.flatMap((p,j)=>{
-            const prev=data[j].points[i-1];
+            const prev=data[j].points.slice(0,i).findLast(q=>q.score!=null);
             return [fmt(p.score,2),delta(p.score!=null&&prev?.score!=null?p.score-prev.score:null)];
-          }),...['attempts','perfect','missing'].map(k=>String(cells[0][k]+cells[1][k]))];
+          }),...['attempts','perfect','missing'].map(k=>String(cells.reduce((sum,c)=>sum+c[k],0)))];
         }))
     ];
   }
@@ -299,12 +324,45 @@ if(typeof window!=='undefined')pages.analytics={setup(){
       !result.pairs?empty('These conditions have no matching models.'):null
     ];
   }
+  function challenges(groups){
+    const ids=['password','reader'];
+    const eligible=groups.filter(g=>ids.every(id=>g.apps[id]));
+    const stage=eligible.find(g=>g.id===boardId.value)||eligible.at(-1);
+    if(!stage)return [empty('Run both Python challenges in one condition for paired totals. Cross-tabs includes partial results.')];
+    const earlier=groups.filter(g=>g.order<stage.order&&(g.apps.dating||g.apps.kiosk));
+    const prior=earlier.find(g=>g.id===historyId.value);
+    const entries=calc.challengeScores(groups,stage,ids,prior?.id);
+    const stats=calc.stats(stage.rows.filter(r=>ids.includes(r.app)));
+    const grade=v=>!v?'—':!v.submitted?(v.errors?'Error':'Missing'):h('strong',{class:v.score===9?'gain':v.score===0?'loss':''},fmt(v.score,2));
+    const byCheck=ids.flatMap(id=>{
+      const rows=stage.rows.filter(r=>r.app===id);
+      const tests=rows.find(r=>r.checkNames)?.checkNames;
+      if(!tests)return [];
+      const submitted=rows.filter(r=>r.passed?.length===tests.length);
+      return [table(labels[id]+' · checks passed',['Check','All attempts','Submitted programs'],
+        tests.map((name,i)=>{
+          const n=submitted.filter(r=>r.passed[i]).length;
+          return [name,n+' / '+rows.length,submitted.length?n+' / '+submitted.length:'—'];
+        }))];
+    });
+    return [tools(select('Python pair',stage.id,eligible.map(pair),id=>boardId.value=id),
+      earlier.length?select('Historical results',prior?.id||'',[['','All earlier attempts'],...earlier.map(pair)],id=>historyId.value=id):null),
+      h('h2','Password generator and CLI reader'),
+      summary([['Checks passed',stats.points+' / '+stats.n*9],['Perfect',stats.perfect+' / '+stats.n],['No submission',stats.n-stats.submitted],['Median time',seconds(stats.time)]]),
+      table('Scores by model · '+stage.label,['Model','Password / 9','Reader / 9','Pair / 18','Median time','Earlier Second Date / 9','Earlier Kiosk / 9'],
+        entries.map(e=>[modelCell(e.model),...e.cells.map(grade),h('strong',fmt(e.total,2)),seconds(e.time),...e.previous.map(v=>v?fmt(v.score,2):'—')])),
+      note('Only the two new Python tasks count toward the total and median time. Missing submissions earn zero. Error means a failed run with no submission. A dash means no observation. Repeats are averaged per challenge.'),
+      note('The last two columns show mean checks on Second Date and Kiosk under earlier harness versions. Use Historical results to isolate a condition. Each challenge has its own checks.'),
+      ...(byCheck.length?[h('h2','Which checks separated the models?'),note('For this pilot, programs that rejected every option could still earn points for rejecting invalid input. The submitted column excludes attempts with no program to grade.')]:[]),
+      ...byCheck
+    ];
+  }
   function matrix(groups){
     const shapes={stages:'Models by harness',tasks:'Models by challenge',stops:'Stop reasons by harness'};
     const stage=list(groups,selected);
     const tasks=layout.value==='tasks',stops=layout.value==='stops';
     const scoped=groups.filter(g=>g.apps[app.value]);
-    const columns=tasks?Object.entries(labels).map(([id,label])=>({id,label,cells:stage?.apps[id]||new Map()})):
+    const columns=tasks?Object.entries(labels).filter(([id])=>stage?.apps[id]).map(([id,label])=>({id,label,cells:stage?.apps[id]||new Map()})):
       scoped.map(g=>{
         if(!stops)return {...g,cells:g.apps[app.value]};
         const cells=new Map();
@@ -349,7 +407,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
   return ()=>{
     const sources=[...new Set(rows.value.map(sourceKey))];
     if(sources.includes('My runs · openrouter'))sources.push(combined);
-    const data=rows.value.filter(r=>source.value===combined?r.provider==='openrouter':sourceKey(r)===source.value);
+    const data=source.value===combined?calc.combinedRows(rows.value):rows.value.filter(r=>sourceKey(r)===source.value);
     const groups=calc.stages(data,separate.value);
     const models=[...new Set(data.map(r=>r.model))].sort();
     const index=modes.indexOf(view.value);
@@ -359,7 +417,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
           h('strong',[count(data.length,'attempt'),count(models.length,'model'),count(groups.length,'condition')].join(' · ')),
           !demoSite?select('Data',source.value,sources.map(s=>[s,s]),s=>{
             source.value=s;model.value='';focus.value='';metric.value='score';order.value='';
-            app.value=rows.value.some(r=>(sourceKey(r)===s||s===combined)&&r.app==='kiosk')?'kiosk':'dating';
+            app.value=Object.keys(labels).find(id=>rows.value.some(r=>includes(r,s)&&r.app===id))||'kiosk';
           }):h('span','Published · OpenRouter'),
           !demoSite?btn('Refresh',refresh,{class:'reportLink',disabled:loading.value}):null,
           btn('Export data CSV',()=>download(data),{class:'reportLink',disabled:!data.length})
@@ -368,11 +426,11 @@ if(typeof window!=='undefined')pages.analytics={setup(){
         h('div',{class:'reportTabs',role:'group','aria-label':'Analytics reports'},
           modes.map(name=>btn(name,()=>view.value=name,{'aria-pressed':name===view.value}))),
         error.value?h('p',{class:'error'},error.value):loading.value?note('Loading benchmark summaries…'):
-          index===0?trends(groups,models):index===1?frontier(groups):index===2?comparison(groups):matrix(groups),
+          index===0?trends(groups,models):index===1?frontier(groups):index===2?comparison(groups):index===3?matrix(groups):challenges(groups),
         h('div',{class:'method'},[
           h('b','Reading these results'),
-          h('p','Nine independent checks per attempt. Kiosk grades storage behavior only. A missing submission earns zero. Perfect means 9/9 even if the agent hit a limit.'),
-          (source.value==='Published'||source.value===combined)?h('p','Published OpenRouter runs include 110 replays and 10 earlier Second Date scores from sprint 6. One attempt per model and condition.'):null,
+          h('p','Nine acceptance checks per attempt. Kiosk grades storage behavior only. A missing submission earns zero. Perfect means 9/9 even if the agent hit a limit.'),
+          (source.value==='Published'||source.value===combined)?h('p','Published OpenRouter runs include 130 replays and 10 earlier Second Date scores from sprint 6. One attempt per model and condition.'):null,
           source.value!=='Published'?h('p','Completed runs only. Builds follow their first recorded attempt. Repeated attempts share a cell unless separated. Unknown revisions lack build metadata.'):null,
           excluded.value?h('p',excluded.value+' running, cancelled or failed jobs excluded from personal results.'):null,
           !demoSite&&sources.length===1?h('p','Your own results will appear in the data selector after a benchmark finishes.'):null
