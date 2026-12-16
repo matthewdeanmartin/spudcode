@@ -24,7 +24,7 @@ const sessionTrace=(()=>{
     const saved=new Map();
     let proposed;
     const rows=[],start=events[0].at,failures=new Map();
-    let req,response,batch,turn,position,change,job,verified,reason,proof,first,firstRun,firstTests,last;
+    let req,response,batch,count,turn,position,change,job,verified,reason,proof,first,firstRun,firstTests,last;
     let model=0,worker=0,tokens=0,timed=0,calls=0,tools=0,failed=0,saves=0,unchanged=0,largest=0;
     for(const e of events){
       const time=e.at-start;
@@ -32,7 +32,7 @@ const sessionTrace=(()=>{
       rows.push(row);
       if(e.kind==='input'){
         turn=e.turn;
-        row.received=Array.isArray(e.messages)?e.messages.filter(m=>m?.role==='tool').length:0;
+        row.received=e.received??(Array.isArray(e.messages)?e.messages.filter(m=>m?.role==='tool').length:0);
         if(proposed)proposed.proposal=proposed.e.message.content;
         proposed=null;
       }
@@ -45,11 +45,11 @@ const sessionTrace=(()=>{
         }
         turn=e.turn;
         batch=e.calls||e.message?.tool_calls;
-        position=0;
+        position=0;count=e.batch||batch?.length;
       }
       if(e.kind==='usage'){
         turn=e.turn;
-        row.ms=e.ms??response?.ms;row.count=batch?.length;
+        row.ms=e.ms??response?.ms;row.count=batch?.length||response?.batch;
         if(!response){model+=e.ms||0;calls++;position=0}
         if(Number.isFinite(e.output)&&row.ms>0){tokens+=e.output;timed+=row.ms}
         response=null;
@@ -57,7 +57,7 @@ const sessionTrace=(()=>{
       if(e.kind==='request'){
         req=e;
         position=(position||0)+1;
-        row.batch=e.batch||batch?.length;
+        row.batch=e.batch||count;
         row.position=e.position||position;
         row.turn=e.turn||turn;
         largest=Math.max(largest,row.batch||1);

@@ -128,7 +128,7 @@ async function mount(){
       ]),h('span',{class:'subtitle'},demoSite?'Interactive demo':'Local coding assistant')
     ])),
     h('nav',{'aria-label':'Main'},h('div',{class:'wrap'},Object.entries({
-      home:'Home',workspace:'Workspace',projects:'Projects',files:'Files',bench:'Benchmarks',models:'Settings'
+      home:'Home',workspace:'Workspace',projects:'Projects',files:'Files',viewer:'Session viewer',bench:'Benchmarks',models:'Settings'
     }).filter(([id])=>pages[id]).map(([id,title])=>link(id,title)))),
     ['workspace','files'].includes(route.value)?h('div',{class:'wrap crumbs','aria-label':'Breadcrumb'},[
         link(demoSite?'home':'projects',demoSite?'Demo home':'All projects'),demoSite?[' › ',link('projects','All projects')]:null,' › ',route.value==='files'?'Files':'Workspace'

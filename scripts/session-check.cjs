@@ -35,6 +35,11 @@ async function main(){
     await page.getByText(/Model call 1/).waitFor();
     await click('Compact');
     assert.equal(await page.locator('.log details').count(),0);
+    await click('Open viewer');
+    await page.locator('.sessionViewer').getByText('Plan complete').waitFor();
+    await click('Statistics');
+    await page.locator('.sessionViewer').getByText('32',{exact:true}).waitFor();
+    await page.getByRole('link',{name:'Workspace',exact:true}).click();
     await click('X-ray');
     await page.locator('.xray pre').first().waitFor();
     assert.equal(await page.locator('.xray details').count(),0);

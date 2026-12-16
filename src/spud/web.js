@@ -12,6 +12,8 @@ const assets=new Map([
   ['/projects.js',['projects.js','text/javascript']],
   ['/files.js',['files.js','text/javascript']],
   ['/bench.js',['bench.js','text/javascript']],
+  ['/viewer.css',['viewer.css','text/css']],
+  ['/viewer.js',['viewer.js','text/javascript']],
   ['/replay.js',['replay.js','text/javascript']],
   ['/app.js',['app.js','text/javascript']],
   ['/components.css',['vendor/uswds/components.css','text/css']],

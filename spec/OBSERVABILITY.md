@@ -15,10 +15,10 @@ Separate exit reason from verification. Track each task, model wait, first save,
 Ship one human report for Markdown and terminal users. Include arguments, outputs, worker errors, diffs, model batches and answers in order. Support earlier X-rays and explicitly flag missing evidence. Keep JSON as a private lossless companion.
 
 ## 35 • Put evidence on screen
-Default to a readable running log with failures, targets and change previews. One Show all reveals all details. Keep errors navigable and make the run verdict visible beside the answer. No per-event disclosures.
+Default to a readable running log with failures, targets and change previews. One Show all reveals all details. Keep errors navigable and make the run verdict visible beside the answer. No per-event disclosures. Provide a dedicated session viewer with overview, run map, timeline, failures, files, statistics and raw events. Make each graphical step open the matching evidence.
 
 ## 36 • Replay an incident
-Read a private session export locally, with no network request. Test a single reply that retries bad code, targets an illegal directory and claims success. Exercise browser and CLI paths and verify that public benchmark summaries stay private-data free.
+Export the interactive viewer as a single portable website, alongside HTML, Markdown and JSON. Read a private session export locally, with no network request. Test a single reply that retries bad code, targets an illegal directory and claims success. Exercise browser and CLI paths and verify that public benchmark summaries stay private-data free.
 
 ## Reference incident
 

@@ -222,3 +222,24 @@ nav+div>.wrap:first-child{padding-top:1.6rem}
 .sessionbar .timing{flex-basis:100%;padding:.2rem .5rem;margin:0;font-size:.97rem}
 .importTrace{padding-block:.75rem;overflow-wrap:anywhere}
 .importTrace input{max-width:100%}
+
+/* The transcript is a document. Keep the entire page available to browser find. */
+.taskLog{min-width:0;overflow-wrap:anywhere;margin-bottom:1rem}
+.taskLog .event{border-bottom:1px solid #dfe1e2;scroll-margin-top:9rem}
+.taskLog .event:focus{outline:4px solid #2491ff}
+.eventLine,.facts,.jump{display:flex;align-items:baseline;flex-wrap:wrap;gap:.4rem 1rem}
+.eventLine{font-size:1rem;color:#162e51;justify-content:space-between}
+.eventLine span,.facts{font-variant-numeric:tabular-nums;color:#454540;font-size:.94rem}
+.evidenceBlock b{font-size:.9rem;color:#454540}
+.evidenceBlock pre{margin:.15rem 0 .4rem;tab-size:4}
+.evidenceBlock .added{background:#ecf3ec;color:#154c21}
+.evidenceBlock .removed{background:#f9eeee;color:#8b0a03}
+.taskLog .request{border-left:4px solid #005ea2}
+.taskLog .change{border-left:4px solid #008480}
+.taskLog .answer{border-left:4px solid #565c65}
+.taskLog .tool.error,.proof.failed{background:#f4e3db;border-left:6px solid #b50909}
+.proof{margin:1rem 0;padding:1rem;border-left:6px solid #005ea2;background:#f0f5fa}
+.proof.failed strong{color:#8b0a03}
+.facts,.jump{margin-top:.5rem}
+.jump button{font-size:.94rem;white-space:normal;text-align:left}
+.taskLog button{overflow-wrap:anywhere}

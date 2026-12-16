@@ -1,0 +1,186 @@
+'use strict';
+// The same DOM renderer runs inside Vue and in a portable, offline session website.
+// Treat every string in the transcript as text, including Markdown and filenames.
+function renderViewer(root,data,trace){
+  const tasks=trace.analyse(data.events);
+  const modes=['Overview','Run map','Timeline','Failures','Files','Statistics','Raw events'];
+  let current=tasks.length-1,mode=modes[0],query='';
+  function el(tag,cls,...children){
+    const node=document.createElement(tag);
+    if(cls)node.className=cls;
+    node.append(...children);
+    return node;
+  }
+  const text=(tag,value)=>el(tag,'',String(value??''));
+  function action(label,fn,cls){
+    const node=el('button',cls,label);
+    node.type='button';
+    node.onclick=fn;
+    return node;
+  }
+  const heading=label=>text('h3',label);
+  function chart(value,max,caption,tone='blue'){
+    const ns='http://www.w3.org/2000/svg';
+    const plot=document.createElementNS(ns,'svg');
+    plot.setAttribute('viewBox','0 0 500 18');
+    plot.setAttribute('preserveAspectRatio','none');
+    plot.setAttribute('role','img');
+    plot.setAttribute('aria-label',caption);
+    const bar=document.createElementNS(ns,'rect');
+    bar.setAttribute('width',String(Math.max(0,Math.min(500,500*value/(max||1)))));
+    bar.setAttribute('height','18');
+    bar.setAttribute('class',tone);
+    plot.append(bar);
+    return plot;
+  }
+  function table(labels,rows){
+    const t=el('table','',el('thead','',el('tr','',...labels.map(x=>text('th',x)))));
+    const body=el('tbody');
+    for(const row of rows)body.append(el('tr','',...row.map(x=>text('td',x))));
+    t.append(body);
+    return el('div','scrollTable',t);
+  }
+  const calls=t=>t.rows.filter(r=>r.e.kind==='tool');
+  const descriptor=r=>trace.describe(r);
+  function jump(row){
+    mode='Timeline';query='';draw();
+    const node=root.querySelector('[data-row="'+row.index+'"]');
+    node?.focus({preventScroll:true});node?.scrollIntoView({block:'center'});
+  }
+  function formatted(label,body){
+    const pre=el('pre');
+    if(['Diff','Saved file'].includes(label)){
+      for(const line of body.split('\n'))pre.append(el('span',line.startsWith('+ ')?'plus':line.startsWith('- ')?'minus':'',line+'\n'));
+    }else pre.textContent=body;
+    return el('div','',text('b',label),pre);
+  }
+  function record(row,raw=false){
+    const {e,req}=row;
+    const info=raw?{title:'#'+e.seq+' · '+e.kind,bad:e.ok===false,blocks:[{label:'',text:JSON.stringify(e,null,2)}]}:descriptor(row);
+    if(!info)return;
+    const entry=el('article',info.bad?'bad':'',el('h4','',info.title+' · +'+trace.ms(row.time)));
+    entry.dataset.row=row.index;entry.tabIndex=-1;
+    if(req)entry.append(formatted('Arguments',trace.argsText(req.args)));
+    for(const b of info.blocks)entry.append(formatted(b.label,b.text));
+    return entry;
+  }
+  function overview(t,body){
+    const task=t.rows.find(r=>r.e.kind==='task'),model=t.rows.find(r=>r.e.kind==='model');
+    if(task)body.append(text('p',task.e.text));
+    if(model)body.append(text('p','Model · '+model.e.id));
+    const boxes=[['Elapsed',trace.ms(t.elapsed)],['Model wait',trace.ms(t.model)],['First save',trace.ms(t.first)],
+      ['Failed calls',t.failed+' / '+t.tools],['Saves',t.saves],['After last save',t.last==null?'—':trace.ms(t.elapsed-t.last)]];
+    body.append(el('div','measures',...boxes.map(([label,value])=>el('div','',text('span',label),text('strong',value)))));
+    body.append(heading('Where the time went'));
+    for(const [label,value,color] of [['Model requests',t.model,'blue'],['Worker jobs',t.worker,'green'],['Other elapsed time',Math.max(0,t.elapsed-t.worker-t.model),'gray']]){
+      body.append(el('div','meter',text('b',label),chart(value,t.elapsed,label+' '+trace.ms(value),color),text('span',trace.ms(value))));
+    }
+    body.append(text('p','Model time includes transport and prompt processing. Worker time includes startup. Missing timings count toward other elapsed time.'));
+    const failed=calls(t).filter(r=>!r.e.ok);
+    if(failed.length){
+      body.append(heading('What failed'));
+      for(const r of failed)body.append(action('#'+r.e.id+' · '+r.e.name+' · '+r.status+' · '+(r.e.target||''),()=>jump(r),'failureLink'));
+    }
+    const change=t.rows.findLast(r=>r.e.kind==='change'||r.e.kind==='restore'||r.e.kind==='edit'||r.snapshot);
+    const answer=t.rows.findLast(r=>r.e.kind==='answer');
+    if(change)body.append(heading('Last recorded change'),record(change));
+    if(t.failures.length)body.append(heading('Unresolved checks'),...t.failures.map(r=>record(t.rows.find(row=>row.e===r))));
+    if(answer)body.append(heading('What the model said'),record(answer));
+  }
+  function map(t,body){
+    const replies=[];
+    let lane;
+    for(const row of t.rows){
+      if(row.e.kind==='usage'||row.e.kind==='response'&&row.e.failed){
+        lane={row,steps:[],ms:row.ms??row.e.ms};replies.push(lane);
+      }
+      if(['tool','stage','warning','recommendation','answer','check','restore'].includes(row.e.kind)){
+        if(!lane){lane={steps:[]};replies.push(lane)}
+        lane.steps.push(row);
+      }
+    }
+    body.append(heading('Reply by reply'),text('p','Bars show request duration relative to the slowest reply. Each row groups work triggered by one model reply. Within a batch the model cannot see earlier results until the next request. Select a step for its evidence.'));
+    const max=replies.reduce((n,x)=>Math.max(n,x.ms||0),0);
+    for(const {row,ms,steps} of replies){
+      const tools=steps.filter(r=>r.e.kind==='tool');
+      const label=row?'Reply '+row.e.turn:'Before replies';
+      const line=el('section','lane',el('div','meter',text('b',label),chart(ms||0,max,label+' · '+trace.ms(ms)),text('strong',trace.ms(ms))));
+      if(row)line.append(text('p',(row.e.output??'—')+' output tokens · '+tools.length+' calls · '+tools.filter(r=>!r.e.ok).length+' failed'));
+      const flow=el('div','steps');
+      for(const r of steps){
+        const e=r.e;
+        const label=e.kind==='tool'?'#'+e.id+' '+e.name+' · '+r.status:e.stage||e.kind;
+        const step=action(label,()=>jump(r),descriptor(r).bad?'bad':e.changed?'saved':'');
+        step.title=e.target||e.text||label;
+        flow.append(step);
+      }
+      line.append(flow);body.append(line);
+    }
+  }
+  function statistics(t,body){
+    const byTool=new Map();
+    for(const {e,status} of calls(t)){
+      const line=byTool.get(e.name)||{calls:0,failed:0,changed:0,same:0,ms:0};
+      line.calls++;if(!e.ok)line.failed++;if(e.changed)line.changed++;if(status==='Unchanged')line.same++;
+      line.ms+=e.ms||0;
+      byTool.set(e.name,line);
+    }
+    body.append(heading('Task totals'),el('ul','',...trace.stats(t).map(x=>text('li',x))));
+    body.append(heading('Tools'),table(['Tool','Calls','Failed','Changed','No change','Total incl. checks'],
+      [...byTool].map(([name,v])=>[name,v.calls,v.failed,v.changed,v.same,trace.ms(v.ms)])));
+    body.append(heading('Model requests'),table(['Reply','Time','Input','Output','Effective tokens/s','Decode tokens/s'],
+      t.rows.filter(r=>r.e.kind==='usage').map(({e,ms})=>[e.turn,trace.ms(ms),e.input??'—',e.output??'—',ms&&Number.isFinite(e.output)?(1000*e.output/ms).toFixed(1):'—',e.decodeTps??'—'])));
+    body.append(heading('Across this session'),table(['Task','Elapsed','Model','Calls','Failed','Saves','Outcome'],
+      tasks.map((x,i)=>[i+1,trace.ms(x.elapsed),trace.ms(x.model),x.tools,x.failed,x.saves,x.verdict])));
+  }
+  function listing(t,body){
+    const input=el('input');
+    input.type='search';input.value=query;input.placeholder='Find a path, tool, message or error';
+    const list=el('div'),count=el('strong');
+    const raw=mode==='Raw events';
+    const show=()=>{
+      const search=query.toLowerCase();
+      list.replaceChildren();
+      let n=0;
+      for(const r of t.rows){
+        const e=r.e;
+        if(mode==='Failures'&&!(e.ok===false||e.failed||['error','warning','recommendation'].includes(e.kind)||e.stage==='recover'))continue;
+        if(mode==='Files'&&!(['edit','change','restore'].includes(e.kind)||e.kind==='tool'&&
+          ['write_file','patch','apply_diff','apply_draft'].includes(e.name)))continue;
+        if(search&&!JSON.stringify([e,r.req,r.snapshot]).toLowerCase().includes(search))continue;
+        const item=record(r,raw);
+        if(item){list.append(item);n++}
+      }
+      count.textContent=n+' records';
+      if(!n)list.append(text('p',query?'No matching records.':'No records in this view.'));
+    };
+    input.oninput=()=>{query=input.value;show()};
+    if(mode==='Files')body.append(text('p','Saved changes, rejected edits, unchanged writes and restorations in order. The arguments show intent. Diffs show what was saved.'));
+    if(raw)body.append(text('p','Private raw events include prompts, replies, file contents and tool results.'));
+    body.append(el('div','filters',el('label','','Search ',input),count),list);show();
+  }
+  function draw(){
+    root.replaceChildren();
+    const t=tasks[current];
+    const choose=el('select');
+    tasks.forEach((item,i)=>{
+      const prompt=item.rows.find(r=>r.e.kind==='task')?.e.text||'Recorded activity';
+      choose.append(new Option((i+1)+' · '+String(prompt).slice(0,80),String(i)));
+    });
+    choose.value=String(current);
+    choose.onchange=()=>{current=Number(choose.value);query='';draw()};
+    const tabs=el('div','modes');
+    for(const name of modes){
+      const tab=action(name,()=>{mode=name;query='';draw();root.querySelector('[aria-pressed=true]').focus({preventScroll:true})});
+      tab.setAttribute('aria-pressed',String(mode===name));tabs.append(tab);
+    }
+    const body=el('div','viewBody');
+    root.append(el('h2','',data.title||'Session'),el('label','','Task ',choose),
+      el('div','verdict'+(t.bad?' bad':''),t.verdict+' · '+(t.reason||'No stop recorded')),tabs,body);
+    if(mode==='Overview')overview(t,body);
+    else if(mode==='Run map')map(t,body);
+    else if(mode==='Statistics')statistics(t,body);
+    else listing(t,body);
+  }
+  draw();
+}

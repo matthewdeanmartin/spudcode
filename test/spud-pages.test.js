@@ -7,7 +7,7 @@ test('public artifact excludes private data and supplies working integrity attri
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pages-check-'));
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
   const out=build(dir);
-  assert.equal(Object.keys(out).length,19);
+  assert.equal(Object.keys(out).length,21);
   assert.match(out['index.html'],/connect-src 'none'/);
   for(const file of ['front.js','eliza.js','demo.js']){
     assert.doesNotMatch(out[file].toString(),/LanguageModel|fetch\(|XMLHttpRequest|WebSocket/);

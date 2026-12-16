@@ -52,6 +52,47 @@ function downloadSession(data,format){
   a.download='spud-session-'+Date.now()+(raw?'.json':html?'.html':'.md');
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
+// A read-only snapshot never changes the active project or feeds data to a model.
+let viewerSnapshot;
+function openViewer(data){
+  viewerSnapshot=data;
+  go('viewer');
+}
+pages.viewer={setup(){
+  const current=Vue.shallowRef(viewerSnapshot),error=ref('');
+  async function load(file){
+    error.value='';
+    try{
+      if(!file)return;
+      if(file.size>32*1024*1024)throw Error('Choose a session under 32 MiB.');
+      const data=JSON.parse(await file.text());
+      if(!Array.isArray(data?.events)||!data.events.length||!data.events.every(e=>typeof e?.kind==='string'&&Number.isFinite(e.at)))throw Error('Choose a session JSON export with timestamped events.');
+      viewerSnapshot=current.value={title:String(data.title||file.name),events:data.events};
+    }catch(e){error.value=e instanceof SyntaxError?'Invalid session JSON.':e.message}
+  }
+  return ()=>panel('Session viewer',[
+    h('p','Private snapshot. Open a local JSON export without importing it into a project. Files stay in this tab.'),
+    h('div',{class:'presets'},[
+      h('label',['Open session JSON ',h('input',{type:'file',accept:'.json',onChange:e=>{load(e.target.files[0]);e.target.value=''}})]),
+      context.value.active||context.value.tempId?button('View current session',async()=>{
+        try{
+          const data=await api('transcript',sessionInput(context.value));
+          if(!data.events.length)throw Error('This session has no recorded events yet.');
+          viewerSnapshot=current.value=data;error.value='';
+        }catch(e){error.value=e.message}
+      }):null,
+      current.value?button('Clear snapshot',()=>{viewerSnapshot=current.value=null},false,'usa-button--unstyled'):null]),
+    error.value?h('p',{class:'error',role:'alert'},error.value):null,
+    current.value?h('div',{class:'presets'},[
+      button('Download HTML report',()=>downloadSession(current.value,'html')),
+      button('Download Markdown',()=>downloadSession(current.value,false),false,'usa-button--outline'),
+      button('Download X-ray JSON',()=>downloadSession(current.value,true),false,'usa-button--outline')
+    ]):null,
+    current.value?h('div',{class:'sessionViewer',key:current.value.events,onVnodeMounted:v=>{
+      try{renderViewer(v.el,current.value,sessionTrace)}catch{error.value='Cannot display this recording. Check the session format.'}
+    }}):null
+  ]);
+}};
 const SessionActions={props:['state'],setup(props){
   const message=ref(''),data=ref(null);
   async function copy(){
@@ -61,15 +102,17 @@ const SessionActions={props:['state'],setup(props){
       message.value=demoSite?'Link copied. Opens in this browser profile.':'Local link copied. Requires access to this running server. Share the export elsewhere.';
     }catch{message.value=url}
   }
-  async function prepare(){
+  async function prepare(view=false){
     const s=props.state;
     try{
       const result=await api('transcript',sessionInput(s));
       data.value={format:'spud-session-v1',project:s.name,title:result.title||s.threads?.find(t=>t.id===s.active)?.title||'Temporary session',
         exportedAt:new Date().toISOString(),events:result.events};
+      if(view===true&&result.events.length)openViewer(data.value);
     }catch(e){message.value=e.message}
   }
   return ()=>h('div',{class:'sessionActions'},[
+    button('Open viewer',()=>prepare(true),false,'usa-button--unstyled'),
     button('Export session',prepare,false,'usa-button--outline'),
     props.state.sessionLinks&&sessionHash(props.state)?button('Copy local link',copy,false,'usa-button--unstyled'):null,
     message.value?h('span',{role:'status'},message.value):null,
@@ -84,38 +127,52 @@ const SessionActions={props:['state'],setup(props){
     ]):null
   ]);
 }};
+function evidenceBlock(block,shorten){
+  const {label,text}=block;
+  const clipped=shorten&&(text.length>480||text.split('\n',10).length>9);
+  const body=clipped?text.slice(0,480).split('\n',8).join('\n')+'\n… Show all for the complete '+(label||'record').toLowerCase():text;
+  const diff=['Diff','Saved file'].includes(label);
+  return h('div',{class:'evidenceBlock'},[label?h('b',label):null,h('pre',diff?
+    body.split('\n').map(line=>h('span',{class:line.startsWith('+ ')?'added':line.startsWith('- ')?'removed':''},line+'\n')):body)]);
+}
+function taskSummary(t){
+  const errors=t.rows.filter(r=>r.e.kind==='tool'&&!r.e.ok);
+  const risk=t.bad||t.reason==='error';
+  return h('section',{class:['proof',risk?'failed':'']},[
+    h('strong',t.verdict),
+    h('div',{class:'facts'},sessionTrace.stats(t).map(x=>h('span',x))),
+    errors.length?h('div',{class:'jump'},[h('b','Failed calls'),...errors.map(r=>button('#'+r.e.id+' '+r.e.name+' · '+r.status,ev=>{
+      const section=ev.currentTarget.closest('.taskLog');
+      const node=section.querySelector('[data-index="'+r.index+'"]');
+      node?.focus({preventScroll:true});node?.scrollIntoView({block:'center'});
+    },false,'usa-button--unstyled'))]):null
+  ]);
+}
 function transcriptRows(events,full){
-  const output=[];
-  let group=[],lastMs;
-  function flush(){
-    if(!group.length)return;
-    const failed=group.filter(e=>e.ok===false||e.stage==='recover');
-    const tools=group.filter(e=>e.kind==='tool').map(e=>e.name);
-    output.push(h('div',{class:'activity',key:'activity'+group[0].seq},[
-      group.length+' steps · '+([...new Set(tools)].join(', ')||group.at(-1).stage),
-      ...failed.map(e=>h('pre',{class:['error',e.stage]},e.text))
-    ]));
-    group=[];
-  }
-  for(const e of events){
-    if(e.kind==='response')lastMs=e.ms;
-    if(['input','request','response','execution','result','transition','extracted'].includes(e.kind))continue;
-    if(['tool','stage'].includes(e.kind)&&!full){group.push(e);continue}
-    if(['model','usage'].includes(e.kind)&&!full)continue;
-    flush();
-    const props={key:e.seq,class:['event',e.kind,e.stage,e.ok===false?'error':'']};
-    if(e.kind==='stop')output.push(h('div',props,'Turn ended · '+e.reason.replaceAll('_',' ')));
-    else if(e.kind==='usage'){
-      const ms=e.ms??lastMs;
-      output.push(h('div',props,'Model call '+e.turn+' · '+duration(ms)+' · '+(e.input??'?')+' in / '+(e.output??'?')+' out · '+rate(e.output,ms)));
-    }else{
-      const label=e.kind==='task'?'You':e.kind==='answer'?'SpudCode':e.kind==='tool'?
-        (e.ok?'✓ ':'✕ ')+e.name+' '+e.target+' · '+duration(e.ms):e.kind==='stage'?e.stage:e.kind==='model'?'Model · '+e.id:e.kind;
-      output.push(h('section',props,[h('small',label),e.text?h('pre',e.text):null]));
+  return sessionTrace.analyse(events).map(t=>{
+    const output=[];
+    let summary=false;
+    for(const row of t.rows){
+      const {e}=row;
+      if(!full&&['transition','execution','result','input','response','extracted'].includes(e.kind)&&!e.failed)continue;
+      const info=sessionTrace.describe(row);
+      if(!info)continue;
+      if(!summary&&['answer','stop'].includes(e.kind)&&t.tools){
+        output.push(taskSummary(t));summary=true;
+      }
+      const attrs={key:e.seq,'data-index':row.index,tabindex:info.bad?-1:undefined,
+        class:['event',e.kind,e.stage,info.bad?'error':'']};
+      if(e.kind==='stop'){output.push(h('div',attrs,info.title));continue}
+      const compact=!full&&!info.bad&&!['answer','task','warning','error','recommendation'].includes(e.kind);
+      const title=e.kind==='tool'&&e.target?info.title+' · '+e.target:info.title;
+      output.push(h('section',attrs,[
+        h('div',{class:'eventLine'},[h('strong',title),h('span','+'+sessionTrace.ms(row.time))]),
+        ...info.blocks.filter(b=>full||b.label!=='Call').map(b=>evidenceBlock(b,compact))
+      ]));
     }
-  }
-  flush();
-  return output;
+    if(!summary&&t.tools)output.push(taskSummary(t));
+    return h('div',{class:'taskLog',key:t.rows[0].e.seq},output);
+  });
 }
 function density(full){
   return h('div',{class:'density',role:'group','aria-label':'Detail level'},[false,true].map(value=>
@@ -167,6 +224,7 @@ const Inspector={props:['data'],emits:['close'],setup(props,{emit}){
         h('select',{'aria-label':'Event type',value:kind.value,onChange:e=>kind.value=e.target.value},[
           h('option',{value:''},'All types'),...[...new Set(all.map(e=>e.kind))].map(k=>h('option',{value:k},k))]),
         density(expanded),
+        button('Open viewer',()=>openViewer(props.data),!all.length),
         button('Download X-ray JSON',()=>downloadSession(props.data,true),false,'usa-button--outline'),
         h('b',rows.length+' of '+all.length)
       ]),
@@ -255,7 +313,7 @@ pages.workspace={setup(){
       transcript.value?h('dialog',{'aria-label':'Transcript',onVnodeMounted:v=>v.el.showModal(),onClose:()=>transcript.value=null},[
         button('Close transcript',e=>e.currentTarget.closest('dialog').close()),h('h2',transcript.value.title),
         h(SessionActions,{state:{...s,active:transcript.value.id}}),
-        ...transcript.value.events.map(e=>h('pre',e.kind+' · '+[e.name,e.target,e.text,e.reason,e.kind==='model'?e.id:''].filter(Boolean).join(' ')))
+        density(full),...transcriptRows(transcript.value.events,full.value)
       ]):null
     ]);
   }

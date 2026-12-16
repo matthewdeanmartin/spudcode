@@ -75,7 +75,7 @@ async function check(){
     await page.getByText(/Turn ended · answered/).waitFor();
     await page.getByText('Manage sessions and transcripts').click();
     await page.getByText('View transcript').first().click();
-    await page.getByRole('dialog').getByText(/task · Review/).first().waitFor();
+    await page.getByRole('dialog').getByText(/Review/).first().waitFor();
     await page.getByText('Close transcript').click();
     await page.locator('.sessionbar > button').filter({hasText:'X-ray'}).click();
     await page.getByLabel('Event type').selectOption('request');
