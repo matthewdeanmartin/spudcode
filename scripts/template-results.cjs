@@ -35,7 +35,7 @@ function compile(dirs,skills=false){
       const {tests,caughtBroken}=r.details;
       assert.ok([undefined,'absent','empty','passed','failed'].includes(tests));
       assert.ok([undefined,true,false].includes(caughtBroken));
-      rows.push({testChanged,htmlChanged,tests,caughtBroken,cost,id:label+'-'+models.indexOf(model),app,model,tag,mode:skills?'Skills':condition==='control'?'Greeting':'Neutral',status:'recorded',
+      rows.push({...(skills?{restored:events.some(e=>e.kind==='restore')}:{}),testChanged,htmlChanged,tests,caughtBroken,cost,id:label+'-'+models.indexOf(model),app,model,tag,mode:skills?'Skills':condition==='control'?'Greeting':'Neutral',status:'recorded',
         score,elapsedMs,stopReason,providerError,toolCalls,events});
     }
   }

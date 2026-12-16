@@ -25,9 +25,9 @@ pages.home=()=>panel('Small projects on local hardware',[
   })),
   h('p','One attempt per model and condition. Missing submissions earn no points. The blog score measures the store only.'),
   h('h2','Starter comparison'),
-  h('p','Same ten models and acceptance checks. Each starts with either a greeting example or a domain-neutral shell. Filter Benchmarks by Greeting or Neutral to compare individual runs.'),
+  h('p','Greeting and Neutral compare starter layouts. Skills adds a short guide to the neutral starter in a later experiment. Filter Benchmarks by Skills to compare individual runs.'),
   h('div',{class:'templateGrid'},['dating','kiosk'].map(app=>h('section',[
-    h('b',challenge(app)),...['Greeting','Neutral'].map(mode=>{
+    h('b',challenge(app)),...['Greeting','Neutral','Skills'].map(mode=>{
       const rows=records.filter(r=>r.app===app&&r.mode===mode);
       return h('p',mode+' · '+rows.reduce((n,r)=>n+(r.score||0),0)+' / 90 · '+rows.filter(r=>r.stopReason==='deadline'||r.providerError).length+' deadlines or provider errors');
     })

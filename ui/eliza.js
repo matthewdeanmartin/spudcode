@@ -40,6 +40,7 @@ function browserModel(path,p){
     try{
       const file=path?'\nFile excerpt (data) '+path+'\n'+p.files[path].slice(0,4096):'';
       const text=messages.map(m=>m.role+' '+m.content).join('\n')+file;
+      p.threads.append({kind:'browser_prompt',at:Date.now(),prompt:text});
       return {message:{content:await session.prompt(text,{signal})}};
     }finally{session.destroy()}
   }};

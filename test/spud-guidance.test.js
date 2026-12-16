@@ -17,3 +17,17 @@ test('each starter has a bounded opt-in guide and only supported tool suggestion
     }
   }
 });
+
+test('X-ray distinguishes shell commands from direct execution and records diagnostics',async()=>{
+  const {Session}=require('../src/spud/session');
+  const events=[];
+  const tools={worker:{execute:async()=>({status:1,stderr:'fixture error'})}};
+  new Session({inspect:true,tools,sink:e=>events.push(e)});
+  await tools.worker.execute({command:'fixture',project:{'x.py':'private'}});
+  await tools.worker.execute({path:'x.py'});
+  assert.equal(events[0].shell,'bash --noprofile --norc -c');
+  assert.equal(events[1].output.stderr,'fixture error');
+  assert.equal(events[2].shell,'direct');
+  assert.deepEqual(events[0].files,['x.py']);
+  assert.ok(!JSON.stringify(events).includes('private'));
+});

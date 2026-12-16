@@ -23,7 +23,7 @@ const assets=new Map([
 async function listen({library,prior,name,tools,model,fallback,mode,stack='python',port=0}){
   const key=randomBytes(32).toString('hex');
   const info=require('./public').about();
-  const recorded=require('../../ui/runs.json').concat(require('../../ui/template-runs.json'));
+  const recorded=require('../../ui/runs.json').concat(require('../../ui/template-runs.json'),require('../../ui/skill-runs.json'));
   const bench=new (require('./benchmarks').Benchmarks)();
   const events=[];
   const catalog=require('./catalog');

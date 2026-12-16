@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'..');
 const read=name=>fs.readFileSync(path.join(root,'ui',name));
 const integrity=b=>'sha384-'+crypto.createHash('sha384').update(b).digest('base64');
 function build(dest){
-  const data={about:about(true),templates:catalog.map(t=>({...t,files:filesFor(t.id)})),runs:require('../ui/runs.json').concat(require('../ui/template-runs.json'))};
+  const data={about:about(true),templates:catalog.map(t=>({...t,files:filesFor(t.id)})),runs:require('../ui/runs.json').concat(require('../ui/template-runs.json'),require('../ui/skill-runs.json'))};
   const output={
     'vue.js':read('vendor/vue.js'),
     'data.js':'window.datasetSpud='+JSON.stringify(data).replaceAll('<','\\u003c')+';\n',

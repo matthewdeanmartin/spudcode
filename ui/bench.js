@@ -35,7 +35,7 @@ pages.bench={setup(){
   return ()=>{
     const r=current.value;
     const visible=runs.value.filter(item=>[item.app,challenge(item.app),item.model,item.mode,item.stopReason].join(' ').toLowerCase().includes(filter.value.toLowerCase()));
-    const pair=r?.tag&&runs.value.find(item=>item.tag&&item.app===r.app&&item.model===r.model&&item.mode!==r.mode);
+    const pair=r?.tag&&runs.value.find(item=>item.tag&&item.app===r.app&&item.model===r.model&&item.mode===(r.mode==='Neutral'?'Greeting':'Neutral'));
     return panel('Benchmarks',[
       demoSite?null:h('details',{class:'chooser',open:true},[
         h('summary','Run on this machine'),

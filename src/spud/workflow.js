@@ -74,7 +74,9 @@ class Workflow{
     const record={ok:!!result.ok,gate:missing.length?'layout':result.gate,hash,text:clean(result.text).slice(0,1400)};
     this.session.verification=record;
     if(record.ok){
-      this.best=revisions.capture('Verified',true);
+      const smoke=record.gate==='smoke';
+      const snapshot=revisions.capture(smoke?'Starter checks only':'Verified',!smoke);
+      if(!smoke||!this.best||this.best.gate==='smoke')this.best={...snapshot,gate:record.gate};
       this.move(finish?'deliver':'work',(record.gate==='smoke'?'Starter checks only · ':'Checks passed · ')+record.text);
     }else{
       this.move('recover','Checks failed · '+record.text);
@@ -99,10 +101,12 @@ class Workflow{
     if(this.best&&digest(s.tools.project.snapshot())!==this.best.hash&&reason!=='cancelled'){
       s.revisions.capture('Latest attempt');
       s.tools.project.replace(this.best.files);
-      s.verification={ok:true,hash:this.best.hash,text:'Reselected checked snapshot'};
+      const smoke=this.best.gate==='smoke';
+      s.verification={ok:true,gate:this.best.gate,hash:this.best.hash,text:smoke?'Restored a revision with starter checks only. Behavior unverified.':'Reselected checked snapshot'};
       s.history=[];
       s.pending=null;
-      s.emit('restore',{text:'Selected the last checked revision. Latest attempt retained in history.'});
+      s.tools.notes?.clear();
+      s.emit('restore',{revision:this.best.id,gate:this.best.gate,text:smoke?'Restored a starter-tested revision. Inspect the latest attempt in history.':'Selected the last checked revision. Latest attempt retained in history.'});
     }
     if(this.state!=='deliver'){
       if(!routes[this.state].includes('deliver'))this.move('work');

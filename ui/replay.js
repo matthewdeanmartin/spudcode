@@ -33,6 +33,7 @@ window.replay={props:['run','peer'],setup(props){
         h('table',[h('thead',h('tr',['Metric','Selected',...(b?['Other']:[])].map(t=>h('th',t)))),
           h('tbody',['Score','Tool calls','Failed tools','Rejected patches','Edits','Recovery events','Last edit','Output tokens','Output tokens/s incl. tools'].map((t,j)=>h('tr',[h('td',t),h('td',a[j]),b?h('td',b[j]):null])))])
       ]),
+      r.restored?h('p','The harness restored an earlier checked revision. The last edit may differ from the graded files.'):null,
       r.tag&&!r.testChanged?h('p',{class:'progress'},'The starter test file was unchanged.'):null,
       r.htmlChanged===false?h('p','The starter HTML was unchanged. Browser behavior was not graded.'):null,
       r.tests||r.details?.tests?h('p','Submitted tests · '+(r.tests||r.details.tests)):null,

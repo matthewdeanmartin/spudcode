@@ -27,7 +27,7 @@ async function check(){
     await page.locator('#new-name').waitFor();
     await link('Benchmarks');
     await page.locator('.timeline button').first().waitFor();
-    assert.equal(await page.locator('.runItem').count(),70);
+    assert.equal(await page.locator('.runItem').count(),90);
     const filter=page.getByLabel('Filter runs');
     await filter.fill('neutral');
     assert.equal(await page.locator('.runItem').count(),20);
@@ -41,6 +41,11 @@ async function check(){
     await page.locator('.runItem').first().click();
     await page.getByText('Compare greeting starter').click();
     await page.getByText(/Compared with .*Greeting/).waitFor();
+    await filter.fill('skills');
+    assert.equal(await page.locator('.runItem').count(),20);
+    await page.locator('.runItem').first().click();
+    await page.getByText('Compare neutral starter').click();
+    await page.getByText(/Compared with .*Neutral/).waitFor();
     await link('Projects');
     await page.locator('#new-name').fill('Kiosk demo');
     await page.getByText('Create project',{exact:true}).click();
@@ -98,7 +103,7 @@ async function check(){
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,name);
     }
     assert.deepEqual(errors,[]);
-    console.log('Pages works at a project subpath. 70 runs, playback, comparison, browser storage, navigation and mobile checks passed.');
+    console.log('Pages works at a project subpath. 90 runs, playback, comparison, browser storage, navigation and mobile checks passed.');
   }finally{server.close();await browser.close()}
 }
 check().catch(e=>{console.error(e);process.exitCode=1});

@@ -3,11 +3,11 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {Session}=require('../src/spud/session');
 const {toolbox}=require('../src/spud/tools');
 const {testReport}=require('../src/spud/workflow');
-async function scenario(actions){
+async function scenario(actions,gate){
   const tools=await toolbox({mode:'workspace'});
   tools.worker={execute:async()=>{}};
   const events=[];
-  const contract={required:['main.js'],check:async files=>({ok:files['main.js']==='good',text:'fixture check'})};
+  const contract={required:['main.js'],check:async files=>({gate,ok:files['main.js']==='good',text:'fixture check'})};
   const model={connect:async()=>'test',chat:async()=>{
     const next=actions.shift();
     return {message:next?{tool_calls:[{id:'x',function:{name:'write_file',arguments:JSON.stringify({path:'main.js',content:next})}}]}:{content:'done'}};
@@ -35,4 +35,12 @@ test('identical failing completion is bounded and no tests is not a pass',async(
   assert.equal(events.filter(e=>e.stage==='recover').length,2);
   assert.equal(testReport('javascript',{status:0,stdout:'# pass 0'}).ok,false);
   assert.equal(testReport('javascript',{status:0,stdout:'# pass 1'}).ok,true);
+});
+
+test('restoring a smoke-only snapshot preserves the evidence level',async()=>{
+  const {session,events}=await scenario(['good','bad',null,null],'smoke');
+  assert.equal(session.verification.gate,'smoke');
+  assert.match(events.findLast(e=>e.stage==='deliver').text,/behavior unverified/);
+  assert.equal(events.find(e=>e.kind==='restore').gate,'smoke');
+  assert.equal(session.revisions.list().some(r=>r.verified),false);
 });

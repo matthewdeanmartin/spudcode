@@ -51,3 +51,17 @@ test('paired starter replays contain only public metrics and all model pairs',()
     }
   }
 });
+
+test('skill replays are sanitized, paired with neutral tasks and separately tagged',()=>{
+  const runs=require('../ui/skill-runs.json');
+  const baseline=require('../ui/template-runs.json');
+  assert.equal(runs.length,20);
+  assert.equal(new Set(runs.map(r=>r.model+' '+r.app)).size,20);
+  for(const r of runs){
+    assert.equal(r.tag,'spud-s23-skills');
+    assert.equal(r.mode,'Skills');
+    assert.ok(baseline.some(b=>b.mode==='Neutral'&&b.model===r.model&&b.app===r.app));
+    for(const e of r.events)assert.ok(Object.keys(e).every(k=>['kind','at','turn','input','output','name','target','ok','changed','ms','issue','stage'].includes(k)));
+    assert.doesNotMatch(JSON.stringify(r),/sk-or-|[a-z]:\\|\/tmp\/|Bearer |@/i);
+  }
+});

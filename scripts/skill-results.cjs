@@ -23,6 +23,10 @@ for(const {model} of require('../bench/results/capability-v1.json')){
   lines.push('| '+[model,...pair.map(r=>(before.find(b=>b.model===model&&b.app===r.app).score??'—')+' → '+(r.score??'—')),
     ...pair.map(r=>r.stopReason+' · '+Math.round(r.elapsedMs/1000)+'s')].join(' | ')+' |');
 }
+lines.push('','## What happened with Granite','',
+  'Granite wrote app.py around 342 seconds into the dating attempt. Later edits targeted the tests. At the deadline the harness restored an earlier snapshot containing only the app.py change. It scored 9/9 on the independent grader. The kiosk run also restored an earlier snapshot. Only src/store.mjs differed from the starter and it scored 6/9. Neither final submission changed the starter tests. The kiosk result says nothing about a working browser interface.',
+  '',
+  'The measured tag predates a reporting fix that preserves the starter-only label across restores. The scores above use the original graded submissions.');
 lines.push('','## Reproduction','',
   'The original experiment used spud-s23-skills with SPUD_TEACH=1. In the current checkout run the following outside CI with Docker and OpenRouter configured. The export expects the two resulting private directories in that order.','',
   '    node bench/router.js --template --teach --all',
