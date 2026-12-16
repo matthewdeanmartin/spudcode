@@ -91,6 +91,9 @@ class Library{
       const lock=file+'.lock';
       const fd=fs.openSync(lock,'wx',0o600);
       try{
+        const lease=file+'.job';
+        if((fs.existsSync(lease)?fs.readFileSync(lease,'utf8'):undefined)!==session.jobId)
+          throw Error('Project reserved by a background job. Reopen when it finishes.');
         if(token?this.read(name).token!==token:fs.existsSync(file))throw Error('Project exists or changed in another window. Reopen or choose another name.');
         const body=JSON.stringify(payload);
         if(Buffer.byteLength(body)>32*1024*1024)throw Error('Project and conversation storage exceeds 32 MiB');
@@ -136,6 +139,7 @@ class Library{
       }
     };
     session.name=name.trim();
+    session.diskToken=()=>token;
     session.persist=()=>{
       try{persist.call(this)}
       catch(e){session.saveError=e.message;session.emit('error',{text:'Autosave failed · '+e.message})}

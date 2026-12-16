@@ -241,6 +241,47 @@ const Inspector={props:['data'],emits:['close'],setup(props,{emit}){
     ]);
   };
 }};
+if(!demoSite)pages.jobs={setup(){
+  const items=ref([]),error=ref(''),loading=ref(true);
+  let closed=false,timer;
+  async function refresh(){
+    try{
+      items.value=(await api('jobs')).items;
+    }catch(e){error.value=e.message}
+    finally{loading.value=false;if(!closed)timer=setTimeout(refresh,2000)}
+  }
+  onMounted(refresh);
+  onUnmounted(()=>{closed=true;clearTimeout(timer)});
+  async function act(fn){
+    error.value='';
+    try{await fn()}catch(e){error.value=e.message}
+  }
+  return ()=>panel('Background jobs',[
+    h('p','You can close the browser and terminal. Keep this computer awake and leave Docker and any local model server running. Each job owns its project until it stops.'),
+    h('p','Run SpudCode again and return to Jobs to see progress. A session snapshot shows the latest saved events.'),
+    error.value?h('p',{class:'error'},error.value):null,
+    !items.value.length?h('p',loading.value?'Loading…':'No jobs yet. Open a saved project, enter a task and select Run in background.'):null,
+    ...items.value.map(job=>{
+      const busy=['starting','running'].includes(job.status);
+      return h('section',{class:'credit',key:job.id},[
+        h('h2',job.name+' · Session '+job.thread+' · '+job.status),
+        h('p',new Date(job.started).toLocaleString()+' · '+duration((job.finished||Date.now())-job.started)+' · '+job.provider+' · '+job.model+' · '+job.mode),
+        job.reason?h('p','Stop reason · '+job.reason+' · '+job.calls+' tool calls'):null,
+        job.error?h('p',{class:'error'},job.error):null,
+        job.granite?h('p',sessionTrace.projection(job.granite)):null,
+        button('View session',()=>act(async()=>{
+          const data=await api('job-session',{id:job.id});
+          if(!data.events.length)throw Error('Waiting for the first checkpoint.');
+          openViewer(data);
+        })),
+        busy?button('Cancel job',()=>act(()=>api('stop-job',{id:job.id})),false,'usa-button--secondary'):
+          button('Open project',()=>act(async()=>{
+            await api('switch',{name:job.name,open:true,thread:job.thread});await refreshContext();go('workspace');
+          }),false,'usa-button--outline')
+      ]);
+    })
+  ]);
+}};
 pages.workspace={setup(){
   const state=ref({mode:'connecting',files:[],available:[]}),feed=ref([]),text=ref(''),error=ref('');
   const models=ref([]),file=ref(''),code=ref(''),saving=ref(''),log=ref(null),waiting=ref(false);
@@ -438,11 +479,11 @@ pages.workspace={setup(){
         ])
       ]))]);
   }
-  function send(){
+  function send(background=false){
     if(!text.value.trim()||locked.value||waiting.value||starting.value||state.value.busy||selection.value&&!state.value.template&&!feed.value.length)return;
     action(async()=>{
       waiting.value=true;
-      try{await api('run',{provider:state.value.provider,selected:state.value.model,task:text.value,path:attachment.value,tempId:state.value.tempId,active:state.value.active,name:state.value.name});text.value='';attachment.value='';saving.value=''}
+      try{await api(background===true?'background':'run',{provider:state.value.provider,selected:state.value.model,task:text.value,path:attachment.value,tempId:state.value.tempId,active:state.value.active,name:state.value.name});text.value='';attachment.value='';saving.value='';if(background===true)go('jobs')}
       finally{waiting.value=false}
     });
   }
@@ -459,6 +500,7 @@ pages.workspace={setup(){
   }
   return ()=>{
     const s=state.value,busy=s.busy||locked.value||waiting.value||starting.value;
+    if(s.detached)return panel('Background session',[h('p','This workspace was handed to a background worker. Check the saved session or reopen the latest project from Jobs.'),button('View jobs',()=>go('jobs'))]);
     if(demoSite&&!s.name)return panel('Workspace',[h('p','Create a project or start a conversation with Session Project.'),button('Choose a project',()=>go('projects'))]);
     const events=feed.value;
     const focused=!!s.name||events.length>0;
@@ -506,12 +548,14 @@ pages.workspace={setup(){
             !events.some(e=>e.kind==='task')?button('Start walkthrough',()=>{text.value='Export a title called Welcome. Update the test first.';send()},busy):null
           ]):h('div',{class:'compose'},[
             h('label',{class:'usa-label',for:'task'},events.length?'Follow-up task':'Describe your task'),
+            s.background&&!s.name&&s.canSave?h('p','Save to a project to enable background tasks.'):null,
             h('div',{class:'usa-hint',id:'hint'},s.mode==='draft'?'Ask a question or describe the plan you need.':'Include the result you want and any files the assistant should use.'),
             attachment.value?button('Attached · '+attachment.value+' ×',()=>attachment.value='',busy,'usa-button--outline'):null,
             h('textarea',{id:'task',class:'usa-textarea','aria-describedby':'hint',value:text.value,rows:focused?3:6,onInput:e=>text.value=e.target.value,
               onKeydown:e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}}}),
             h('div',{class:'actions'},[busy?
               button('Stop',()=>action(()=>api('cancel')),false,'usa-button--secondary'):button('Send task',send,!text.value.trim()||!!selection.value&&!s.template&&!events.length),
+              s.background&&s.name&&!busy?button('Run in background',()=>send(true),!text.value.trim()||!!s.saveError,'usa-button--outline'):null,
               h('span',{class:'shortcut'},'Ctrl + Enter to send')])
           ]),
           s.verification?h('section',[h('strong',s.verification.gate==='smoke'?'Starter checks only':s.verification.gate==='scaffold'?'Scaffold ready':s.verification.ok?'Checks passed':'Checks failed'),h('pre',s.verification.text)]):null,
@@ -532,7 +576,7 @@ pages.workspace={setup(){
             h('p',{class:'endpoint'},s.endpoint),
             s.chat?null:h('dl',['Stack',s.stack,'Access',s.mode].map((v,i)=>h(i%2?'dd':'dt',v))),
             h('p',demoSite?(s.chat?'Practice conversation only.':'Eliza can read a file and add a practice comment. No execution or grading.'):s.chat?'Conversation only.':s.mode==='sandbox'?'Programs run in disposable Docker containers.':s.mode==='workspace'?'Editing only. Execution is disabled.':'Text only. No file access.'),
-            s.pending?button('Resume handoff',()=>action(()=>api('resume')),busy):null
+            s.pending?button('Resume handoff',()=>action(()=>api('resume',{provider:s.provider,selected:s.model})),busy):null
           ]),
           !s.chat&&s.mode!=='draft'?h('section',[
             h('h2','Project files'),

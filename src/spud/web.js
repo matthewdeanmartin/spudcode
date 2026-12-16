@@ -27,6 +27,7 @@ async function listen({router=new (require('./router').Router)(),strategy,launch
   let browser;
   const info=require('./public').about();
   const recorded=require('../../ui/runs.json').concat(require('../../ui/template-runs.json'),require('../../ui/skill-runs.json'),require('../../ui/tdd-runs.json'));
+  const jobs=library&&new (require('./jobs').Jobs)(library);
   const bench=new (require('./benchmarks').Benchmarks)();
   const catalog=require('./catalog');
   let session=new Session({strategy,temporary:true,inspect:true,tools,model,fallback});
@@ -56,10 +57,20 @@ async function listen({router=new (require('./router').Router)(),strategy,launch
       }
       const input=JSON.parse(Buffer.concat(chunks).toString());
       if(req.url==='/about')return json(200,info);
+      if(jobs&&req.url==='/jobs')return json(200,{items:jobs.list()});
+      if(jobs&&req.url==='/stop-job'){jobs.cancel(input.id);return json(200,{})}
+      if(jobs&&req.url==='/job-session'){
+        const job=jobs.get(input.id);
+        const t=new Threads(library.read(job.name).threads).get(job.thread);
+        return json(200,{title:job.name+' · '+t.title,events:t.events});
+      }
+      const reserved=session.name&&jobs?.active(session.name);
+      if(reserved)session.detached=reserved;
       const threads=session.threads;
       const events=(threads||session.temporary).current.events;
       if(req.url==='/transcript'){
         let source=threads||session.temporary;
+        if(session.detached)source=new Threads(library.read(session.name).threads);
         if(input.name&&input.name!==session.name){
           if(!library)throw Error('No project library');
           source=new Threads(library.read(input.name).threads);
@@ -69,6 +80,7 @@ async function listen({router=new (require('./router').Router)(),strategy,launch
         return json(200,{title:source===session.temporary?'Temporary session':t.title,events:t.events});
       }
       if(req.url==='/state')return json(200,{
+        detached:session.detached,background:!!jobs&&!session.model.demo,
         provider:session.model.provider||'local',router:router.status(),localEndpoint,
         tempId:session.name?undefined:session.tempId,hasWork:!!events.length||!!tools.project?.names.length,
         timing:Threads.timing(events,session.active),sessionLinks:true,canSave:!!(library&&tools.project),
@@ -92,6 +104,8 @@ async function listen({router=new (require('./router').Router)(),strategy,launch
       if(req.url==='/cancel'){session.cancel();return json(200,{})}
       if(req.url==='/read'&&tools.project)return json(200,{content:tools.project.read(input.path)});
       if(req.url==='/projects')return library?json(200,{items:library.list(),root:library.root}):json(409,{error:'This preview has no project library. Start SpudCode with make web to save projects.'});
+      if(session.detached&&!['/switch','/models','/provider','/router-models','/select'].includes(req.url))
+        return json(409,{error:'Reopen the project from Jobs after the background task ends.'});
       if(session.active)return json(409,{error:'Task already running'});
       if(req.url==='/import-thread'&&threads){
         if(session.name!==input.name||threads.active!==input.active)throw Error('Session changed. Refresh first.');
@@ -222,7 +236,7 @@ async function listen({router=new (require('./router').Router)(),strategy,launch
         session.model.id=input.id;
         return json(200,{});
       }
-      if(req.url==='/run'||req.url==='/resume'){
+      if(req.url==='/run'||req.url==='/resume'||req.url==='/background'){
         if(bench.active)throw Error('Benchmark busy');
         if((input.tempId&&(session.name||input.tempId!==session.tempId))||(input.active&&(threads?.active!==input.active||session.name!==input.name)))throw Error('Session changed. Refresh first.');
         const resume=req.url==='/resume';
@@ -232,6 +246,11 @@ async function listen({router=new (require('./router').Router)(),strategy,launch
           task='Focus file: '+input.path+' (read with tools as needed).\n'+task;
         }
         if(typeof task!=='string'||!task.trim()||Buffer.byteLength(task)>32768)throw Error('Expected task up to 32 KiB');
+        if(req.url==='/background'){
+          if(!jobs||!threads||input.name!==session.name||input.active!==threads.active)throw Error('Choose a saved session.');
+          changing=true;
+          try{return json(202,await jobs.start(session,mode,task))}finally{changing=false}
+        }
         if(resume&&session.fallback){
           await fallback.connect(new AbortController().signal);
           if(session.active||task!==session.pending)throw Error('Session changed');

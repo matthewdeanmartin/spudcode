@@ -2,7 +2,7 @@
 
 The public demo has 110 recorded OpenRouter attempts across two tasks. The first 30 compare guided runs with a tool-only baseline. Another 40 pair greeting examples with neutral starters across ten models and two tasks. Filter by **Greeting** or **Neutral**, select a run and choose **Compare** to inspect the matching attempt. Another 20 add project instructions to the neutral templates. Filter by **Skills** and use **Compare neutral starter**. These experiments used different harness versions. Compare starters within the paired experiment. Compare tool choices, inspect a failed patch and look at elapsed time. Missing submissions count as zero. The kiosk score measures the data store. Review the starter-file indicators as well. The test report shows whether the project's tests caught a deliberately broken store. An untouched test file can pass without testing the requested features. A single attempt cannot establish which model is best.
 
-For a new run, use **Benchmarks** or `/bench` in the installed sandbox after setup. Choose a local model, Second Date or the kiosk blog, a strategy and a time limit of 1–766 seconds. Each starts a fresh Docker project.
+For a new run, use **Benchmarks** or `/bench` in the installed sandbox after setup. Choose a model from the active [local or OpenRouter provider](./fast-feedback.md), Second Date or the kiosk blog, a strategy and a time limit of 1–766 seconds. Each starts a fresh Docker project.
 
 * **Agent** gives the model tools.
 * **Guided** adds public checks and recovery.

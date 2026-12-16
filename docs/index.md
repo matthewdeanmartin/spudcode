@@ -24,7 +24,7 @@ Start a local OpenAI-compatible server with tool calling. SpudCode expects a num
 npm run cli -- --endpoint http://127.0.0.1:8080/v1
 ```
 
-Use **Settings → Models** to change the endpoint for this process. Choose the Ollama or llama.cpp preset and edit the port if necessary. Only http://127.0.0.1:PORT/v1 is supported. OpenRouter remains an explicit benchmark provider.
+Use **Settings → Models** to change the endpoint for this process. Choose the Ollama or llama.cpp preset and edit the port if necessary. Local endpoints use http://127.0.0.1:PORT/v1. For cloud inference, see [OpenRouter, Granite estimates and unattended jobs](./fast-feedback.md).
 
 If the server lists one model, it is selected automatically. Otherwise use **Settings → Models** or `/model`. SpudCode does not load weights. For one local handoff, pass `--fallback ID` and optionally `--secondary http://127.0.0.1:PORT/v1`. On one GPU you can swap models yourself and use `/resume`.
 
@@ -44,4 +44,4 @@ The web command opens your default browser. The launch link works once for two m
 
 Open **Settings → Models**, choose a preset or enter a local OpenAI-compatible address, then connect. The installed Node process handles model requests at a fixed loopback address. No browser extension or CORS proxy is needed. Only HTTP on 127.0.0.1 with an explicit port and /v1 is accepted. The server must allow access without an API key.
 
-**Benchmarks → Run on this machine** uses models served now. The filters under **Run history** use recorded model names even if those models have never been installed here. The public demo has only recorded runs.
+**Benchmarks → Run on this machine** uses the selected provider. The filters under **Run history** use recorded model names even if those models have never been installed here. The public demo has only recorded runs.

@@ -15,7 +15,7 @@ export default defineConfig({
     nav:[{text:'Interactive demo',link:'https://matthewdeanmartin.github.io/spudcode/'},
       {text:'GitHub',link:'https://github.com/matthewdeanmartin/spudcode'}],
     sidebar:[{text:'Getting started',link:'/'},{text:'Watch a run',link:'/tour'},
-      {text:'Session viewer',link:'/sessions'},{text:'Projects and checks',link:'/projects'},{text:'Terminal commands',link:'/cli'},
+      {text:'OpenRouter and jobs',link:'/fast-feedback'},{text:'Session viewer',link:'/sessions'},{text:'Projects and checks',link:'/projects'},{text:'Terminal commands',link:'/cli'},
       {text:'Benchmarks',link:'/benchmarks'},{text:'Kiosk investigation',link:'/kiosk-review'},{text:'Offline installation',link:'/offline'}],
     search:{provider:'local'}
   }

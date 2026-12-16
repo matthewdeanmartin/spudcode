@@ -66,3 +66,17 @@ test('Granite projection replaces only model time and withholds estimates for in
   const md=require('../ui/replay').report({events:[{kind:'stop',reason:'answered',at:0,granite}]});
   assert.match(md,/Granite estimate 53.0 s end to end/);
 });
+
+test('dotenv looks up known names without loading a whole file into process.env',t=>{
+  const fs=require('node:fs'),path=require('node:path');
+  const parent=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'spud-env-'));
+  t.after(()=>fs.rmSync(parent,{recursive:true,force:true}));
+  const root=path.join(parent,'repo');fs.mkdirSync(root);
+  fs.writeFileSync(path.join(parent,'.env'),'OPENROUTER=outer-value\nSPUD_OPENROUTER_MODEL=org/test\n');
+  assert.equal(config({},root).source,'../.env');
+  fs.writeFileSync(path.join(root,'.env'),'OPENROUTER_API_KEY=inner-value\nSPUD_TEST_UNUSED=abc\n');
+  assert.equal(config({},root).key,'inner-value');
+  assert.equal(config({OPENROUTER:'env-value'},root).key,'env-value');
+  assert.equal(config({},root).model,'org/test');
+  assert.equal(process.env.SPUD_TEST_UNUSED,undefined);
+});

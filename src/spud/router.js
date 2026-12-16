@@ -44,7 +44,7 @@ class Router{
   #send;
   constructor(settings=config(),send=fetch){
     this.#settings=settings;
-    this.graniteTps=settings.graniteTps||baseline;
+    this.graniteTps=Number.isFinite(settings.graniteTps)&&settings.graniteTps>=0.01&&settings.graniteTps<=10000?settings.graniteTps:baseline;
     this.#send=send;
   }
   status(){

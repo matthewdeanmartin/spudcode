@@ -10,7 +10,7 @@ Pick a template and describe one change. For a Flask app, the model starts with 
 
 ## Start here
 
-From a checkout with Node.js 22.13 or newer, run `npm run web:workspace` or `npm run cli:workspace`. You can create a project and inspect files immediately. To ask for changes, connect a [local model with tool calling](docs/index.md#connect-a-model).
+From a checkout with Node.js 22.13 or newer, run `npm run web:workspace` or `npm run cli:workspace`. You can create a project and inspect files immediately. To ask for changes, connect a [local model with tool calling](docs/index.md#connect-a-model) or [opt into OpenRouter](docs/fast-feedback.md). Named projects support background tasks that continue after closing the terminal.
 
 For test execution, start Docker with Linux containers and run the following commands.
 
