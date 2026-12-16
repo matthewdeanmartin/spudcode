@@ -24,8 +24,7 @@ const assets=new Map([
   ['/vue.js',['vendor/vue.js','text/javascript']]
 ]);
 
-async function listen({router=new (require('./router').Router)(),strategy,launch,library,prior,name,tools,model,fallback,mode,stack='python',port=0}){
-  let browser;
+function workspace({router=new (require('./router').Router)(),strategy,library,prior,name,tools,model,fallback,mode,stack='python'},auth,previous){
   const info=require('./public').about();
   const recorded=require('../../ui/runs.json').concat(require('../../ui/template-runs.json'),require('../../ui/skill-runs.json'),require('../../ui/tdd-runs.json'),require('../../ui/suite-runs.json'),require('../../ui/bonsai-runs.json'));
   const metrics=require('./metrics');
@@ -35,19 +34,20 @@ async function listen({router=new (require('./router').Router)(),strategy,launch
   const jobs=library&&new (require('./jobs').Jobs)(library);
   const bench=new (require('./benchmarks').Benchmarks)();
   const catalog=require('./catalog');
-  let session=new Session({strategy,temporary:true,inspect:true,tools,model,fallback});
-  if(library&&name)library.attach(session,name,prior);
-  let localEndpoint=model.provider==='openrouter'?'http://127.0.0.1:18800/v1':model.endpoint;
+  let session=previous?.session??new Session({strategy,temporary:true,inspect:true,tools,model,fallback});
+  if(previous)tools=session.tools;
+  if(!previous&&library&&name)library.attach(session,name,prior);
+  let localEndpoint=previous?.localEndpoint??(model.provider==='openrouter'?'http://127.0.0.1:18800/v1':model.endpoint);
   let changing=false;
-  let origin;
-  const server=http.createServer(async(req,res)=>{
+  async function handle(req,res){
+    const {origin,browser}=auth;
     res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Cache-Control','no-store');
     res.setHeader('Referrer-Policy','no-referrer');
     const json=(status,body)=>res.writeHead(status,{'Content-Type':'application/json'}).end(JSON.stringify(body));
     try{
-      if('http://'+req.headers.host!==origin || (req.headers.origin && req.headers.origin!==origin))return json(403,{error:'Invalid origin'});
+      if(req.headers.host!==new URL(origin).host || (req.headers.origin && req.headers.origin!==origin))return json(403,{error:'Invalid origin'});
       if(req.method==='GET'&&assets.has(req.url)){
         const [file,type]=assets.get(req.url);
         const body=fs.readFileSync(path.join(__dirname,'../../ui',file));
@@ -276,10 +276,20 @@ async function listen({router=new (require('./router').Router)(),strategy,launch
       }
       return json(404,{error:'Unknown request'});
     }catch(e){return json(400,{error:clean(e.message)})}
-  });
-  await new Promise((ok,fail)=>server.once('error',fail).listen(port,'127.0.0.1',ok));
-  origin='http://127.0.0.1:'+server.address().port;
-  browser=access(origin,launch);
-  return {url:browser.issue(),close(){bench.cancel();session.cancel();server.close();server.closeAllConnections()}};
+  }
+  return {handle,close(){bench.cancel();session.cancel()},
+    idle:()=>!changing&&!bench.active&&!session.active,
+    snapshot:()=>({session,localEndpoint})};
 }
-module.exports={listen};
+
+async function listen(options){
+  const {port=0,launch}=options;
+  const auth={};
+  const app=workspace(options,auth);
+  const server=http.createServer(app.handle);
+  await new Promise((ok,fail)=>server.once('error',fail).listen(port,'127.0.0.1',ok));
+  auth.origin='http://127.0.0.1:'+server.address().port;
+  auth.browser=access(auth.origin,launch);
+  return {url:auth.browser.issue(),close(){app.close();server.close();server.closeAllConnections()}};
+}
+module.exports={listen,workspace};

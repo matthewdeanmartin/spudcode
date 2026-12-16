@@ -19,6 +19,8 @@ npm run setup
 npm run web
 ```
 
+For a stable Windows development address, see [the installed HTTPS site](docs/local-https.md).
+
 Prefer a terminal? Run `npm run cli` and type `/help`. With Make installed, `make` lists the shortcuts, including `make setup`, `make web` and `make cli`.
 
 ## Where it fits

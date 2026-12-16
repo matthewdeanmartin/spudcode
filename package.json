@@ -14,6 +14,8 @@
     "demo:projects": "node scripts/demo-project.cjs",
     "build:pages": "npm --prefix docs run build && node scripts/site.cjs",
     "demo:pages": "npm run docs:setup && npm run build:pages && npm run preview:site",
+    "local:setup": "pwsh -NoProfile -File scripts/local-https.ps1",
+    "local": "node scripts/local.cjs",
     "web": "node bin/spud.js --web",
     "bench:kiosk": "node bench/router.js --kiosk --all",
     "bench:agent": "node bench/router.js --all",

@@ -34,7 +34,7 @@ function access(origin,launch){
         const token=auth.slice(7);
         if(!auth.startsWith('Bearer ')||!(links.get(token)>Date.now()))return deny();
         links.delete(token);
-        res.setHeader('Set-Cookie',cookie+'; Path='+prefix+'; HttpOnly; SameSite=Strict');
+        res.setHeader('Set-Cookie',cookie+'; Path='+prefix+'; HttpOnly; SameSite=Strict'+(origin.startsWith('https:')?'; Secure':''));
       }
       return json(200,{prefix,canLaunch:!!launch});
     }
