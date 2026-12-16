@@ -1,6 +1,11 @@
 'use strict';
 // A transcript belongs to a conversation. Files and revisions belong to its project.
 class Threads{
+  static page(rows,{before,after}){
+    const range=before?rows.filter(e=>e.seq<before):after?rows.filter(e=>e.seq>after):rows;
+    const page=after&&!before?range.slice(0,200):range.slice(-200);
+    return page.map(({messages,message,tools,output,args,content,...e})=>e.kind==='usage'?{...e,output}:e);
+  }
   constructor(data){
     this.items=data?.items||[];
     this.active=data?.active;

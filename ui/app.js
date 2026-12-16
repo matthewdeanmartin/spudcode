@@ -86,14 +86,33 @@ pages.workspace={setup(){
     error.value='';
     try{await fn()}catch(e){error.value=e.message}
   }
+  const loadingHistory=ref(false);
+  function latest(){
+    const target=document.querySelector('.compose')||log.value;
+    target?.scrollIntoView({block:'nearest'});
+  }
+  async function earlier(){
+    const before=feed.value[0]?.seq,current=generation;
+    loadingHistory.value=true;
+    try{
+      const data=await api('state',{before});
+      if(closed||current!==generation||state.value.active!==data.active||state.value.name!==data.name)return;
+      const height=log.value.offsetHeight;
+      feed.value=[...data.events,...feed.value];
+      await nextTick();
+      if(log.value)window.scrollBy(0,log.value.offsetHeight-height);
+    }catch(e){error.value=e.message}finally{loadingHistory.value=false}
+  }
   async function poll(){
     const current=generation;
     try{
-      const data=await api('state',{after:feed.value.at(-1)?.seq||0});
+      const after=feed.value.at(-1)?.seq;
+      const data=await api('state',{after});
       if(current!==generation||closed)return;
       if(state.value.active!==data.active||state.value.name!==data.name){
         feed.value=[];
         if(state.value.active){text.value='';file.value='';attachment.value=''}
+        if(after){timer=setTimeout(poll,0);return}
       }
       if(fileRequest){
         if(data.name===fileRequest.name&&data.files.includes(fileRequest.path)){
@@ -107,10 +126,10 @@ pages.workspace={setup(){
       context.value=data;
       waiting.value=false;
       if(data.events.length){
-        const stick=!log.value||log.value.scrollHeight-log.value.scrollTop-log.value.clientHeight<80;
-        feed.value=[...feed.value,...data.events].slice(-200);
+        const stick=!after||log.value?.getBoundingClientRect().bottom<innerHeight+80;
+        feed.value=[...feed.value,...data.events];
         if(file.value&&data.events.some(e=>e.changed&&e.target===file.value))await open(file.value);
-        if(stick&&follow.value)await nextTick(()=>{if(log.value)log.value.scrollTop=log.value.scrollHeight});
+        if(stick&&follow.value)await nextTick(latest);
       }
     }catch(e){error.value=e.message}
     if(!closed&&current===generation)timer=setTimeout(poll,state.value.busy?350:900);
@@ -250,13 +269,14 @@ pages.workspace={setup(){
           s.saveError?h('p',{class:'error'},'Unsaved · '+s.saveError):s.library?h('p',{class:'storage'},demoSite?(s.persistent?'Saved in this browser only.':'Temporary tab memory.'):s.name?'Autosaved in your project library':'Temporary session · Save through Projects before closing the server.'):null,
           conversations(s,busy),
           button('X-ray',()=>inspect(s.active),false,'usa-button--outline'),
-          focused?h('label',[h('input',{type:'checkbox',checked:follow.value,onChange:e=>{follow.value=e.target.checked;if(e.target.checked&&log.value)log.value.scrollTop=log.value.scrollHeight}}),' Follow']):null,
+          focused?h('label',[h('input',{type:'checkbox',checked:follow.value,onChange:e=>{follow.value=e.target.checked;if(e.target.checked)latest()}}),' Follow']):null,
           focused&&s.template&&s.mode==='sandbox'&&!s.chat?button('Run checks',()=>action(()=>api('check')),busy,'usa-button--outline'):null,
           focused&&s.files.length?button(demoSite?'Browse files':'Browse and export',()=>go('files'),busy,'usa-button--unstyled'):null
           ]),
           inspection.value?h(Inspector,{data:inspection.value,onClose:()=>inspection.value=null}):null,
           s.chat?h('p','Session Project · Conversation only. No files, tools or automated checks.'):focused?null:chooser(s,busy),
           h('div',{class:'log',ref:log,'aria-live':'polite'},[
+            s.active&&events[0]?.seq>1?button('Load earlier messages',earlier,loadingHistory.value):null,
             ...conversation(events),
             busy?h('div',{class:'progress'},active?.kind==='stage'?'Checking project…':starting.value?'Creating project…':active?.kind==='execution'?'Running inside Docker…':active?.kind==='request'?'Running '+active.name+' '+active.target:'Waiting for the local model…'):null
           ]),

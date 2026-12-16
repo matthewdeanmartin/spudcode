@@ -63,8 +63,7 @@ async function listen({launch,library,prior,name,tools,model,fallback,mode,stack
         guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
         mode,library:!!library,name:session.name,saveError:session.saveError,demo:!!session.model.demo,stack:tools.stack||stack,template:tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
         busy:changing||!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name),
-        events:(threads?threads.current.events:events).slice(-200).filter(e=>e.seq>Number(input.after||0))
-          .map(({messages,message,tools,output,args,content,...e})=>e.kind==='usage'?{...e,output}:e),files:tools.project?.names||[]
+        events:require('./threads').Threads.page(threads?threads.current.events:events,input),files:tools.project?.names||[]
       });
       if(req.url==='/templates')return json(200,{items:catalog.catalog.map(t=>({...t,files:catalog.filesFor(t.id)}))});
       if(req.url==='/runs')return json(200,{rows:[...bench.list(),...recorded.map(({events,...row})=>row)],busy:!!bench.active});

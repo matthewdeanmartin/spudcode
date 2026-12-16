@@ -66,7 +66,7 @@ async function main(){
     await page.getByText('Turn ended · cancelled').waitFor();
     for(const width of [390,1366]){
       await page.setViewportSize({width,height:768});
-      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),'No horizontal overflow including reserved scrollbar');
     }
     const fresh=await listen({tools:await toolbox({mode:'sandbox'}),model,mode:'sandbox'});
     try{

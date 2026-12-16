@@ -20,6 +20,13 @@ async function check(){
     if(process.env.SCREEN)await page.screenshot({path:process.env.SCREEN});
     const link=name=>page.getByRole('link',{name,exact:true}).click();
     await link('Settings');
+    const sidebar=page.locator('.preferences aside');
+    const top=(await sidebar.boundingBox()).y;
+    for(const name of ['Playback','Privacy','Models']){
+      await sidebar.getByRole('button',{name,exact:true}).click();
+      assert.equal((await sidebar.boundingBox()).y,top);
+    }
+    assert.equal(await page.getByText('Browser AI').count(),0);
     await page.getByText('Eliza · 0B',{exact:true}).click();
     await page.getByRole('dialog').getByText('Cancel').click();
     await page.getByText('Eliza · 0B',{exact:true}).click();
@@ -72,6 +79,11 @@ async function check(){
     await page.locator('#task').fill('Change the page');
     await page.getByText('Send task',{exact:true}).click();
     await page.getByText(/I added a practice comment/).waitFor();
+    assert.equal(await page.locator('.log').evaluate(e=>{
+      e.style.minHeight='200vh';
+      return getComputedStyle(e).maxHeight==='none'&&document.scrollingElement.scrollHeight>2*innerHeight;
+    }),true);
+    await page.locator('.log').evaluate(e=>e.style.minHeight='');
     await page.getByText('View changes',{exact:true}).click();
     await page.locator('dialog pre').filter({hasText:'Practice edit'}).waitFor();
     await page.getByText('Close',{exact:true}).click();

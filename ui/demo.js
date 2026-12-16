@@ -78,7 +78,7 @@
       case 'state':return {library:true,name:p?.name,template:p?.template,files:Object.keys(p?.files||{}),persistent,
         mode:'browser',model,stack:templates.find(t=>t.id===p?.template)?.stack||'Conversation',chat:p?.template==='session',
         threads:p?.threads.list,active:p?.threads.active,busy:!!running,available:model==='Eliza · 0B'&&p?.template!=='session'?['read_file','patch']:[],
-        events:(p?.threads.current.events||[]).slice(-200).filter(e=>e.seq>(x.after||0)),undo:!!p?.undo};
+        events:SpudHarness.Threads.page(p?.threads.current.events||[],x),undo:!!p?.undo};
       case 'projects':return {items:saved.projects,root:persistent?'this browser only':'temporary tab memory'};
       case 'switch':{
         const name=x.name.trim();

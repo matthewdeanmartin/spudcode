@@ -116,3 +116,12 @@ test('memory tools cannot read notes from another conversation',async t=>{
   reopened.changeThread({op:'open',id:1});
   assert.match((await reopened.tools.execute('memory_load',{})).text,/write a script/);
 });
+
+test('conversation windows retain earlier pages and never skip a burst of events',()=>{
+  const {Threads}=require('../src/spud/threads');
+  const rows=Array.from({length:502},(_,i)=>({seq:i+1,args:'private'}));
+  assert.deepEqual(Threads.page(rows,{})[0],{seq:303});
+  assert.equal(Threads.page(rows,{before:303})[0].seq,103);
+  assert.equal(Threads.page(rows,{after:1})[0].seq,2);
+  assert.equal(Threads.page(rows,{after:1}).at(-1).seq,201);
+});
