@@ -35,8 +35,8 @@ pages.home=()=>panel('Small projects on local hardware',[
   h('details',{class:'credit'},[h('summary','Demo data and privacy'),h('p','Use fictional examples. Reset removes only SpudCode demo projects on this browser.'),button('Reset demo projects',()=>{if(confirm('Remove all demo projects from this browser?'))api('reset')})])
 ]);
 pages.models={setup(){
-  const status=ref('Check availability to get started.'),text=ref(''),answer=ref(''),busy=ref(false),available=ref(false);
-  let controller;
+  const status=ref('Check availability to get started.'),busy=ref(false),available=ref(false);
+
   async function check(){
     try{
       const a=window.LanguageModel?await LanguageModel.availability():'unavailable';
@@ -44,25 +44,14 @@ pages.models={setup(){
       status.value=available.value?'On-device model · '+a:'On-device inference is unavailable here. All recorded benchmarks still work.';
     }catch(e){status.value=e.message}
   }
-  async function ask(){
-    busy.value=true;controller=new AbortController();const signal=controller.signal;
-    let session;
-    try{
-      status.value='Preparing browser model…';
-      session=await LanguageModel.create({signal,monitor:m=>m.addEventListener('downloadprogress',e=>status.value='Downloading · '+Math.round(e.loaded*100)+'%')});
-      answer.value=await session.prompt(text.value,{signal});status.value='Completed on this device.';
-    }catch(e){status.value=e.message}finally{session?.destroy();busy.value=false}
-  }
-  onUnmounted(()=>controller?.abort());
-  return ()=>panel('On-device model',[
+  return ()=>panel('Browser AI',[
     h('p','Optional Chrome Prompt API experiment. This may download Gemini Nano and use CPU or GPU resources. Workspace can include recent messages and a file excerpt when you attach one. Browser AI gives advice only.'),
-    button('Check availability',check,busy.value),h('p',{role:'status'},status.value),
+    h('button',{id:'browserAI',class:'usa-button',onClick:check},'Check availability'),h('p',{role:'status'},status.value),
     available.value?h('div',{class:'source'},[
       button('Allow download and use Browser AI in Workspace',async()=>{
-        try{await api('select',{id:'Browser AI'});go('workspace')}catch(e){status.value=e.message}
+        try{await api('select',{id:'Browser AI'});go(context.value.name?'workspace':'projects')}catch(e){status.value=e.message}
       },busy.value),
-      h('textarea',{rows:5,'aria-label':'Prompt',value:text.value,onInput:e=>text.value=e.target.value}),
-      busy.value?button('Cancel',()=>controller.abort()):button('Allow download and run locally',ask,!text.value.trim()),h('pre',answer.value)
+
     ]):null,link('bench','Browse recorded benchmarks')
   ]);
 }};

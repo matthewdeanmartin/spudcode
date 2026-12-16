@@ -35,11 +35,35 @@ const terms={SpudCode:'MIT',SmallCode:'MIT',Vue:'MIT',USWDS:'Public domain / CC0
 const context=ref({});
 const refreshContext=()=>api('state',{after:Number.MAX_SAFE_INTEGER}).then(s=>context.value=s).catch(()=>{});
 pages.licenses=()=>panel('Licenses',Object.entries(about.value.licenses).map(([k,v])=>h('details',{class:'credit'},[h('summary',[k,h('span',{class:'term'},terms[k])]),h('pre',v)])));
+const displayDelay=ref(1500);
 function mount(){
+  const provider=pages.models;
+  pages.models={setup(){
+    const tab=ref('Models');
+    return ()=>h('div',{class:'wrap preferences'},[
+      h('aside',[h('h1','Settings'),...['Models',...(demoSite?[]:['Guidance']),'Playback','Privacy'].map(name=>button(name,()=>tab.value=name,false,tab.value===name?'':'usa-button--unstyled'))]),
+      tab.value==='Models'?h(provider):tab.value==='Guidance'?panel('Template guidance',[
+        context.value.guidance?h('div',[
+          h('label',[h('input',{type:'checkbox',checked:!!context.value.teach,disabled:context.value.busy,onChange:async e=>{
+            try{await api('guidance',{enabled:e.target.checked,name:context.value.name})}catch(err){alert(err.message)}finally{refreshContext()}
+          }}),' Add these instructions to model requests for this open project']),
+          h('pre',context.value.guidance),
+          h('p','Experimental. Reopening the project resets this choice to the startup setting.')
+        ]):h('p','Open a template project first. Standalone conversations have no coding instructions.')
+      ]):tab.value==='Playback'?panel('Playback',[
+        h('label',['Demo step delay ',h('select',{value:displayDelay.value,onChange:e=>displayDelay.value=Number(e.target.value)},
+          [750,1500,3000,5000].map(ms=>h('option',{value:ms},ms/1000+' seconds')))]),
+        h('p','Applies to benchmark playback and Eliza for this tab. Live inference runs at provider speed.')
+      ]):panel('Privacy',[
+        h('p',demoSite?'Named demo conversations and files stay in this browser. Use fictional examples.':'Named conversations and files are stored in your local project library.'),
+        h('p','X-ray can include private prompts, code, tool arguments and command output. Review before sharing. OpenRouter is reserved for explicit benchmark runs outside the app.')
+      ])
+    ]);
+  }};
   const initial=demoSite?'home':'workspace';
   function sync(){
     const id=location.hash.slice(2);
-    route.value=Object.hasOwn(pages,id)?id:initial;
+    route.value=id==='settings'?'models':Object.hasOwn(pages,id)?id:initial;
     refreshContext();
     window.scrollTo(0,0);
   }
@@ -54,8 +78,11 @@ function mount(){
       ]),h('span',{class:'subtitle'},demoSite?'Interactive demo':'Local coding assistant')
     ])),
     h('nav',{'aria-label':'Main'},h('div',{class:'wrap'},Object.entries({
-      home:'Home',workspace:'Workspace',projects:'Projects',files:'Files',bench:'Benchmarks',models:'Models'
+      home:'Home',workspace:'Workspace',projects:'Projects',files:'Files',bench:'Benchmarks',models:'Settings'
     }).filter(([id])=>pages[id]).map(([id,title])=>link(id,title)))),
+    ['workspace','files'].includes(route.value)?h('div',{class:'wrap crumbs','aria-label':'Breadcrumb'},[
+        link(demoSite?'home':'projects',demoSite?'Demo home':'All projects'),demoSite?[' › ',link('projects','All projects')]:null,' › ',route.value==='files'?'Files':'Workspace'
+      ]):null,
     h(pages[route.value],{key:route.value}),
     h('footer',h('div',{class:'wrap'},[
       h('span',{title:about.value.hash},'SpudCode · '+(about.value.hash||'…').slice(0,10)),

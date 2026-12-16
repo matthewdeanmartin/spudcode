@@ -12,7 +12,7 @@ const help=[
   'Type a task to ask the model. Leave an argument out for a prompt.'
 ].join('\n');
 function create(model,tools,fallback){
-  return new Session({model,tools,fallback,sink:e=>{
+  return new Session({inspect:true,model,tools,fallback,sink:e=>{
     const text=render(e);
     if(text)console.log(text);
   }});

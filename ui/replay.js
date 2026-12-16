@@ -19,7 +19,7 @@ window.replay={props:['run','peer'],setup(props){
     if(playing.value)return jump(cursor.value);
     if(cursor.value<0||cursor.value>=props.run.events.length-1)cursor.value=0;
     playing.value=true;
-    timer=setInterval(()=>{if(cursor.value+1>=props.run.events.length)jump(cursor.value);else cursor.value++},680);
+    timer=setInterval(()=>{if(cursor.value+1>=props.run.events.length)jump(cursor.value);else cursor.value++},displayDelay.value);
   }
   onUnmounted(()=>clearInterval(timer));
   return ()=>{

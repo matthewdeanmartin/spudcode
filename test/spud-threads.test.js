@@ -66,10 +66,17 @@ test('installed web sessions bind a file request to its project and reject stale
     return data;
   };
   await ok('switch',{id:'browser',name:'Demo'});
+  assert.equal((await post('provider',{endpoint:'https://example.org/v1'})).status,400);
+  await ok('guidance',{name:'Demo',enabled:true});
   const ask={name:'Demo',active:1,path:'src/main.mjs',task:'Review'};
   await ok('run',ask);
   const first=await ok('state');
   assert.equal(first.active,1);
+  assert.equal(first.teach,true);
+  const trace=(await ok('transcript',{id:1})).events;
+  assert.match(trace.find(e=>e.kind==='input').messages[0].content,/Keep DOM wiring/);
+  assert.equal(trace.find(e=>e.kind==='response').message.content,'Reviewed');
+  assert.ok(!first.events.some(e=>e.messages||e.message));
   assert.equal(first.events.at(-1).reason,'answered');
   assert.match(requests[0][0],/Focus file: src\/main.mjs/);
   assert.ok(requests[0][1]>0);

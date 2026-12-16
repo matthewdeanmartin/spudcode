@@ -1,6 +1,6 @@
 # Getting started
 
-[Open the public demo](https://matthewdeanmartin.github.io/spudcode/) for a practice run with no account, model or Docker. Choose **Models → Eliza · 0B** and try “Test Potato!”. The standalone exercise checks a temporary file as text. Select **Use Eliza in Workspace** to practice on a browser project. Try a file review or a reversible practice comment. No project code executes. Browser AI is a separate optional experiment that may download a model.
+[Open the public demo](https://matthewdeanmartin.github.io/spudcode/) for a practice run with no account, model or Docker. Choose **Settings → Models → Eliza · 0B**, then create or open a project. Try a file review or a reversible practice comment. No project code executes. Browser AI is a separate optional experiment that may download a model.
 
 ## Run from a checkout
 
@@ -24,7 +24,9 @@ Start a local OpenAI-compatible server with tool calling. SpudCode expects a num
 npm run cli -- --endpoint http://127.0.0.1:8080/v1
 ```
 
-If the server lists one model, it is selected automatically. Otherwise use **Models** or `/model`. SpudCode does not load weights. For one local handoff, pass `--fallback ID` and optionally `--secondary http://127.0.0.1:PORT/v1`. On one GPU you can swap models yourself and use `/resume`.
+Use **Settings → Models** to change the endpoint for this process. Choose the Ollama or llama.cpp preset and edit the port if necessary. Only http://127.0.0.1:PORT/v1 is supported. OpenRouter remains an explicit benchmark provider.
+
+If the server lists one model, it is selected automatically. Otherwise use **Settings → Models** or `/model`. SpudCode does not load weights. For one local handoff, pass `--fallback ID` and optionally `--secondary http://127.0.0.1:PORT/v1`. On one GPU you can swap models yourself and use `/resume`.
 
 ## First change
 

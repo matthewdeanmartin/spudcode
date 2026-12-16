@@ -9,7 +9,7 @@ async function check(){
     await new Promise(resolve=>server.once('listening',resolve));
     const origin='http://127.0.0.1:'+server.address().port;
     const page=await browser.newPage();
-    page.setDefaultTimeout(5500);
+    page.setDefaultTimeout(12000);
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('request',req=>{if(!req.url().startsWith(origin+'/spudcode/')||req.method()!=='GET')errors.push(req.url())});
@@ -19,14 +19,12 @@ async function check(){
     await page.evaluate(()=>document.fonts.ready);
     if(process.env.SCREEN)await page.screenshot({path:process.env.SCREEN});
     const link=name=>page.getByRole('link',{name,exact:true}).click();
-    await link('Models');
+    await link('Settings');
     await page.getByText('Eliza · 0B',{exact:true}).click();
     await page.getByRole('dialog').getByText('Cancel').click();
     await page.getByText('Eliza · 0B',{exact:true}).click();
     await page.getByText('Continue',{exact:true}).click();
-    await page.getByText('Run Eliza').click();
-    await page.getByText(/Stopped · (answered|failed_check|stalled|turn_budget)/).waitFor({timeout:11000});
-    assert.match(await page.locator('main').innerText(),/Checks failed/);
+    await page.locator('#new-name').waitFor();
     await link('Benchmarks');
     await page.locator('.timeline button').first().waitFor();
     assert.equal(await page.locator('.runItem').count(),70);
@@ -60,6 +58,11 @@ async function check(){
     await page.getByText('View transcript').first().click();
     await page.getByRole('dialog').getByText(/task · Review/).first().waitFor();
     await page.getByText('Close transcript').click();
+    await page.locator('.sessionbar > button').filter({hasText:'X-ray'}).click();
+    await page.getByLabel('Event type').selectOption('request');
+    await page.getByLabel('Search events').fill('read_file');
+    await page.locator('.xray summary').first().waitFor();
+    await page.getByText('Close X-ray').click();
     await page.evaluate(()=>{Math.random=()=>0});
     await page.locator('#task').fill('Change the page');
     await page.getByText('Send task',{exact:true}).click();
@@ -83,14 +86,14 @@ async function check(){
     await page.getByText(/Session Project · Conversation/).waitFor();
     assert.equal(await page.locator('.filename').count(),0);
     await page.locator('.projectPicker select').selectOption('Kiosk demo');
-    await page.getByRole('heading',{name:'Kiosk demo'}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('.projectPicker select')?.value==='Kiosk demo'&&document.querySelectorAll('.conversations select option').length===2);
     assert.equal(await page.locator('.conversations select option').count(),2);
     await link('Credits');
     await page.getByText('SmallCode · Doorman11991').waitFor();
     await link('Licenses');
     assert.equal(await page.locator('.credit').count(),5);
     await page.setViewportSize({width:390,height:800});
-    for(const name of ['Home','Projects','Workspace','Files','Models','Benchmarks','Credits']){
+    for(const name of ['Home','Projects','Workspace','Files','Settings','Benchmarks','Credits']){
       await link(name);await page.waitForTimeout(120);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,name);
     }

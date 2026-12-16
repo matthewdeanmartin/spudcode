@@ -31,9 +31,6 @@ scenes:
   - click: 'button:has-text("Eliza")'
   - pause: 1
   - click: 'button:has-text("Continue")'
-  - click: 'button:has-text("Run Eliza")'
-  - pause: 5
-  - click: 'button:has-text("Use Eliza in Workspace")'
   - wait_for: '#task'
   - pause: 1
   - screenshot: docs/public/media/workspace.png
@@ -41,4 +38,7 @@ scenes:
   - click: 'button:text-is("Review")'
   - click: 'button:has-text("Send task")'
   - wait_for: 'text=Turn ended'
+  - click: '.sessionbar > button:text-is("X-ray")'
+  - pause: 1
+  - screenshot: docs/public/media/xray.png
   - pause: 2

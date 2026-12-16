@@ -5,12 +5,12 @@ const {execFileSync}=require('node:child_process');
 const {redact}=require('./public-traces.cjs');
 const models=require('../bench/results/capability-v1.json').map(r=>r.model);
 const conditions=['control-dating','neutral-dating','control-kiosk','neutral-kiosk'];
-function compile(dirs){
-  assert.equal(dirs.length,4,'Expected greeting dating, neutral dating, greeting kiosk and neutral kiosk');
+function compile(dirs,skills=false){
+  assert.equal(dirs.length,skills?2:4,'Expected greeting dating, neutral dating, greeting kiosk and neutral kiosk');
   const rows=[];
-  for(const [i,label] of conditions.entries()){
+  for(const [i,label] of (skills?['skills-dating','skills-kiosk']:conditions).entries()){
     const [condition,app]=label.split('-');
-    const tag=condition==='control'?'spud-s22-control':'spud-s22';
+    const tag=skills?'spud-s23-skills':condition==='control'?'spud-s22-control':'spud-s22';
     const dir='templates/'+(app==='dating'?'python-cli':'browser');
     const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).replace(/\r\n/g,'\n');
     const seed=Object.fromEntries(git('ls-tree','-r','--name-only',tag,dir).trim().split('\n').map(file=>[
@@ -35,7 +35,7 @@ function compile(dirs){
       const {tests,caughtBroken}=r.details;
       assert.ok([undefined,'absent','empty','passed','failed'].includes(tests));
       assert.ok([undefined,true,false].includes(caughtBroken));
-      rows.push({testChanged,htmlChanged,tests,caughtBroken,cost,id:label+'-'+models.indexOf(model),app,model,tag,mode:condition==='control'?'Greeting':'Neutral',status:'recorded',
+      rows.push({testChanged,htmlChanged,tests,caughtBroken,cost,id:label+'-'+models.indexOf(model),app,model,tag,mode:skills?'Skills':condition==='control'?'Greeting':'Neutral',status:'recorded',
         score,elapsedMs,stopReason,providerError,toolCalls,events});
     }
   }

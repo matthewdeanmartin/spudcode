@@ -55,7 +55,7 @@ async function toolbox({mode,stack='python',include=[],starter=false,template},p
     const file=require('node:path').join(__dirname,'../../skills','spud-'+name,'SKILL.md');
     return require('node:fs').readFileSync(file,'utf8').split(/^---\s*$/m).at(-1).trim();
   }
-  const teaching=contract&&process.env.SPUD_TEACH==='1'?
+  const teaching=contract?
     ' '+guide(contract.id)+' Write a working implementation early. Replace smoke tests with behavior assertions that fail on a broken implementation. '+(worker?'Use run_tests. The command shell is Bash. ':'')+'Stop after verifying. ':'';
   add('use_skill','Read a short guide: debugging or tdd',['name'],a=>{
     if(!['debugging','tdd'].includes(a.name))throw Error('Choose debugging or tdd');
@@ -90,7 +90,8 @@ async function toolbox({mode,stack='python',include=[],starter=false,template},p
   }
   return {
     project,worker,contract,stack,notes,image:worker?.id,
-    get brief(){return teaching+(contract?contract.guide+'. Preserve these paths: '+contract.required.join(', ')+'. Update implementation and tests together. '+(worker?'run_tests checks the full project. run_gate can isolate a failure. ':''):p.description+'. Flat project. ')+'Files: '+(project.names.join(', ')||'empty')+
+    guidance:teaching,teach:!!teaching&&process.env.SPUD_TEACH==='1',
+    get brief(){return (this.teach?teaching:'')+(contract?contract.guide+'. Preserve these paths: '+contract.required.join(', ')+'. Update implementation and tests together. '+(worker?'run_tests checks the full project. run_gate can isolate a failure. ':''):p.description+'. Flat project. ')+'Files: '+(project.names.join(', ')||'empty')+
       '. Use tools to implement changes. '+(worker?'Test before claiming success. Each command starts in a fresh project copy. Use relative paths. Use file tools for persistent edits.':'No execution. Report unverified work.')},
     schemas:[...tools.values()].map(t=>t.schema).filter(s=>s.function.name!=='apply_diff'),
     alternate:tools.get('apply_diff').schema,

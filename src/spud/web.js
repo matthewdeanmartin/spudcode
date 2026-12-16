@@ -31,7 +31,7 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
     events.push(event);
     if(events.length>200)events.shift();
   };
-  let session=new Session({tools,model,fallback,sink});
+  let session=new Session({inspect:true,tools,model,fallback,sink});
   if(library&&name)library.attach(session,name,prior);
   let changing=false;
   let origin;
@@ -59,12 +59,13 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
       const input=JSON.parse(Buffer.concat(chunks).toString());
       if(req.url==='/about')return json(200,info);
       const threads=session.threads;
-      if(req.url==='/transcript'&&threads)return json(200,{events:threads.get(input.id).events});
+      if(req.url==='/transcript')return json(200,{events:threads?threads.get(input.id).events:events});
       if(req.url==='/state')return json(200,{
-        threads:threads?.list,active:threads?.active,chat:!!tools.chat,
+        guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
         mode,library:!!library,name:session.name,saveError:session.saveError,demo:!!session.model.demo,stack:tools.stack||stack,template:tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
         busy:changing||!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name),
-        events:(threads?threads.current.events:events).slice(-200).filter(e=>e.seq>Number(input.after||0)),files:tools.project?.names||[]
+        events:(threads?threads.current.events:events).slice(-200).filter(e=>e.seq>Number(input.after||0))
+          .map(({messages,message,tools,output,args,content,...e})=>e.kind==='usage'?{...e,output}:e),files:tools.project?.names||[]
       });
       if(req.url==='/templates')return json(200,{items:catalog.catalog.map(t=>({...t,files:catalog.filesFor(t.id)}))});
       if(req.url==='/runs')return json(200,{rows:[...bench.list(),...recorded.map(({events,...row})=>row)],busy:!!bench.active});
@@ -91,7 +92,7 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
         try{
           const saved=input.open?library.read(input.name):null;
           const next=await require('./tools').toolbox({mode,stack:saved?.stack||'python',template:saved?saved.template:input.id});
-          const nextSession=new Session({model:session.model,tools:next,fallback,sink});
+          const nextSession=new Session({inspect:true,model:session.model,tools:next,fallback,sink});
           library.attach(nextSession,input.name,saved);
           tools=next;session=nextSession;events.length=0;
           return json(200,{});
@@ -107,7 +108,7 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
         changing=true;
         try{
           const next=await require('./tools').toolbox({mode,template:catalog.get(input.id).id});
-          const created=new Session({model:session.model,tools:next,fallback,sink});
+          const created=new Session({inspect:true,model:session.model,tools:next,fallback,sink});
           if(library)library.attach(created,input.name);
           session=created;
           tools=next;
@@ -128,6 +129,21 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
         return json(200,{});
       }
       if(req.url==='/save'&&tools.project&&!tools.chat)return json(200,{path:tools.project.save()});
+      if(req.url==='/guidance'&&tools.guidance){
+        if(typeof input.enabled!=='boolean'||session.name!==input.name)throw Error('Refresh project');
+        tools.teach=input.enabled;
+        return json(200,{});
+      }
+      if(req.url==='/provider'){
+        if(session.model.demo||bench.active)throw Error('Provider is busy or locked');
+        const client=new (require('./model').LocalModel)(input.endpoint);
+        const previous=session;
+        const ids=await client.models(new AbortController().signal);
+        if(session!==previous||session.active||changing||bench.active)throw Error('Session changed');
+        session.model=client;
+        session.pending=null;
+        return json(200,{ids});
+      }
       if(req.url==='/models')return json(200,{ids:await session.model.models(new AbortController().signal)});
       if(req.url==='/select'){
         const previous=session;

@@ -47,7 +47,7 @@
       return {ok:false,text:'Exact match failed. Read the current file.'};
     }};
     if(path&&model!=='Browser AI')tools.schemas=['read_file','patch'].map(name=>({type:'function',function:{name}}));
-    const session=new SpudHarness.Session({model:client,tools,maxTurns:7,sink:e=>p.threads.append(e)});
+    const session=new SpudHarness.Session({inspect:true,model:client,tools,maxTurns:7,sink:e=>p.threads.append(e)});
     session.history=p.threads.resume(p.version);
     p.threads.append({kind:'task',text:prompt,at:Date.now()});
     running=session;

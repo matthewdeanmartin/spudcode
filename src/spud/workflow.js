@@ -35,6 +35,7 @@ class Workflow{
   }
   move(next,text){
     if(!routes[this.state].includes(next))throw Error('Invalid transition '+this.state+' → '+next);
+    if(this.session.inspect)this.session.emit('transition',{from:this.state,to:next});
     this.state=next;
     if(text)this.session.emit('stage',{stage:next,text:clean(text)});
   }

@@ -41,7 +41,22 @@ pages.projects={setup(){
 pages.models={setup(){
   const state=ref({}),ids=ref([]),error=ref('');
   onMounted(async()=>{try{state.value=await api('state');ids.value=(await api('models')).ids}catch(e){error.value=e.message}});
-  return ()=>panel('Models',[h('p',state.value.endpoint),h('p',error.value),
+  const endpoint=ref(''),pending=ref(false);
+  async function connect(){
+    pending.value=true;error.value='';
+    try{
+      ids.value=(await api('provider',{endpoint:endpoint.value})).ids;
+      state.value=await api('state');refreshContext();
+    }catch(e){error.value=e.message}finally{pending.value=false}
+  }
+  return ()=>panel('Local model provider',[
+    h('p','Connected address · '+(state.value.endpoint||'Loading')),
+    h('p','Use a local OpenAI-compatible server. Only numeric IPv4 loopback addresses are accepted. This changes the active server for this process.'),
+    h('label',['Endpoint',h('input',{class:'usa-input',placeholder:'http://127.0.0.1:18800/v1',value:endpoint.value,onInput:e=>endpoint.value=e.target.value})]),
+    button('Ollama preset',()=>endpoint.value='http://127.0.0.1:11434/v1',pending.value,'usa-button--outline'),
+    button('llama.cpp preset',()=>endpoint.value='http://127.0.0.1:18800/v1',pending.value,'usa-button--outline'),
+    button('Connect and list models',connect,pending.value||!endpoint.value.trim()),
+    h('p',{role:'status'},error.value||ids.value.length+' models available'),
     ...ids.value.map(id=>h('div',{class:'credit'},[h('strong',id),h('br'),button('Select model',async()=>{
       try{await api('select',{id});refreshContext();go('workspace')}catch(e){error.value=e.message}
     },!!state.value.busy)]))]);

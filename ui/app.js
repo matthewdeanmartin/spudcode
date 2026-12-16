@@ -1,10 +1,36 @@
 'use strict';
+const Inspector={props:['data'],emits:['close'],setup(props,{emit}){
+  const search=ref(''),kind=ref(''),expanded=ref(false);
+  return ()=>{
+    const all=props.data.events;
+    const rows=all.filter(e=>(!kind.value||e.kind===kind.value)&&(!search.value||JSON.stringify(e).toLowerCase().includes(search.value.toLowerCase())));
+    return h('dialog',{class:'xray','aria-label':'Session X-ray',onVnodeMounted:v=>v.el.showModal(),onClose:()=>emit('close')},[
+      h('div',{class:'row'},[h('h2','Session X-ray · '+props.data.title),button('Close X-ray',e=>e.currentTarget.closest('dialog').close())]),
+      h('p','Snapshot of recorded events. Model inputs show new messages since the previous request, with offset zero for a fresh context. Private data may appear here.'),
+      h('div',{class:'tracebar'},[
+        h('input',{type:'search',placeholder:'Find text in any field','aria-label':'Search events',value:search.value,onInput:e=>search.value=e.target.value}),
+        h('select',{'aria-label':'Event type',value:kind.value,onChange:e=>kind.value=e.target.value},[
+          h('option',{value:''},'All types'),...[...new Set(all.map(e=>e.kind))].map(k=>h('option',{value:k},k))]),
+        button(expanded.value?'Collapse all':'Expand all',()=>expanded.value=!expanded.value,false,'usa-button--outline'),
+        h('b',rows.length+' of '+all.length)
+      ]),
+      ...rows.map(e=>h('details',{key:e.seq+'-'+expanded.value,open:expanded.value},[
+        h('summary','#'+e.seq+' · '+new Date(e.at).toLocaleTimeString()+' · '+[e.kind,e.name,e.stage,e.target,e.shell,e.from,e.to,e.reason,e.ms!=null?e.ms+'ms':''].filter(Boolean).join(' ').slice(0,140)),
+        h('pre',JSON.stringify(e,null,2))
+      ]))
+    ]);
+  };
+}};
 pages.workspace={setup(){
   const state=ref({mode:'connecting',files:[],available:[]}),feed=ref([]),text=ref(''),error=ref('');
   const models=ref([]),file=ref(''),code=ref(''),saving=ref(''),log=ref(null),waiting=ref(false);
   const projectName=ref('');
   const templates=ref([]),selection=ref(''),starting=ref(false);
-  const attachment=ref(''),projects=ref([]);
+  const attachment=ref(''),projects=ref([]),inspection=ref(null),follow=ref(!demoSite);
+  const inspect=id=>action(async()=>{
+    const title=state.value.threads?.find(t=>t.id===id)?.title||'Temporary';
+    inspection.value={title,...await api('transcript',{id})};
+  });
   async function switchProject(name){
     if(!name)return go('projects');
     if(name===state.value.name)return;
@@ -47,6 +73,7 @@ pages.workspace={setup(){
         ...s.threads.map(t=>h('div',{class:'revision'},[
           h('b',t.title+(t.archived?' · archived':'')),
           button('View transcript',()=>action(async()=>transcript.value={...t,...await api('transcript',{id:t.id})}),false,'usa-button--unstyled'),
+          button('X-ray',()=>inspect(t.id),false,'usa-button--unstyled'),
           t.archived?button('Reopen',()=>action(()=>change('open',t.id)),busy,'usa-button--unstyled'):null
         ]))]),
       transcript.value?h('dialog',{'aria-label':'Transcript',onVnodeMounted:v=>v.el.showModal(),onClose:()=>transcript.value=null},[
@@ -83,7 +110,7 @@ pages.workspace={setup(){
         const stick=!log.value||log.value.scrollHeight-log.value.scrollTop-log.value.clientHeight<80;
         feed.value=[...feed.value,...data.events].slice(-200);
         if(file.value&&data.events.some(e=>e.changed&&e.target===file.value))await open(file.value);
-        if(stick)await nextTick(()=>{if(log.value)log.value.scrollTop=log.value.scrollHeight});
+        if(stick&&follow.value)await nextTick(()=>{if(log.value)log.value.scrollTop=log.value.scrollHeight});
       }
     }catch(e){error.value=e.message}
     if(!closed&&current===generation)timer=setTimeout(poll,state.value.busy?350:900);
@@ -156,6 +183,7 @@ pages.workspace={setup(){
     });
   }
   function event(e){
+    if(['input','response','execution','result','transition'].includes(e.kind))return null;
     const props={key:e.seq,class:['event',e.kind,e.stage,e.ok===false?'error':'']};
     if(e.kind==='tool')return h('details',{...props,open:!e.ok},[
       h('summary',[(e.ok?'✓ ':'✕ ')+e.name+' '+e.target,h('small',e.ms+' ms')]),h('pre',e.text)]);
@@ -165,6 +193,30 @@ pages.workspace={setup(){
     if(e.kind==='model')return null;
     if(e.kind==='stop')return h('div',props,'Turn ended · '+e.reason.replaceAll('_',' '));
     return h('section',props,[h('small',e.kind==='task'?'You':e.kind==='answer'?'SpudCode':e.kind),h('pre',e.text)]);
+  }
+  function conversation(events){
+    const result=[];
+    let group=[];
+    function flush(){
+      const actions=group.filter(e=>e.kind==='tool'||e.kind==='stage');
+      if(actions.length){
+        const failed=actions.filter(e=>e.ok===false||e.stage==='recover').length;
+        const last=actions.at(-1);
+        result.push(h('details',{class:'activity',key:'actions-'+actions[0].seq,open:!!failed},[
+          h('summary',actions.length+' steps · '+(failed?failed+' issues · ':'')+(last.name||last.text?.split('\n')[0]||last.stage).slice(0,90)),
+          ...actions.map(event)
+        ]));
+      }
+      group=[];
+    }
+    for(const e of events){
+      if(['stage','tool'].includes(e.kind)){group.push(e);continue}
+      if(['task','answer','stop','warning','restore','error','edit','recommendation'].includes(e.kind)){
+        flush();result.push(event(e));
+      }
+    }
+    flush();
+    return result;
   }
   function examples(s){
     const tasks=s.chat||s.mode==='draft'?
@@ -181,13 +233,15 @@ pages.workspace={setup(){
     const s=state.value,busy=s.busy||locked.value||waiting.value||starting.value;
     if(demoSite&&!s.name)return panel('Workspace',[h('p','Create a project or start a conversation with Session Project.'),button('Choose a project',()=>go('projects'))]);
     const events=feed.value;
-    const active=events.at(-1);
+    const focused=!!s.name||events.length>0;
+    const active=events.findLast(e=>!['transition','usage','model'].includes(e.kind));
     const currentModel=s.model==='Auto'&&models.value.length===1?models.value[0]:s.model;
     const total=events.filter(e=>e.kind==='usage').reduce((n,e)=>n+(e.output||0),0);
-    return h('div',{class:'shell'},[
+    return h('div',{class:focused?'shell focused':'shell'},[
       s.demo?null:h('a',{class:'skip',href:'#task',onClick:e=>{e.preventDefault();document.getElementById('task').focus()}},'Skip to task'),
       h('main',{class:'wrap'},[
         h('div',{class:'work'},[
+          h('div',{class:'sessionbar'},[
           h('h1',s.name||'Coding workspace'),
           s.library&&s.name?h('label',{class:'projectPicker'},['Project ',h('select',{value:s.name,disabled:busy,
             onChange:e=>{const name=e.target.value;e.target.value=s.name;action(()=>switchProject(name))}},[
@@ -195,10 +249,16 @@ pages.workspace={setup(){
             ].map(n=>h('option',{value:n},n)).concat(h('option',{value:''},'Create or open…')))]) :null,
           s.saveError?h('p',{class:'error'},'Unsaved · '+s.saveError):s.library?h('p',{class:'storage'},demoSite?(s.persistent?'Saved in this browser only.':'Temporary tab memory.'):s.name?'Autosaved in your project library':'Temporary session · Save through Projects before closing the server.'):null,
           conversations(s,busy),
-          s.chat?h('p','Session Project · Conversation only. No files, tools or automated checks.'):chooser(s,busy),
+          button('X-ray',()=>inspect(s.active),false,'usa-button--outline'),
+          focused?h('label',[h('input',{type:'checkbox',checked:follow.value,onChange:e=>{follow.value=e.target.checked;if(e.target.checked&&log.value)log.value.scrollTop=log.value.scrollHeight}}),' Follow']):null,
+          focused&&s.template&&s.mode==='sandbox'&&!s.chat?button('Run checks',()=>action(()=>api('check')),busy,'usa-button--outline'):null,
+          focused&&s.files.length?button(demoSite?'Browse files':'Browse and export',()=>go('files'),busy,'usa-button--unstyled'):null
+          ]),
+          inspection.value?h(Inspector,{data:inspection.value,onClose:()=>inspection.value=null}):null,
+          s.chat?h('p','Session Project · Conversation only. No files, tools or automated checks.'):focused?null:chooser(s,busy),
           h('div',{class:'log',ref:log,'aria-live':'polite'},[
-            ...events.map(event),
-            busy?h('div',{class:'progress'},active?.kind==='stage'?'Checking project…':starting.value?'Creating project…':active?.kind==='request'?'Running '+active.name+' '+active.target:'Waiting for the local model…'):null
+            ...conversation(events),
+            busy?h('div',{class:'progress'},active?.kind==='stage'?'Checking project…':starting.value?'Creating project…':active?.kind==='execution'?'Running inside Docker…':active?.kind==='request'?'Running '+active.name+' '+active.target:'Waiting for the local model…'):null
           ]),
           error.value?h('p',{class:'error',role:'alert'},error.value):null,
           demoSite&&!s.model?button('Choose a model',()=>go('models')):s.demo?h('section',{class:'progress'},[
@@ -209,14 +269,20 @@ pages.workspace={setup(){
             h('label',{class:'usa-label',for:'task'},events.length?'Follow-up task':'Describe your task'),
             h('div',{class:'usa-hint',id:'hint'},s.mode==='draft'?'Ask a question or describe the plan you need.':'Include the result you want and any files the assistant should use.'),
             attachment.value?button('Attached · '+attachment.value+' ×',()=>attachment.value='',busy,'usa-button--outline'):null,
-            h('textarea',{id:'task',class:'usa-textarea','aria-describedby':'hint',value:text.value,rows:events.length?3:6,onInput:e=>text.value=e.target.value,
+            h('textarea',{id:'task',class:'usa-textarea','aria-describedby':'hint',value:text.value,rows:focused?3:6,onInput:e=>text.value=e.target.value,
               onKeydown:e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}}}),
             h('div',{class:'actions'},[busy?
               button('Stop',()=>action(()=>api('cancel')),false,'usa-button--secondary'):button('Send task',send,!text.value.trim()||!!selection.value&&!s.template&&!events.length),
               h('span',{class:'shortcut'},'Ctrl + Enter to send')])
           ]),
-          !events.length&&!s.demo?examples(s):null
+          s.verification?h('section',[h('strong',s.verification.gate==='smoke'?'Starter checks only':s.verification.gate==='scaffold'?'Scaffold ready':s.verification.ok?'Checks passed':'Checks failed'),h('pre',s.verification.text)]):null,
+          demoSite&&s.undo?h('section',[
+            button('View changes',()=>action(async()=>{code.value=(await api('diff')).content;file.value='Last edit'})),
+            button('Undo last change',()=>action(()=>api('restore')),busy,'usa-button--outline')
+          ]):revisions(s,busy),
+          !events.length&&!s.demo&&!focused?examples(s):null
         ]),
+        h('details',{class:'meta',open:!focused},[h('summary','Session details, files and history'),
         h('aside',{'aria-label':'Workspace information'},[
           h('section',[
             h('div',{class:'row'},[h('h2','Session'),h('span',{class:'usa-tag'},busy?'Working':s.mode==='connecting'?'Connecting':'Ready')]),
@@ -232,17 +298,12 @@ pages.workspace={setup(){
           !s.chat&&s.mode!=='draft'?h('section',[
             h('h2','Project files'),
             ...s.files.map(name=>button(name,()=>action(()=>open(name)),false,'usa-button--unstyled filename')),
-            !s.files.length?h('p','Files you create will appear here.'):button(demoSite?'Browse files':'Browse and export',()=>go('files'),busy,'usa-button--outline'),
+            !s.files.length?h('p','Files you create will appear here.'):null,
             saving.value?h('p',saving.value):null
           ]):null,
-          s.verification?h('section',[h('strong',s.verification.gate==='smoke'?'Starter checks only':s.verification.gate==='scaffold'?'Scaffold ready':s.verification.ok?'Checks passed':'Checks failed'),h('pre',s.verification.text)]):null,
-          demoSite&&s.undo?h('section',[
-            button('View changes',()=>action(async()=>{code.value=(await api('diff')).content;file.value='Last edit'})),
-            button('Undo last change',()=>action(()=>api('restore')),busy,'usa-button--outline')
-          ]):revisions(s,busy),
           h('details',[h('summary','Available tools ('+s.available.length+')'),h('pre',s.available.join('\n'))]),
           total?h('p',{class:'tokens'},total.toLocaleString()+' output tokens in view'):null
-        ])
+        ])])
       ]),
       file.value?h('dialog',{'aria-label':file.value,onVnodeMounted:v=>v.el.showModal(),onClose:()=>file.value=''},[h('div',{class:'row'},[h('b',file.value),button('Close',e=>e.currentTarget.closest('dialog').close())]),h('pre',code.value)]):null
     ]);

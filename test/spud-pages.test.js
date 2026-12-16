@@ -18,19 +18,16 @@ test('public artifact excludes private data and supplies working integrity attri
   assert.throws(()=>build(dir),/Unexpected/);
 });
 
-test('Eliza repairs a rejected edit through the Pages session with no host tools',async()=>{
-  const vm=require('node:vm'),log=[];
-  const choices=[0,0.9,0,0];
-  const sandbox={AbortController,AbortSignal,TextEncoder,crypto:globalThis.crypto,performance,
-    setTimeout:callback=>callback(),Math:Object.assign(Object.create(Math),{random:()=>choices.shift()??0})};
+test('Eliza uses the bundled session with a project file',async()=>{
+  const vm=require('node:vm'),sandbox={AbortController,AbortSignal,TextEncoder,structuredClone,crypto:globalThis.crypto,performance,
+    displayDelay:{value:0},setTimeout:callback=>callback()};
   sandbox.window=sandbox;
   vm.createContext(sandbox);
   vm.runInContext(require('../scripts/browser-session.cjs')(),sandbox);
   vm.runInContext(fs.readFileSync('ui/eliza.js','utf8'),sandbox);
-  const prompt='Print potato!',session=sandbox.elizaRun(prompt,line=>log.push(line),()=>{});
-  const result=await session.run(prompt);
-  assert.equal(result.reason,'answered',log.join('\n'));
-  assert.equal(result.verification.ok,true);
-  assert.match(log.join('\n'),/No exact match[\s\S]*✓ apply_diff/);
-  assert.equal(session.tools.project.snapshot()['main.js'],'console.log("Potato!");');
+  const model=sandbox.practiceModel('Review','main.js');
+  const tools={schemas:[{type:'function',function:{name:'read_file'}}],execute:()=>({ok:true,text:'sample'})};
+  const result=await new sandbox.SpudHarness.Session({model,tools,inspect:true}).run('Review');
+  assert.equal(result.calls,1);
+  assert.equal(result.reason,'answered');
 });

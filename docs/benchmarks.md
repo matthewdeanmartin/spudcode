@@ -11,3 +11,9 @@ For a new run, use **Benchmarks** or `/bench` in the installed sandbox after set
 Private traces, proposed edits, resulting files and scores stay under `~/.spudcode/runs`. Use `/runs` and `/replay` or compare in the web interface. Eliza practice sessions never enter these results.
 
 [Starter experiment results](https://github.com/matthewdeanmartin/spudcode/blob/main/bench/results/spud-s22.md) · [Benchmark methodology](https://github.com/matthewdeanmartin/spudcode/blob/main/bench/README.md) · [Recorded results](https://github.com/matthewdeanmartin/spudcode/blob/main/bench/results/spud-s9.md)
+
+## Compact skills
+
+In an installed template project, open **Settings → Guidance** to inspect and enable the short project instructions for subsequent turns. Switching projects resets this to the startup setting. Set `SPUD_TEACH=1` before launch to opt in by default. Session Projects have no project skill. Debugging and test-driven development guides load on demand via `use_skill`.
+
+For a repeatable OpenRouter test outside CI, run `node bench/router.js --template --teach --all` or add `--kiosk` before `--template`. This requires Docker and the existing provider configuration. Model requests incur charges.

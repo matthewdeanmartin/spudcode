@@ -9,8 +9,9 @@ const {QualityMonitor}=require('../governor/quality_monitor');
 const draft={schemas:[],brief:'Draft only. Reply in text. You cannot inspect files, edit or run commands.'};
 
 class Session {
-  constructor({model,fallback,required,contract,record=false,tools=draft,sink=()=>{},budgetMs=766000,maxTurns=24,maxTools=48}) {
-    this.record=record;
+  constructor({inspect=false,model,fallback,required,contract,record=false,tools=draft,sink=()=>{},budgetMs=766000,maxTurns=24,maxTools=48}) {
+    this.record=record||inspect;
+    this.inspect=inspect;
     this.model=model;
     this.fallback=fallback;
     this.required=required;
@@ -21,6 +22,19 @@ class Session {
       this.threads?.append(e);
       sink(e);
     });
+    if(inspect&&tools.worker?.execute){
+      const execute=tools.worker.execute;
+      tools.worker.execute=async(job,signal)=>{
+        const {project,...input}=job;
+        const start=performance.now();
+        this.emit('execution',{input,shell:job.command?'bash --noprofile --norc -c':'direct',files:Object.keys(project||{})});
+        try{
+          const output=await execute(job,signal);
+          this.emit('result',{output,ms:Math.round(performance.now()-start)});
+          return output;
+        }catch(error){this.emit('result',{text:error.message});throw error}
+      };
+    }
     this.budgetMs=budgetMs;
     this.maxTurns=maxTurns;
     this.maxTools=maxTools;
@@ -83,6 +97,7 @@ class Session {
       ...this.history.slice(-6).map(m=>({...m,content:m.content.slice(-2048)})),{role:'user',content:prompt}];
     const schemas=[...this.tools.schemas];
     const failedEdits=new Map();
+    let sent=0,lastMessage;
     const names=schemas.map(t=>t.function.name);
     if(this.threads)send('task',{text:prompt});
     const flow=this.contract&&this.tools.worker?new Workflow(this,this.contract):null;
@@ -92,7 +107,15 @@ class Session {
       send('model',{id:await this.model.connect(signal)});
       turns: for(let turn=1;turn<=this.maxTurns;turn++){
         signal.throwIfAborted();
+        const started=performance.now();
+        if(this.inspect){
+          if(messages[sent-1]!==lastMessage)sent=0;
+          send('input',{turn,offset:sent,messages:structuredClone(messages.slice(sent)),tools:sent?names.slice():structuredClone(schemas),
+            endpoint:this.model.endpoint,stack:this.tools.stack,image:this.tools.image,template:this.tools.contract?.id});
+          sent=messages.length;lastMessage=messages.at(-1);
+        }
         const {message,finish,usage}=await this.model.chat(messages,schemas,signal);
+        if(this.inspect)send('response',{turn,finish,ms:Math.round(performance.now()-started),message:structuredClone(message)});
         signal.throwIfAborted();
         send('usage',{turn,input:usage?.prompt_tokens,output:usage?.completion_tokens});
         const msg={role:'assistant',content:typeof message.content==='string'?message.content:null};
@@ -102,6 +125,7 @@ class Session {
         }
         if(Array.isArray(message.tool_calls)) msg.tool_calls=message.tool_calls;
         if(names.length) extractFromMessage(msg,schemas);
+        if(this.inspect&&msg.tool_calls?.length&&!message.tool_calls?.length)send('extracted',{turn,calls:structuredClone(msg.tool_calls)});
         const warning=monitor.inspect({message:msg,knownTools:names});
         if(warning){
           const f=msg.tool_calls?.[0]?.function;
@@ -149,7 +173,7 @@ class Session {
             args=typeof call.function.arguments==='string'?JSON.parse(call.function.arguments):call.function.arguments;
             if(!args||Array.isArray(args)||typeof args!=='object')throw Error('Expected object arguments');
             target=String(args.path||args.name||args.gate||args.command||args.query||'').slice(0,180);
-            send('request',{id,name,target,...(this.record?{args}:{})});
+            send('request',{id,name,target,...((this.record||this.threads)?{args}:{})});
             result=await this.tools.execute(name,args,signal);
             if(result.changed){this.verification=null;this.persist?.()}
           }catch(e){result={ok:false,text:e.message}}
@@ -171,7 +195,7 @@ class Session {
           const state=recovery.observe(name||'unknown',args||{},result);
           const text=clean(result.text);
           if(state==='redirect')send('warning',{text:'Repeated result. Change approach.'});
-          send('tool',{id,name,target,...(this.record&&result.changed?{content:this.tools.project.read(target)}:{}),ok:!!result.ok,ms:Math.round(performance.now()-start),text,exit:result.exit,changed:!!result.changed});
+          send('tool',{id,name,target,...((this.record||this.threads)&&result.changed?{content:this.tools.project.read(target)}:{}),ok:!!result.ok,ms:Math.round(performance.now()-start),text,exit:result.exit,changed:!!result.changed});
           messages.push({role:'tool',tool_call_id:call.id,content:(result.ok?'':'Error: ')+text+
             (state==='redirect'?'\nRepeated result. Change approach.':'')});
           if(state==='stalled'){
