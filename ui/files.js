@@ -62,6 +62,8 @@ pages.files={setup(){
             h('input',{type:'search',placeholder:'Find in file','aria-label':'Find in file',value:search.value,onInput:e=>search.value=e.target.value}),
             h('pre',{class:'code'},src.split('\n').map((line,i)=>!find||line.toLowerCase().includes(find)?
               h('div',[h('small',i+1),...colorLine(line)]):null)),
+            h('div',{class:'file-actions'},['Ask about','Change','Write tests for','Review'].map(intent=>
+              button(intent,()=>{fileRequest={name:data.value.name,path:active.value,text:intent+' '+active.value+' '};go('workspace')},false,'usa-button--outline'))),
             button('Edit file',()=>{draft.value=src;editing.value=true}),
             button('Refresh files',()=>act(refresh),false,'usa-button--outline')
           ])

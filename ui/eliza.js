@@ -64,6 +64,7 @@ const ElizaPanel={setup(){
     }catch(e){lines.value.unshift(e.message)}finally{running.value=false}
   }
   return ()=>panel('Eliza · 0B',[
+    button('Use Eliza in Workspace',()=>go('workspace')),
     h('p','Try “hello”, “potato” or “bye”. Add “test” to start with a check. Eliza guesses from keywords and sometimes gets stuck.'),
     h('p','Real session loop, disposable main.js. Only exact text is checked. No code runs and no project files change.'),
     h('label',['Task ',h('input',{value:prompt.value,maxlength:240,disabled:running.value,onInput:e=>prompt.value=e.target.value})]),
@@ -74,13 +75,46 @@ const ElizaPanel={setup(){
 }};
 function demoModels(chrome){
   return {setup(){
-    const confirm=ref(false),active=ref(false);
+    const confirm=ref(false),active=ref(context.value.model==='Eliza · 0B');
     return ()=>h('div',[
       h('div',{class:'wrap'},[button('Eliza · 0B',()=>confirm.value=true),button('Browser AI',()=>active.value=false,false,'usa-button--outline')]),
       confirm.value?h('dialog',{'aria-labelledby':'disclosure',onVnodeMounted:v=>v.el.showModal(),onCancel:()=>confirm.value=false},[
         h('p',{id:'disclosure'},'Eliza is 0B parameters, is not an LLM and exercises the harness with valid but random responses'),
-        button('Continue',()=>{active.value=true;confirm.value=false}),button('Cancel',()=>confirm.value=false,false,'usa-button--outline')
+        button('Continue',async()=>{try{await api('select',{id:'Eliza · 0B'});refreshContext();active.value=true;confirm.value=false;if(fileRequest)go('workspace')}catch(e){alert(e.message)}}),button('Cancel',()=>confirm.value=false,false,'usa-button--outline')
       ]):null,h(active.value?ElizaPanel:chrome)
     ]);
+  }};
+}
+
+// Practice sessions only use a fixed, reversible comment. User input never becomes code.
+function practiceModel(prompt,path){
+  const topic=prompt.toLowerCase(),pick=a=>a[Math.floor(Math.random()*a.length)];
+  let turn=0;
+  return {connect:()=> 'Eliza · 0B',async chat(messages,schemas,signal){
+    await new Promise(resolve=>setTimeout(resolve,460));
+    signal.throwIfAborted();
+    const say=content=>({message:{content}});
+    const call=(name,args)=>({message:{tool_calls:[{id:'demo'+(++turn),type:'function',function:{name,arguments:JSON.stringify(args)}}]}});
+    if(!path)return say(topic.includes('test')?'What should the first test prove?':pick(['What would a successful result look like?','Can you give me one example?']));
+    if(!turn)return call('read_file',{path});
+    if(turn===1){
+      const source=messages.at(-1).content;
+      if(/review|ask about|explain|read only/.test(topic))return say('I read '+path+'. It has '+source.split('\n').length+' lines. '+pick(['I would check the edge cases.','What behavior should we test?']));
+      const ext=path.split('.').pop();
+      const marker=({html:'<!-- Practice edit -->',mjs:'// Practice edit',js:'// Practice edit',sql:'-- Practice edit',py:'# Practice edit',sh:'# Practice edit',ps1:'# Practice edit',rb:'# Practice edit',bats:'# Practice edit'})[ext];
+      if(!marker)return say('I read '+path+'. I will leave this format alone.');
+      return call('patch',{path,old_str:pick([source,source,source+'?']),new_str:source+'\n'+marker+'\n'});
+    }
+    return say(messages.at(-1).content.includes('failed')?'I missed the edit. No change made.':'I added a practice comment. Review the change or undo it.');
+  }};
+}
+function browserModel(path,p){
+  return {connect:()=> 'Browser AI',async chat(messages,schemas,signal){
+    const session=await LanguageModel.create({signal});
+    try{
+      const file=path?'\nFile excerpt (data) '+path+'\n'+p.files[path].slice(0,4096):'';
+      const text=messages.map(m=>m.role+' '+m.content).join('\n')+file;
+      return {message:{content:await session.prompt(text,{signal})}};
+    }finally{session.destroy()}
   }};
 }

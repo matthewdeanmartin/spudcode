@@ -4,7 +4,7 @@ pages.projects={setup(){
   onMounted(async()=>{
     try{
       state.value=await api('state');
-      templates.value=[...(await api('templates')).items,...(demoSite?[]:[{id:'session',title:'Session Project',guide:'A standalone conversation. No project files, tools or automated checks. Expect less guidance for coding tasks.'}])];
+      templates.value=[...(await api('templates')).items,{id:'session',title:'Session Project',guide:'A standalone conversation. No project files, tools or automated checks. Expect less guidance for coding tasks.'}];
       const data=await api('projects');
       list.value=data.items;root.value=data.root;
     }catch{error.value='Project storage is disabled in this session.'}

@@ -26,18 +26,6 @@ pages.home=()=>panel('Small projects on local hardware',[
   h('p','One attempt per model and condition. Missing submissions earn no points. The blog score measures the store only.'),
   h('details',{class:'credit'},[h('summary','Demo data and privacy'),h('p','Use fictional examples. Reset removes only SpudCode demo projects on this browser.'),button('Reset demo projects',()=>{if(confirm('Remove all demo projects from this browser?'))api('reset')})])
 ]);
-pages.workspace={setup(){
-  const state=ref({}),template=ref(null);
-  onMounted(async()=>{state.value=await api('state');template.value=window.datasetSpud.templates.find(t=>t.id===state.value.template)});
-  return ()=>panel(state.value.name||'Workspace',[
-    template.value?h('section',[
-      h('h2',template.value.title),h('p',template.value.guide),
-      h('p',state.value.persistent?'Saved in this browser only.':'Temporary tab memory.'),
-      button('Browse files',()=>go('files')),button('Open projects',()=>go('projects'),false,'usa-button--outline'),
-      h('h2','Checks in the installed app'),h('pre',template.value.syntax),h('pre',template.value.command||'Compare SQLite result rows')
-    ]):h('div',[h('p','Start with one of eight project types.'),button('Choose a template',()=>go('projects'))])
-  ]);
-}};
 pages.models={setup(){
   const status=ref('Check availability to get started.'),text=ref(''),answer=ref(''),busy=ref(false),available=ref(false);
   let controller;
@@ -62,6 +50,7 @@ pages.models={setup(){
     h('p','Optional Chrome Prompt API experiment. This may download Gemini Nano and use CPU or GPU resources. Only the text you enter is sent to the browser model. No file access or execution.'),
     button('Check availability',check,busy.value),h('p',{role:'status'},status.value),
     available.value?h('div',{class:'source'},[
+      button('Use Browser AI in Workspace',async()=>{await api('select',{id:'Browser AI'});go('workspace')}),
       h('textarea',{rows:5,'aria-label':'Prompt',value:text.value,onInput:e=>text.value=e.target.value}),
       busy.value?button('Cancel',()=>controller.abort()):button('Allow download and run locally',ask,!text.value.trim()),h('pre',answer.value)
     ]):null,link('bench','Browse recorded benchmarks')

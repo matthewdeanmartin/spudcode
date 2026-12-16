@@ -1,6 +1,6 @@
 # Getting started
 
-[Open the public demo](https://matthewdeanmartin.github.io/spudcode/) for a practice run with no account, model or Docker. Choose **Models → Eliza · 0B** and try “Test Potato!”. The keyword bot sends randomized tool calls through a real session on a temporary file. Its text check never executes JavaScript. Browser AI is a separate optional experiment that may download a model.
+[Open the public demo](https://matthewdeanmartin.github.io/spudcode/) for a practice run with no account, model or Docker. Choose **Models → Eliza · 0B** and try “Test Potato!”. The standalone exercise checks a temporary file as text. Select **Use Eliza in Workspace** to practice on a browser project. Try a file review or a reversible practice comment. No project code executes. Browser AI is a separate optional experiment that may download a model.
 
 ## Run from a checkout
 

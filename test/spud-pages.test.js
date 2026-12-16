@@ -7,11 +7,12 @@ test('public artifact excludes private data and supplies working integrity attri
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pages-check-'));
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
   const out=build(dir);
-  assert.equal(Object.keys(out).length,18);
+  assert.equal(Object.keys(out).length,19);
   for(const [file,bytes] of Object.entries(out)){
-    assert.doesNotMatch(file,/\.env|\.lock|node_modules|backend|^app.js/);
+    assert.doesNotMatch(file,/\.env|\.lock|node_modules|backend|^web.js/);
     if(/\.(css|js)$/.test(file))assert.ok(out['index.html'].includes(createHash('sha384').update(bytes).digest('base64')));
   }
+  assert.deepEqual(out['app.js'],fs.readFileSync(path.join(__dirname,'../ui/app.js')));
   assert.doesNotMatch(out['data.js'],/sk-or-|OPENROUTER_API_KEY|node_modules|Bearer |[A-Z]:\\\\/);
   fs.writeFileSync(path.join(dir,'private.txt'),'Unexpected');
   assert.throws(()=>build(dir),/Unexpected/);

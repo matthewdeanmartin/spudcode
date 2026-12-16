@@ -139,3 +139,15 @@ nav+div>.wrap:first-child{padding-top:1.6rem}
 .conversations select,.conversations label{display:inline-block;max-width:100%;margin:0 .8rem .5rem 0}
 .conversations select{padding:.5rem;border:1px solid #565c65}
 .conversations details{margin:.65rem 0}
+
+.file-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-block:1rem}
+@media(min-width:48.01rem){
+  .shell main.wrap{grid-template-columns:minmax(17rem,1fr) minmax(0,2fr);gap:2rem}
+  .shell main.wrap>aside{grid-column:1;grid-row:1}
+  .shell .work{grid-column:2}
+}
+.shell .filename{overflow-wrap:anywhere}
+.shell .work h1,.shell aside{overflow-wrap:anywhere}
+
+.projectPicker{display:block;margin-bottom:1.7rem}
+.projectPicker select{max-width:100%;padding:.5rem;border:1px solid #565c65}

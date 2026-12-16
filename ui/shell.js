@@ -14,6 +14,7 @@ async function api(name,data={}){
   if(!res.ok)throw Error(value.error||'Request failed');
   return value;
 }
+let fileRequest=null;
 const pages={},route=ref(''),about=ref({licenses:{}});
 const go=name=>location.hash='/'+name;
 const link=(id,title)=>h('a',{href:'#/'+id,'aria-current':route.value===id?'page':undefined},title);

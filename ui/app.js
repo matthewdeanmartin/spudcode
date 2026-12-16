@@ -4,6 +4,19 @@ pages.workspace={setup(){
   const models=ref([]),file=ref(''),code=ref(''),saving=ref(''),log=ref(null),waiting=ref(false);
   const projectName=ref('');
   const templates=ref([]),selection=ref(''),starting=ref(false);
+  const attachment=ref(''),projects=ref([]);
+  async function switchProject(name){
+    if(!name)return go('projects');
+    if(name===state.value.name)return;
+    if(text.value.trim()&&!confirm('Discard the unsent message and switch projects?'))return;
+    locked.value=true;
+    try{
+      await api('switch',{name,open:true});
+      generation++;clearTimeout(timer);
+      feed.value=[];selection.value='';file.value='';attachment.value='';text.value='';transcript.value=null;
+      await poll();
+    }finally{locked.value=false}
+  }
   const transcript=ref(null),locked=ref(false);
   let timer,closed=false,generation=0;
   async function change(op,id){
@@ -15,7 +28,7 @@ pages.workspace={setup(){
       await api('thread',{op,id,title});
       generation++;
       clearTimeout(timer);
-      text.value='';feed.value=[];
+      text.value='';attachment.value='';feed.value=[];
       await poll();
     }finally{locked.value=false}
   }
@@ -51,7 +64,15 @@ pages.workspace={setup(){
       if(current!==generation||closed)return;
       if(state.value.active!==data.active||state.value.name!==data.name){
         feed.value=[];
-        if(state.value.active){text.value='';file.value=''}
+        if(state.value.active){text.value='';file.value='';attachment.value=''}
+      }
+      if(fileRequest){
+        if(data.name===fileRequest.name&&data.files.includes(fileRequest.path)){
+          attachment.value=fileRequest.path;
+          text.value=fileRequest.text;
+          nextTick(()=>document.getElementById('task')?.focus());
+        }
+        if(!demoSite||data.model)fileRequest=null;
       }
       state.value=data;
       context.value=data;
@@ -65,7 +86,7 @@ pages.workspace={setup(){
     }catch(e){error.value=e.message}
     if(!closed&&current===generation)timer=setTimeout(poll,state.value.busy?350:900);
   }
-  onMounted(()=>{poll();action(async()=>{templates.value=(await api('templates')).items});action(async()=>{models.value=(await api('models')).ids})});
+  onMounted(()=>{poll();api('projects').then(r=>projects.value=r.items.filter(p=>!p.invalid)).catch(()=>{});action(async()=>{templates.value=(await api('templates')).items});action(async()=>{models.value=(await api('models')).ids})});
   onUnmounted(()=>{closed=true;clearTimeout(timer)});
   const open=async name=>{
     if(file.value!==name)code.value='Loading…';
@@ -74,7 +95,7 @@ pages.workspace={setup(){
     if(file.value===name)code.value=result.content;
   };
   function chooser(s,busy){
-    if(s.mode==='draft'||!templates.value.length)return null;
+    if(demoSite||s.mode==='draft'||!templates.value.length)return null;
     const current=templates.value.find(t=>t.id===(s.template||selection.value));
     const fresh=!s.name&&!s.template&&!s.files.length&&!feed.value.length;
     if(!fresh&&!s.template)return null;
@@ -125,10 +146,10 @@ pages.workspace={setup(){
       ]))]);
   }
   function send(){
-    if(!text.value.trim()||waiting.value||starting.value||state.value.busy||selection.value&&!state.value.template&&!feed.value.length)return;
+    if(!text.value.trim()||locked.value||waiting.value||starting.value||state.value.busy||selection.value&&!state.value.template&&!feed.value.length)return;
     action(async()=>{
       waiting.value=true;
-      try{await api('run',{task:text.value,active:state.value.active,name:state.value.name});text.value='';saving.value=''}
+      try{await api('run',{task:text.value,path:attachment.value,active:state.value.active,name:state.value.name});text.value='';attachment.value='';saving.value=''}
       finally{waiting.value=false}
     });
   }
@@ -156,6 +177,7 @@ pages.workspace={setup(){
   }
   return ()=>{
     const s=state.value,busy=s.busy||locked.value||waiting.value||starting.value;
+    if(demoSite&&!s.name)return panel('Workspace',[h('p','Create a project or start a conversation with Session Project.'),button('Choose a project',()=>go('projects'))]);
     const events=feed.value;
     const active=events.at(-1);
     const currentModel=s.model==='Auto'&&models.value.length===1?models.value[0]:s.model;
@@ -165,7 +187,11 @@ pages.workspace={setup(){
       h('main',{class:'wrap'},[
         h('div',{class:'work'},[
           h('h1',s.name||'Coding workspace'),
-          s.saveError?h('p',{class:'error'},'Unsaved · '+s.saveError):s.library?h('p',{class:'storage'},s.name?'Autosaved in your project library':'Temporary session · Save through Projects before closing the server.'):null,
+          s.library&&s.name?h('label',{class:'projectPicker'},['Project ',h('select',{value:s.name,disabled:busy,
+            onChange:e=>{const name=e.target.value;e.target.value=s.name;action(()=>switchProject(name))}},[
+              ...new Set([s.name,...projects.value.map(p=>p.name)])
+            ].map(n=>h('option',{value:n},n)).concat(h('option',{value:''},'Create or open…')))]) :null,
+          s.saveError?h('p',{class:'error'},'Unsaved · '+s.saveError):s.library?h('p',{class:'storage'},demoSite?(s.persistent?'Saved in this browser only.':'Temporary tab memory.'):s.name?'Autosaved in your project library':'Temporary session · Save through Projects before closing the server.'):null,
           conversations(s,busy),
           s.chat?h('p','Session Project · Conversation only. No files, tools or automated checks.'):chooser(s,busy),
           h('div',{class:'log',ref:log,'aria-live':'polite'},[
@@ -173,13 +199,14 @@ pages.workspace={setup(){
             busy?h('div',{class:'progress'},active?.kind==='stage'?'Checking project…':starting.value?'Creating project…':active?.kind==='request'?'Running '+active.name+' '+active.target:'Waiting for the local model…'):null
           ]),
           error.value?h('p',{class:'error',role:'alert'},error.value):null,
-          s.demo?h('section',{class:'progress'},[
+          demoSite&&!s.model?button('Choose a model',()=>go('models')):s.demo?h('section',{class:'progress'},[
             h('h2','Scripted walkthrough'),
             h('p','No model is running. Watch a changed test fail, then see the implementation catch up. Docker runs the checks.'),
             !events.some(e=>e.kind==='task')?button('Start walkthrough',()=>{text.value='Change the greeting from Hello to Welcome. Update the test first.';send()},busy):null
           ]):h('div',{class:'compose'},[
             h('label',{class:'usa-label',for:'task'},events.length?'Follow-up task':'Describe your task'),
             h('div',{class:'usa-hint',id:'hint'},s.mode==='draft'?'Ask a question or describe the plan you need.':'Include the result you want and any files the assistant should use.'),
+            attachment.value?button('Attached · '+attachment.value+' ×',()=>attachment.value='',busy,'usa-button--outline'):null,
             h('textarea',{id:'task',class:'usa-textarea','aria-describedby':'hint',value:text.value,rows:events.length?3:6,onInput:e=>text.value=e.target.value,
               onKeydown:e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}}}),
             h('div',{class:'actions'},[busy?
@@ -191,23 +218,26 @@ pages.workspace={setup(){
         h('aside',{'aria-label':'Workspace information'},[
           h('section',[
             h('div',{class:'row'},[h('h2','Session'),h('span',{class:'usa-tag'},busy?'Working':s.mode==='connecting'?'Connecting':'Ready')]),
-            h('label',{class:'usa-label',for:'model'},'Local model'),
-            h('select',{id:'model',class:'usa-select',disabled:busy,value:currentModel,
+            demoSite?button(s.model||'Models',()=>go('models'),busy):h('label',{class:'usa-label',for:'model'},'Local model'),
+            demoSite?null:h('select',{id:'model',class:'usa-select',disabled:busy,value:currentModel,
               onChange:e=>action(()=>api('select',{id:e.target.value}))},
               [...new Set([currentModel,...models.value])].filter(Boolean).map(id=>h('option',{value:id,title:id},id.split(/[\\/]/).at(-1)))),
             h('p',{class:'endpoint'},s.endpoint),
             h('dl',['Stack',s.stack,'Access',s.mode].map((v,i)=>h(i%2?'dd':'dt',v))),
-            h('p',s.chat?'Conversation only.':s.mode==='sandbox'?'Programs run in disposable Docker containers.':s.mode==='workspace'?'Editing only. Execution is disabled.':'Text only. No file access.'),
+            h('p',demoSite?(s.model==='Browser AI'?'Browser AI gives advice only. An attached file shares up to 4,096 characters with the on-device model.':s.chat?'Practice conversation only.':'Eliza can read a file and add a practice comment. No execution or grading.'):s.chat?'Conversation only.':s.mode==='sandbox'?'Programs run in disposable Docker containers.':s.mode==='workspace'?'Editing only. Execution is disabled.':'Text only. No file access.'),
             s.pending?button('Resume handoff',()=>action(()=>api('resume')),busy):null
           ]),
           !s.chat&&s.mode!=='draft'?h('section',[
             h('h2','Project files'),
             ...s.files.map(name=>button(name,()=>action(()=>open(name)),false,'usa-button--unstyled filename')),
-            !s.files.length?h('p','Files you create will appear here.'):button('Browse and export',()=>go('files'),busy,'usa-button--outline'),
+            !s.files.length?h('p','Files you create will appear here.'):button(demoSite?'Browse files':'Browse and export',()=>go('files'),busy,'usa-button--outline'),
             saving.value?h('p',saving.value):null
           ]):null,
           s.verification?h('section',[h('strong',s.verification.gate==='scaffold'?'Scaffold ready':s.verification.ok?'Checks passed':'Checks failed'),h('pre',s.verification.text)]):null,
-          revisions(s,busy),
+          demoSite&&s.undo?h('section',[
+            button('View changes',()=>action(async()=>{code.value=(await api('diff')).content;file.value='Last edit'})),
+            button('Undo last change',()=>action(()=>api('restore')),busy,'usa-button--outline')
+          ]):revisions(s,busy),
           h('details',[h('summary','Available tools ('+s.available.length+')'),h('pre',s.available.join('\n'))]),
           total?h('p',{class:'tokens'},total.toLocaleString()+' output tokens in view'):null
         ])
@@ -216,4 +246,4 @@ pages.workspace={setup(){
     ]);
   };
 }};
-mount();
+if(!demoSite)mount();

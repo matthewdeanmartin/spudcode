@@ -138,7 +138,11 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
         if(bench.active)throw Error('Benchmark busy');
         if(input.active&&(threads?.active!==input.active||session.name!==input.name))throw Error('Session changed. Refresh first.');
         const resume=req.url==='/resume';
-        const task=resume?session.pending:input.task;
+        let task=resume?session.pending:input.task;
+        if(!resume&&input.path){
+          if(!tools.project?.names.includes(input.path))throw Error('File is no longer available');
+          task='Focus file: '+input.path+' (read with tools as needed).\n'+task;
+        }
         if(typeof task!=='string'||!task.trim()||Buffer.byteLength(task)>32768)throw Error('Expected task up to 32 KiB');
         if(resume&&fallback){
           await fallback.connect(new AbortController().signal);

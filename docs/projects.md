@@ -36,3 +36,9 @@ Choose **Session Project** for a standalone conversation without files, tools or
 Each named project has a session selector. Start fresh with **New session**. Reopen archived conversations or read transcripts in **Manage sessions and transcripts**. Files and revisions belong to the project. Each conversation has its own history. The installed app sends at most six recent conversation messages, each limited to 2,048 characters, plus the current request and current turn. A change to the files invalidates old model context. The transcript stays readable.
 
 Transcripts can include private prompts, answers and tool results. Named projects including revisions and transcripts have a 32 MiB storage limit in the installed app. An autosave conflict leaves changes in memory. Export files before closing if saving fails.
+
+## Start a turn from a file
+
+Open **Files**, choose a file and select **Ask about**, **Change**, **Write tests for** or **Review**. Edit the suggested request in Workspace and send it. The installed model receives a path and can use its tools to inspect the project. The file is a focus hint, so other project files are still available. Review changes and run checks afterward.
+
+In the public demo Eliza uses read and patch tools for practice comments. The optional Browser AI integration can provide advice and reads up to 4,096 characters of an explicitly attached file. Neither can execute project code. Browser sessions use local storage, with one level of edit undo. Use one tab at a time.
