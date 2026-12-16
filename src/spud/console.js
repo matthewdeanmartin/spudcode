@@ -132,7 +132,7 @@ async function start(session,mode,library){
             const app=await choose('Challenge',['dating','kiosk']);
             const strategy=await choose('Strategy',['guided','agent','template','tdd']);
             const seconds=Number(await ask('Seconds (1–766)'));
-            const {id}=libraryRuns().start(session.model.endpoint,{model,app,mode:strategy,seconds});
+            const {id}=libraryRuns().start(session.model.endpoint,{model,app,mode:strategy,seconds},session.model);
             console.log('Running '+id+' · Ctrl+C cancels');
             await bench.done;
             console.table(bench.list().filter(r=>r.id===id));break;

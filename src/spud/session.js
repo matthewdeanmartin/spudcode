@@ -122,7 +122,7 @@ class Session {
     if(flow){flow.testFirst=testFirst;this.verification=null}
     const end=(reason,text='')=>{flow?.finish(reason);send('stop',{reason,...(this.verification?.ok?{verification:this.verification.gate==='smoke'?'Starter checks only · behavior unverified':'Public checks passed'}:{})});return {reason,text,calls,verification:this.verification}};
     try {
-      send('model',{id:await this.model.connect(signal)});
+      send('model',{id:await this.model.connect(signal),provider:this.model.provider||'local'});
       turns: for(let turn=1;turn<=this.maxTurns;turn++){
         signal.throwIfAborted();
         if(this.inspect){

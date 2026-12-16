@@ -23,7 +23,7 @@ const assets=new Map([
   ['/vue.js',['vendor/vue.js','text/javascript']]
 ]);
 
-async function listen({strategy,launch,library,prior,name,tools,model,fallback,mode,stack='python',port=0}){
+async function listen({router=new (require('./router').Router)(),strategy,launch,library,prior,name,tools,model,fallback,mode,stack='python',port=0}){
   let browser;
   const info=require('./public').about();
   const recorded=require('../../ui/runs.json').concat(require('../../ui/template-runs.json'),require('../../ui/skill-runs.json'),require('../../ui/tdd-runs.json'));
@@ -31,6 +31,7 @@ async function listen({strategy,launch,library,prior,name,tools,model,fallback,m
   const catalog=require('./catalog');
   let session=new Session({strategy,temporary:true,inspect:true,tools,model,fallback});
   if(library&&name)library.attach(session,name,prior);
+  let localEndpoint=model.provider==='openrouter'?'http://127.0.0.1:18800/v1':model.endpoint;
   let changing=false;
   let origin;
   const server=http.createServer(async(req,res)=>{
@@ -68,6 +69,7 @@ async function listen({strategy,launch,library,prior,name,tools,model,fallback,m
         return json(200,{title:source===session.temporary?'Temporary session':t.title,events:t.events});
       }
       if(req.url==='/state')return json(200,{
+        provider:session.model.provider||'local',router:router.status(),localEndpoint,
         tempId:session.name?undefined:session.tempId,hasWork:!!events.length||!!tools.project?.names.length,
         timing:Threads.timing(events,session.active),sessionLinks:true,canSave:!!(library&&tools.project),
         strategy:session.strategy,tdd:session.supportsTdd,guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
@@ -79,10 +81,12 @@ async function listen({strategy,launch,library,prior,name,tools,model,fallback,m
       if(req.url==='/runs')return json(200,{rows:[...bench.list(),...recorded.map(({events,...row})=>row)],busy:!!bench.active});
       if(req.url==='/benchmark')return json(200,recorded.find(r=>r.id===input.id)||bench.read(input.id));
       if(req.url==='/stop-bench'){bench.cancel();return json(200,{})}
+      if(['/start-bench','/run','/resume','/background'].includes(req.url)&&session.model.provider==='openrouter'&&
+          (input.provider!=='openrouter'||input.selected!==session.model.id))throw Error('Cloud model changed. Refresh before sending.');
       if(req.url==='/start-bench'){
         if(mode!=='sandbox'||session.model.demo||process.env.CI||process.env.GITHUB_ACTIONS)throw Error('Requires an installed sandbox outside CI');
         if(changing||session.active)throw Error('Session busy');
-        return json(202,bench.start(session.model.endpoint,input));
+        return json(202,bench.start(session.model.endpoint,input,session.model));
       }
       if(changing)return json(409,{error:'Loading project'});
       if(req.url==='/cancel'){session.cancel();return json(200,{})}
@@ -106,7 +110,7 @@ async function listen({strategy,launch,library,prior,name,tools,model,fallback,m
         try{
           const saved=library.read(input.name);
           const next=await require('./tools').toolbox({mode,stack:saved.stack,template:saved.template});
-          const target=new Session({inspect:true,model:session.model,tools:next,fallback});
+          const target=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback});
           library.attach(target,saved.name,saved);
           const files=tools.project.snapshot();
           if(Object.keys(files).length&&(next.chat||next.stack!==tools.stack))
@@ -139,7 +143,7 @@ async function listen({strategy,launch,library,prior,name,tools,model,fallback,m
         try{
           const saved=input.open?library.read(input.name):null;
           const next=await require('./tools').toolbox({mode,stack:saved?.stack||'python',template:saved?saved.template:input.id});
-          const nextSession=new Session({inspect:true,model:session.model,tools:next,fallback,temporary:true});
+          const nextSession=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback,temporary:true});
           library.attach(nextSession,input.name,saved);
           if(input.open&&input.thread!=null&&input.thread!==nextSession.threads.active)
             nextSession.changeThread({op:'open',id:input.thread});
@@ -158,7 +162,7 @@ async function listen({strategy,launch,library,prior,name,tools,model,fallback,m
         changing=true;
         try{
           const next=await require('./tools').toolbox({mode,template:catalog.get(input.id).id});
-          const created=new Session({inspect:true,model:session.model,tools:next,fallback,temporary:true});
+          const created=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback,temporary:true});
           if(library)library.attach(created,input.name);
           session=created;
           tools=next;
@@ -189,13 +193,18 @@ async function listen({strategy,launch,library,prior,name,tools,model,fallback,m
         tools.teach=input.enabled;
         return json(200,{});
       }
+      if(req.url==='/router-models')return json(200,{ids:await router.models(new AbortController().signal)});
       if(req.url==='/provider'){
         if(session.model.demo||bench.active)throw Error('Provider is busy or locked');
-        const client=new (require('./model').LocalModel)(input.endpoint);
+        const cloud=input.provider==='openrouter';
+        const client=cloud?router.client(input.id):new (require('./model').LocalModel)(input.endpoint);
         const previous=session.model;
         const ids=await client.models(new AbortController().signal);
         if(session.model!==previous||session.active||changing||bench.active)throw Error('Session changed');
+        if(cloud&&!ids.includes(client.id))throw Error('Choose a listed OpenRouter model.');
+        if(!cloud)localEndpoint=client.endpoint;
         session.model=client;
+        session.fallback=cloud?null:fallback;
         session.pending=null;
         return json(200,{ids});
       }
@@ -217,7 +226,7 @@ async function listen({strategy,launch,library,prior,name,tools,model,fallback,m
           task='Focus file: '+input.path+' (read with tools as needed).\n'+task;
         }
         if(typeof task!=='string'||!task.trim()||Buffer.byteLength(task)>32768)throw Error('Expected task up to 32 KiB');
-        if(resume&&fallback){
+        if(resume&&session.fallback){
           await fallback.connect(new AbortController().signal);
           if(session.active||task!==session.pending)throw Error('Session changed');
           session.model=fallback;

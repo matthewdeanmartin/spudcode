@@ -442,7 +442,7 @@ pages.workspace={setup(){
     if(!text.value.trim()||locked.value||waiting.value||starting.value||state.value.busy||selection.value&&!state.value.template&&!feed.value.length)return;
     action(async()=>{
       waiting.value=true;
-      try{await api('run',{task:text.value,path:attachment.value,tempId:state.value.tempId,active:state.value.active,name:state.value.name});text.value='';attachment.value='';saving.value=''}
+      try{await api('run',{provider:state.value.provider,selected:state.value.model,task:text.value,path:attachment.value,tempId:state.value.tempId,active:state.value.active,name:state.value.name});text.value='';attachment.value='';saving.value=''}
       finally{waiting.value=false}
     });
   }
@@ -493,6 +493,7 @@ pages.workspace={setup(){
           ]):null,
           inspection.value?h(Inspector,{data:inspection.value,onClose:()=>inspection.value=null}):null,
           s.chat?h('p','Session Project · Conversation only. No files, tools or automated checks.'):focused?null:chooser(s,busy),
+          s.provider==='openrouter'?h('p',{class:'warning'},'OpenRouter · '+s.model+' · Cloud requests include conversation, files read by tools and tool output. Charges may apply.'):null,
           h('div',{class:'log',ref:log,'aria-live':'polite'},[
             (s.active||s.tempId)&&events[0]?.seq>1?button('Load earlier messages',earlier,loadingHistory.value):null,
             ...transcriptRows(events,full.value),
@@ -524,7 +525,7 @@ pages.workspace={setup(){
         h('aside',{'aria-label':'Workspace information'},[
           h('section',[
             h('div',{class:'row'},[h('h2','Session'),h('span',{class:'usa-tag'},busy?'Working':s.mode==='connecting'?'Connecting':'Ready')]),
-            demoSite?button(s.model||'Models',()=>go('models'),busy):h('label',{class:'usa-label',for:'model'},'Local model'),
+            demoSite?button(s.model||'Models',()=>go('models'),busy):h('label',{class:'usa-label',for:'model'},s.provider==='openrouter'?'OpenRouter model':'Local model'),
             demoSite?null:h('select',{id:'model',class:'usa-select',disabled:busy,value:currentModel,
               onChange:e=>action(()=>api('select',{id:e.target.value}))},
               [...new Set([currentModel,...models.value])].filter(Boolean).map(id=>h('option',{value:id,title:id},id.split(/[\\/]/).at(-1)))),

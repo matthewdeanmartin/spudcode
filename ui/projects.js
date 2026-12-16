@@ -97,12 +97,51 @@ pages.projects={setup(){
 pages.models={setup(){
   const state=ref({}),ids=ref([]),error=ref('');
   const endpoint=ref(''),pending=ref(false);
+  const cloudIds=ref([]),filter=ref(''),selection=ref(''),listing=ref(false),cloudError=ref('');
+  async function catalog(){
+    listing.value=true;cloudError.value='';
+    try{
+      cloudIds.value=(await api('router-models')).ids;
+      const s=state.value;
+      const preferred=[s.provider==='openrouter'?s.model:null,s.router.model,'mistralai/ministral-3b-2512'];
+      selection.value=preferred.find(id=>cloudIds.value.includes(id))||'';
+    }catch(e){cloudError.value=e.message}finally{listing.value=false}
+  }
+  async function activate(){
+    listing.value=true;
+    try{
+      await api('provider',{provider:'openrouter',id:selection.value});
+      await refreshContext();go('workspace');
+    }catch(e){cloudError.value=e.message}finally{listing.value=false}
+  }
+  function cloud(){
+    const r=state.value.router;
+    if(!r||demoSite)return null;
+    const choices=cloudIds.value.filter(id=>id.toLowerCase().includes(filter.value.toLowerCase()));
+    return h('section',{class:'credit'},[
+      h('h2','OpenRouter'),
+      h('p',r.disabled?'Disabled in CI.':r.ready?'Key detected · '+r.source:'Set OPENROUTER_API_KEY in .env or ../.env and restart SpudCode.'),
+      h('p','Cloud use sends conversation history, project context and tool results to OpenRouter and its providers. Charges may apply. The selection affects all tabs in this process.'),
+      r.ready?button('List OpenRouter models',catalog,listing.value,'usa-button--outline'):null,
+      cloudIds.value.length?h('div',[
+        h('label',['Filter cloud models',h('input',{type:'search',class:'usa-input',placeholder:'Granite, Ministral, Haiku…',value:filter.value,onInput:e=>{
+          filter.value=e.target.value;selection.value=cloudIds.value.find(id=>id.toLowerCase().includes(filter.value.toLowerCase()))||'';
+        }})]),
+        h('label',['Tool-capable models · '+choices.length,h('select',{class:'usa-select',value:selection.value,onChange:e=>selection.value=e.target.value},[
+          h('option',{value:''},'Choose a model'),...choices.map(id=>h('option',{value:id},id))
+        ])]),
+        button('Use OpenRouter',activate,!selection.value||listing.value||state.value.busy)
+      ]):null,
+      cloudError.value?h('p',{class:'error'},cloudError.value):null
+    ]);
+  }
   async function connect(change=false){
     pending.value=true;error.value='';ids.value=[];
     try{
       if(!change){
         state.value=await api('state');
-        endpoint.value=state.value.endpoint||'';
+        endpoint.value=state.value.localEndpoint||state.value.endpoint||'';
+        if(state.value.provider==='openrouter'){await catalog();return}
       }
       const result=change?await api('provider',{endpoint:endpoint.value.trim()}):await api('models');
       state.value=await api('state');
@@ -110,15 +149,16 @@ pages.models={setup(){
     }catch(e){error.value=e.message}finally{pending.value=false}
   }
   onMounted(()=>connect());
-  return ()=>panel('Local model provider',[
+  return ()=>panel('Model provider',[
     h('p','Configured server · '+(state.value.endpoint||'No address')),
+    cloud(),h('h2','Local server'),
     h('p','SpudCode contacts a local OpenAI-compatible server for you. No browser CORS settings are required. Changing servers affects all tabs.'),
     h('label',['Endpoint',h('input',{class:'usa-input',placeholder:'http://127.0.0.1:18800/v1',value:endpoint.value,onInput:e=>endpoint.value=e.target.value})]),
     h('div',{class:'presets'},[button('Ollama preset',()=>endpoint.value='http://127.0.0.1:11434/v1',pending.value,'usa-button--outline'),
     button('llama.cpp preset',()=>endpoint.value='http://127.0.0.1:18800/v1',pending.value,'usa-button--outline'),
     button('Connect and list models',()=>connect(true),pending.value||!endpoint.value.trim())]),
-    h('p',{role:'status'},pending.value?'Checking local server…':error.value||(ids.value.length?'Connected · '+ids.value.length+' available':'Connected. Load a model in your server, then retry.')),
-    !ids.value.length&&!pending.value?button('Retry configured server',()=>connect(),false,'usa-button--outline'):null,
+    state.value.provider==='openrouter'&&!error.value?null:h('p',{role:'status'},pending.value?'Checking local server…':error.value||(ids.value.length?'Connected · '+ids.value.length+' available':'Connected. Load a model in your server, then retry.')),
+    state.value.provider!=='openrouter'&&!ids.value.length&&!pending.value?button('Retry configured server',()=>connect(),false,'usa-button--outline'):null,
     ...ids.value.map(id=>h('div',{class:'credit'},[h('strong',id),h('br'),button('Select model',async()=>{
       try{await api('select',{id});refreshContext();go('workspace')}catch(e){error.value=e.message}
     },!!state.value.busy)]))]);

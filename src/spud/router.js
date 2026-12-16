@@ -1,0 +1,84 @@
+'use strict';
+const fs=require('node:fs');
+const path=require('node:path');
+const {parseEnv}=require('node:util');
+const endpoint='https://openrouter.ai/api/v1';
+function disabled(env){return !!(env.CI || env.GITHUB_ACTIONS || env.GITHUB_RUN_ID)}
+function adapter(id,key,send=fetch){
+  const trace=[];
+  return {id,provider:"openrouter",endpoint,trace,connect:async()=>id,async chat(messages,tools,signal){
+    const response=await send('https://openrouter.ai/api/v1/chat/completions',{
+      method:'POST',redirect:'error',signal,
+      headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
+      body:JSON.stringify({model:id,messages,...(tools.length?{tools}:{}),stream:false})
+    });
+    const body=await response.json().catch(()=>({}));
+    if(response.ok&&JSON.stringify(body).includes(key))throw Error('Credential in provider response. Discarded.');
+    const choice=body.choices?.[0];
+    trace.push({status:response.status,provider:body.provider,finish:choice?.finish_reason,
+      tokens:body.usage?.completion_tokens,cost:body.usage?.cost});
+    if(!response.ok||!choice?.message||choice.finish_reason==='error')
+      throw Error('OpenRouter failure '+response.status+' code '+Number(body.error?.code||choice?.error?.code||0));
+    return {message:choice.message,finish:choice.finish_reason,usage:body.usage};
+  }};
+}
+
+function config(env=process.env,root=path.resolve(__dirname,'../..')){
+  if(disabled(env))return {disabled:true};
+  const values={};
+  for(const [label,file] of [['environment',null],['.env',path.join(root,'.env')],['../.env',path.join(root,'../.env')]]){
+    let data=env;
+    if(file){
+      try{data=parseEnv(fs.readFileSync(file,'utf8'))}catch{continue}
+    }
+    const key=(data.OPENROUTER_API_KEY||data.OPENROUTER||'').trim();
+    if(!values.key&&key){values.key=key;values.source=label}
+    values.model||=data.SPUD_OPENROUTER_MODEL||data.OPENROUTER_MODEL;
+  }
+  return values;
+}
+class Router{
+  #settings;
+  #send;
+  constructor(settings=config(),send=fetch){
+    this.#settings=settings;
+    this.#send=send;
+  }
+  status(){
+    const {key,source,model,disabled}=this.#settings;
+    return {ready:!!key&&!disabled,source,model,disabled:!!disabled};
+  }
+  ensure(){
+    if(this.#settings.disabled)throw Error('OpenRouter is disabled in CI.');
+    if(!this.#settings.key)throw Error('Set OPENROUTER_API_KEY in .env or ../.env, then restart SpudCode.');
+  }
+  async models(signal){
+    this.ensure();
+    if(this.ids&&this.until>Date.now())return this.ids;
+    const r=await this.#send(endpoint+'/models',{redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(12000)])});
+    if(!r.ok)throw Error('OpenRouter catalog unavailable (HTTP '+r.status+').');
+    const {data}=await r.json();
+    const ids=data.filter(m=>m.supported_parameters?.includes('tools')&&!m.id.endsWith(':batch')).map(m=>m.id).sort();
+    if(!ids.length)throw Error('No tool-capable models available.');
+    this.ids=ids;this.until=Date.now()+300000;
+    return ids;
+  }
+  client(id=this.#settings.model){
+    this.ensure();
+    if(typeof id!=='string'||!id.trim())throw Error('Choose an OpenRouter model.');
+    const router=this;
+    return {provider:'openrouter',endpoint,id,trace:[],models:signal=>router.models(signal),
+      async connect(signal){
+        if(!(await this.models(signal)).includes(this.id))throw Error('Choose a tool-capable OpenRouter model.');
+        return this.id;
+      },
+      async chat(messages,tools,signal){
+        const client=adapter(this.id,router.#settings.key,router.#send);
+        try{return await client.chat(messages,tools,signal)}
+        finally{this.trace.push(...client.trace)}
+      },
+      forModel:model=>router.client(model)
+    };
+  }
+}
+module.exports={Router,config,disabled,adapter};

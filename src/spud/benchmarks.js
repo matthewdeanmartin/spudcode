@@ -25,16 +25,16 @@ class Benchmarks{
     if(this.current?.id===id)return this.current;
     return JSON.parse(fs.readFileSync(path.join(this.root,id+'.json'),'utf8'));
   }
-  start(endpoint,{model,app,mode,seconds}){
+  start(endpoint,{model,app,mode,seconds},selected){
     if(this.active)throw Error('Benchmark busy');
     if(!['dating','kiosk'].includes(app)||!['agent','guided','template','tdd'].includes(mode)||
        !Number.isInteger(seconds)||seconds<1||seconds>766||!model||typeof model!=='string')throw Error('Invalid benchmark selection');
-    const client=new LocalModel(endpoint,model);
+    const client=selected?.provider==='openrouter'?selected.forModel(model):new LocalModel(endpoint,model);
     fs.mkdirSync(this.root,{recursive:true,mode:0o700});
     const id=randomUUID(),controller=new AbortController();
     this.active=controller;
     const r=this.current={id,model,app,mode,seconds,started:Date.now(),status:'running',events:[]};
-    this.done=this.runner(client,e=>r.events.push(e),app,{provider:'local',record:true,mode,budgetMs:seconds*1000,signal:controller.signal})
+    this.done=this.runner(client,e=>r.events.push(e),app,{provider:client.provider||'local',record:true,mode,budgetMs:seconds*1000,signal:controller.signal})
       .then(out=>{
         if(controller.signal.aborted)throw Error('Cancelled');
         Object.assign(r,out,{status:'finished'});

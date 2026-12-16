@@ -22,3 +22,31 @@ test('only the fixed OpenRouter endpoint receives authorization',async()=>{
   await assert.rejects(model.chat([],[{}]),/^Error: OpenRouter failure 401 code 401$/);
   assert.doesNotMatch(JSON.stringify(model.trace),/fake-test-value/);
 });
+
+const {Router,config}=require('../src/spud/router');
+test('cloud opt-in switches models without exposing credentials or accepting a stale local submit',async t=>{
+  const key='unique-fixture-value';
+  assert.deepEqual(config({CI:'1',OPENROUTER:key}),{disabled:true});
+  const settings=config({OPENROUTER:key,SPUD_OPENROUTER_MODEL:'org/test'});
+  const router=new Router(settings,async(url,opt)=>{
+    if(url.endsWith('/models')){
+      assert.equal(opt.headers,undefined);
+      return {ok:true,json:async()=>({data:[{id:'org/test',supported_parameters:['tools']},{id:'chat'}]})};
+    }
+    assert.equal(opt.headers.Authorization,'Bearer '+key);
+    return {ok:true,status:200,json:async()=>({choices:[{message:{content:'ok'}}],usage:{completion_tokens:1}})};
+  });
+  const tools=await require('../src/spud/tools').toolbox({mode:'workspace'});
+  const app=await require('../src/spud/web').listen({model:{id:'fixture'},mode:'workspace',tools,router});
+  t.after(()=>app.close());
+  const {post}=await require('./helpers/spud-web-client')(app.url);
+  const status=async()=>await (await post('state')).json();
+  assert.equal((await status()).provider,'local');
+  assert.deepEqual((await (await post('router-models')).json()).ids,['org/test']);
+  assert.equal((await post('provider',{provider:'openrouter',id:'org/test'})).status,200);
+  assert.equal((await post('run',{task:'stale'})).status,400);
+  assert.equal((await post('run',{task:'hi',provider:'openrouter',selected:'org/test'})).status,202);
+  const events=await (await post('transcript')).json();
+  assert.equal(events.events.at(-1).reason,'answered');
+  assert.ok(!JSON.stringify([await status(),events,router]).includes(key));
+});

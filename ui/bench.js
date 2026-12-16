@@ -53,7 +53,7 @@ pages.bench={setup(){
   onUnmounted(()=>{closed=true;clearTimeout(timer)});
   function start(){
     act(async()=>{
-      const r=await api('start-bench',{model:model.value,app:app.value,mode:strategy.value,seconds:Number(seconds.value)});
+      const r=await api('start-bench',{provider:context.value.provider,selected:context.value.model,model:model.value,app:app.value,mode:strategy.value,seconds:Number(seconds.value)});
       await view(r.id);clearTimeout(timer);await poll();
     });
   }
@@ -64,8 +64,8 @@ pages.bench={setup(){
     const pair=r?.tag&&runs.value.find(item=>item.tag&&item.app===r.app&&item.model===r.model&&item.mode===(r.mode==='Neutral'?'Greeting':'Neutral'));
     return panel('Benchmarks',[
       demoSite?null:h('section',{class:'chooser'},[
-        h('h2','Run on this machine'),
-        h('p','Uses a fresh Docker project and your local model. Your open files are excluded. Run logs include code and tool arguments.'),
+        h('h2',context.value.provider==='openrouter'?'Run with OpenRouter':'Run on this machine'),
+        h('p',context.value.provider==='openrouter'?'OpenRouter charges may apply. Only the benchmark project is sent. Grading runs in local Docker.':'Uses a fresh Docker project and your local model. Your open files are excluded. Run logs include code and tool arguments.'),
         h('div',{class:'columns'},[
           dropdown('Model',model,ids.value.map(id=>[id,id.split(/[\\/]/).at(-1)])),
           dropdown('Challenge',app,[['kiosk','Kiosk blog'],['dating','Second Date']]),
