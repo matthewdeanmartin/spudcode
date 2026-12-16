@@ -8,7 +8,17 @@ const read=file=>JSON.parse(fs.readFileSync(file,'utf8'));
 function write(file,data){
   const tmp=file+'.'+randomUUID()+'.tmp';
   fs.writeFileSync(tmp,JSON.stringify(data),{mode:0o600,flag:'wx',flush:true});
-  fs.renameSync(tmp,file);
+  // Concurrent Windows readers can briefly prevent replacing a status file.
+  // Keep the flushed temporary file intact and retry only sharing failures.
+  for(let i=0;;i++){
+    try{fs.renameSync(tmp,file);return}
+    catch(e){
+      if(i>=5||!['EPERM','EACCES','EBUSY'].includes(e.code)){
+        fs.rmSync(tmp,{force:true});throw e;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,10*2**i);
+    }
+  }
 }
 function alive(pid){
   if(!Number.isSafeInteger(pid)||pid<1)return false;

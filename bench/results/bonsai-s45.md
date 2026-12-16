@@ -24,3 +24,21 @@ Reproduce with the private recordings and node scripts/inspect-bonsai.cjs v1. Us
 ## Sprint 46 calibration
 
 On the frozen baseline, v2 kept the generator at 9 and reduced the reader from 4 to 1. Only the partial last page passed. The reader no longer gets credit for invalid inputs and empty output without a matching working page request. The two deliberately useless controls fell from 4 and 3 to zero. Reference programs still passed 9/9. Run node containers/smoke-cli.js for these controls. Existing pilot reports and transcripts keep their original grades.
+
+## Sprint 47 comparison
+
+Same model, app prompts, guided templates, tool and time limits. Each CLI score below uses v2. The measured build is spud-s47. All eight attempts reached the 24-turn budget.
+
+| Task | S43 | S47 | Seconds before → after | What happened in the second attempt |
+|---|---:|---:|---|---|
+| Second Date | 0 | 0 | 97 → 128 | A startup problem was fixed, but the loop shadowed a coefficient and printed BEST twice without the per-turn scores. |
+| Kiosk | 0 | 9 | 165 → 157 | The first store write passed every storage check. The model's test suite failed. Browser behavior remains ungraded. |
+| Password | 9 | 0 | 105 → 192 | Argument parsing never registered the options. The program tried to access the missing classes attribute. |
+| Reader | 1 | 0 | 255 → 159 | The program used save_name without defining it. The model later tried to clear /tmp while searching for files inside the disposable worker. No host folder was mounted. |
+| **Total** | **10** | **9** | | One observation per cell. |
+
+Reported costs were $0.03609 before and $0.03223 after. The biggest swing came from the first implementation writes. The working store was saved before any environment hint arrived. The candidate never triggered argument repair during these four attempts. Live scores give no evidence for or against permissive parsing. Use repeated seeds or paired tool-call replays to evaluate that feature separately.
+
+The archive audit after both batches saw 2,468 calls, 554 with recorded arguments. Replaying the validator offline on failed requests with known project state identified three recoverable gate requests and one unique patch target. This measures the ability to construct a valid call, not whether its content was correct. A full-file replacement sent as a patch without old_str was ambiguous and should be retried with write_file. The follow-up adds that suggestion, more specific shell hints and clearer Python exception details without a further paid run.
+
+Use Analytics → Data → Bonsai study → Recordings to inspect the eight reviewed replays. The public copies omit source, raw arguments and model output. The installed app can open matching local evidence. To regenerate with private data, pass the two batch directories in order to node scripts/bonsai-results.cjs.

@@ -5,8 +5,16 @@ function settings(env=typeof process==='undefined'?{}:process.env){
     every:Number.isSafeInteger(n)&&n>=0&&n<=48?n:3};
 }
 function advice(name,result,stack){
-  if(result.ok)return '';
   const text=result.text||'';
+  if(result.ok&&!(name==='bash'&&/exit: [1-9]\d*\s*$/.test(text)))return '';
+  if(name==='bash'&&/run_tests: (?:command )?not found/.test(text))
+    return 'Call the run_tests tool with {} directly. It is not a shell command.';
+  if(stack==='javascript'&&/node:test: (?:command )?not found|EUNSUPPORTEDPROTOCOL/.test(text))
+    return 'Use the run_tests tool with {} or node --test. node:test is an import, not a command or npm package.';
+  if(stack==='python'&&/Namespace.*has no attribute/.test(text))
+    return 'Check the parser options and dest names against the attributes read by the implementation.';
+  if(stack==='python'&&/NameError: name .* is not defined/.test(text))
+    return 'Read the reported function and define the missing name or use its existing binding. Check imports and spelling.';
   if(stack==='python'&&/(?:python: (?:command )?not found|No such file or directory: ['"]python['"])/i.test(text))
     return 'Use python3 here. In Python tests use sys.executable for subprocesses.';
   if(stack==='javascript'&&/node:test|describe is not defined|expect is not defined/.test(text)&&/does not provide|not defined|not a function/.test(text))

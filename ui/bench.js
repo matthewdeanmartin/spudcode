@@ -39,7 +39,14 @@ function benchmarkSnapshot(r){
 }
 async function viewBenchmark(row){
   const r=await api('benchmark',{id:row.recording||row.id});
-  openViewer(benchmarkSnapshot(r));
+  const snapshot=benchmarkSnapshot(r);
+  if(row.study){
+    snapshot.benchmark.blocks.unshift({label:'Investigation',text:row.finding});
+    if(row.originalScore!==row.score){
+      snapshot.benchmark.blocks.unshift({label:'Grading versions',text:'Reader v1 awarded '+row.originalScore+'/9. On the same source, the calibrated v2 grader awarded '+row.score+'/9. Private files retain the original transcript.'});
+    }
+  }
+  openViewer(snapshot);
 }
 pages.bench={setup(){
   const inspection=ref(null);
@@ -134,12 +141,13 @@ pages.bench={setup(){
           h('strong',r.model),
           r.events.at(-1)?.granite?h('p',sessionTrace.projection(r.events.at(-1).granite)):null,
           button(r.recording?'Open private recording in Session Viewer':'Open in Session Viewer',()=>act(()=>viewBenchmark(r)),!r.events.length),
-          r.recording?button('View public replay',()=>openViewer(benchmarkSnapshot(r)),false,'usa-button--outline'):null,
+          r.recording?button('View public replay',()=>act(()=>viewBenchmark({...r,recording:null})),false,'usa-button--outline'):null,
           !demoSite&&r.status!=='recorded'?button('Benchmark X-ray',()=>inspection.value={title:r.model,events:r.events.slice()}):null,
           h('p',[r.mode,r.status,r.rubric||"v1",r.stopReason,r.elapsedMs?Math.round(r.elapsedMs/1000)+'s':null].filter(Boolean).join(' · ')),
           h('p',r.app==='kiosk'?'Score measures store behavior. Browser UI unverified.':r.app==='password'?'Nine policy and output checks. No security certification.':r.app==='reader'?'Nine paging and bookmark checks.':'Nine terminal transcripts.'),
           r.checkNames&&r.passed?h('ol',{class:'checkResults'},r.checkNames.map((name,i)=>
             h('li',[h('strong',{class:r.passed[i]?'gain':'loss'},r.passed[i]?'Pass · ':'Fail · '),name]))):null,
+          r.finding?h('p',r.finding):null,
           r.providerError?h('p',{class:'error'},'Provider error during this session. Any saved submission was still graded.'):null,
           pair?button('Compare '+pair.mode.toLowerCase()+' starter',()=>act(async()=>{peer.value=await api('benchmark',{id:pair.id})})):null,
           h('label',['Compare with',h('select',{class:'usa-select',value:peer.value?.id||'',onChange:e=>act(async()=>{peer.value=e.target.value?await api('benchmark',{id:e.target.value}):null})},[

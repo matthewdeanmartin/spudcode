@@ -95,3 +95,20 @@ test('a worker exit between polling and liveness check preserves the committed o
   assert.equal(jobs.get(id).reason,'answered');
   assert.equal(jobs.get(id).status,'finished');
 });
+
+test('a transient sharing violation does not lose an atomic job update',t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'spud-busy-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const jobs=new Jobs(new Library(root)),id=require('node:crypto').randomUUID();
+  fs.mkdirSync(jobs.root);
+  fs.writeFileSync(jobs.file(id),JSON.stringify({id,name:'Busy',status:'starting',started:0}));
+  const rename=fs.renameSync;
+  let tried=0;
+  t.mock.method(fs,'renameSync',(a,b)=>{
+    if(b===jobs.file(id)&&!tried++)throw Object.assign(Error('busy'),{code:'EBUSY'});
+    return rename(a,b);
+  });
+  assert.equal(jobs.get(id).status,'interrupted');
+  assert.equal(tried,2);
+  assert.equal(fs.readdirSync(jobs.root).length,1);
+});

@@ -34,11 +34,11 @@ async function check(){
     await page.locator('#new-name').waitFor();
     await link('Benchmarks');
     await page.locator('.timeline button').first().waitFor();
-    assert.equal(await page.locator('.runItem').count(),130);
+    assert.equal(await page.locator('.runItem').count(),138);
     const history=page.getByLabel('Recorded model');
     await history.selectOption('qwen/qwen3-14b');
     const count=await page.locator('.runItem').count();
-    assert.ok(count>0&&count<130);
+    assert.ok(count>0&&count<138);
     await history.selectOption('');
     const filter=page.getByLabel('Filter runs');
     await filter.fill('neutral');
@@ -61,7 +61,7 @@ async function check(){
     await page.getByText('Compare neutral starter').click();
     await page.getByText(/Compared with .*Neutral/).waitFor();
     await filter.fill('CLI reader');
-    assert.equal(await page.locator('.runItem').count(),10);
+    assert.equal(await page.locator('.runItem').count(),12);
     await page.locator('.runItem').filter({hasText:'granite-4.2-8b'}).click();
     await page.locator('.checkResults').waitFor();
     assert.equal(await page.locator('.checkResults li').count(),9);
@@ -151,6 +151,8 @@ async function check(){
     const content=require('node:fs').readFileSync(await csv.path(),'utf8');
     assert.equal(content.split('\n').length,141);
     assert.ok(!content.includes('events'));
+    await report.getByLabel('Data',{exact:true}).selectOption('Bonsai study');
+    await report.getByText(/8 attempts · 1 model/).waitFor();
     await tab('Recordings');
     await report.getByRole('button',{name:'Open in Session Viewer'}).first().click();
     await page.getByText('Independent grade and submitted files').waitFor();
@@ -167,7 +169,7 @@ async function check(){
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,name);
     }
     assert.deepEqual(errors,[]);
-    console.log('Pages works at a project subpath. 130 runs, playback, comparison, browser storage, navigation and mobile checks passed.');
+    console.log('Pages works at a project subpath. 138 runs, playback, comparison, browser storage, navigation and mobile checks passed.');
   }finally{server.close();await browser.close()}
 }
 check().catch(e=>{console.error(e);process.exitCode=1});

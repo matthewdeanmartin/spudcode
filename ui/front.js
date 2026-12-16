@@ -15,6 +15,7 @@ pages.home=()=>panel('Small projects on local hardware',[
     h('aside',[h('h2','About this demo'),h('p','No account or server required. The recorded runs used OpenRouter. Your samples stay in this browser. Live Docker checks and hardware benchmarks require the installed app.'),
       h('p',[h('a',{href:'./docs/'},'Read the guide')]),h('a',{href:'https://github.com/matthewdeanmartin/spudcode'},'Installation and source')])
   ]),
+  h('p',h('a',{href:'#/analytics/bonsai'},'Investigate Bonsai’s eight benchmark sessions')),
   h('h2','Two new Python challenges · ten models'),
   h('p','We asked each model to build two command line tools. See Challenge scores in Analytics to compare these with earlier Second Date and Kiosk results.'),
   h('div',{class:'templateGrid'},['password','reader'].map(app=>{

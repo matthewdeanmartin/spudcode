@@ -3,7 +3,7 @@
 // The browser supplies opaque IDs, never filesystem paths.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {summary}=require('./metrics');
-const key=r=>JSON.stringify([r.app,r.model,r.elapsedMs,r.score,r.toolCalls]);
+const key=r=>JSON.stringify([r.app,r.model,r.elapsedMs,r.originalScore??r.score,r.toolCalls]);
 function archive(root){
   const cache=new Map();
   function list(){
@@ -42,7 +42,7 @@ function archive(root){
   }
   function link(rows){
     const ids=new Map(list().map(r=>[key(r),r.id]));
-    return rows.map(r=>({...r,recording:ids.get(key(r))||r.id}));
+    return rows.map(r=>({...r,recording:ids.get(key(r))||(r.source==='My runs'&&!r.seconds?r.id:undefined)}));
   }
   return {list,read,link};
 }

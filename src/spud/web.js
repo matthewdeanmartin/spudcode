@@ -27,7 +27,7 @@ const assets=new Map([
 async function listen({router=new (require('./router').Router)(),strategy,launch,library,prior,name,tools,model,fallback,mode,stack='python',port=0}){
   let browser;
   const info=require('./public').about();
-  const recorded=require('../../ui/runs.json').concat(require('../../ui/template-runs.json'),require('../../ui/skill-runs.json'),require('../../ui/tdd-runs.json'),require('../../ui/suite-runs.json'));
+  const recorded=require('../../ui/runs.json').concat(require('../../ui/template-runs.json'),require('../../ui/skill-runs.json'),require('../../ui/tdd-runs.json'),require('../../ui/suite-runs.json'),require('../../ui/bonsai-runs.json'));
   const metrics=require('./metrics');
   const archive=require('./archive').archive(path.resolve(__dirname,'../../.smallcode/benchmarks'));
   const published=metrics.published(recorded);

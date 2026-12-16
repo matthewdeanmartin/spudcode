@@ -10,11 +10,11 @@ function published(runs){
   }));
   const tags={guided:'S9',Greeting:'S22 control',Neutral:'S22',Skills:'S23',TDD:'S27',Adaptive:'S42'};
   const order=['baseline',...Object.keys(tags)];
-  return [...earlier,...runs].map(({id,app,mode,model,score,elapsedMs,toolCalls,cost,stopReason,providerError,graniteMs,build,skipped,checkNames,passed})=>({
-    id,app,rubric:'v1',model,score,elapsedMs,toolCalls,cost,stopReason,providerError,graniteMs,build,skipped,checkNames,passed,
+  return [...earlier,...runs].map(({study,finding,originalScore,tag,rubric,id,app,mode,model,score,elapsedMs,toolCalls,cost,stopReason,providerError,graniteMs,build,skipped,checkNames,passed})=>({
+    id,app,study,finding,originalScore,rubric:rubric||'v1',model,score,elapsedMs,toolCalls,cost,stopReason,providerError,graniteMs,build,skipped,checkNames,passed,
     stage:mode==='baseline'?'Agent':mode==='guided'?'Guided':mode,
-    revision:mode==='baseline'?(app==='dating'?'S6':'S7'):tags[mode],
-    order:order.indexOf(mode),source:'Published',provider:'openrouter'
+    revision:study?tag.slice(5).toUpperCase():mode==='baseline'?(app==='dating'?'S6':'S7'):tags[mode],
+    order:study?(mode==='Before'?0:1):order.indexOf(mode),source:study||'Published',provider:'openrouter'
   }));
 }
 function metadata(){

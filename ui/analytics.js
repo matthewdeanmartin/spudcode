@@ -33,7 +33,7 @@ function benchmarkAnalytics(){
   function stages(rows,separate=false){
     const counts=new Map(),byKey=new Map();
     for(const r of [...rows].sort((a,b)=>a.order-b.order)){
-      const published=r.source==='Published';
+      const published=r.source==='Published'||!!r.study;
       const name=published?r.stage:[r.stage,r.teaching?'skills':'',r.adaptive===false?'full batches':'',r.seconds?r.seconds+'s':'',r.tuning?(r.tuning.repair?'repair':'strict')+' / '+r.tuning.every+(r.tuning.hints?'':' / no hints'):''].filter(Boolean).join(' · ');
       const rev=published?(r.stage==='Agent'?'S6 / S7':r.revision):r.revision.slice(0,8);
       const day=!published&&Number.isFinite(r.order)?new Date(r.order).toISOString().slice(0,10):'';
@@ -103,7 +103,7 @@ function benchmarkAnalytics(){
   function combinedRows(rows){
     const fingerprint=(r,hash)=>JSON.stringify([hash,r.app,r.model,r.elapsedMs,r.score,r.toolCalls]);
     const known=new Set(rows.filter(r=>r.source==='Published'&&r.build).map(r=>fingerprint(r,r.build)));
-    return rows.filter(r=>r.provider==='openrouter'&&(r.source==='Published'||!known.has(fingerprint(r,r.revision))));
+    return rows.filter(r=>!r.study&&r.provider==='openrouter'&&(r.source==='Published'||!known.has(fingerprint(r,r.revision))));
   }
   function csv(rows){
     const quote=v=>{
@@ -111,8 +111,8 @@ function benchmarkAnalytics(){
       if(typeof v==='string'&&/^\s*[=+@-]/.test(s))s="'"+s;
       return '"'+s.replaceAll('"','""')+'"';
     };
-    const fields=['source','provider','app','rubric','model','revision','stage','order','score','elapsedMs','graniteMs','toolCalls','cost','stopReason','seconds','adaptive','teaching'];
-    return [fields.join(','),...rows.map(r=>fields.map(k=>quote(r[k])).join(','))].join('\r\n');
+    const fields=['source','provider','app','rubric','toolMode','hinting','checkEvery','model','revision','stage','order','score','elapsedMs','graniteMs','toolCalls','cost','stopReason','seconds','adaptive','teaching'];
+    return [fields.join(','),...rows.map(r=>{const values={...r,toolMode:r.tuning?(r.tuning.repair?'repair':'strict'):undefined,hinting:r.tuning?.hints,checkEvery:r.tuning?.every};return fields.map(k=>quote(values[k])).join(',')})].join('\r\n');
   }
   return {stats,stages,trend,compare,frontier,csv,combinedRows,challengeScores};
 }
@@ -120,9 +120,10 @@ if(typeof module!=='undefined')module.exports=benchmarkAnalytics();
 
 if(typeof window!=='undefined')pages.analytics={setup(){
   const calc=benchmarkAnalytics();
-  const rows=ref([]),excluded=ref(0),error=ref(''),loading=ref(true),source=ref('Published');
+  const studyLink=location.hash==='#/analytics/bonsai';
+  const rows=ref([]),excluded=ref(0),error=ref(''),loading=ref(true),source=ref(studyLink?'Bonsai study':'Published');
   const modes=['Harness trends','Model frontier','Compare runs','Cross-tabs','Challenge scores','Recordings'];
-  const view=ref(modes[0]),app=ref('kiosk'),model=ref(''),metric=ref('score'),matched=ref(true),separate=ref(false);
+  const view=ref(studyLink?'Recordings':modes[0]),app=ref('kiosk'),model=ref(''),metric=ref('score'),matched=ref(true),separate=ref(false);
   const left=ref('Neutral'),right=ref('Skills'),layout=ref('stages'),selected=ref('Skills'),focus=ref(''),order=ref('');
   const labels=challengeTitles,boardId=ref(''),historyId=ref('');
   const names={score:'Mean checks / 9',time:'Median seconds',success:'Perfect runs %',submission:'Submission %',tools:'Median tool calls',
@@ -133,7 +134,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     ['success','submission'].includes(key)?fmt(n)+'%':fmt(n,2);
   const combined='Published + my OpenRouter runs';
   const count=(n,label)=>n+' '+label+(n===1?'':'s');
-  const sourceKey=r=>r.source==='Published'?r.source:r.source+' · '+r.provider;
+  const sourceKey=r=>r.source==='Published'||r.study?r.source:r.source+' · '+r.provider;
   const modelName=m=>m.split(/[\\/]/).at(-1);
   const modelCell=m=>h('span',{class:'modelName',title:m},[modelName(m),h('small',m.slice(0,-modelName(m).length).replace(/[\\/]$/,''))]);
   const btn=(text,click,opts={})=>h('button',{type:'button',onClick:click,...opts},text);
@@ -233,7 +234,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
         shown?chart('Mean checks by harness stage',width,lines):empty('No common models. Clear the matching filter to see all available runs.'),
         h('div',{class:'trendKey'},changes)
       ]),
-      note('Each point averages the selected models equally within one challenge. '+(source.value==='Published'?'Agent uses S6 for Second Date and S7 for Kiosk. Both S22 starters used the same harness. ':'Stages group runs by build, UTC day and configuration, ordered by first attempt. ')+
+      note('Each point averages the selected models equally within one challenge. '+(source.value==='Bonsai study'?'S43 is the baseline. S47 adds automatic repair, periodic checks and hints. ':source.value==='Published'?'Agent uses S6 for Second Date and S7 for Kiosk. Both S22 starters used the same harness. ':'Stages group runs by build, UTC day and configuration, ordered by first attempt. ')+
         'Changes in strategy, routing and sampling can all affect the result.'),
       table('Stage results',['Harness',...data.flatMap(d=>[labels[d.appId]+' / 9','Change']),'Attempts','Perfect','No submission'],
         groups.map((g,i)=>{
@@ -360,13 +361,14 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     ];
   }
   function recordings(groups,models){
-    const rows=groups.slice().reverse().flatMap(g=>g.rows.filter(r=>r.app===app.value&&(!model.value||r.model===model.value)).map(r=>[
-      modelCell(r.model),g.label+' · '+(r.rubric||'v1'),r.score==null?'Missing':r.score+'/9',seconds(r.elapsedMs),r.stopReason,
+    const study=source.value==='Bonsai study';
+    const rows=groups.slice().reverse().flatMap(g=>g.rows.filter(r=>(study||r.app===app.value)&&(!model.value||r.model===model.value)).map(r=>[
+      study?labels[r.app]:modelCell(r.model),g.label+' · '+(r.rubric||'v1'),r.score==null?'Missing':r.score+'/9',seconds(r.elapsedMs),r.stopReason,
       r.recording||r.id?btn(r.recording?.startsWith('batch-')?'View private session':'Open in Session Viewer',async()=>{
         try{await viewBenchmark(r)}catch(e){error.value=e.message}
       },{class:'reportLink'}):'Scores only'
     ]));
-    return [tools(appChooser(),choose('Model',model,[['','All models'],...models.map(m=>[m,m])])),table(labels[app.value]+' · individual attempts',['Model','Harness','Grade','Elapsed','Stop','Recording'],rows)];
+    return [study?note('Ternary Bonsai 2 9B · select a session for the diagnosis, individual checks and tool history.'):tools(appChooser(),choose('Model',model,[['','All models'],...models.map(m=>[m,m])])),table((study?'All four challenges':labels[app.value])+' · individual attempts',[study?'Challenge':'Model','Harness','Grade','Elapsed','Stop','Recording'],rows)];
   }
   function matrix(groups){
     const shapes={stages:'Models by harness',tasks:'Models by challenge',stops:'Stop reasons by harness'};
@@ -426,14 +428,14 @@ if(typeof window!=='undefined')pages.analytics={setup(){
       h('section',{class:'analytics'},[
         h('div',{class:'reportHead'},[
           h('strong',[count(data.length,'attempt'),count(models.length,'model'),count(groups.length,'condition')].join(' · ')),
-          !demoSite?select('Data',source.value,sources.map(s=>[s,s]),s=>{
+          sources.length>1?select('Data',source.value,sources.map(s=>[s,s]),s=>{
             source.value=s;model.value='';focus.value='';metric.value='score';order.value='';
             app.value=Object.keys(labels).find(id=>rows.value.some(r=>includes(r,s)&&r.app===id))||'kiosk';
           }):h('span','Published · OpenRouter'),
           !demoSite?btn('Refresh',refresh,{class:'reportLink',disabled:loading.value}):null,
           btn('Export data CSV',()=>download(data),{class:'reportLink',disabled:!data.length})
         ]),
-        source.value!=='Published'?toggle('Separate repeat attempts per model and challenge',separate):null,
+        source.value==='Bonsai study'?note('One attempt per task and version. Both CLI programs use v2 grading. The Repairs run made no automatic argument repairs. Open Recordings for the evidence.'):source.value!=='Published'?toggle('Separate repeat attempts per model and challenge',separate):null,
         h('div',{class:'reportTabs',role:'group','aria-label':'Analytics reports'},
           modes.map(name=>btn(name,()=>view.value=name,{'aria-pressed':name===view.value}))),
         error.value?h('p',{class:'error'},error.value):loading.value?note('Loading benchmark summaries…'):
@@ -442,9 +444,9 @@ if(typeof window!=='undefined')pages.analytics={setup(){
           h('b','Reading these results'),
           h('p','Nine acceptance checks per attempt. Kiosk grades storage behavior only. A missing submission earns zero. Perfect means 9/9 even if the agent hit a limit.'),
           (source.value==='Published'||source.value===combined)?h('p','Published OpenRouter runs include 130 replays and 10 earlier Second Date scores from sprint 6. One attempt per model and condition.'):null,
-          source.value!=='Published'?h('p','Completed runs only. Builds follow their first recorded attempt. Repeated attempts share a cell unless separated. Unknown revisions lack build metadata.'):null,
+          source.value!=='Published'&&source.value!=='Bonsai study'?h('p','Completed runs only. Builds follow their first recorded attempt. Repeated attempts share a cell unless separated. Unknown revisions lack build metadata.'):null,
           excluded.value?h('p',excluded.value+' running, cancelled or failed jobs excluded from personal results.'):null,
-          !demoSite&&sources.length===1?h('p','Your own results will appear in the data selector after a benchmark finishes.'):null
+          !demoSite&&!sources.some(s=>s.startsWith('My runs'))?h('p','Your own results will appear in the data selector after a benchmark finishes.'):null
         ])
       ])
     ]);

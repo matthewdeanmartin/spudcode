@@ -103,3 +103,30 @@ test('compact environment advice and switches',()=>{
   assert.match(advice('bash',{text:'node:test does not provide expect'},'javascript'),/assert\/strict/);
   assert.equal(advice('bash',{ok:true,text:'FileNotFoundError'},'python'),'');
 });
+
+test('Bonsai patch containing only the new file gets a whole-file alternative without overwriting it',async()=>{
+  const t=await toolbox({mode:'workspace',template:'python-cli'});
+  const before=t.project.snapshot();
+  assert.throws(()=>fix('patch',{new_str:'import sys\ndef run(): pass',path:'app.py'},t),/old_str.*write_file/);
+  assert.deepEqual(t.project.snapshot(),before);
+});
+test('guide a bot that confuses tools, Node imports and shell commands',()=>{
+  assert.match(advice('bash',{text:'bash: run_tests: command not found'},'javascript'),/tool with/);
+  assert.match(advice('bash',{text:'bash: node:test: command not found'},'javascript'),/node --test/);
+  assert.match(advice('bash',{ok:true,text:'No such file or directory\nexit: 2'},'python'),/project root/);
+  assert.match(advice('run_tests',{text:"AttributeError: 'Namespace' object has no attribute 'classes'"},'python'),/parser/);
+});
+test('Bonsai study is a separate, comparable set with no private prompts, source or tool input',()=>{
+  const runs=require('../ui/bonsai-runs.json');
+  assert.equal(runs.length,8);
+  assert.equal(new Set(runs.map(r=>r.id)).size,8);
+  for(const r of runs){
+    assert.equal(r.passed.filter(Boolean).length,r.score);
+    assert.equal(r.checkNames.length,9);
+    assert.equal(r.rubric,['password','reader'].includes(r.app)?'v2':'v1');
+    assert.doesNotMatch(JSON.stringify(r),/"(args|files|prompt|initial|trace|content|command|messages|message|outputText|inputText|text|original|stdout|stderr|actual|expected)":/);
+  }
+  const data=require('../src/spud/metrics').published(runs).filter(r=>r.study);
+  assert.equal(require('../ui/analytics').combinedRows(data).length,0);
+  assert.equal(data.reduce((n,r)=>n+r.score,0),19);
+});

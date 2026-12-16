@@ -148,7 +148,7 @@ async function grade(app,project,execute,signal,publicOnly=false,rubric='v2'){
     return {name,passed,...(!passed&&paired?{diagnostic:'Requires both a valid control and the expected boundary behavior.'}:{})};
   });
   const count=checks.filter(c=>c.passed).length;
-  const diagnostic=count<checks.length?(Array.isArray(rows)&&rows.find(r=>r?.err&&r.code!==0&&(publicOnly||/Traceback|timeout|SyntaxError/.test(r.err)))?.err)||run.error||(!usable?'No usable program output.':''):'';
+  const diagnostic=count<checks.length?(Array.isArray(rows)&&rows.find(r=>r?.err&&r.code!==0&&(publicOnly||/Traceback|timeout|\b\w*(?:Error|Exception):/.test(r.err)))?.err)||run.error||(!usable?'No usable program output.':''):'';
   return {rubric,passed:count===checks.length,checks,summary:count+'/'+checks.length+' CLI checks',diagnostic};
 }
 function challenge(app,starter,tools){

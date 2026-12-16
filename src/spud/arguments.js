@@ -31,7 +31,7 @@ function header(source,diff){
 // quoted keys in a parsed flat argument object before using any of them.
 function objectJSON(text){
   const value=JSON.parse(text);
-  if(value&&typeof value==='object'&&!Array.isArray(value)){
+  if(value&&typeof value==='object'){
     const keys=new Set();
     for(const match of text.matchAll(/"(?:[^"\\]|\\.)*"/g)){
       if(!/^\s*:/.test(text.slice(match.index+match[0].length)))continue;
@@ -110,6 +110,8 @@ function prepare(raw,tool,tools,loose=true){
       if(fixed){args.diff=fixed;notes.push('reconstructed unique hunk header')}
     }
   }
+  if(tool.name==='patch'&&args.old_str===undefined&&args.new_str!==undefined)
+    throw Error('Missing string old_str. Read the file and include an exact anchor. For complete replacement use write_file with path and content.');
   for(const k of params.required||[])if(args[k]===undefined)throw Error('Missing string '+k+'. Use '+fields.join(', '));
   return {args,notes};
 }
