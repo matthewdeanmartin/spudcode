@@ -57,3 +57,16 @@ test('claims, memory and unrelated probes cannot verify broken files',()=>{
   assert.equal(trace.analyse([...rows,{kind:'check',ok:true},{kind:'edit'}])[0].verdict,'Unverified');
   assert.equal(trace.analyse([...rows,{kind:'task',at:200}])[1].tools,0);
 });
+
+test('readable exports preserve literal arguments and escape untrusted HTML',()=>{
+  const events=[{at:0,kind:'request',name:'patch',args:{old_str:'</pre><img src=x>',new_str:'line 1\nline 2'}},
+    {at:1,kind:'tool',name:'patch',ok:false,text:'Not found'}];
+  const html=trace.report({events},true);
+  assert.match(html,/&lt;img src=x&gt;/);
+  assert.doesNotMatch(html,/<img/);
+  assert.match(html,/href="#event-0-1"/);
+  const md=trace.report({events});
+  assert.match(md,/old_str = <\/pre>/);
+  assert.match(md,/line 1\n    line 2/);
+  assert.match(md,/Not found/);
+});

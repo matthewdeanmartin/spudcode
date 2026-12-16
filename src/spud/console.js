@@ -153,7 +153,7 @@ async function start(session,mode,library){
               if(!arg)console.table(threads.list);
               const id=Number(arg||await ask('Session ID'));
               if(cmd==='/transcript'){
-                for(const event of threads.get(id).events)console.log(clean(render(event)));
+                console.log(clean(require('../../ui/replay').report(threads.get(id))));
                 break;
               }
               session.changeThread({op:'open',id});

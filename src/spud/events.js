@@ -15,7 +15,11 @@ function render(e) {
   switch(e.kind) {
     case 'answer':return e.text;
     case 'tool':return (e.ok?'✓ ':'✗ ')+e.name+' '+e.target+' · '+e.ms+'ms\n'+e.text;
-    case 'request':return '› '+e.name+' '+e.target;
+    case 'request':return '› '+e.name+' '+e.target+(e.batch>1?' · '+e.position+'/'+e.batch+' from reply '+e.turn:'')+
+      (e.args!==undefined?'\n'+clean(JSON.stringify(e.args,null,2)):'');
+    case 'change':return clean(e.diff);
+    case 'edit':case 'restore':return clean([e.text,e.diff].filter(Boolean).join('\n'));
+    case 'check':return (e.ok?'Passed':'Failed')+' · '+(e.gate||'checks')+' · '+e.text;
     case 'model':return 'Model · '+e.id;
     case 'usage':return 'Model · '+(Number.isFinite(e.ms)?(e.ms/1000).toFixed(2)+' s · ':'')+(e.input??'?')+' in / '+(e.output??'?')+' out'+
       (Number.isFinite(e.output)&&e.ms>0?' · '+(1000*e.output/e.ms).toFixed(1)+' tokens/s':'');

@@ -43,21 +43,13 @@ function sessionHash(s){
 function sessionInput(s){
   return s.name?{name:s.name,id:s.active}:{tempId:s.tempId};
 }
-function downloadSession(data,raw){
-  const stats=modelTiming(data.events);
-  const lines=['# '+data.title,'','Model time '+duration(stats.ms)+' · '+rate(stats.tokens,stats.timed),''];
-  for(const e of data.events){
-    if(['task','answer','warning','error','recommendation','restore','stop','stage','tool','model','usage'].includes(e.kind)){
-      const label=e.kind==='task'?'You':e.kind==='answer'?'Assistant':e.kind;
-      lines.push('## '+[label,e.name,e.stage,e.kind==='model'?e.id:null].filter(Boolean).join(' '),'',
-        e.kind==='usage'?duration(e.ms)+' · '+(e.output??'?')+' output tokens · '+rate(e.output,e.ms):
-        String(e.text||e.reason||'').split('\n').map(line=>'    '+line).join('\n'),'');
-    }
-  }
-  const blob=new Blob([raw?JSON.stringify({format:'spud-session-v1',...data},null,2):lines.join('\n')],{type:raw?'application/json':'text/markdown;charset=utf-8'});
+function downloadSession(data,format){
+  const raw=format===true,html=format==='html';
+  const blob=new Blob([raw?JSON.stringify({...data,format:'spud-session-v1'},null,2):sessionTrace.report(data,html)],
+    {type:raw?'application/json':html?'text/html;charset=utf-8':'text/markdown;charset=utf-8'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
-  a.download='spud-session-'+Date.now()+(raw?'.json':'.md');
+  a.download='spud-session-'+Date.now()+(raw?'.json':html?'.html':'.md');
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 const SessionActions={props:['state'],setup(props){
@@ -83,8 +75,9 @@ const SessionActions={props:['state'],setup(props){
     message.value?h('span',{role:'status'},message.value):null,
     data.value?h('dialog',{'aria-label':'Export session',onVnodeMounted:v=>v.el.showModal(),onClose:()=>data.value=null},[
       h('h2','Export session'),h('p',data.value.title+' · '+data.value.events.length+' recorded events'),
-      h('p','Review before sharing. Both formats can include private conversation, code and tool output. Full X-ray also contains model inputs and tool arguments.'),
+      h('p','Review before sharing. Reports contain private messages, arguments, diffs and output. X-ray JSON also includes model inputs.'),
       h('div',{class:'presets'},[
+        button('Download HTML report',()=>downloadSession(data.value,'html')),
         button('Download Markdown',()=>downloadSession(data.value,false)),
         button('Download X-ray JSON',()=>downloadSession(data.value,true),false,'usa-button--outline'),
         button('Close',e=>e.currentTarget.closest('dialog').close(),false,'usa-button--unstyled')])

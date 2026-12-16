@@ -21,14 +21,24 @@ const sessionTrace=(()=>{
     return 'OK';
   }
   function task(events){
+    const saved=new Map();
+    let proposed;
     const rows=[],start=events[0].at,failures=new Map();
     let req,response,batch,turn,position,change,job,verified,reason,proof,first,firstRun,firstTests,last;
     let model=0,worker=0,tokens=0,timed=0,calls=0,tools=0,failed=0,saves=0,unchanged=0,largest=0;
     for(const e of events){
       const time=e.at-start;
-      const row={e,time};
+      const row={e,time,index:rows.length};
       rows.push(row);
-      if(e.kind==='input')turn=e.turn;
+      if(e.kind==='input'){
+        turn=e.turn;
+        row.received=Array.isArray(e.messages)?e.messages.filter(m=>m?.role==='tool').length:0;
+        if(proposed)proposed.proposal=proposed.e.message.content;
+        proposed=null;
+      }
+      if(e.kind==='answer')proposed=null;
+      if(e.kind==='response'&&e.message?.content&&!e.message.tool_calls?.length)proposed=row;
+      if(e.kind==='extracted')proposed=null;
       if(e.kind==='response'||e.kind==='extracted'){
         if(e.kind==='response'){
           response=e;model+=e.ms||0;calls++;
@@ -39,7 +49,7 @@ const sessionTrace=(()=>{
       }
       if(e.kind==='usage'){
         turn=e.turn;
-        row.ms=e.ms??response?.ms;
+        row.ms=e.ms??response?.ms;row.count=batch?.length;
         if(!response){model+=e.ms||0;calls++;position=0}
         if(Number.isFinite(e.output)&&row.ms>0){tokens+=e.output;timed+=row.ms}
         response=null;
@@ -55,6 +65,7 @@ const sessionTrace=(()=>{
       if(e.kind==='execution')job=e;
       if(e.kind==='result'){row.job=job;worker+=e.ms??(job?Math.max(0,e.at-job.at):0);job=null}
       if(['edit','restore','change'].includes(e.kind)||e.kind==='tool'&&e.changed&&!change){
+        if(e.kind==='restore'||e.kind==='edit')saved.clear();
         failures.clear();verified=null;proof=null;
         if(e.kind==='change'||e.kind==='tool'){first??=time;saves++}
         if(e.kind==='change')change=e;
@@ -71,6 +82,12 @@ const sessionTrace=(()=>{
         tools++;
         row.req=req&&req.id===e.id?req:null;
         row.change=change;
+        if(!row.req){
+          const raw=batch?.[position++]?.function?.arguments;
+          try{row.args=JSON.parse(raw)}catch{row.args=raw}
+        }
+        if(e.changed&&!change)row.snapshot=savedDiff(saved.get(e.target),e);
+        if(e.changed&&typeof e.content==='string')saved.set(e.target,e.content);
         row.status=outcome(e);
         if(!e.ok)failed++;
         if(row.status==='Unchanged')unchanged++;
@@ -118,7 +135,126 @@ const sessionTrace=(()=>{
     if(t.last!=null)fields.push(ms(t.elapsed-t.last)+' since last save');
     return fields;
   }
-  return {analyse,stats,ms,outcome};
+  function argsText(args){
+    if(args===undefined)return 'Arguments unavailable in this recording';
+    if(!args||typeof args!=='object'||Array.isArray(args))return 'Raw arguments · '+String(args);
+    return Object.entries(args).map(([key,value])=>{
+      const text=typeof value==='string'?value:JSON.stringify(value);
+      return key+(text.includes('\n')?'\n':' = ')+(text||'""');
+    }).join('\n')||'No arguments';
+  }
+  function savedDiff(old,e){
+    if(typeof e.content!=='string')return '';
+    const title=e.target||'File';
+    if(old==null)return 'Saved snapshot · '+title+' · earlier contents unknown\n'+e.content;
+    const a=old.split('\n'),b=e.content.split('\n');
+    let i=0;
+    while(i<a.length&&a[i]===b[i])i++;
+    while(a.length>i&&b.length>i&&a.at(-1)===b.at(-1)){a.pop();b.pop()}
+    return ['Changed '+title+' @ '+(i+1),...a.slice(i).map(x=>'- '+x),...b.slice(i).map(x=>'+ '+x)].join('\n');
+  }
+  function describe(row){
+    const {e}=row;
+    const blocks=[];
+    let title=e.kind,bad=e.ok===false||e.kind==='error'||e.stage==='recover'||e.failed;
+    const add=(label,text)=>{if(text!=null&&text!=='')blocks.push({label,text:String(text)})};
+    switch(e.kind){
+      case 'task':title='You';break;
+      case 'model':title='Model';add('Selected',e.id);break;
+      case 'answer':title='Model answer · check claims against saved files';break;
+      case 'input':
+        if(!row.received)return;
+        title='Model call '+e.turn+' received '+row.received+' tool result'+(row.received===1?'':'s');
+        break;
+      case 'response':
+        if(!e.failed&&!row.proposal)return;
+        title='Model call '+e.turn+(e.failed?' failed':' · proposed answer withheld by harness');
+        add('Model text',row.proposal);
+        break;
+      case 'usage':
+        title='Model call '+e.turn+' · '+ms(row.ms)+' · '+(e.input??'?')+' in / '+(e.output??'?')+' out';
+        if(row.ms>0&&Number.isFinite(e.output))title+=' · '+(1000*e.output/row.ms).toFixed(1)+' tokens/s';
+        if(row.count>1)add('Batch',row.count+' calls requested together. The model could only react to results in a later reply.');
+        break;
+      case 'request':
+        title='Request #'+e.id+' · '+e.name+(row.batch?' · '+row.position+'/'+row.batch+' in reply '+row.turn:'');
+        add('Arguments',argsText(e.args));
+        if(e.callId)add('Call',e.origin+' · '+e.callId);
+        break;
+      case 'execution':
+        title='Worker · '+e.shell+(e.version?' · '+e.version:'');
+        add('Job',argsText(e.input));add('Files',e.files?.join?.(', '));
+        break;
+      case 'result':{
+        const out=e.output;
+        title='Worker result · '+ms(e.ms??(row.job?e.at-row.job.at:undefined));
+        if(out?.status!=null)title+=' · exit '+out.status;
+        bad=!!(e.text||out?.error||out?.status);
+        add('stdout',out?.stdout);add('stderr',out?.stderr);add('Worker error',out?.error);
+        break;
+      }
+      case 'tool':
+        title='Result #'+e.id+' · '+e.name+' · '+row.status+' · '+ms(e.ms);
+        if(e.exit!=null)title+=' · exit '+e.exit;
+        if(!row.req)add('Request',argsText(row.args));
+        if(e.toolMs!=null&&e.ms>e.toolMs+1)add('Timing',ms(e.toolMs)+' tool time · '+ms(e.ms-e.toolMs)+' follow-up and checks');
+        add('Saved file',row.snapshot);
+        break;
+      case 'change':case 'restore':case 'edit':
+        title=e.kind==='change'?'Saved changes · '+e.applied:e.kind==='edit'?'Manual edit':'Restore';
+        if(e.before&&e.after)add('Project',e.before+' → '+e.after);
+        if(Array.isArray(e.files))add('Bytes',e.files.map(f=>f.path+' · '+(f.from??'absent')+' → '+(f.to??'deleted')).join('\n'));
+        add('Diff',e.diff);break;
+      case 'transition':title='Workflow · '+e.from+' → '+e.to;break;
+      case 'stage':title='Stage · '+e.stage;break;
+      case 'check':title=(e.ok?'Passed':'Failed')+' · '+(e.gate||'checks')+' · '+(e.version||'current files');break;
+      case 'stop':title='Turn ended · '+String(e.reason).replaceAll('_',' ');break;
+      case 'extracted':title='Converted model text to tool calls';break;
+    }
+    add(e.kind==='tool'?'Tool output':'',e.text);
+    return {title,bad,blocks};
+  }
+  function report(data,html=false){
+    const lines=[],escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    const heading=(n,text,bad=false,id='')=>{
+      const safe=escape(text).replace(/[\r\n]+/g,' ');
+      lines.push(html?'<h'+n+(id?' id="'+id+'"':'')+(bad?' class="bad"':'')+'>'+safe+'</h'+n+'>':
+        '#'.repeat(n)+' '+safe.replace(/[\\[\]!*_~|#\x60]/g,'\\$&')+'\n');
+    };
+    function block(label,text){
+      if(html)lines.push((label?'<b>'+escape(label)+'</b>':'')+'<pre>'+escape(text)+'</pre>');
+      else lines.push((label?'**'+label+'**\n\n':'')+String(text).split('\n').map(s=>'    '+s).join('\n')+'\n');
+    }
+    if(html)lines.push('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; style-src &apos;unsafe-inline&apos;"><title>SpudCode session report</title><style>'+
+      'body{margin:auto;max-width:62rem;padding:1.4rem;font:17px/1.55 system-ui;color:#1b1b1b;overflow-wrap:anywhere;border-top:8px solid #005ea2}h1,h2{font-family:Georgia,serif;color:#162e51}h3{background:#e7f6f8;border-left:5px solid #008480;padding:.6rem 1rem;margin-top:2rem}pre{white-space:pre-wrap;tab-size:4;background:#f0f0f0;padding:1rem;font:15px/1.55 monospace;margin:.25rem 0 1rem}b{font-size:.88rem}a{color:#005ea2}.bad{background:#f4e3db;color:#8b0a03;border-left:6px solid #b50909;padding:.6rem}nav{position:sticky;top:0;background:white;border-bottom:1px solid #a9aeb1;padding:.7rem 0}h3{scroll-margin-top:6rem}</style><nav><strong>🥔 SpudCode</strong> · Private session report · <a href="#summary">Back to summary</a></nav>');
+    heading(1,data.title||'Session',false,'summary');
+    lines.push('Private report. Review code, arguments and output before sharing.\n');
+    for(const [index,t] of analyse(data.events).entries()){
+      heading(2,'Task '+(index+1)+' · '+t.verdict,t.bad);
+      const facts=stats(t);
+      if(html)lines.push('<ul>'+facts.map(x=>'<li>'+escape(x)+'</li>').join('')+'</ul>');
+      else lines.push(facts.map(x=>'- '+x).join('\n')+'\n');
+      const errors=t.rows.filter(r=>r.e.kind==='tool'&&!r.e.ok);
+      if(errors.length){
+        heading(3,'Failed calls');
+        for(const error of errors){
+          const {e,status}=error;
+          const line='#'+e.id+' · '+e.name+' · '+status+' · '+(e.target||'');
+          if(html)lines.push('<div><a href="#event-'+index+'-'+error.index+'">'+escape(line)+'</a></div>');
+          else block('',line);
+        }
+      }
+      heading(3,'Timeline');
+      for(const [i,row] of t.rows.entries()){
+        const desc=describe(row);
+        if(!desc)continue;
+        heading(3,'+'+ms(row.time)+' · '+desc.title,desc.bad,'event-'+index+'-'+i);
+        for(const b of desc.blocks)block(b.label,b.text);
+      }
+    }
+    return lines.join('\n')+'\n';
+  }
+  return {analyse,stats,ms,outcome,describe,report,argsText};
 })();
 if(typeof module!=='undefined')module.exports=sessionTrace;
 
