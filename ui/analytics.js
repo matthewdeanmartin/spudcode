@@ -34,10 +34,10 @@ function benchmarkAnalytics(){
     const counts=new Map(),byKey=new Map();
     for(const r of [...rows].sort((a,b)=>a.order-b.order)){
       const published=r.source==='Published';
-      const name=published?r.stage:[r.stage,r.teaching?'skills':'',r.adaptive===false?'full batches':'',r.seconds?r.seconds+'s':''].filter(Boolean).join(' · ');
+      const name=published?r.stage:[r.stage,r.teaching?'skills':'',r.adaptive===false?'full batches':'',r.seconds?r.seconds+'s':'',r.tuning?(r.tuning.repair?'repair':'strict')+' / '+r.tuning.every+(r.tuning.hints?'':' / no hints'):''].filter(Boolean).join(' · ');
       const rev=published?(r.stage==='Agent'?'S6 / S7':r.revision):r.revision.slice(0,8);
       const day=!published&&Number.isFinite(r.order)?new Date(r.order).toISOString().slice(0,10):'';
-      const key=JSON.stringify([r.revision,r.stage,r.adaptive,r.teaching,r.seconds,day]);
+      const key=JSON.stringify([r.revision,r.stage,r.adaptive,r.teaching,r.seconds,r.tuning,day]);
       const counter=JSON.stringify([key,r.app,r.model]);
       const repeat=(counts.get(counter)||0)+1;
       counts.set(counter,repeat);

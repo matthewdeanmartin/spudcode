@@ -156,16 +156,19 @@ function challenge(app,starter,tools){
     ' Keep logic in app.py, use main.py as the entry point and replace tests/test_cli.py with behavioral pytest tests.':
     ' Write pytest tests in test_cli.py.');
   const required=starter?tools.contract.required:['main.py'];
-  return {prompt,required:'main.py',contract:{required,async check(project,execute,signal){
+  async function probe(project,execute,signal){
+    const result=await grade(app,project,execute,signal,true);
+    const failed=result.checks.filter(c=>!c.passed).map(c=>c.name);
+    return {ok:result.passed,text:failed.length?'Public CLI examples failed: '+failed.join(', ')+' '+result.diagnostic:result.summary};
+  }
+  return {prompt,required:'main.py',contract:{required,probe,async check(project,execute,signal){
     let gate='tests';
     if(starter){
       const result=await tools.contract.check(project,execute,signal);
       if(!result.ok)return result;
       gate=result.gate;
     }
-    const result=await grade(app,project,execute,signal,true);
-    const failed=result.checks.filter(c=>!c.passed).map(c=>c.name);
-    return {ok:result.passed,gate,text:failed.length?'Public CLI examples failed: '+failed.join(', ')+' '+result.diagnostic:result.summary};
+    return {...await probe(project,execute,signal),gate};
   }}};
 }
 module.exports={definitions,challenge,grade};

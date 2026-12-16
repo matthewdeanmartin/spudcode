@@ -105,7 +105,7 @@ function renderViewer(root,data,trace){
       if(row.e.kind==='usage'||row.e.kind==='response'&&row.e.failed){
         lane={row,steps:[],ms:row.ms??row.e.ms};replies.push(lane);
       }
-      if(['tool','skipped','stage','warning','recommendation','answer','check','restore'].includes(row.e.kind)){
+      if(['tool','repair','skipped','stage','warning','recommendation','answer','check','restore'].includes(row.e.kind)){
         if(!lane){lane={steps:[]};replies.push(lane)}
         lane.steps.push(row);
       }

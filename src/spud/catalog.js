@@ -79,7 +79,12 @@ function contractFor(id){
     return {...result,gate:'tests'};
   }
   const baseline={files:filesFor(id)};
-  return {...t,baseline,async check(project,execute,signal,only='all'){
+  async function probe(project,execute,signal){
+    if(id!=='python-cli')return check(project,execute,signal,'syntax');
+    const r=await execute({project,command:"python3 -B -c 'import main; assert callable(main.main)'"},signal);
+    return {ok:r.status===0&&!r.error,text:(r.stderr||r.stdout||r.error||'').slice(-600)};
+  }
+  return {...t,baseline,probe,async check(project,execute,signal,only='all'){
     const result=await check(project,execute,signal,only);
     if(!result.ok||only!=='all')return result;
     const implementation=Object.keys(project).some(n=>

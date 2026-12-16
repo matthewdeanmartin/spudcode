@@ -77,3 +77,17 @@ The last 20 recordings use **TDD** with automatic skills disabled. Select **Reco
 ## Session evidence
 
 [Read the investigation into Kiosk's 25-point drop](./kiosk-review.md). To explore local runs select **Benchmark X-ray**. Use **Inspect a private benchmark trace** for a saved run JSON. No upload is required. Search for an error, filter by event type and expand the matching rows. Historical private runs may have only tool summaries. The public demo includes only filtered replays.
+
+## Comparing harness settings
+
+The local process reads these switches when starting a session. Set them before launching the app or cohort script. Analytics separates conditions by configuration. Private recordings preserve the original request when a repair succeeds. Look for **Repaired arguments** in Timeline.
+
+| Environment variable | Default | Experiment |
+| --- | --- | --- |
+| SPUD_TOOL_MODE | repair | Set strict to require exact arguments. The same tool allowlist, sandbox, project limits and test-first rules apply in both modes. |
+| SPUD_CHECK_EVERY | 3 | Set 1 for each changed edit or 0 to disable periodic checks and test-edit probes. The initial complete project, explicit tests and final delivery checks remain. |
+| SPUD_HINTS | 1 | Set 0 to disable short hints for recognizable environment errors. |
+
+Check intervals count saved changes. The periodic check waits for the end of a batch. A check taking longer than four seconds raises the interval to at least six for that turn. Two consecutive edits to tests can trigger a separate implementation probe. Test-first projects retain their own red, green and refactor loop. Probes never mark a project verified.
+
+The first comparison changes the three defaults together. To isolate a setting, change one switch at a time and repeat the same model, task, prompt and grading version. Optional type checking remains an experiment. No new type checker or mandatory annotations are required to run these templates.

@@ -1,4 +1,5 @@
 'use strict';
+const {compact}=require('./guidance');
 const tap=require('./tap');
 const {digest}=require('./revisions');
 const {clean}=require('./events');
@@ -34,7 +35,7 @@ class Workflow{
     this.failures=new (require('./recovery').FailureTracker)();
     this.contract=contract;
     this.state='scope';
-    this.retries=0;
+    this.retries=0;this.edits=0;this.testEdits=0;this.interval=session.tuning?.every??0;
     this.move('work','Scope · '+contract.required.join(', '));
   }
   move(next,text){
@@ -52,17 +53,45 @@ class Workflow{
       await this.check(signal,true);
     }
   }
-  shouldCheck(name,result){
+  async probeTests(signal){
+    if(!this.interval||this.testEdits<2||this.session.verification?.ok)return;
+    const {tools}=this.session;
+    if(this.probeMessage)return this.testEdits%3===0?this.probeMessage:undefined;
+    const probe=this.contract.probe||tools.contract?.probe;
+    if(!probe)return;
+    this.move('probe','Repeated test edits · checking the implementation independently');
+    let result;
+    try{result=await probe.call(this.contract,tools.project.snapshot(),tools.worker.execute,signal)}
+    catch(e){signal.throwIfAborted();result={ok:false,text:e.message}}
+    this.move('work');
+    const text=result.ok?'Implementation probe passed. Isolate the failing test setup or assertion.':
+      'Implementation probe failed. Check the entry point and interface before changing more tests. '+compact(result.text);
+    this.probeMessage=text;
+    this.session.emit('recommendation',{text});
+    return text;
+  }
+  shouldCheck(name,result,target='',last=true){
+    this.periodic=false;
     if(this.testFirst)return name==='run_tests';
     if(name==='run_tests')return !!this.session.tools.contract||result.ok;
-    if(this.firstComplete||!result.changed)return false;
+    if(!result.changed)return false;
+    this.edits++;
+    if(target===this.session.tools.contract?.test||/^(tests?|spec)\//.test(target))this.testEdits++;
+    else{this.testEdits=0;this.probeMessage=null}
+    if(this.firstComplete){
+      if(!last||!this.interval||this.edits<this.interval)return false;
+      this.periodic=true;
+    }
     const files=this.session.tools.project.snapshot();
     if(!this.contract.required.every(n=>files[n]?.trim()))return false;
     this.firstComplete=true;
     return true;
   }
   async check(signal,finish=false,existing){
-    this.move('verify','Checking current files');
+    this.edits=0;
+    if(finish)this.periodic=false;
+    const started=performance.now();
+    this.move('verify',this.periodic&&!finish?'Edit interval · checking current files':'Checking current files');
     const {tools,revisions}=this.session;
     const files=tools.project.snapshot(),hash=digest(files);
     const blocked=this.testFirst&&!this.testFirst.ready(files);
@@ -79,6 +108,7 @@ class Workflow{
       result={ok:false,text:'Check unavailable: '+e.message};
     }
     const record={ok:!!result.ok,gate:missing.length?'layout':result.gate,hash,text:clean(result.text).slice(0,1400)};
+    if(this.interval&&performance.now()-started>4000)this.interval=Math.max(this.interval,6);
     this.session.verification=record;
     if(this.session.inspect)this.session.emit('check',{ok:record.ok,gate:record.gate,text:record.text,version:/^[a-f0-9]{64}$/.test(hash)?hash.slice(0,12):undefined,final:finish});
     if(record.ok){

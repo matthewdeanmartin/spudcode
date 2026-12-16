@@ -7,14 +7,17 @@ const {journal,clean}=require('./events');
 const {extractFromMessage}=require('../tools/tool_call_extractor');
 const {QualityMonitor}=require('../governor/quality_monitor');
 
+const {prepare}=require('./arguments');
+const {settings,advice,compact}=require('./guidance');
 const draft={schemas:[],brief:'Draft only. Reply in text. You cannot inspect files, edit or run commands.'};
 
 class Session {
-  constructor({adaptive=typeof process==='undefined'||process.env.SPUD_BATCH_MODE!=='all',temporary=false,strategy='guided',inspect=false,model,fallback,required,contract,record=false,tools=draft,sink=()=>{},budgetMs=766000,maxTurns=24,maxTools=48}) {
+  constructor({tuning=settings(),adaptive=typeof process==='undefined'||process.env.SPUD_BATCH_MODE!=='all',temporary=false,strategy='guided',inspect=false,model,fallback,required,contract,record=false,tools=draft,sink=()=>{},budgetMs=766000,maxTurns=24,maxTools=48}) {
     if(temporary){
       this.tempId=require('node:crypto').randomUUID();
       this.temporary=new (require('./threads').Threads)();
     }
+    this.tuning=tuning;
     this.adaptive=adaptive;
     this.record=record||inspect;
     this.inspect=inspect;
@@ -129,7 +132,7 @@ class Session {
       return {reason,text,calls,verification:this.verification};
     };
     try {
-      send('model',{id:await this.model.connect(signal),provider:this.model.provider||'local',batchMode:this.adaptive?'adaptive':'all'});
+      send('model',{id:await this.model.connect(signal),provider:this.model.provider||'local',tuning:this.tuning,batchMode:this.adaptive?'adaptive':'all'});
       turns: for(let turn=1;turn<=this.maxTurns;turn++){
         signal.throwIfAborted();
         if(this.inspect){
@@ -202,13 +205,14 @@ class Session {
           const name=typeof call?.function?.name==='string'?call.function.name:'unknown';
           this.call={turn,id,position:index+1,batch:msg.tool_calls.length,callId:call?.id,origin:message.tool_calls?.length?'native':'extracted'};
           const start=performance.now();
-          let result,target='',args;
+          let result,target='',args,notes=[];
           const raw=call?.function?.arguments;
           try{
-            args=typeof raw==='string'?JSON.parse(raw):raw;
-            if(!args||Array.isArray(args)||typeof args!=='object')throw Error('Expected object arguments');
+            const spec=schemas.find(s=>s.function.name===name);
+            if(!spec)throw Error('Unavailable tool');
+            ({args,notes}=prepare(raw,spec.function,this.tools,this.tuning.repair));
             target=String(args.path||args.name||args.gate||args.command||args.query||'').slice(0,180);
-            if(!names.includes(name))throw Error('Unavailable tool');
+
           }catch(e){result={ok:false,issue:'arguments',text:e.message}}
           const skip=batch.skip(name);
           if(skip){
@@ -224,7 +228,9 @@ class Session {
           }
           calls++;
           this.activeTool={name,target};
-          send('request',{name,target,...((this.record||this.threads)?{args:args??raw}:{})});
+          send('request',{name,target,...((this.record||this.threads)?{args:args??raw,...(notes.length?{original:raw}:{})}:{})});
+          if(notes.length)send('repair',{name,target,text:notes.join(' · ')});
+          if(!args)args={};
           const before=(this.record||this.threads)&&this.tools.project?.snapshot();
           if(!result)try{
             let edit={name,args};
@@ -256,15 +262,27 @@ class Session {
           flow?.action(name,result);
           await testFirst?.observe(result,target,signal);
           let checked;
-          if(flow&&flow.shouldCheck(name,result)){
+          if(flow&&flow.shouldCheck(name,result,target,index===msg.tool_calls.length-1)){
             checked=await flow.check(signal,false,name==='run_tests'&&this.contract===this.tools.contract?result:undefined);
-            result={...result,text:(name==='run_tests'&&this.tools.contract?'':result.text+'\n')+'Public checks '+(checked.ok?'passed':'failed')+' · '+checked.text};
+            const briefCheck=flow.periodic;
+            result={...result,text:(name==='run_tests'&&this.tools.contract?'':result.text+'\n')+'Public checks '+(checked.ok?'passed':'failed')+' · '+(briefCheck?compact(checked.text):checked.text)};
+          }
+          if(flow&&!testFirst&&result.changed&&index===msg.tool_calls.length-1){
+            const hint=await flow.probeTests(signal);
+            if(hint)result={...result,text:result.text+'\n'+hint};
+          }
+          if(this.tuning.hints&&this.tools.worker){
+            const hint=advice(name,checked&&!checked.ok?checked:result,this.tools.stack);
+            if(hint){
+              send('recommendation',{name,target,text:hint});
+              result={...result,text:result.text+'\n'+hint};
+            }
           }
           if(testFirst&&(result.changed||name==='run_tests')&&!result.text.includes(testFirst.hint))
             result.text+='\n'+testFirst.hint;
           batch.observe(id,name,result,checked,recovery.failed);
           const state=recovery.observe(name||'unknown',args||{},result);
-          const text=clean(result.text);
+          const text=clean((notes.length?'Normalized '+notes.join(', ')+'. ':'')+result.text);
           if(state==='redirect')send('warning',{text:'Repeated result. Change approach.'});
           send('tool',{id,name,target,toolMs,gate:result.gate,issue:result.issue||(result.blocked?'blocked':undefined),...((this.record||this.threads)&&result.changed?{content:this.tools.project.read(target)}:{}),ok:!!result.ok,ms:Math.round(performance.now()-start),text,exit:result.exit,changed:!!result.changed});
           this.call=null;

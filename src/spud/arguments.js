@@ -1,0 +1,116 @@
+'use strict';
+// Only normalize data. The caller still enforces the offered schema, stage and project.
+const aliases={
+  path:['file','filename','file_name','file_path','filepath'],
+  content:['text','contents','file_content','code'],
+  old_str:['old','old_string','search','find','before'],
+  new_str:['new','new_string','replace','replacement','after'],
+  diff:['patch','unified_diff'],query:['pattern','text'],command:['cmd'],
+  stdin:['input'],gate:['check'],name:['skill','skill_name']
+};
+const key=s=>s.replace(/([a-z])([A-Z])/g,'$1_$2').toLowerCase();
+function uniquePatch(files,needle){
+  if(typeof needle!=='string'||!needle.trim())return;
+  const hits=Object.keys(files).filter(n=>files[n].includes(needle));
+  if(hits.length===1&&files[hits[0]].indexOf(needle)===files[hits[0]].lastIndexOf(needle))return hits[0];
+}
+// A headerless, single contiguous hunk is safe only with unique whole-line context.
+function header(source,diff){
+  const lines=diff.replace(/\r\n/g,'\n').replace(/\n$/,'').split('\n');
+  if(lines[0]==='@@')lines.shift();
+  if(!lines.length||lines.some(s=>!/^[-+ ]/.test(s)||/^(---|\+\+\+) /.test(s)))return;
+  const old=lines.filter(s=>s[0]!=='+').map(s=>s.slice(1)),next=lines.filter(s=>s[0]!=='-');
+  if(!old.join('').trim()||!next.length)return;
+  const text='\n'+source.replace(/\r\n/g,'\n').replace(/\n$/,'')+'\n',anchor='\n'+old.join('\n')+'\n';
+  const offset=text.indexOf(anchor);
+  if(offset<0||offset!==text.lastIndexOf(anchor))return;
+  const line=text.slice(0,offset).split('\n').length;
+  return '@@ -'+line+','+old.length+' +'+line+','+next.length+' @@\n'+lines.join('\n');
+}
+// JSON.parse would silently choose the last duplicate argument. Inspect the
+// quoted keys in a parsed flat argument object before using any of them.
+function objectJSON(text){
+  const value=JSON.parse(text);
+  if(value&&typeof value==='object'&&!Array.isArray(value)){
+    const keys=new Set();
+    for(const match of text.matchAll(/"(?:[^"\\]|\\.)*"/g)){
+      if(!/^\s*:/.test(text.slice(match.index+match[0].length)))continue;
+      const k=JSON.parse(match[0]);
+      if(keys.has(k))throw Error('Duplicate tool field');
+      keys.add(k);
+    }
+  }
+  return value;
+}
+function parse(raw,loose,notes){
+  let a=raw;
+  if(typeof a==='string'){
+    try{a=objectJSON(a)}catch{
+      if(!loose||!/,\s*}$/.test(a))throw Error('Invalid JSON. Send a complete object with quoted fields.');
+      a=objectJSON(a.replace(/,\s*}$/, '}'));notes.push('removed trailing comma');
+    }
+  }
+  if(loose&&typeof a==='string'&&a.trim().startsWith('{')){
+    a=objectJSON(a);notes.push('decoded nested JSON');
+  }
+  if(loose&&Array.isArray(a)&&a.length===1){a=a[0];notes.push('unwrapped single item')}
+  if(!a||Array.isArray(a)||typeof a!=='object')throw Error('Expected object arguments');
+  return a;
+}
+function prepare(raw,tool,tools,loose=true){
+  const notes=[],params=tool.parameters;
+  let input=parse(raw,loose,notes);
+  if(!params)return {args:input,notes};
+  const fields=Object.keys(params.properties),args={};
+  if(loose&&Object.keys(input).length===1){
+    const wrapper=Object.keys(input)[0];
+    if(['arguments','parameters','args'].includes(wrapper)){
+      input=parse(input[wrapper],false,notes);notes.push('unwrapped '+wrapper);
+    }
+  }
+  for(const [name,value] of Object.entries(input)){
+    const field=fields.includes(name)?name:loose&&fields.find(k=>k===key(name)||aliases[k]?.includes(key(name)));
+    if(!field)throw Error('Unknown argument. Use '+(fields.join(', ')||'{}'));
+    if(Object.hasOwn(args,field))throw Error('Conflicting values for '+field+'. Send one field.');
+    if(typeof value!=='string')throw Error('Expected text for '+field);
+    if(field!==name)notes.push(name+' → '+field);
+    args[field]=value;
+  }
+  if(loose){
+    if(args.path){
+      const path=args.path.replaceAll('\\','/').replace(/^(?:\.\/)+/,'');
+      if(path!==args.path){notes.push('project path separators');args.path=path}
+    }
+    if(tool.name==='run_gate'&&args.gate){
+      const gate=args.gate.trim().toLowerCase();
+      const resolved=args.gate===tools.contract?.test?'tests':
+        ['tests','test','pytest','node:test'].includes(gate)?'tests':['layout','syntax'].includes(gate)?gate:null;
+      if(resolved&&resolved!==args.gate){notes.push('gate → '+resolved);args.gate=resolved}
+    }
+    if(tool.name==='patch'&&tools.project){
+      if(args.path===undefined){
+        const path=uniquePatch(tools.project.snapshot(),args.old_str);
+        if(path){args.path=path;notes.push('unique project match → '+path)}
+      }
+      if(args.path&&args.old_str&&args.new_str!=null){
+        const source=tools.project.snapshot()[args.path];
+        if(typeof source==='string'&&!source.includes(args.old_str)){
+          const nl=source.includes('\r\n')?'\r\n':'\n';
+          const old=args.old_str.replace(/\r?\n/g,nl);
+          if(source.includes(old)){
+            args.old_str=old;args.new_str=args.new_str.replace(/\r?\n/g,nl);
+            notes.push('matched file line endings');
+          }
+        }
+      }
+    }
+    if(tool.name==='apply_diff'&&args.path&&args.diff&&tools.project){
+      const source=tools.project.snapshot()[args.path];
+      const fixed=typeof source==='string'&&header(source,args.diff);
+      if(fixed){args.diff=fixed;notes.push('reconstructed unique hunk header')}
+    }
+  }
+  for(const k of params.required||[])if(args[k]===undefined)throw Error('Missing string '+k+'. Use '+fields.join(', '));
+  return {args,notes};
+}
+module.exports={prepare};

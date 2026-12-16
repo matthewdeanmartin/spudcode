@@ -18,17 +18,17 @@ function published(runs){
   }));
 }
 function metadata(){
-  return {revision:require('./public').about().hash,adaptive:process.env.SPUD_BATCH_MODE!=='all',teaching:process.env.SPUD_TEACH==='1'};
+  return {tuning:require('./guidance').settings(),revision:require('./public').about().hash,adaptive:process.env.SPUD_BATCH_MODE!=='all',teaching:process.env.SPUD_TEACH==='1'};
 }
 function summary(r){
   const {id,model,app,mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching}=r;
-  return {id,model,app,rubric:r.rubric||'v1',mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching,
+  return {id,model,app,tuning:r.tuning,rubric:r.rubric||'v1',mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching,
     cost:r.cost??costOf(r.trace),graniteMs:r.graniteMs??r.events?.at(-1)?.granite?.ms};
 }
 function personal(rows){
   return rows.filter(r=>r.status==='finished').map(r=>{
     const {app,model,score,elapsedMs,toolCalls,cost,stopReason,provider,revision,adaptive,teaching,seconds,mode,started,graniteMs}=r;
-    return {id:r.id,app,rubric:r.rubric||'v1',model,score,elapsedMs,toolCalls,cost,stopReason,provider:provider||'unknown',source:'My runs',
+    return {id:r.id,app,tuning:r.tuning,rubric:r.rubric||'v1',model,score,elapsedMs,toolCalls,cost,stopReason,provider:provider||'unknown',source:'My runs',
       revision:revision||'unknown',adaptive,teaching,seconds,stage:mode,order:started,graniteMs};
   });
 }

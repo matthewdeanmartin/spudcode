@@ -190,9 +190,11 @@ function makeSessionTrace(){
       case 'skipped':
         title='Skipped · '+e.name+' · '+e.position+'/'+e.batch+' in reply '+e.turn;
         add('Arguments',argsText(e.args));break;
+      case 'repair':title='Repaired arguments · '+e.name;break;
       case 'request':
         title='Request #'+e.id+' · '+e.name+(row.batch?' · '+row.position+'/'+row.batch+' in reply '+row.turn:'');
         add('Arguments',argsText(e.args));
+        if(e.original!==undefined)add('Original call',argsText(e.original));
         if(e.callId)add('Call',e.origin+' · '+e.callId);
         break;
       case 'execution':
