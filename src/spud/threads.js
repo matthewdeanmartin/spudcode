@@ -29,9 +29,9 @@ class Threads{
     return page.map(({messages,message,tools,output,args,content,...e})=>{
       if(e.kind==='usage'||e.kind==='result')return {...e,output};
       if(e.kind==='request')return {...e,args};
-      if(e.kind==='input')return {...e,received:messages?.filter(m=>m.role==='tool').length};
+      if(e.kind==='input')return {...e,received:Array.isArray(messages)?messages.filter(m=>m?.role==='tool').length:0};
       if(e.kind==='response')return {...e,batch:message?.tool_calls?.length};
-      if(e.kind==='tool'&&e.changed&&!e.toolMs&&e.toolMs!==0)return {...e,content};
+      if(e.kind==='tool'&&e.changed&&e.toolMs==null)return {...e,content};
       return e;
     });
   }

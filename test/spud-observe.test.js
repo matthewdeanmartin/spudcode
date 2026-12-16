@@ -70,3 +70,27 @@ test('readable exports preserve literal arguments and escape untrusted HTML',()=
   assert.match(md,/line 1\n    line 2/);
   assert.match(md,/Not found/);
 });
+
+test('a legacy batch records the bad patch, the stale note and the failed proof',()=>{
+  const path='task.py',testPath='__tests__/a.py';
+  const rows=[{kind:'task',text:'write a script'},{kind:'response',turn:1,ms:1500,message:{tool_calls:Array(6).fill({})}},
+    {kind:'usage',turn:1,output:6}];
+  function call(name,args,result){
+    const id=rows.length;
+    rows.push({kind:'request',name,id,args},{kind:'tool',name,id,target:args.path,ok:true,...result});
+  }
+  call('write_file',{path,content:'old'},{changed:true,content:'old'});
+  call('patch',{path,old_str:'old',new_str:'new'},{changed:true,content:'new'});
+  call('run',{path},{ok:false,exit:1,text:'SyntaxError'});
+  call('write_file',{path:testPath,content:'test'},{ok:false,text:'Use a template directory'});
+  call('run_tests',{},{ok:false,exit:5,text:'no tests ran'});
+  call('memory_remember',{name:'note',content:'test added'},{text:'Saved note'});
+  rows.push({kind:'input',turn:2,messages:Array(6).fill({role:'tool'})},{kind:'answer',text:'verified'},{kind:'stop',reason:'failed_check'});
+  const events=rows.map((e,i)=>({...e,at:i*1000,seq:i+1}));
+  const [t]=trace.analyse(events);
+  assert.deepEqual([t.largest,t.saves,t.failed,t.firstTests,t.bad],[6,2,3,undefined,true]);
+  const report=trace.report({events});
+  for(const part of ['6 tool results','Failed · unresolved checks','- old','+ new','Path rejected','No tests collected','Note only','test added'])
+    assert.ok(report.includes(part),part);
+  assert.ok(require('../ui/viewer').sessionSite({events}).includes('Offline session viewer'));
+});

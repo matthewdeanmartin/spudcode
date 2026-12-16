@@ -60,7 +60,7 @@ function renderViewer(root,data,trace){
     if(!info)return;
     const entry=el('article',info.bad?'bad':'',el('h4','',info.title+' · +'+trace.ms(row.time)));
     entry.dataset.row=row.index;entry.tabIndex=-1;
-    if(req)entry.append(formatted('Arguments',trace.argsText(req.args)));
+    if(!raw&&req)entry.append(formatted('Arguments',trace.argsText(req.args)));
     for(const b of info.blocks)entry.append(formatted(b.label,b.text));
     return entry;
   }
@@ -83,6 +83,7 @@ function renderViewer(root,data,trace){
     }
     const change=t.rows.findLast(r=>r.e.kind==='change'||r.e.kind==='restore'||r.e.kind==='edit'||r.snapshot);
     const answer=t.rows.findLast(r=>r.e.kind==='answer');
+    if(t.largest>1)body.append(el('p','batchNote','Largest batch · '+t.largest+' calls requested at once. Only later model replies could take those results into account. ',action('See run map',()=>{mode='Run map';draw()})));
     if(change)body.append(heading('Last recorded change'),record(change));
     if(t.failures.length)body.append(heading('Unresolved checks'),...t.failures.map(r=>record(t.rows.find(row=>row.e===r))));
     if(answer)body.append(heading('What the model said'),record(answer));
@@ -126,10 +127,18 @@ function renderViewer(root,data,trace){
       byTool.set(e.name,line);
     }
     body.append(heading('Task totals'),el('ul','',...trace.stats(t).map(x=>text('li',x))));
+    body.append(heading('Failure rate by tool'));
+    for(const [name,v] of byTool){
+      const label=v.failed+' / '+v.calls;
+      body.append(el('div','meter',text('b',name),chart(v.failed,v.calls,name+' · '+label+' failed','red'),text('span',label)));
+    }
     body.append(heading('Tools'),table(['Tool','Calls','Failed','Changed','No change','Total incl. checks'],
       [...byTool].map(([name,v])=>[name,v.calls,v.failed,v.changed,v.same,trace.ms(v.ms)])));
     body.append(heading('Model requests'),table(['Reply','Time','Input','Output','Effective tokens/s','Decode tokens/s'],
       t.rows.filter(r=>r.e.kind==='usage').map(({e,ms})=>[e.turn,trace.ms(ms),e.input??'—',e.output??'—',ms&&Number.isFinite(e.output)?(1000*e.output/ms).toFixed(1):'—',e.decodeTps??'—'])));
+    const sum=key=>tasks.reduce((n,item)=>n+item[key],0);
+    body.append(heading('Session totals'),text('p',tasks.length+' tasks · '+trace.ms(sum('elapsed'))+' recorded time · '+trace.ms(sum('model'))+' model time · '+
+      sum('tools')+' tool calls · '+sum('failed')+' failed · '+sum('saves')+' saves'));
     body.append(heading('Across this session'),table(['Task','Elapsed','Model','Calls','Failed','Saves','Outcome'],
       tasks.map((x,i)=>[i+1,trace.ms(x.elapsed),trace.ms(x.model),x.tools,x.failed,x.saves,x.verdict])));
   }
@@ -184,3 +193,24 @@ function renderViewer(root,data,trace){
   }
   draw();
 }
+
+// Only trusted renderer code is executable. All session data lives in an inert
+// JSON block with HTML delimiters escaped. No CDN, file imports or API calls.
+function sessionSite(data){
+  const node=typeof module!=='undefined'&&module.exports;
+  const factory=node?require('./replay').factory:makeSessionTrace;
+  const css=node?require('node:fs').readFileSync(require('node:path').join(__dirname,'viewer.css'),'utf8'):
+    Array.from([...document.styleSheets].find(s=>s.href&&new URL(s.href).pathname.endsWith('/viewer.css')).cssRules,r=>r.cssText).join('\n');
+  const nonce=crypto.randomUUID().replaceAll('-','');
+  const recording=JSON.stringify(data).replaceAll('<','\\u003c');
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; base-uri \'none\'; form-action \'none\'; script-src \'nonce-'+nonce+'\'; style-src \'nonce-'+nonce+'\'">'+
+    '<title>SpudCode · Session viewer</title><style nonce="'+nonce+'">'+css+
+    'body{margin:0;font:1rem/1.5 system-ui,sans-serif}header{background:#162e51;color:white;padding:1rem;border-bottom:5px solid #00bde3}header div{max-width:74rem;margin:auto}main{padding:0 1rem}'+
+    '</style></head><body><header><div><strong>🥔 SpudCode</strong> · Offline session viewer<br>Private copy including raw events, code and prompts. Review before sharing.</div></header>'+
+    '<main><div id="viewer" class="sessionViewer"></div><noscript>Enable JavaScript to use the viewer or open the static HTML report.</noscript></main>'+
+    '<script type="application/json" id="recording">'+recording+'</script>'+
+    '<script nonce="'+nonce+'">"use strict";\n'+factory.toString()+'\n'+renderViewer.toString()+
+    '\nrenderViewer(document.getElementById("viewer"),JSON.parse(document.getElementById("recording").textContent),makeSessionTrace());</script></body></html>';
+}
+if(typeof module!=='undefined')module.exports={sessionSite};

@@ -1,7 +1,7 @@
 'use strict';
 // Shared by the private session view, Markdown export and offline report command.
 // Pair by event order within a task. Model call IDs and local ordinals can repeat.
-const sessionTrace=(()=>{
+function makeSessionTrace(){
   const editTools=['write_file','patch','apply_diff','apply_draft'];
   const ms=n=>!Number.isFinite(n)?'—':n<1000?n+' ms':n<60000?(n/1000).toFixed(1)+' s':Math.floor(n/60000)+'m '+Math.floor(n%60000/1000)+'s';
   function outcome(e){
@@ -10,7 +10,8 @@ const sessionTrace=(()=>{
     if(!e.ok){
       if(e.issue==='layout'||/Use a template directory/.test(e.text))return 'Path rejected';
       if(/File absent|Unknown file/.test(e.text))return 'File missing';
-      if(/no tests ran|No passing tests/i.test(e.text))return 'No tests ran or passed';
+      if(/no tests ran/i.test(e.text))return 'No tests collected';
+      if(/No passing tests/i.test(e.text))return 'No passing tests detected';
       if(/SyntaxError/.test(e.text))return 'Syntax error';
       if(e.issue==='arguments')return 'Invalid request';
       return editTools.includes(e.name)?'Edit rejected':'Failed';
@@ -65,13 +66,14 @@ const sessionTrace=(()=>{
       if(e.kind==='execution')job=e;
       if(e.kind==='result'){row.job=job;worker+=e.ms??(job?Math.max(0,e.at-job.at):0);job=null}
       if(['edit','restore','change'].includes(e.kind)||e.kind==='tool'&&e.changed&&!change){
-        if(e.kind==='restore'||e.kind==='edit')saved.clear();
+        if(e.kind==='restore'||e.kind==='edit'){saved.clear();reason=undefined}
         failures.clear();verified=null;proof=null;
         if(e.kind==='change'||e.kind==='tool'){first??=time;saves++}
         if(e.kind==='change')change=e;
         if(e.kind==='restore'&&e.revision!=null)verified='Restored checked revision #'+e.revision;
       }
       if(e.kind==='check'){
+        if(reason)reason=undefined;
         if(e.ok){
           failures.clear();
           verified=e.gate==='smoke'?'Starter checks only · behavior unverified':'Public checks passed';
@@ -89,14 +91,14 @@ const sessionTrace=(()=>{
         if(e.changed&&!change)row.snapshot=savedDiff(saved.get(e.target),e);
         if(e.changed&&typeof e.content==='string')saved.set(e.target,e.content);
         row.status=outcome(e);
-        if(!e.ok)failed++;
+        if(e.ok===false)failed++;
         if(row.status==='Unchanged')unchanged++;
         if(['run','run_tests','run_gate','bash'].includes(e.name)){
           const key=e.name+' '+(e.target||'');
           if(!e.ok)failures.set(key,e);
           else{
             failures.delete(key);
-            if(e.name==='run'){firstRun??=time;proof='Run succeeded · tests unverified'}
+            if(e.name==='run'){firstRun??=time;proof??='Run succeeded · tests unverified'}
             if(e.name==='run_tests'&&e.gate!=='smoke'){
               proof='Test command succeeded';firstTests??=time;
             }
@@ -255,8 +257,9 @@ const sessionTrace=(()=>{
     return lines.join('\n')+'\n';
   }
   return {analyse,stats,ms,outcome,describe,report,argsText};
-})();
-if(typeof module!=='undefined')module.exports=sessionTrace;
+}
+const sessionTrace=makeSessionTrace();
+if(typeof module!=='undefined')module.exports={...sessionTrace,factory:makeSessionTrace};
 
 const elapsed=(r,e)=>Math.round((r.status==='recorded'?e.at:e.at-(r.events[0]?.at||r.started))/1000);
 function eventName(e){

@@ -44,12 +44,12 @@ function sessionInput(s){
   return s.name?{name:s.name,id:s.active}:{tempId:s.tempId};
 }
 function downloadSession(data,format){
-  const raw=format===true,html=format==='html';
-  const blob=new Blob([raw?JSON.stringify({...data,format:'spud-session-v1'},null,2):sessionTrace.report(data,html)],
+  const raw=format===true,site=format==='site',html=site||format==='html';
+  const blob=new Blob([site?sessionSite(data):raw?JSON.stringify({...data,format:'spud-session-v1'},null,2):sessionTrace.report(data,html)],
     {type:raw?'application/json':html?'text/html;charset=utf-8':'text/markdown;charset=utf-8'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
-  a.download='spud-session-'+Date.now()+(raw?'.json':html?'.html':'.md');
+  a.download='spud-session-'+Date.now()+(raw?'.json':site?'.site.html':html?'.html':'.md');
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 // A read-only snapshot never changes the active project or feeds data to a model.
@@ -71,7 +71,7 @@ pages.viewer={setup(){
     }catch(e){error.value=e instanceof SyntaxError?'Invalid session JSON.':e.message}
   }
   return ()=>panel('Session viewer',[
-    h('p','Private snapshot. Open a local JSON export without importing it into a project. Files stay in this tab.'),
+    h('p','Private snapshot. Open a local JSON export without importing it into a project. Files stay in this tab. Miniwebsite and JSON downloads include the raw prompts and replies.'),
     h('div',{class:'presets'},[
       h('label',['Open session JSON ',h('input',{type:'file',accept:'.json',onChange:e=>{load(e.target.files[0]);e.target.value=''}})]),
       context.value.active||context.value.tempId?button('View current session',async()=>{
@@ -84,6 +84,7 @@ pages.viewer={setup(){
       current.value?button('Clear snapshot',()=>{viewerSnapshot=current.value=null},false,'usa-button--unstyled'):null]),
     error.value?h('p',{class:'error',role:'alert'},error.value):null,
     current.value?h('div',{class:'presets'},[
+      button('Download miniwebsite',()=>downloadSession(current.value,'site')),
       button('Download HTML report',()=>downloadSession(current.value,'html')),
       button('Download Markdown',()=>downloadSession(current.value,false),false,'usa-button--outline'),
       button('Download X-ray JSON',()=>downloadSession(current.value,true),false,'usa-button--outline')
@@ -108,7 +109,11 @@ const SessionActions={props:['state'],setup(props){
       const result=await api('transcript',sessionInput(s));
       data.value={format:'spud-session-v1',project:s.name,title:result.title||s.threads?.find(t=>t.id===s.active)?.title||'Temporary session',
         exportedAt:new Date().toISOString(),events:result.events};
-      if(view===true&&result.events.length)openViewer(data.value);
+      if(view===true){
+        if(result.events.length)openViewer(data.value);
+        else message.value='Start a task to record a session.';
+        data.value=null;
+      }
     }catch(e){message.value=e.message}
   }
   return ()=>h('div',{class:'sessionActions'},[
@@ -118,8 +123,9 @@ const SessionActions={props:['state'],setup(props){
     message.value?h('span',{role:'status'},message.value):null,
     data.value?h('dialog',{'aria-label':'Export session',onVnodeMounted:v=>v.el.showModal(),onClose:()=>data.value=null},[
       h('h2','Export session'),h('p',data.value.title+' · '+data.value.events.length+' recorded events'),
-      h('p','Review before sharing. Reports contain private messages, arguments, diffs and output. X-ray JSON also includes model inputs.'),
+      h('p','Review before sharing. Reports contain private messages, arguments, diffs and output. The interactive miniwebsite and X-ray JSON also include private model inputs.'),
       h('div',{class:'presets'},[
+        button('Download miniwebsite',()=>downloadSession(data.value,'site')),
         button('Download HTML report',()=>downloadSession(data.value,'html')),
         button('Download Markdown',()=>downloadSession(data.value,false)),
         button('Download X-ray JSON',()=>downloadSession(data.value,true),false,'usa-button--outline'),

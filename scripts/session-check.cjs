@@ -85,8 +85,48 @@ async function main(){
     await page.getByLabel('Import session JSON').setInputFiles({name:'saved.json',mimeType:'application/json',buffer:Buffer.from(json)});
     await page.getByText(/Imported transcript/).waitFor();
     assert.equal(library.read('Example one').threads.active,3);
+    // Replay a synthetic legacy recording without sending the file to the server.
+    const trap='</script><img src=x onerror="window.injected=true">';
+    const rows=[
+      {kind:'task',text:'Find files'},
+      {kind:'response',turn:1,ms:900,message:{tool_calls:[{}, {}, {}]}},
+      {kind:'usage',turn:1,output:9},
+      {kind:'request',id:1,name:'write_file',args:{path:'main.py',content:'broken()'}},
+      {kind:'tool',id:1,name:'write_file',target:'main.py',changed:true,ok:true,content:'broken()',text:'Saved'},
+      {kind:'request',id:2,name:'run',args:{path:'main.py'}},
+      {kind:'tool',id:2,name:'run',target:'main.py',exit:1,ok:false,text:'SyntaxError'},
+      {kind:'request',id:3,name:'write_file',args:{path:'__tests__/test.py',content:trap}},
+      {kind:'tool',id:3,name:'write_file',ok:false,target:'__tests__/test.py',text:'Use a template directory'},
+      {kind:'answer',text:'Tests passed'},
+      {kind:'stop',reason:'failed_check'}
+    ].map((e,i)=>({...e,seq:i+1,at:1000*i}));
+    await page.getByRole('link',{name:'Session viewer'}).click();
+    await page.getByLabel('Open session JSON').setInputFiles({name:'legacy.json',mimeType:'application/json',
+      buffer:Buffer.from(JSON.stringify({events:rows,title:trap}))});
+    await page.locator('.sessionViewer .verdict').getByText(/Failed/).waitFor();
+    const [mini]=await Promise.all([page.waitForEvent('download'),click('Download miniwebsite')]);
+    const file=path.join(root,'session.site.html');
+    await mini.saveAs(file);
+    const local=await browser.newPage({offline:true});
+    local.setDefaultTimeout(5000);
+    local.on('request',req=>{if(!req.url().startsWith('file:'))errors.push(req.url())});
+    local.on('pageerror',e=>errors.push(e.message));
+    await local.goto(require('node:url').pathToFileURL(file).href);
+    await local.getByRole('button',{name:'Run map',exact:true}).click();
+    await local.getByText('#3 write_file').click();
+    assert.match(await local.evaluate(()=>document.activeElement.innerText),/__tests__\/test.py/);
+    assert.equal(await local.locator('img').count(),0);
+    assert.equal(await local.evaluate(()=>!!window.injected),false);
+    await local.getByRole('button',{name:'Failures'}).click();
+    assert.equal(await local.locator('article').count(),2);
+    await local.getByRole('button',{name:'Files'}).click();
+    await local.getByRole('searchbox').fill('broken');
+    assert.equal(await local.locator('article').count(),1);
+    await local.getByRole('button',{name:'Statistics'}).click();
+    assert.match(await local.locator('table').first().innerText(),/write_file/);
+    await local.close();
     assert.deepEqual(errors,[]);
-    console.log('Example, live model time, details, downloads, save, session links and resume passed.');
+    console.log('Example, live model time, details, downloads, save, session links resume, viewer and offline miniwebsite passed.');
   }finally{app.close();await browser.close();fs.rmSync(root,{recursive:true,force:true})}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

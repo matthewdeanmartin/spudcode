@@ -32,6 +32,10 @@ If the server lists one model, it is selected automatically. Otherwise use **Set
 
 Choose Flask, name the project **Lunch menu** and ask “Add a GET /lunch route that returns today's soup as JSON. Add a test for the response.” Inspect the diff and run checks. Try [the project guide](./projects.md) or [watch the tour](./tour.md).
 
+## Inspect a run
+
+Use **Open viewer** in the workspace to trace a model reply from requested arguments to saved code and check results. [Explore the session viewer and offline exports](./sessions.md).
+
 ## Reconnecting locally
 
 The web command opens your default browser. The launch link works once for two minutes. Keep it private. Reuse the clean address in other tabs of that profile while the server runs. If the cookie is missing, choose **Open connected tab** and retry. In headless environments use `npm run web -- --no-browser` and open the printed link. A restart creates a new address and credentials.

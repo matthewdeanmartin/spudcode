@@ -33,3 +33,6 @@
 .sessionViewer td,.sessionViewer th{padding:.6rem;border:1px solid #a9aeb1;text-align:left;overflow-wrap:normal}
 .sessionViewer th{background:#f0f0f0}
 @media(max-width:40rem){.sessionViewer .meter{grid-template-columns:7rem minmax(0,1fr) 5rem}.sessionViewer article,.sessionViewer .lane{padding:.5rem}.sessionViewer .filters label{width:100%}}
+
+.sessionViewer .red{fill:#b50909}
+.sessionViewer .batchNote{padding:1rem;background:#faf3d1;border-left:5px solid #ffbe2e}
