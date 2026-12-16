@@ -138,6 +138,8 @@ function makeSessionTrace(){
     if(t.timed)fields.push(t.tokens+' output tokens',(1000*t.tokens/t.timed).toFixed(1)+' tokens/s effective');
     if(t.worker)fields.push(ms(t.worker)+' in workers');
     fields.push(t.tools+' tool calls',t.failed+' failed',t.saves+' saves',t.unchanged+' unchanged');
+    const skipped=t.rows.filter(r=>r.e.kind==='skipped').length;
+    if(skipped)fields.push(skipped+' skipped before execution');
     if(t.largest>1)fields.push('Largest batch '+t.largest);
     if(t.tools)fields.push('First save '+ms(t.first),'First successful run '+ms(t.firstRun),'First successful test command '+ms(t.firstTests));
     if(t.last!=null)fields.push(ms(t.elapsed-t.last)+' since last save');
@@ -185,6 +187,9 @@ function makeSessionTrace(){
         if(row.ms>0&&Number.isFinite(e.output))title+=' · '+(1000*e.output/row.ms).toFixed(1)+' tokens/s';
         if(row.count>1)add('Batch',row.count+' calls requested together. The model could only react to results in a later reply.');
         break;
+      case 'skipped':
+        title='Skipped · '+e.name+' · '+e.position+'/'+e.batch+' in reply '+e.turn;
+        add('Arguments',argsText(e.args));break;
       case 'request':
         title='Request #'+e.id+' · '+e.name+(row.batch?' · '+row.position+'/'+row.batch+' in reply '+row.turn:'');
         add('Arguments',argsText(e.args));

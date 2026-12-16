@@ -8,7 +8,7 @@ async function fixture(batch,configure=()=>{}){
   configure(tools);
   const replies=[{tool_calls:batch.map(([name,args],i)=>({id:'call-'+i,function:{name,arguments:typeof args==='string'?args:JSON.stringify(args)}}))},{content:'Done'},{content:'Done'}];
   const model={connect:async()=>'fixture',chat:async()=>({message:replies.shift()})};
-  const session=new Session({temporary:true,inspect:true,model,tools,sink:e=>events.push(e)});
+  const session=new Session({adaptive:false,temporary:true,inspect:true,model,tools,sink:e=>events.push(e)});
   await session.run('test');
   return {session,events};
 }
@@ -93,4 +93,37 @@ test('a legacy batch records the bad patch, the stale note and the failed proof'
   for(const part of ['6 tool results','Failed · unresolved checks','- old','+ new','Path rejected','No tests collected','Note only','test added'])
     assert.ok(report.includes(part),part);
   assert.ok(require('../ui/viewer').sessionSite({events}).includes('Offline session viewer'));
+});
+
+test('adaptive scheduling preserves all 16 protocol replies and skips stale side effects',async()=>{
+  const tools=await toolbox({mode:'workspace'}),events=[];
+  const batch=[['write_file',{path:'__tests__/bad.py',content:'broken'}],['list_files',{}],
+    ['memory_remember',{name:'claim',content:'tests added'}],...Array(13).fill(['write_file',{path:'bad.py',content:'bad'}])];
+  let turn=0,returned;
+  const model={connect:async()=>'fixture',chat:async messages=>{
+    if(turn++===0)return {message:{tool_calls:batch.map(([name,args],i)=>({id:String(i),function:{name,arguments:JSON.stringify(args)}}))}};
+    returned=messages.filter(m=>m.role==='tool');
+    return {message:{content:'reconsidered'}};
+  }};
+  const result=await new Session({model,tools,inspect:true,sink:e=>events.push(e)}).run('test');
+  assert.equal(result.calls,2);
+  assert.deepEqual(returned.map(m=>m.tool_call_id),batch.map((_,i)=>String(i)));
+  assert.match(returned[2].content,/Skipped because/);
+  assert.equal(returned.at(-1).content,'Skipped');
+  assert.deepEqual(tools.project.names,[]);
+  assert.equal(tools.notes.size,0);
+  assert.equal(events.filter(e=>e.kind==='skipped').length,14);
+  assert.match(trace.report({events}),/14 skipped before execution/);
+});
+test('unchanged failing code pauses a rerun, healthy writes and probes continue',()=>{
+  const {Batch}=require('../src/spud/batch');
+  const b=new Batch(true);
+  b.observe(1,'write_file',{ok:true,changed:true},null,true);
+  assert.equal(b.skip('run'),undefined);
+  b.observe(2,'write_file',{ok:true,changed:false},null,true);
+  assert.match(b.skip('run'),/unchanged/);
+  assert.equal(b.skip('read_file'),undefined);
+  const checks=new Batch(true);
+  checks.observe(1,'patch',{ok:true,changed:true},{ok:false,gate:'syntax'});
+  assert.match(checks.skip('bash'),/checks failed/);
 });

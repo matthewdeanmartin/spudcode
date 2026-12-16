@@ -81,6 +81,10 @@ async function mount(){
     return ()=>h('div',{class:'wrap preferences'},[
       h('aside',[h('h1','Settings'),...['Models',...(demoSite?[]:['Guidance']),'Playback','Privacy'].map(name=>button(name,()=>tab.value=name,false,tab.value===name?'':'usa-button--unstyled'))]),
       tab.value==='Models'?h(provider):tab.value==='Guidance'?panel('Template guidance',[
+        h('label',[h('input',{type:'checkbox',checked:!!context.value.adaptive,disabled:context.value.busy,onChange:async e=>{
+          try{await api('batching',{enabled:e.target.checked,name:context.value.name})}catch(err){alert(err.message)}finally{refreshContext()}
+        }}),' Adaptive tool batching for this workspace']),
+        h('p','After a failure, keep read-only probes and return the results before more edits or execution. Reopening the project restores the startup setting.'),
         context.value.guidance?h('div',[
           h('label',[h('input',{type:'checkbox',checked:!!context.value.teach,disabled:context.value.busy,onChange:async e=>{
             try{await api('guidance',{enabled:e.target.checked,name:context.value.name})}catch(err){alert(err.message)}finally{refreshContext()}

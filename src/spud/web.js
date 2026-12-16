@@ -72,7 +72,7 @@ async function listen({router=new (require('./router').Router)(),strategy,launch
         provider:session.model.provider||'local',router:router.status(),localEndpoint,
         tempId:session.name?undefined:session.tempId,hasWork:!!events.length||!!tools.project?.names.length,
         timing:Threads.timing(events,session.active),sessionLinks:true,canSave:!!(library&&tools.project),
-        strategy:session.strategy,tdd:session.supportsTdd,guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
+        adaptive:session.adaptive,strategy:session.strategy,tdd:session.supportsTdd,guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
         mode,library:!!library,name:session.name,saveError:session.saveError,demo:!!session.model.demo,stack:tools.stack||stack,template:tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
         busy:changing||!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name),
         events:Threads.page(events,input),files:tools.project?.names||[]
@@ -183,6 +183,11 @@ async function listen({router=new (require('./router').Router)(),strategy,launch
         return json(200,{});
       }
       if(req.url==='/save'&&tools.project&&!tools.chat)return json(200,{path:tools.project.save()});
+      if(req.url==='/batching'){
+        if(input.name!==session.name||typeof input.enabled!=='boolean')throw Error('Refresh the project');
+        session.adaptive=input.enabled;
+        return json(200,{});
+      }
       if(req.url==='/strategy'){
         if(session.name!==input.name||threads?.active!==input.active)throw Error('Session changed. Refresh first.');
         session.setStrategy(input.strategy);

@@ -10,11 +10,12 @@ const {QualityMonitor}=require('../governor/quality_monitor');
 const draft={schemas:[],brief:'Draft only. Reply in text. You cannot inspect files, edit or run commands.'};
 
 class Session {
-  constructor({temporary=false,strategy='guided',inspect=false,model,fallback,required,contract,record=false,tools=draft,sink=()=>{},budgetMs=766000,maxTurns=24,maxTools=48}) {
+  constructor({adaptive=typeof process==='undefined'||process.env.SPUD_BATCH_MODE!=='all',temporary=false,strategy='guided',inspect=false,model,fallback,required,contract,record=false,tools=draft,sink=()=>{},budgetMs=766000,maxTurns=24,maxTools=48}) {
     if(temporary){
       this.tempId=require('node:crypto').randomUUID();
       this.temporary=new (require('./threads').Threads)();
     }
+    this.adaptive=adaptive;
     this.record=record||inspect;
     this.inspect=inspect;
     this.model=model;
@@ -128,7 +129,7 @@ class Session {
       return {reason,text,calls,verification:this.verification};
     };
     try {
-      send('model',{id:await this.model.connect(signal),provider:this.model.provider||'local'});
+      send('model',{id:await this.model.connect(signal),provider:this.model.provider||'local',batchMode:this.adaptive?'adaptive':'all'});
       turns: for(let turn=1;turn<=this.maxTurns;turn++){
         signal.throwIfAborted();
         if(this.inspect){
@@ -194,10 +195,10 @@ class Session {
         }
         if(!names.length)return end('tools_disabled');
         messages.push(msg);
+        const batch=new (require('./batch').Batch)(this.adaptive);
         for(const [index,call] of msg.tool_calls.entries()){
           signal.throwIfAborted();
-          if(calls>=this.maxTools){await flow?.closeLoop(signal);return end('tool_budget')}
-          const id=++calls;
+          const id=calls+1;
           const name=typeof call?.function?.name==='string'?call.function.name:'unknown';
           this.call={turn,id,position:index+1,batch:msg.tool_calls.length,callId:call?.id,origin:message.tool_calls?.length?'native':'extracted'};
           const start=performance.now();
@@ -209,6 +210,19 @@ class Session {
             target=String(args.path||args.name||args.gate||args.command||args.query||'').slice(0,180);
             if(!names.includes(name))throw Error('Unavailable tool');
           }catch(e){result={ok:false,issue:'arguments',text:e.message}}
+          const skip=batch.skip(name);
+          if(skip){
+            send('skipped',{id:undefined,name,target,text:skip,...((this.record||this.threads)?{args:args??raw}:{})});
+            this.call=null;
+            messages.push({role:'tool',tool_call_id:call?.id,content:batch.explained?'Skipped':skip});
+            batch.explained=true;
+            continue;
+          }
+          if(calls>=this.maxTools){
+            this.call=null;
+            await flow?.closeLoop(signal);return end('tool_budget');
+          }
+          calls++;
           this.activeTool={name,target};
           send('request',{name,target,...((this.record||this.threads)?{args:args??raw}:{})});
           const before=(this.record||this.threads)&&this.tools.project?.snapshot();
@@ -241,12 +255,14 @@ class Session {
           }
           flow?.action(name,result);
           await testFirst?.observe(result,target,signal);
+          let checked;
           if(flow&&flow.shouldCheck(name,result)){
-            const checked=await flow.check(signal,false,name==='run_tests'&&this.contract===this.tools.contract?result:undefined);
+            checked=await flow.check(signal,false,name==='run_tests'&&this.contract===this.tools.contract?result:undefined);
             result={...result,text:(name==='run_tests'&&this.tools.contract?'':result.text+'\n')+'Public checks '+(checked.ok?'passed':'failed')+' · '+checked.text};
           }
           if(testFirst&&(result.changed||name==='run_tests')&&!result.text.includes(testFirst.hint))
             result.text+='\n'+testFirst.hint;
+          batch.observe(id,name,result,checked,recovery.failed);
           const state=recovery.observe(name||'unknown',args||{},result);
           const text=clean(result.text);
           if(state==='redirect')send('warning',{text:'Repeated result. Change approach.'});

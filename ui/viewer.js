@@ -103,7 +103,7 @@ function renderViewer(root,data,trace){
       if(row.e.kind==='usage'||row.e.kind==='response'&&row.e.failed){
         lane={row,steps:[],ms:row.ms??row.e.ms};replies.push(lane);
       }
-      if(['tool','stage','warning','recommendation','answer','check','restore'].includes(row.e.kind)){
+      if(['tool','skipped','stage','warning','recommendation','answer','check','restore'].includes(row.e.kind)){
         if(!lane){lane={steps:[]};replies.push(lane)}
         lane.steps.push(row);
       }
@@ -118,7 +118,7 @@ function renderViewer(root,data,trace){
       const flow=el('div','steps');
       for(const r of steps){
         const e=r.e;
-        const label=e.kind==='tool'?'#'+e.id+' '+e.name+' · '+r.status:e.stage||e.kind;
+        const label=e.kind==='tool'?'#'+e.id+' '+e.name+' · '+r.status:e.kind==='skipped'?'Skipped '+e.name:e.stage||e.kind;
         const step=action(label,()=>jump(r),descriptor(r).bad?'bad':e.changed?'saved':'');
         step.title=e.target||e.text||label;
         flow.append(step);
@@ -162,7 +162,7 @@ function renderViewer(root,data,trace){
       for(const r of t.rows){
         const e=r.e;
         if(mode==='Failures'&&!(e.ok===false||e.failed||['error','warning','recommendation'].includes(e.kind)||e.stage==='recover'))continue;
-        if(mode==='Files'&&!(['edit','change','restore'].includes(e.kind)||e.kind==='tool'&&
+        if(mode==='Files'&&!(['edit','change','restore'].includes(e.kind)||['tool','skipped'].includes(e.kind)&&
           ['write_file','patch','apply_diff','apply_draft'].includes(e.name)))continue;
         if(search&&!JSON.stringify([e,r.req,r.snapshot]).toLowerCase().includes(search))continue;
         const item=record(r,raw);
