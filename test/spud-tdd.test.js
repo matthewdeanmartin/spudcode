@@ -18,7 +18,7 @@ async function run(script,exec){
     assert.match(messages[0].content,/failing assertion/);
     if(!script.length)return {message:{content:'Done'}};
     const edit=script.shift();
-    const name=edit?'write_file':'run_tests';
+    const name=edit?.[2]||(edit?'write_file':'run_tests');
     const args=edit?{path:edit[0],content:edit[1]}:{};
     return {message:{tool_calls:[{id:String(script.length),type:'function',function:{name,arguments:JSON.stringify(args)}}]}};
   }};
@@ -79,4 +79,21 @@ test('a repaired test must distinguish the original implementation from the curr
     assert.equal(r.result.reason,discriminates?'answered':'failed_check');
     assert.equal(r.project.read(source),'implementation');
   }
+});
+
+test('the model can recover its held draft after proving red, including through import setup',async()=>{
+  const source='src/app.mjs';
+  const r=await run([[source,'solution'],[path,'behavior'],[source,'stub'],[source,undefined,'apply_draft'],null],
+    async({project:p})=>p[source]==='solution'?ok:p[source]==='stub'?red:{status:1,stderr:'ERR_MODULE_NOT_FOUND'});
+  assert.equal(r.project.read(source),'solution');
+  assert.equal(r.result.reason,'answered');
+  assert.ok(r.events.some(e=>e.kind==='tool'&&e.name==='apply_draft'&&e.changed));
+});
+test('the same failure across changed versions produces a targeted recommendation',()=>{
+  const {FailureTracker}=require('../src/spud/recovery');
+  const f=new FailureTracker();
+  assert.equal(f.hint('tests','/tmp/check-A/app:42 TypeError: missing value','a'),'');
+  assert.equal(f.hint('tests','/tmp/check-B/app:21 TypeError: missing value','a'),'');
+  assert.match(f.hint('tests','/tmp/check-C/app:10 TypeError: missing value','b'),/Same failure/);
+  assert.equal(f.hint('tests','/tmp/check-C/app:10 TypeError: another problem','c'),'');
 });

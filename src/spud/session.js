@@ -184,10 +184,15 @@ class Session {
             if(!args||Array.isArray(args)||typeof args!=='object')throw Error('Expected object arguments');
             target=String(args.path||args.name||args.gate||args.command||args.query||'').slice(0,180);
             send('request',{id,name,target,...((this.record||this.threads)?{args}:{})});
+            let edit={name,args};
             if(testFirst){
-              try{testFirst.allow(name,args.path)}catch(e){result={ok:false,blocked:true,text:e.message}}
+              try{edit=testFirst.resolve(name,args)}
+              catch(e){result={ok:false,blocked:true,text:e.message}}
+              if(testFirst.drafts.size&&!names.includes('apply_draft')){
+                schemas.push(testFirst.schema);names.push('apply_draft');
+              }
             }
-            if(!result)result=await this.tools.execute(name,args,signal);
+            if(!result)result=await this.tools.execute(edit.name,edit.args,signal);
             if(result.changed){this.verification=null;this.persist?.()}
           }catch(e){result={ok:false,text:e.message}}
           signal.throwIfAborted();

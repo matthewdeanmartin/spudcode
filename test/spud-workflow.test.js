@@ -37,10 +37,10 @@ test('identical failing completion is bounded and no tests is not a pass',async(
   assert.equal(testReport('javascript',{status:0,stdout:'# pass 1'}).ok,true);
 });
 
-test('restoring a smoke-only snapshot preserves the evidence level',async()=>{
-  const {session,events}=await scenario(['good','bad',null,null],'smoke');
-  assert.equal(session.verification.gate,'smoke');
-  assert.match(events.findLast(e=>e.stage==='deliver').text,/behavior unverified/);
-  assert.equal(events.find(e=>e.kind==='restore').gate,'smoke');
-  assert.equal(session.revisions.list().some(r=>r.verified),false);
+test('a passing starter check never displaces a later attempt',async()=>{
+  const {session,events,tools}=await scenario(['good','bad',null,null],'smoke');
+  assert.equal(session.verification.ok,false);
+  assert.equal(tools.project.read('main.js'),'bad');
+  assert.equal(events.some(e=>e.kind==='restore'),false);
+  assert.ok(session.revisions.list().some(r=>r.label==='Starter checks only'&&!r.verified));
 });

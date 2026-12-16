@@ -55,3 +55,5 @@ In a sandboxed Python or JavaScript template, select **Workflow → Test first (
 4. Open **X-ray** for phase changes, Docker commands and output. A passing test does not prove the assertion reflects the intended behavior. Use Guided checks for exploration, questions or tasks that should already pass.
 
 Other stacks still use Guided checks. The public demo plays recordings and cannot run these tests.
+
+In Test first, premature edits are held for the current request (up to eight paths). The model can use `apply_draft` after a failing assertion or write a new implementation. Repeated diagnostics across edits trigger a reminder to check the premise of the test. Starter-only checks are retained in revision history and cannot automatically replace a later attempt.
