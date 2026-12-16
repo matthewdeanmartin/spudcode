@@ -43,6 +43,6 @@ pages.models={setup(){
   onMounted(async()=>{try{state.value=await api('state');ids.value=(await api('models')).ids}catch(e){error.value=e.message}});
   return ()=>panel('Models',[h('p',state.value.endpoint),h('p',error.value),
     ...ids.value.map(id=>h('div',{class:'credit'},[h('strong',id),h('br'),button('Select model',async()=>{
-      try{await api('select',{id});go('workspace')}catch(e){error.value=e.message}
+      try{await api('select',{id});refreshContext();go('workspace')}catch(e){error.value=e.message}
     },!!state.value.busy)]))]);
 }};

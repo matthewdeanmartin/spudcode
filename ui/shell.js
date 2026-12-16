@@ -29,12 +29,17 @@ pages.credits=()=>panel('Credits',[
   h('p','SpudCode is developed by Matthew Martin. Thank you to the authors whose work ships with it.'),
   ...[...credits,...(demoSite?[]:[['smol-toml · Squirrel Chat and contributors','The installed app reads managed profiles with this BSD-3-Clause runtime library.']])].map(([name,text])=>h('section',{class:'credit'},[h('h2',name),h('p',text)])),
   link('licenses','Read the license notices')]);
-pages.licenses=()=>panel('Licenses',Object.entries(about.value.licenses).map(([k,v])=>h('details',{class:'credit'},[h('summary',k),h('pre',v)])));
+const terms={SpudCode:'MIT',SmallCode:'MIT',Vue:'MIT',USWDS:'Public domain / CC0-1.0 · see exceptions',
+  'SIL Open Font License':'OFL-1.1 · Source Sans Pro and Merriweather','smol-toml':'BSD-3-Clause'};
+const context=ref({});
+const refreshContext=()=>api('state',{after:Number.MAX_SAFE_INTEGER}).then(s=>context.value=s).catch(()=>{});
+pages.licenses=()=>panel('Licenses',Object.entries(about.value.licenses).map(([k,v])=>h('details',{class:'credit'},[h('summary',[k,h('span',{class:'term'},terms[k])]),h('pre',v)])));
 function mount(){
   const initial=demoSite?'home':'workspace';
   function sync(){
     const id=location.hash.slice(2);
     route.value=Object.hasOwn(pages,id)?id:initial;
+    refreshContext();
     window.scrollTo(0,0);
   }
   sync();
@@ -42,7 +47,10 @@ function mount(){
   api('about').then(v=>about.value=v).catch(e=>about.value={hash:e.message,licenses:{}});
   createApp({setup(){return ()=>[
     h('header',h('div',{class:'wrap row'},[
-      h('strong',{class:'brand'},'🥔 SpudCode'),h('span',{class:'subtitle'},demoSite?'Interactive demo':'Local coding assistant')
+      h('strong',{class:'brand'},'🥔 SpudCode'),h('div',{class:'identity'},[
+        h('a',{href:'#/projects'},'Project · '+(context.value.name||'Choose project')),
+        h('a',{href:'#/models'},'Model · '+(context.value.model||(demoSite?'Choose model':'Auto')))
+      ]),h('span',{class:'subtitle'},demoSite?'Interactive demo':'Local coding assistant')
     ])),
     h('nav',{'aria-label':'Main'},h('div',{class:'wrap'},Object.entries({
       home:'Home',workspace:'Workspace',projects:'Projects',files:'Files',bench:'Benchmarks',models:'Models'

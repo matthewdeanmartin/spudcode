@@ -106,8 +106,8 @@ main.wrap.panel{display:block;width:100%;overflow-wrap:anywhere}
 .runGrid{display:grid;grid-template-columns:minmax(15rem,1fr) minmax(0,2fr);gap:2rem}
 .panel .runItem{padding:.6rem;margin:0;width:100%;border-bottom:1px solid #a9aeb1}
 .runItem.selected{background:#e7f6f8;border-left:5px solid #005ea2}
-.runGrid section:first-child{max-height:74vh;overflow:auto}.inspect{min-width:0}
-@media(max-width:48rem){.runGrid{grid-template-columns:1fr}.runGrid section:first-child{max-height:14rem}}
+.runGrid>section:first-child{overflow:auto;min-height:0;contain:size}.inspect{min-width:0}
+@media(max-width:48rem){.runGrid{grid-template-columns:1fr}.runGrid>section:first-child{contain:none;max-height:14rem}}
 
 .inspect .frame{padding:1rem;background:#e7f6f8;border-left:5px solid #005ea2;margin:.75rem 0}
 .inspect pre{max-height:17rem;overflow:auto}
@@ -127,3 +127,10 @@ td,th{border-bottom:1px solid #a9aeb1;padding:.4rem}
 .scores strong{display:block;font:700 2rem "Merriweather Web",Georgia,serif;color:#162e51;margin:.5rem 0}
 .scores p{font-size:1.04rem}
 @media(max-width:48rem){.lead,.scores{grid-template-columns:1fr;gap:1rem}.panel .usa-button{white-space:normal;overflow-wrap:anywhere}.panel h1{font-size:1.65rem}}
+
+.identity{display:flex;gap:.4rem 1.5rem;flex-wrap:wrap;min-width:0}
+.identity a{color:white;overflow-wrap:anywhere}
+header .row{flex-wrap:wrap;padding-block:.85rem}
+.term{display:inline-block;color:#1b1b1b;margin-left:1rem}
+nav+div>.wrap:first-child{padding-top:1.6rem}
+@media(max-width:48rem){.identity{order:3;flex-basis:100%}}

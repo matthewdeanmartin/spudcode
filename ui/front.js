@@ -16,9 +16,11 @@ pages.home=()=>panel('Small projects on local hardware',[
       h('p',[h('a',{href:'./docs/'},'Read the guide')]),h('a',{href:'https://github.com/matthewdeanmartin/spudcode'},'Installation and source')])
   ]),
   h('h2','Recorded experiments'),
+  h('p','Each of 10 models gets one attempt at 9 acceptance checks. Missing submissions count as zero. A turn limit can end a run even when all checks pass.'),
   h('div',{class:'scores'},groups.map(([group,task,mode,note])=>{
     const rows=records.filter(r=>r.id.startsWith(group+'-'));
-    return h('section',[h('b',task+' · '+mode),h('strong',rows.reduce((sum,r)=>sum+(r.score||0),0)+' / 90'),h('p',note),
+    return h('section',[h('b',task+' · '+mode),h('strong',rows.reduce((sum,r)=>sum+(r.score||0),0)+' / 90'),h('b','Acceptance checks passed'),h('p',note),
+      h('p',rows.filter(r=>r.score===9).length+' perfect scores'),
       h('p',rows.filter(r=>r.score!=null).length+' submissions · '+rows.filter(r=>r.stopReason==='turn_budget').length+' turn limits')]);
   })),
   h('p','One attempt per model and condition. Missing submissions earn no points. The blog score measures the store only.'),

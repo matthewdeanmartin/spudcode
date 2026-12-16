@@ -55,7 +55,7 @@ pages.workspace={setup(){
       fresh&&current?button('Create project',()=>action(async()=>{
         starting.value=true;
         try{
-          await api('template',{id:current.id,name:projectName.value});
+          await api('template',{id:current.id,name:projectName.value});refreshContext();
           state.value=await api('state');
           selection.value='';
         }finally{starting.value=false}
