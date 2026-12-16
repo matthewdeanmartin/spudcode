@@ -1,5 +1,28 @@
 # Benchmarks
 
+## Analytics
+
+Open **Analytics** in the main navigation. The page uses benchmark summaries, separate from project sessions. The published data contains the 110 replays plus ten [earlier Second Date grades](https://github.com/matthewdeanmartin/spudcode/blob/main/bench/results/spud-s6.md). The baseline pairs sprint 6 for Second Date with sprint 7 for Kiosk. The sprint 22 greeting and neutral variants used the same harness with different starter files.
+
+| Report | How to use it |
+| --- | --- |
+| Harness trends | Follow the mean number of passing checks for each app. Select one model or keep the same models across stages. Matching is per challenge. |
+| Model frontier | Choose a challenge and harness. Select a point to inspect a model. A model qualifies when no other measured model is faster with at least the same score, or scores higher in the same time. A timed submission is required. |
+| Compare runs | Choose two conditions. The summary weighs matched models equally. Green indicates more checks or less time. Red indicates fewer checks or more time. Swap the direction to reverse the comparison. |
+| Cross-tabs | Compare models by harness or challenge, or count stop reasons by harness. Sort on a column and select score, speed, cost, tool usage or another measure. |
+
+### Adding your runs
+
+In the installed app, run a benchmark and choose **Analytics → Refresh**. Use **Data** to switch between published results and your own results by provider. Once you have OpenRouter runs you can also compare those with the published series. Only summaries ever feed the charts. **Export data CSV** saves the entire selected data source, including attempts outside the current report filters. Local model identifiers may include machine paths. Review before sharing.
+
+New single benchmarks record a Git revision when available, UTC start time, provider, strategy, time limit, guidance and batching settings. The OpenRouter cohort script also writes summary files under the ignored `.smallcode/benchmarks/analytics/` directory. Historical replay data is bundled separately. Earlier personal summaries without build or provider metadata are labeled unknown. A Git revision identifies the committed checkout and cannot distinguish uncommitted edits.
+
+Results group by build, UTC day and settings. To compare repeats on the same day, check **Separate repeat attempts**. Attempt numbers follow start order within each model and challenge. They do not guarantee identical seeds. Otherwise a cell averages scores across attempts and uses median elapsed time. The trend gives each model equal weight. Missing submissions contribute zero. A numeric zero may also come from submitted code that passed nothing. Cancelled, unfinished and failed jobs are excluded. A graded attempt can still have a provider error or hit a deadline. Missing timing and cost data stay blank.
+
+Treat these comparisons as observations. Different tools, prompts, models, network conditions and provider routing can all move the lines. Kiosk evaluates storage behavior only. Estimated Granite seconds, where recorded, use the [same-work projection](./fast-feedback.md).
+
+## Running a benchmark
+
 The public demo has 110 recorded OpenRouter attempts across two tasks. The first 30 compare guided runs with a tool-only baseline. Another 40 pair greeting examples with neutral starters across ten models and two tasks. Filter by **Greeting** or **Neutral**, select a run and choose **Compare** to inspect the matching attempt. Another 20 add project instructions to the neutral templates. Filter by **Skills** and use **Compare neutral starter**. These experiments used different harness versions. Compare starters within the paired experiment. Compare tool choices, inspect a failed patch and look at elapsed time. Missing submissions count as zero. The kiosk score measures the data store. Review the starter-file indicators as well. The test report shows whether the project's tests caught a deliberately broken store. An untouched test file can pass without testing the requested features. A single attempt cannot establish which model is best.
 
 For a new run, use **Benchmarks** or `/bench` in the installed sandbox after setup. Choose a model from the active [local or OpenRouter provider](./fast-feedback.md), Second Date or the kiosk blog, a strategy and a time limit of 1–766 seconds. Each starts a fresh Docker project.

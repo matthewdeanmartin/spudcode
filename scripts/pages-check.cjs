@@ -112,12 +112,39 @@ async function check(){
     await page.locator('.projectPicker select').selectOption('Kiosk demo');
     await page.waitForFunction(()=>document.querySelector('.projectPicker select')?.value==='Kiosk demo'&&document.querySelectorAll('.conversations select option').length===2);
     assert.equal(await page.locator('.conversations select option').count(),2);
+    await link('Analytics');
+    const report=page.locator('.analytics');
+    await report.getByText(/120 attempts/).waitFor();
+    const tab=name=>report.getByRole('button',{name,exact:true}).click();
+    assert.equal(await report.locator('.marker').count(),12);
+    await report.getByLabel('Model',{exact:true}).selectOption('ibm-granite/granite-4.2-8b');
+    assert.match(await report.locator('tbody tr').last().innerText(),/6/);
+    await tab('Compare runs');
+    assert.match(await report.locator('.reportNumbers').innerText(),/−2.5/);
+    await report.getByLabel('Challenge',{exact:true}).selectOption('dating');
+    assert.match(await report.locator('.reportNumbers').innerText(),/\+4.6/);
+    await tab('Swap');
+    assert.match(await report.locator('.reportNumbers').innerText(),/−4.6/);
+    await tab('Model frontier');
+    await report.getByLabel('Challenge',{exact:true}).selectOption('kiosk');
+    assert.equal(await report.locator('.onEdge').count(),3);
+    await report.locator('.scatter').first().press('Enter');
+    await tab('Cross-tabs');
+    await report.getByLabel('Measure',{exact:true}).selectOption('time');
+    await report.getByLabel('Layout',{exact:true}).selectOption('tasks');
+    assert.equal(await report.locator('thead th').count(),3);
+    await report.getByLabel('Layout',{exact:true}).selectOption('stops');
+    await report.getByText('turn budget',{exact:true}).waitFor();
+    const [csv]=await Promise.all([page.waitForEvent('download'),tab('Export data CSV')]);
+    const content=require('node:fs').readFileSync(await csv.path(),'utf8');
+    assert.equal(content.split('\n').length,121);
+    assert.ok(!content.includes('events'));
     await link('Credits');
     await page.getByText('SmallCode · Doorman11991').waitFor();
     await link('Licenses');
     assert.equal(await page.locator('.credit').count(),5);
     await page.setViewportSize({width:390,height:800});
-    for(const name of ['Home','Projects','Workspace','Files','Settings','Benchmarks','Credits']){
+    for(const name of ['Home','Projects','Workspace','Files','Settings','Benchmarks','Analytics','Credits']){
       await link(name);await page.waitForTimeout(120);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,name);
     }

@@ -3,10 +3,7 @@ const path=require('node:path'),fs=require('node:fs'),os=require('node:os');
 const {randomUUID}=require('node:crypto');
 const {LocalModel}=require('./model');
 const {run}=require('../../bench/spud');
-function summary(r){
-  const {id,model,app,mode,started,status,score,stopReason,elapsedMs,toolCalls}=r;
-  return {id,model,app,mode,started,status,score,stopReason,elapsedMs,toolCalls};
-}
+const {metadata,summary}=require('./metrics');
 class Benchmarks{
   constructor(root=path.join(os.homedir(),'.spudcode','runs'),runner=run){
     this.root=root;this.runner=runner;
@@ -33,7 +30,7 @@ class Benchmarks{
     fs.mkdirSync(this.root,{recursive:true,mode:0o700});
     const id=randomUUID(),controller=new AbortController();
     this.active=controller;
-    const r=this.current={id,model,app,mode,seconds,started:Date.now(),status:'running',events:[]};
+    const r=this.current={...metadata(),provider:client.provider||'local',id,model,app,mode,seconds,started:Date.now(),status:'running',events:[]};
     this.done=this.runner(client,e=>r.events.push(e),app,{provider:client.provider||'local',record:true,mode,budgetMs:seconds*1000,signal:controller.signal})
       .then(out=>{
         if(controller.signal.aborted)throw Error('Cancelled');

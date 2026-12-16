@@ -64,6 +64,7 @@
     if(running&&['switch','thread','run','select','edit','restore','reset'].includes(action))throw Error('Finish or stop the active turn first.');
     switch(action){
       case 'about':return about;
+      case 'analytics':return {rows:window.datasetSpud.analytics};
       case 'runs':return {rows:runs,busy:false};
       case 'benchmark':return runs.find(r=>r.id===x.id);
       case 'templates':return {items:templates};

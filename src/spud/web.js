@@ -11,6 +11,7 @@ const assets=new Map([
   ['/shell.js',['shell.js','text/javascript']],
   ['/projects.js',['projects.js','text/javascript']],
   ['/files.js',['files.js','text/javascript']],
+  ['/analytics.js',['analytics.js','text/javascript']],
   ['/bench.js',['bench.js','text/javascript']],
   ['/viewer.css',['viewer.css','text/css']],
   ['/viewer.js',['viewer.js','text/javascript']],
@@ -27,6 +28,9 @@ async function listen({router=new (require('./router').Router)(),strategy,launch
   let browser;
   const info=require('./public').about();
   const recorded=require('../../ui/runs.json').concat(require('../../ui/template-runs.json'),require('../../ui/skill-runs.json'),require('../../ui/tdd-runs.json'));
+  const metrics=require('./metrics');
+  const published=metrics.published(recorded);
+  const batches=new (require('./benchmarks').Benchmarks)(path.resolve(__dirname,'../../.smallcode/benchmarks/analytics'));
   const jobs=library&&new (require('./jobs').Jobs)(library);
   const bench=new (require('./benchmarks').Benchmarks)();
   const catalog=require('./catalog');
@@ -90,6 +94,11 @@ async function listen({router=new (require('./router').Router)(),strategy,launch
         events:Threads.page(events,input),files:tools.project?.names||[]
       });
       if(req.url==='/templates')return json(200,{items:catalog.catalog.map(t=>({...t,files:catalog.filesFor(t.id)}))});
+      if(req.url==='/analytics'){
+        const rows=[...bench.list(),...batches.list()];
+        const personal=metrics.personal(rows);
+        return json(200,{rows:[...published,...personal],excluded:rows.length-personal.length});
+      }
       if(req.url==='/runs')return json(200,{rows:[...bench.list(),...recorded.map(({events,...row})=>row)],busy:!!bench.active});
       if(req.url==='/benchmark')return json(200,recorded.find(r=>r.id===input.id)||bench.read(input.id));
       if(req.url==='/stop-bench'){bench.cancel();return json(200,{})}

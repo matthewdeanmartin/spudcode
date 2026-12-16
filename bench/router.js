@@ -17,6 +17,10 @@ async function main(args){
   if(!key)throw Error('Missing OpenRouter key in ../.env');
   const base=path.resolve(__dirname,'../.smallcode/benchmarks');
   fs.mkdirSync(base,{recursive:true});
+  const {metadata,summary}=require('../src/spud/metrics');
+  const build=metadata();
+  const stats=path.join(base,'analytics');
+  fs.mkdirSync(stats,{recursive:true,mode:0o700});
   const dir=fs.mkdtempSync(path.join(base,'spud-'+app+'-'));
   console.log(dir);
   async function consume(){
@@ -28,6 +32,8 @@ async function main(args){
         const json=JSON.stringify(r,null,2);
         if(json.includes(key))throw Error('Unexpected credential in output');
         fs.writeFileSync(path.join(dir,id.replace('/','-')+'.json'),json+'\n',{flag:'wx'});
+        const row=summary({...r,...build,id:require('node:crypto').randomUUID(),seconds:766,started:start,status:'finished'});
+        fs.writeFileSync(path.join(stats,row.id+'.summary.json'),JSON.stringify(row),{flag:'wx',mode:0o600});
         console.log(id,r.score??'missing',r.stopReason,r.elapsedMs,r.toolCalls,r.trace.at(-1)?.status);
         if(r.score===null||r.stopReason==='error')process.exitCode=1;
       }catch(e){console.error(id,'runner failed',e.name,Date.now()-start);process.exitCode=2}

@@ -243,3 +243,78 @@ nav+div>.wrap:first-child{padding-top:1.6rem}
 .facts,.jump{margin-top:.5rem}
 .jump button{font-size:.94rem;white-space:normal;text-align:left}
 .taskLog button{overflow-wrap:anywhere}
+
+/* Benchmark analytics */
+.analytics{min-width:0;--ink:#162e51;--sea:#00778c;--rust:#a44914}
+.analytics .reportHead,.analyticsFilters,.reportTabs{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.35rem}
+.analytics .reportHead{margin:-.65rem 0 1.25rem;color:#454540}
+.analytics .reportHead strong{margin-right:auto}
+.panel .reportHead label{display:flex;align-items:center;gap:.6rem;margin:0}
+.panel .reportHead select{width:auto;margin:0}
+.reportTabs{gap:0;border-bottom:2px solid #005ea2}
+.reportTabs button,.reportLink{background:white;color:#005ea2;font:inherit;font-weight:bold;border:0;cursor:pointer}
+.reportTabs button{padding:.7rem 1.1rem}
+.reportTabs button[aria-pressed=true]{color:white;background:#005ea2}
+.reportTabs button:hover,.reportLink:hover{text-decoration:underline}
+.reportLink{padding:.2rem 0;text-align:left;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.analyticsFilters{background:#f0f5fa;align-items:end;padding:1rem 1.2rem;margin:0 0 1.6rem}
+.panel .analyticsFilters label{margin:0;min-width:0;max-width:100%;flex:1 1 12rem;color:var(--ink);font-size:1rem}
+.panel .analyticsFilters select{margin-top:.25rem;font-weight:400;height:2.7rem;padding-right:2.2rem}
+.panel .analyticsCheck{display:flex;align-items:center;gap:.55rem;min-height:2.7rem}
+.analyticsCheck input{accent-color:#005ea2;width:1.25rem;height:1.25rem;flex-shrink:0}
+.panel .analyticsFilters button{margin:0}
+.analytics h2{font-size:1.42rem}
+.analytics .reportNote,.analytics .method{color:#454540;font-size:1.02rem;margin:.85rem 0 1rem}
+.analytics .method{border-top:2px solid #a9aeb1;padding-top:1rem;margin-top:2rem;max-width:85ch}
+.analytics .trendLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(15rem,23%);gap:1.75rem;margin-top:1rem;align-items:center}
+.analytics .reportPlot{max-width:100%;min-width:0;overflow-x:auto}
+.reportPlot svg{display:block;width:100%;height:auto;min-width:35rem;max-height:27rem}
+.reportPlot text{font:14px "Source Sans Pro Web",sans-serif;fill:#454540}
+.reportPlot .chartUnit{font-weight:bold;fill:var(--ink)}
+.reportPlot .gridLine{stroke:#dfe1e2;stroke-width:1}
+.reportPlot .series,.reportPlot .frontLine{stroke-width:3;fill:none}
+.reportPlot .series.kiosk,.reportPlot .frontLine{stroke:var(--sea)}
+.reportPlot .series.dating{stroke:var(--rust);stroke-dasharray:7 4}
+.reportPlot .marker{stroke:white;stroke-width:1.5}
+.reportPlot .marker.kiosk,.reportPlot .onEdge circle{fill:var(--sea)}
+.reportPlot .marker.dating{fill:var(--rust)}
+.reportPlot .scatter{cursor:pointer}
+.reportPlot .scatter text{fill:white;font-size:12px;font-weight:bold;pointer-events:none}
+.reportPlot circle{fill:#565c65;stroke:white;stroke-width:1.5}
+.reportPlot .picked circle,.reportPlot .scatter:focus circle{stroke:#ffbe2e;stroke-width:4}
+.trendKey{background:#f0f5fa;padding:0 1rem;font-size:1rem}
+.trendKey>div{padding:1rem 0}
+.trendKey>div+div{border-top:1px solid #a9aeb1}
+.trendKey .peak{display:block;color:var(--ink);font-size:1.65rem}
+.legend{display:flex;align-items:center;gap:.5rem}
+.legend:before{content:"";width:.8rem;height:.8rem;background:var(--sea);border-radius:50%}
+.legend.dating:before{background:var(--rust);border-radius:0}
+.analytics .reportNumbers{display:flex;flex-wrap:wrap;color:var(--ink);gap:.9rem 1.75rem;border-block:1px solid #a9aeb1;padding:1rem 0}
+.reportNumbers div{flex:1 0 7rem}
+.reportNumbers dd{font-size:1.65rem;font-weight:bold;margin:0}
+.analytics .gain{color:#216e1f}.analytics .loss{color:#b50909}.analytics .same{color:#565c65}
+.analytics .dataScroll{max-width:100%;overflow:auto;margin:1rem 0}
+.analytics table{width:100%;border-collapse:separate;border-spacing:0;font-size:1rem;font-variant-numeric:tabular-nums}
+.analytics caption{text-align:left;color:var(--ink);font-size:1.15rem;font-weight:bold;padding:.5rem 0}
+.analytics th,.analytics td{padding:.62rem .75rem;text-align:right;min-width:5.5rem;border-bottom:1px solid #dfe1e2;overflow-wrap:normal}
+.analytics td{white-space:nowrap}
+.analytics th:first-child{position:sticky;left:0;text-align:left;min-width:10rem;background:white;max-width:16rem;overflow-wrap:anywhere}
+.analytics thead th,.analytics thead th:first-child{background:#162e51;color:white}
+.analytics tbody tr:hover>*{background:#f0f5fa}
+.modelName small{display:block;color:#565c65;font-weight:400}
+.analytics .heat{display:block;text-align:center;margin:-.45rem -.55rem;padding:.65rem .4rem;font-weight:bold}
+.heat.level0{background:#f0f5fa}.heat.level1{background:#b8dbe0}.heat.level2{background:#73b3bf}
+.heat.level3{background:#00778c;color:white}.heat.level4{background:#164e63;color:white}
+.analytics .noResults{background:#faf3d1;padding:1rem}
+@media(max-width:52rem){
+  .analytics .trendLayout{grid-template-columns:minmax(0,1fr);gap:.5rem}
+  .analytics .trendKey{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+  .analytics .trendKey>div+div{border:none}
+  .reportTabs button{flex:1 0 50%;padding:.65rem .2rem;font-size:1rem}
+  .analytics .reportHead strong{width:100%}
+  .analytics th:first-child{min-width:7.5rem;max-width:9rem}
+  .analytics .reportHead label{width:100%}
+}
+
+.widePlot svg{width:auto}
+.reportPlot .leader{stroke:#565c65;stroke-width:1.5}

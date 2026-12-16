@@ -1,0 +1,35 @@
+'use strict';
+// Explicitly project historical results. Never package a prompt, trace or project.
+function costOf(trace){
+  const costs=trace?.map(call=>call.cost).filter(Number.isFinite);
+  return costs?.length?costs.reduce((a,b)=>a+b,0):undefined;
+}
+function published(runs){
+  const earlier=require('../../bench/results/spud-s6.json').map(r=>({
+    ...r,app:'dating',mode:'baseline',cost:costOf(r.trace)
+  }));
+  const tags={guided:'S9',Greeting:'S22 control',Neutral:'S22',Skills:'S23',TDD:'S27'};
+  const order=['baseline',...Object.keys(tags)];
+  return [...earlier,...runs].map(({app,mode,model,score,elapsedMs,toolCalls,cost,stopReason,providerError})=>({
+    app,model,score,elapsedMs,toolCalls,cost,stopReason,providerError,
+    stage:mode==='baseline'?'Agent':mode==='guided'?'Guided':mode,
+    revision:mode==='baseline'?(app==='dating'?'S6':'S7'):tags[mode],
+    order:order.indexOf(mode),source:'Published',provider:'openrouter'
+  }));
+}
+function metadata(){
+  return {revision:require('./public').about().hash,adaptive:process.env.SPUD_BATCH_MODE!=='all',teaching:process.env.SPUD_TEACH==='1'};
+}
+function summary(r){
+  const {id,model,app,mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching}=r;
+  return {id,model,app,mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching,
+    cost:r.cost??costOf(r.trace),graniteMs:r.graniteMs??r.events?.at(-1)?.granite?.ms};
+}
+function personal(rows){
+  return rows.filter(r=>r.status==='finished').map(r=>{
+    const {app,model,score,elapsedMs,toolCalls,cost,stopReason,provider,revision,adaptive,teaching,seconds,mode,started,graniteMs}=r;
+    return {app,model,score,elapsedMs,toolCalls,cost,stopReason,provider:provider||'unknown',source:'My runs',
+      revision:revision||'unknown',adaptive,teaching,seconds,stage:mode,order:started,graniteMs};
+  });
+}
+module.exports={published,personal,metadata,summary};

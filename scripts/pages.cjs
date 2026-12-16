@@ -7,6 +7,7 @@ const read=name=>fs.readFileSync(path.join(root,'ui',name));
 const integrity=b=>'sha384-'+crypto.createHash('sha384').update(b).digest('base64');
 function build(dest){
   const data={about:about(true),templates:catalog.map(t=>({...t,files:filesFor(t.id)})),runs:require('../ui/runs.json').concat(require('../ui/template-runs.json'),require('../ui/skill-runs.json'),require('../ui/tdd-runs.json'))};
+  data.analytics=require('../src/spud/metrics').published(data.runs);
   const output={
     'vue.js':read('vendor/vue.js'),
     'data.js':'window.datasetSpud='+JSON.stringify(data).replaceAll('<','\\u003c')+';\n',
@@ -17,7 +18,7 @@ function build(dest){
   for(const font of ['sourcesanspro-regular-webfont','sourcesanspro-bold-webfont','Latin-Merriweather-Bold'])
     output[font+'.woff2']=read('vendor/uswds/'+font+'.woff2');
   output['session.js']=require('./browser-session.cjs')();
-  const scripts=['vue','data','demo','shell','projects','files','bench','replay','viewer','session','eliza','app','front'].map(n=>n+'.js');
+  const scripts=['vue','data','demo','shell','projects','files','bench','analytics','replay','viewer','session','eliza','app','front'].map(n=>n+'.js');
   for(const f of scripts)output[f]??=read(f);
   const csp="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
   output['index.html']=`<!doctype html>
