@@ -23,6 +23,19 @@ class Session {
     this.maxTools=maxTools;
     this.history=[];
   }
+  manualEdit(path,change){
+    if(this.active||!this.revisions)throw Error('Cannot edit now');
+    this.tools.project.read(path);
+    const before=this.revisions.capture('Before manual edit');
+    if(!change())return;
+    this.undoId=before.id;
+    this.revisions.capture('Manual edit');
+    this.verification=null;
+    this.history=[];
+    this.pending=null;
+    this.persist?.();
+    this.emit('edit',{text:'Edited '+path+' · recheck before delivery.'});
+  }
   restore(id=this.undoId){
     if(this.active||!this.revisions)throw Error('Cannot restore now');
     const prior=this.revisions.capture('Before restore');

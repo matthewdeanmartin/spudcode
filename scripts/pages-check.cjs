@@ -19,6 +19,14 @@ async function check(){
     await page.evaluate(()=>document.fonts.ready);
     if(process.env.SCREEN)await page.screenshot({path:process.env.SCREEN});
     const link=name=>page.getByRole('link',{name,exact:true}).click();
+    await link('Models');
+    await page.getByText('Eliza · 0B',{exact:true}).click();
+    await page.getByRole('dialog').getByText('Cancel').click();
+    await page.getByText('Eliza · 0B',{exact:true}).click();
+    await page.getByText('Continue',{exact:true}).click();
+    await page.getByText('Run Eliza').click();
+    await page.getByText(/Stopped · (answered|failed_check|stalled|turn_budget)/).waitFor({timeout:11000});
+    assert.match(await page.locator('main').innerText(),/Checks failed/);
     await link('Benchmarks');
     await page.locator('.timeline button').first().waitFor();
     assert.equal(await page.locator('.runItem').count(),30);

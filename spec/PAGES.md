@@ -1,7 +1,8 @@
 # Public demo and local workspace
 
 Run npm run demo:pages for the loopback preview under /spudcode/.
-Run npm run build:pages to build dist/pages. The site uses relative asset
+Run npm run docs:setup and npm run build:pages to assemble the static demo
+and VitePress guide under dist/site. The site uses relative asset
 URLs and hash navigation. It works at a repository subpath. The only
 deployment artifact is the generated directory. No Node server, provider
 credentials, npm installation or browser automation library ships in it.
@@ -10,6 +11,9 @@ The static adapter offers disposable browser projects, manual edits and
 recorded experiments. It does not run submitted code. Browser storage is
 local to the origin and can be cleared. Use fictional samples on shared
 machines. Optional Chrome prompting starts only on explicit interaction.
+Eliza is exclusive to the static demo. It feeds keyword-based random tool
+calls through the shared session and workflow on a disposable one-line file.
+A text comparison replaces execution. No practice session enters benchmark data.
 The installed app handles Docker and locally served models.
 
 ## What is public
@@ -34,7 +38,7 @@ Live projects and local benchmarks sit outside the checkout by default.
 The workflow builds without provider access. Pull requests run checks
 without deploying. Only main may deploy after tests, lock verification
 and the offline zizmor audit pass. The build records SHA-256 checksums
-and embeds SHA-384 integrity attributes. The deploy job alone holds
+for the full site and embeds SHA-384 integrity attributes on demo scripts and styles. The deploy job alone holds
 Pages and OIDC write permissions. Configure the repository's Pages source
 as GitHub Actions for publication. The footer identifies the build commit.
 A source checkout without Git reports an unversioned build.

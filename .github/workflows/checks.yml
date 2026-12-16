@@ -52,12 +52,13 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: node scripts/pages.cjs
-      - run: cd dist/pages && sha256sum -c SHA256SUMS
+      - run: npm run docs:setup
+      - run: npm run build:pages
+      - run: cd dist/site && sha256sum -c SHA256SUMS
       - uses: actions/upload-pages-artifact@v5.0.0
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
-          path: dist/pages
+          path: dist/site
   deploy:
     needs: [checks, audit, build]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

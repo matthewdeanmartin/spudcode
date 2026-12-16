@@ -109,14 +109,7 @@ async function listen({library,prior,name,tools,model,fallback,mode,stack='pytho
       if(req.url==='/snapshot'&&tools.project)return json(200,{files:tools.project.snapshot(),name:session.name,version:require('./revisions').digest(tools.project.snapshot())});
       if(req.url==='/edit'&&tools.project){
         if(input.version!==require('./revisions').digest(tools.project.snapshot()))throw Error('Project changed. Reopen before editing.');
-        tools.project.read(input.path);
-        const before=session.revisions.capture('Before manual edit');
-        if(tools.project.write(input.path,input.content)){
-          session.undoId=before.id;session.revisions.capture('Manual edit');
-          session.verification=null;session.history=[];session.pending=null;
-          session.persist?.();
-          session.emit('edit',{text:'Edited '+input.path+' · recheck before delivery.'});
-        }
+        session.manualEdit(input.path,()=>tools.project.write(input.path,input.content));
         return json(200,{error:session.saveError});
       }
       if(req.url==='/check')return json(200,await session.verify());

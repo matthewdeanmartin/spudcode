@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 'use strict';
-const readline=require('node:readline');
-const {Session}=require('../src/spud/session');
 const {LocalModel}=require('../src/spud/model');
-const {render,clean}=require('../src/spud/events');
+const {clean}=require('../src/spud/events');
 
 function options(args) {
   const opt={mode:'sandbox',include:[],endpoint:process.env.SPUD_ENDPOINT||process.env.SMALLCODE_BASE_URL||'http://127.0.0.1:18800/v1'};
@@ -27,22 +25,37 @@ function options(args) {
   return opt;
 }
 async function main(){
-  const opt=options(process.argv.slice(2));
+  const args=process.argv.slice(2);
+  if(process.stdin.isTTY&&/^--(name|open|template|mode|model|endpoint|task|stack|include|fallback|secondary)$/.test(args.at(-1))){
+    const rl=require('node:readline/promises').createInterface({input:process.stdin,output:process.stdout});
+    try{
+      if(args.at(-1)==='--open')console.table(new (require('../src/spud/library').Library)().list());
+      if(args.at(-1)==='--template')console.table(require('../src/spud/catalog').catalog.map(({id,title})=>({id,title})));
+      args.push((await rl.question(args.at(-1).slice(2)+' › ')).trim());
+    }finally{rl.close()}
+  }
+  const opt=options(args);
   if(opt.help)return console.log('spud [--classic|--web] [--mode sandbox|workspace|draft] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--name NAME | --open NAME] [--starter | --template ID | --templates] [--endpoint URL] [--model ID] [--fallback ID] [--secondary URL] [--task TEXT]');
   const {catalog}=require('../src/spud/catalog');
   const menu=()=>catalog.forEach((t,i)=>console.log(i+1,t.id,'·',t.title,'·',t.guide));
   if(opt.templates)return menu();
   const library=new (require('../src/spud/library').Library)();
   if(opt.open&&(opt.template||opt.name||opt.starter||opt.include.length||opt.stack))throw Error('Open a saved project without new files or stack flags');
-  const prior=opt.open?library.read(opt.open):null;
+  let prior=opt.open?library.read(opt.open):null;
   if(prior)Object.assign(opt,{name:prior.name,template:prior.template,stack:prior.stack});
   if(process.stdin.isTTY&&!opt.web&&!opt.task&&!opt.stack&&!opt.starter&&!opt.include.length&&opt.mode!=='draft'){
     menu();
+    const saved=library.list().filter(p=>!p.invalid);
+    if(saved.length&&!opt.name)console.log('O · Open a saved project');
     const chooser=require('node:readline/promises').createInterface({input:process.stdin,output:process.stdout});
     try{
       const choice=(await chooser.question('New project · number or ID (Enter for empty Python workspace) › ')).trim();
-      if(choice)opt.template=catalog[Number(choice)-1]?.id||choice;
-      if(choice&&!opt.name)opt.name=(await chooser.question('Project name › ')).trim();
+      if(choice.toLowerCase()==='o'&&saved.length&&!opt.name){
+        saved.forEach((p,i)=>console.log(i+1,p.name));
+        const answer=(await chooser.question('Saved project · number or name › ')).trim();
+        prior=library.read(saved[Number(answer)-1]?.name||answer);
+        Object.assign(opt,{name:prior.name,template:prior.template,stack:prior.stack});
+      }else if(choice)opt.template=catalog[Number(choice)-1]?.id||choice;
     }finally{chooser.close()}
   }
   if(opt.template&&!opt.name&&process.stdin.isTTY&&!opt.task){
@@ -60,50 +73,17 @@ async function main(){
     process.on('SIGINT',()=>app.close());
     return;
   }
-  const session=new Session({model,tools,fallback,sink:e=>{const text=render(e);if(text)console.log(text)}});
+  const interactive=require('../src/spud/console');
+  const session=interactive.create(model,tools,fallback);
   if(opt.name)library.attach(session,opt.name,prior);
-  process.on('SIGINT',()=>session.cancel());
   if(opt.task){
+    process.on('SIGINT',()=>session.cancel());
     const r=await session.run(opt.task);
     if(tools.project)console.log(JSON.stringify(tools.project.snapshot()));
     if(r.reason!=='answered')process.exitCode=1;
     return;
   }
-  console.log('SpudCode · '+opt.mode+' · '+model.endpoint+' · /help');
-  const rl=readline.createInterface({input:process.stdin,output:process.stdout,prompt:'› '});
-  rl.on('SIGINT',()=>session.active?session.cancel():rl.close());
-  if(process.stdin.isTTY && !rl.closed)rl.prompt();
-  for await(const line of rl){
-    const text=line.trim();
-    try{
-      if(['/quit','/q'].includes(text))break;
-      else if(text==='/model')console.log(clean((await session.model.models(new AbortController().signal)).join('\n')));
-      else if(text.startsWith('/model ')){
-        const id=text.slice(7).trim();
-        if(!(await session.model.models(new AbortController().signal)).includes(id))throw Error('Model not served');
-        session.model.id=id;
-      }else if(text==='/stats')console.log(opt.mode,clean(session.model.id||'auto'),session.history.length,'messages');
-      else if(text==='/resume'){
-        if(!session.pending)throw Error('No pending handoff');
-        const next=fallback||session.model;
-        await next.connect(new AbortController().signal);
-        session.model=next;
-        await session.run(session.pending);
-      }
-      else if(text==='/check')await session.verify();
-      else if(text==='/history')console.table(session.revisions?.list()||[]);
-      else if(text==='/undo')session.restore();
-      else if(text.startsWith('/restore '))session.restore(Number(text.slice(9)));
-      else if(/^\/diff( |$)/.test(text)&&session.revisions)console.log(clean(session.revisions.diff(Number(text.slice(6))||session.undoId)));
-      else if(text==='/files')console.log(tools.project?.names.join(', ')||'No files');
-      else if(text.startsWith('/show ')&&tools.project)console.log(clean(tools.project.read(text.slice(6))));
-      else if((text==='/save'||text.startsWith('/save '))&&tools.project)console.log('Exported to '+tools.project.save(text.slice(6).trim()||process.cwd(),session.name?require('../src/spud/library').slug(session.name):undefined));
-      else if(text==='/clear')session.history=[];
-      else if(text.startsWith('/'))console.log('/model [ID] · /stats · /resume · /check · /history · /diff [ID] · /undo · /restore ID · /files · /show NAME · /save [directory] · /clear · /quit · Ctrl+C cancels');
-      else if(text)await session.run(text);
-    }catch(e){console.error(clean(e.message))}
-    if(process.stdin.isTTY && !rl.closed)rl.prompt();
-  }
+  await interactive.start(session,opt.mode,library);
 }
 if(require.main===module)main().catch(e=>{console.error(clean(e.message));process.exitCode=1});
 module.exports={options};

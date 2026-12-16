@@ -10,10 +10,10 @@ pages.home=()=>panel('Small projects on local hardware',[
     h('section',[
       h('h2','Watch a coding agent at work'),
       h('p','Follow a real run, inspect failed edits and compare tool choices across ten models. Or create a sample project and edit its files in this browser.'),
-      button('Explore benchmark runs',()=>go('bench')),button('Create a project',()=>go('projects'),false,'usa-button--outline')
+      button('Try demo models',()=>go('models')),button('Explore benchmark runs',()=>go('bench')),button('Create a project',()=>go('projects'),false,'usa-button--outline')
     ]),
     h('aside',[h('h2','About this demo'),h('p','No account or server required. The recorded runs used OpenRouter. Your samples stay in this browser. Live Docker checks and hardware benchmarks require the installed app.'),
-      h('a',{href:'https://github.com/matthewdeanmartin/spudcode'},'Installation and source')])
+      h('p',[h('a',{href:'./docs/'},'Read the guide')]),h('a',{href:'https://github.com/matthewdeanmartin/spudcode'},'Installation and source')])
   ]),
   h('h2','Recorded experiments'),
   h('div',{class:'scores'},groups.map(([group,task,mode,note])=>{
@@ -65,4 +65,5 @@ pages.models={setup(){
     ]):null,link('bench','Browse recorded benchmarks')
   ]);
 }};
+pages.models=demoModels(pages.models);
 mount();

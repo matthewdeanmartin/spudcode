@@ -1,0 +1,22 @@
+import {defineConfig} from 'vitepress'
+export default defineConfig({
+  title:'SpudCode',
+  description:'Build a small app with a small local coding model.',
+  base:'/spudcode/docs/',
+  srcExclude:['next/**','node_modules/**'],
+  // Preserve repository-relative media links in the Markdown on GitHub.
+  vite:{plugins:[{
+    name:'spud-tour-paths',enforce:'pre',
+    transform(source,id){
+      if(id.endsWith('/tour.md'))return source.replace('href="./public/media/', 'href="/spudcode/docs/media/').replaceAll('./public/media/','/media/')
+    }
+  }]},
+  themeConfig:{
+    nav:[{text:'Interactive demo',link:'https://matthewdeanmartin.github.io/spudcode/'},
+      {text:'GitHub',link:'https://github.com/matthewdeanmartin/spudcode'}],
+    sidebar:[{text:'Getting started',link:'/'},{text:'Watch a run',link:'/tour'},
+      {text:'Projects and checks',link:'/projects'},{text:'Terminal commands',link:'/cli'},
+      {text:'Benchmarks',link:'/benchmarks'},{text:'Offline installation',link:'/offline'}],
+    search:{provider:'local'}
+  }
+})

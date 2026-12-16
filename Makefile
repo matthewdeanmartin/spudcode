@@ -1,0 +1,15 @@
+.PHONY: help setup web cli workspace terminal demo docs site test docker media
+help:
+	@npm run --silent help
+setup web cli docs test media:
+	@npm run $@
+workspace:
+	@npm run web:workspace
+terminal:
+	@npm run cli:workspace
+demo:
+	@npm run demo:pages
+site:
+	@npm run preview:site
+docker:
+	@npm run test:docker
