@@ -16,6 +16,7 @@ Use `/help` for the list. Interactive prompts can collect missing input. A final
 | `/sessions`, `/chat`, `/switch` | List, create or switch conversations in a named project |
 | `/rename`, `/archive`, `/transcript` | Rename or archive the active conversation or read an earlier transcript |
 | `/files`, `/show`, `/find` | List, inspect or search project files |
+| `/strategy guided` or `/strategy tdd` | Choose the workflow for an open project. TDD needs a sandboxed Python or JavaScript template. |
 | `/edit` | Replace one unique text fragment in a file |
 | `/check` | Run template checks in sandbox mode |
 | `/history`, `/diff [ID]` | List revisions or compare with a snapshot |
@@ -26,3 +27,5 @@ Use `/help` for the list. Interactive prompts can collect missing input. A final
 | Ctrl+C, `/quit` | Cancel an active turn or exit |
 
 For scripts, supply all options. `--task TEXT` runs one task and prints the snapshot. The web app adds a full text editor and visual side-by-side benchmark comparison. The CLI prints local traces and supports exact single-fragment edits.
+
+Example: `npm run cli -- --template python-cli --name Reports --strategy tdd`.

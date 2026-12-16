@@ -7,7 +7,7 @@ const help=[
   'Files      /files · /show [file] · /find [text] · /edit [file] · /check',
   'History    /history · /diff [ID] · /undo · /restore [ID]',
   'Sessions   /sessions · /chat · /switch · /rename · /archive · /transcript',
-  'Agent      /model [ID] · /stats · /clear · /resume · /quit · Ctrl+C cancels',
+  'Agent      /strategy [guided|tdd] · /model [ID] · /stats · /clear · /resume · /quit · Ctrl+C cancels',
   'Bench      /bench · /runs · /replay [ID]',
   'Type a task to ask the model. Leave an argument out for a prompt.'
 ].join('\n');
@@ -80,6 +80,7 @@ async function start(session,mode,library){
             session.model=next;
             await session.run(session.pending);break;
           }
+          case '/strategy':session.setStrategy(await choose('Workflow',['guided','tdd'],arg));console.log(session.strategy);break;
           case '/check':await session.verify();break;
           case '/history':console.table(session.revisions?.list()||[]);break;
           case '/undo':session.restore();break;
@@ -129,7 +130,7 @@ async function start(session,mode,library){
             if(mode!=='sandbox'||process.env.CI||process.env.GITHUB_ACTIONS)throw Error('Requires sandbox outside CI');
             const model=await choose('Model',await models());
             const app=await choose('Challenge',['dating','kiosk']);
-            const strategy=await choose('Strategy',['guided','agent','template']);
+            const strategy=await choose('Strategy',['guided','agent','template','tdd']);
             const seconds=Number(await ask('Seconds (1–766)'));
             const {id}=libraryRuns().start(session.model.endpoint,{model,app,mode:strategy,seconds});
             console.log('Running '+id+' · Ctrl+C cancels');

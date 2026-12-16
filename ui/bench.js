@@ -54,7 +54,7 @@ pages.bench={setup(){
         h('div',{class:'columns'},[
           dropdown('Model',model,ids.value.map(id=>[id,id.split(/[\\/]/).at(-1)])),
           dropdown('Challenge',app,[['kiosk','Kiosk blog'],['dating','Second Date']]),
-          dropdown('Strategy',strategy,[['agent','Agent tools only'],['guided','Guided checks'],['template','Guided with starter']])
+          dropdown('Strategy',strategy,[['agent','Agent tools only'],['guided','Guided checks'],['template','Guided with starter'],['tdd','Test first with starter']])
         ]),
         h('label',['Session limit in seconds ',h('input',{type:'number',min:1,max:766,value:seconds.value,onInput:e=>seconds.value=e.target.value})]),
         busy.value?button('Stop benchmark',()=>act(()=>api('stop-bench')),false,'usa-button--secondary'):button('Start benchmark',start,!model.value),

@@ -49,6 +49,7 @@ class Workflow{
     }
   }
   shouldCheck(name,result){
+    if(this.testFirst)return name==='run_tests';
     if(name==='run_tests')return !!this.session.tools.contract||result.ok;
     if(this.firstComplete||!result.changed)return false;
     const files=this.session.tools.project.snapshot();
@@ -60,11 +61,13 @@ class Workflow{
     this.move('verify','Checking current files');
     const {tools,revisions}=this.session;
     const files=tools.project.snapshot(),hash=digest(files);
-    const missing=this.contract.required.filter(n=>!files[n]?.trim());
+    const blocked=this.testFirst&&!this.testFirst.ready(files);
+    const missing=blocked?[]:this.contract.required.filter(n=>!files[n]?.trim());
     let result;
     try{
-      result=missing.length?{ok:false,text:'Missing required files: '+missing.join(', ')}:
+      result=blocked?{ok:false,gate:'tdd',text:this.testFirst.hint}:missing.length?{ok:false,text:'Missing required files: '+missing.join(', ')}:
         existing??await this.contract.check(files,tools.worker.execute,signal);
+      if(this.testFirst&&result.gate==='smoke')result={ok:false,gate:'tdd',text:'Starter checks alone cannot confirm green.'};
       signal.throwIfAborted();
       if(hash!==digest(tools.project.snapshot()))result={ok:false,text:'Files changed. Run checks again.'};
     }catch(e){
@@ -74,6 +77,7 @@ class Workflow{
     const record={ok:!!result.ok,gate:missing.length?'layout':result.gate,hash,text:clean(result.text).slice(0,1400)};
     this.session.verification=record;
     if(record.ok){
+      this.testFirst?.passed(files);
       const smoke=record.gate==='smoke';
       const snapshot=revisions.capture(smoke?'Starter checks only':'Verified',!smoke);
       if(!smoke||!this.best||this.best.gate==='smoke')this.best={...snapshot,gate:record.gate};

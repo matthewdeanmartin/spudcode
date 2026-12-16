@@ -14,7 +14,7 @@ function options(args) {
     if(key==='--web'){opt.web=true;continue}
     if(key==='--starter'){opt.starter=true;continue}
     if(key==='--include'&&args[i+1]){opt.include.push(args[++i]);continue}
-    if(!['--name','--open','--template','--mode','--model','--endpoint','--task','--stack','--fallback','--secondary'].includes(key)||!args[i+1])throw Error('Unknown or incomplete option '+key);
+    if(!['--strategy','--name','--open','--template','--mode','--model','--endpoint','--task','--stack','--fallback','--secondary'].includes(key)||!args[i+1])throw Error('Unknown or incomplete option '+key);
     opt[key.slice(2)]=args[++i];
   }
   if(!['draft','workspace','sandbox'].includes(opt.mode))throw Error('Unsupported mode');
@@ -27,7 +27,7 @@ function options(args) {
 }
 async function main(){
   const args=process.argv.slice(2);
-  if(process.stdin.isTTY&&/^--(name|open|template|mode|model|endpoint|task|stack|include|fallback|secondary)$/.test(args.at(-1))){
+  if(process.stdin.isTTY&&/^--(strategy|name|open|template|mode|model|endpoint|task|stack|include|fallback|secondary)$/.test(args.at(-1))){
     const rl=require('node:readline/promises').createInterface({input:process.stdin,output:process.stdout});
     try{
       if(args.at(-1)==='--open')console.table(new (require('../src/spud/library').Library)().list());
@@ -36,7 +36,7 @@ async function main(){
     }finally{rl.close()}
   }
   const opt=options(args);
-  if(opt.help)return console.log('spud [--classic|--web] [--no-browser] [--mode sandbox|workspace|draft] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--name NAME | --open NAME] [--starter | --template ID | --templates] [--endpoint URL] [--model ID] [--fallback ID] [--secondary URL] [--task TEXT]');
+  if(opt.help)return console.log('spud [--classic|--web] [--no-browser] [--strategy guided|tdd] [--mode sandbox|workspace|draft] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--name NAME | --open NAME] [--starter | --template ID | --templates] [--endpoint URL] [--model ID] [--fallback ID] [--secondary URL] [--task TEXT]');
   const catalog=[...require('../src/spud/catalog').catalog,{id:'session',title:'Session Project',guide:'Conversation only, no files or checks'}];
   const menu=()=>catalog.forEach((t,i)=>console.log(i+1,t.id,'·',t.title,'·',t.guide));
   if(opt.templates)return menu();
@@ -78,6 +78,7 @@ async function main(){
   }
   const interactive=require('../src/spud/console');
   const session=interactive.create(model,tools,fallback);
+  if(opt.strategy)session.setStrategy(opt.strategy);
   if(opt.name)library.attach(session,opt.name,prior);
   if(opt.task){
     process.on('SIGINT',()=>session.cancel());

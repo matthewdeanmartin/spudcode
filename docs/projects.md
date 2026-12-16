@@ -44,3 +44,14 @@ Transcripts can include private prompts, answers and tool results. Named project
 Open **Files**, choose a file and select **Ask about**, **Change**, **Write tests for** or **Review**. Edit the suggested request in Workspace and send it. The installed model receives a path and can use its tools to inspect the project. The file is a focus hint, so other project files are still available. Review changes and run checks afterward.
 
 In the public demo Eliza uses read and patch tools for practice comments. The demo cannot download models, contact providers or execute project code. Browser sessions use local storage, with one level of edit undo. Use one tab at a time.
+
+## Test first (experimental)
+
+In a sandboxed Python or JavaScript template, select **Workflow → Test first (TDD)**. Or use `/strategy tdd` in the CLI. The default is **Guided checks**. The choice applies to the open project across its sessions until you switch projects or change it. Each request starts a fresh cycle.
+
+1. The agent can inspect files and must change the template test first. The harness runs it immediately.
+2. An import failure opens a setup step for a stub. Setup alone cannot satisfy red. An assertion failure in the designated file unlocks implementation.
+3. The agent edits, investigates, and calls `run_tests`. A changed test restarts red. A passing suite allows refactoring, another test cycle or a final answer. Delivery rechecks the files. Prior passing snapshots remain available if an attempt fails.
+4. Open **X-ray** for phase changes, Docker commands and output. A passing test does not prove the assertion reflects the intended behavior. Use Guided checks for exploration, questions or tasks that should already pass.
+
+Other stacks still use Guided checks. The public demo plays recordings and cannot run these tests.

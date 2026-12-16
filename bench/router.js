@@ -28,8 +28,8 @@ async function main(args){
   const app=args[0]==='--kiosk'?'kiosk':'dating';
   if(app==='kiosk')args=args.slice(1);
   if(args.includes('--teach')){process.env.SPUD_TEACH='1';args=args.filter(a=>a!=='--teach')}
-  const mode=args.includes('--template')?'template':'guided';
-  args=args.filter(a=>a!=='--template');
+  const mode=args.includes('--tdd')?'tdd':args.includes('--template')?'template':'guided';
+  args=args.filter(a=>a!=='--template'&&a!=='--tdd');
   const ids=args.length===1&&args[0]==='--all'?[...cohort]:[...args];
   if(!ids.length||ids.some(id=>!cohort.includes(id)))throw Error('Choose --all or model IDs from capability-v1');
   const config=parseEnv(fs.readFileSync(path.resolve(__dirname,'../../.env'),'utf8'));

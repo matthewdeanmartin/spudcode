@@ -91,7 +91,8 @@ async function toolbox({mode,stack='python',include=[],starter=false,template},p
   return {
     project,worker,contract,stack,notes,image:worker?.id,
     guidance:teaching,teach:!!teaching&&process.env.SPUD_TEACH==='1',
-    get brief(){return (this.teach?teaching:'')+(contract?contract.guide+'. Preserve these paths: '+contract.required.join(', ')+'. Update implementation and tests together. '+(worker?'run_tests checks the full project. run_gate can isolate a failure. ':''):p.description+'. Flat project. ')+'Files: '+(project.names.join(', ')||'empty')+
+    get brief(){return this.instructions()},
+    instructions(phase){return (this.teach?(phase?teaching.replace('Write a working implementation early. ',''):teaching):'')+(contract?contract.guide+'. Preserve these paths: '+contract.required.join(', ')+'. '+(phase?phase+' Imports may need a stub. Test edits run automatically. Use run_tests to confirm green, then refactor or start another cycle. ':'Update implementation and tests together. ')+(worker?'run_tests checks the full project. run_gate can isolate a failure. ':''):p.description+'. Flat project. ')+'Files: '+(project.names.join(', ')||'empty')+
       '. Use tools to implement changes. '+(worker?'Test before claiming success. Each command starts in a fresh project copy. Use relative paths. Use file tools for persistent edits.':'No execution. Report unverified work.')},
     schemas:[...tools.values()].map(t=>t.schema).filter(s=>s.function.name!=='apply_diff'),
     alternate:tools.get('apply_diff').schema,

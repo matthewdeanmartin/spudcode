@@ -20,7 +20,7 @@ const assets=new Map([
   ['/vue.js',['vendor/vue.js','text/javascript']]
 ]);
 
-async function listen({launch,library,prior,name,tools,model,fallback,mode,stack='python',port=0}){
+async function listen({strategy,launch,library,prior,name,tools,model,fallback,mode,stack='python',port=0}){
   let browser;
   const info=require('./public').about();
   const recorded=require('../../ui/runs.json').concat(require('../../ui/template-runs.json'),require('../../ui/skill-runs.json'));
@@ -31,7 +31,7 @@ async function listen({launch,library,prior,name,tools,model,fallback,mode,stack
     events.push(event);
     if(events.length>200)events.shift();
   };
-  let session=new Session({inspect:true,tools,model,fallback,sink});
+  let session=new Session({strategy,inspect:true,tools,model,fallback,sink});
   if(library&&name)library.attach(session,name,prior);
   let changing=false;
   let origin;
@@ -60,7 +60,7 @@ async function listen({launch,library,prior,name,tools,model,fallback,mode,stack
       const threads=session.threads;
       if(req.url==='/transcript')return json(200,{events:threads?threads.get(input.id).events:events});
       if(req.url==='/state')return json(200,{
-        guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
+        strategy:session.strategy,tdd:session.supportsTdd,guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
         mode,library:!!library,name:session.name,saveError:session.saveError,demo:!!session.model.demo,stack:tools.stack||stack,template:tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
         busy:changing||!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name),
         events:require('./threads').Threads.page(threads?threads.current.events:events,input),files:tools.project?.names||[]
@@ -128,6 +128,11 @@ async function listen({launch,library,prior,name,tools,model,fallback,mode,stack
         return json(200,{});
       }
       if(req.url==='/save'&&tools.project&&!tools.chat)return json(200,{path:tools.project.save()});
+      if(req.url==='/strategy'){
+        if(session.name!==input.name||threads?.active!==input.active)throw Error('Session changed. Refresh first.');
+        session.setStrategy(input.strategy);
+        return json(200,{});
+      }
       if(req.url==='/guidance'&&tools.guidance){
         if(typeof input.enabled!=='boolean'||session.name!==input.name)throw Error('Refresh project');
         tools.teach=input.enabled;

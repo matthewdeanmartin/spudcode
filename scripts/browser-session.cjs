@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 // Only portable session logic. Never follow arbitrary imports into the host runtime.
-const allowed=['spud/threads','spud/session','spud/workflow','spud/events','spud/recovery','spud/revisions','spud/edits',
+const allowed=['spud/threads','spud/session','spud/workflow','spud/tdd','spud/events','spud/recovery','spud/revisions','spud/edits',
   'governor/progress','governor/quality_monitor','tools/tool_call_extractor','tools/liquid_tool_parser','managed/feedback'];
 module.exports=function bundle(){
   const factories=allowed.map(id=>{

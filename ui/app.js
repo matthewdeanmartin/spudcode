@@ -270,6 +270,10 @@ pages.workspace={setup(){
           conversations(s,busy),
           button('X-ray',()=>inspect(s.active),false,'usa-button--outline'),
           focused?h('label',[h('input',{type:'checkbox',checked:follow.value,onChange:e=>{follow.value=e.target.checked;if(e.target.checked)latest()}}),' Follow']):null,
+          s.tdd?h('label',['Workflow ',h('select',{value:s.strategy,disabled:busy,onChange:e=>{
+            const strategy=e.target.value;
+            action(async()=>{await api('strategy',{strategy,name:s.name,active:s.active});s.strategy=strategy});
+          }},[h('option',{value:'guided'},'Guided checks'),h('option',{value:'tdd'},'Test first (TDD)')])]):null,
           focused&&s.template&&s.mode==='sandbox'&&!s.chat?button('Run checks',()=>action(()=>api('check')),busy,'usa-button--outline'):null,
           focused&&s.files.length?button(demoSite?'Browse files':'Browse and export',()=>go('files'),busy,'usa-button--unstyled'):null
           ]),

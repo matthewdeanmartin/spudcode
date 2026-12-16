@@ -27,7 +27,7 @@ class Benchmarks{
   }
   start(endpoint,{model,app,mode,seconds}){
     if(this.active)throw Error('Benchmark busy');
-    if(!['dating','kiosk'].includes(app)||!['agent','guided','template'].includes(mode)||
+    if(!['dating','kiosk'].includes(app)||!['agent','guided','template','tdd'].includes(mode)||
        !Number.isInteger(seconds)||seconds<1||seconds>766||!model||typeof model!=='string')throw Error('Invalid benchmark selection');
     const client=new LocalModel(endpoint,model);
     fs.mkdirSync(this.root,{recursive:true,mode:0o700});

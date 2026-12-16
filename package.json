@@ -18,7 +18,7 @@
     "bench:kiosk": "node bench/router.js --kiosk --all",
     "bench:agent": "node bench/router.js --all",
     "test:integration": "node bench/router.js --all",
-    "test:docker": "node containers/smoke.js && node containers/smoke-spud.js && node containers/smoke-feedback.js && node containers/smoke-checkpoint.js dag && node containers/smoke-kiosk.js && node containers/smoke-templates.js && node containers/smoke-benchmark.js",
+    "test:docker": "node containers/smoke.js && node containers/smoke-spud.js && node containers/smoke-feedback.js && node containers/smoke-checkpoint.js dag && node containers/smoke-kiosk.js && node containers/smoke-templates.js && node containers/smoke-benchmark.js && node containers/smoke-tdd.js",
     "help": "node scripts/help.cjs",
     "cli": "node bin/spud.js",
     "cli:workspace": "npm run cli -- --mode workspace",
