@@ -119,7 +119,9 @@ Standalone Bash requests for `list_files`, `read_file PATH`, `memory_load`, `run
 
 ### Four matched benchmarks
 
-Each model gets a sample ledger, a read tool, a file listing and one command tool. It can inspect output, revise and try again. A fresh worker runs the last executed snippet on each of nine unseen files. The grader compares output and exit status, with one optional trailing newline and CRLF normalization. Tests cover grouping, filtering, ordering, signed amounts, blank lines and zero totals. A silent program that exits successfully can score one point for the empty result. A missing submission earns no credit.
+In `shell-v2`, the assigned interpreter runs trials. A match on the first public ledger triggers a second check with different data in a fresh worker. Identical output prompts a warning about fixture setup. The model calls `submit({"command":"..."})` with raw code in the same language. A submission runs both checks if the first passes. The last submission that completes public checking replaces earlier submissions, even on a mismatch. Trials, preflight rejections and final prose leave it unchanged. Without a submission the recording has no score. Historical `shell-v1` runs graded the last executed snippet.
+
+A fresh worker runs the submitted snippet on each of nine unseen files. The grader compares output and exit status, with one optional trailing newline and CRLF normalization. Tests cover grouping, filtering, ordering, signed amounts, blank lines and zero totals. A silent program that exits successfully can score one point for the empty result.
 
 Open **Analytics → Shell benchmarks** to compare scores, time and recordings. Each row groups one model, provider and build. Times beside scores end at the model's stop. The CSV also includes `wallMs` with independent grading. The sample check helps the bot debug. A sample match does not count toward the score. Compare the same file task across tools before drawing conclusions about routing. PowerShell startup, model response time, command attempts and Docker contention all affect elapsed time.
 

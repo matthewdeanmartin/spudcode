@@ -8,6 +8,7 @@ function makeSessionTrace(){
     if(e.assertion)return 'Expectation '+e.assertion.state;
     if(e.steps&&e.ok)return 'Executed '+e.steps.length+' steps';
     if(e.stability)return 'Stability '+e.stability.state;
+    if(e.sample?.submitted!==undefined)return (e.sample.submitted?'Submitted':'Trial')+' · '+(e.ok?'Both samples matched':'Sample failed');
     if(e.sample)return e.ok?'Sample matched':'Sample failed';
     if(e.ok&&e.execution&&!e.gate&&!e.routed&&e.name!=='run_tests'&&!e.sample)return 'Executed';
     if(e.issue==='interrupted')return 'Interrupted';
@@ -110,8 +111,8 @@ function makeSessionTrace(){
         row.status=outcome(e);
         if(e.ok===false)failed++;
         if(row.status==='Unchanged')unchanged++;
-        if(['run','run_tests','run_gate','bash','powershell','python_c','node_e'].includes(e.name)){
-          const key=e.assertionId?'assertion '+e.assertionId:e.name+' '+(e.target||e.gate||'');
+        if(e.sample?.submitted!==false&&['submit','run','run_tests','run_gate','bash','powershell','python_c','node_e'].includes(e.name)){
+          const key=e.name==='submit'?'submit':e.assertionId?'assertion '+e.assertionId:e.name+' '+(e.target||e.gate||'');
           if(!e.ok)failures.set(key,e);
           else{
             failures.delete(key);

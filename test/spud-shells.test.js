@@ -50,6 +50,29 @@ test('each grader case receives one file, no expected results, and checks exit s
   assert.ok(sample.checks.every(c=>!c.passed));
 });
 
+test('two fresh public ledgers catch a recreated sample without exposing grading fixtures',async()=>{
+  const {publicChecks,sample,output}=require('../bench/shells');
+  for(const [engine] of Object.values(definitions)){
+    const jobs=[];
+    const result=await publicChecks(engine,'fixed',async job=>{
+      jobs.push(job);
+      return {status:0,stdout:output+'\n'};
+    });
+    assert.equal(jobs.length,2);
+    assert.equal(jobs[0].project['ledger.tsv'],sample);
+    assert.notEqual(jobs[1].project['ledger.tsv'],sample);
+    assert.equal(jobs[1].shell,engine);
+    assert.equal(jobs[1].command,'fixed');
+    assert.deepEqual(result.sample.checks.map(c=>c.ok),[true,false]);
+    assert.match(result.text,/Identical output.*ledger.tsv/);
+    assert.equal(result.ok,false);
+  }
+});
+test('a failed first sample stops checking and surfaces the diagnostic',async()=>{
+  const r=await require('../bench/shells').publicChecks('bash','bad',async()=>({status:2,stderr:'syntax error'}));
+  assert.equal(r.sample.checks.length,1);
+  assert.equal(r.stderrCause,'syntax error');
+});
 test('shell summaries contain only shareable fields and skip failed dispatches',()=>{
   const rows=require('../bench/results/spud-s51-shells.json');
   const {personal}=require('../src/spud/metrics');

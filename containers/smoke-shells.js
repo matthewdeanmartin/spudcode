@@ -12,12 +12,14 @@ async function check(app){
   const [engine]=definitions[app];
   let i=0;
   const model={id:'fixture',connect:async()=>'fixture',async chat(messages,schemas){
-    assert.deepEqual(schemas.map(t=>t.function.name).sort(),[engine,'list_files','read_file'].sort());
+    assert.deepEqual(schemas.map(t=>t.function.name).sort(),[engine,'list_files','read_file','submit'].sort());
     if(i++)return {message:{content:'Done'}};
-    return {message:{tool_calls:[{id:'1',type:'function',function:{name:engine,arguments:JSON.stringify({command:samples[engine]})}}]}};
+    return {message:{tool_calls:[{id:'1',type:'function',function:{name:'submit',arguments:JSON.stringify({command:samples[engine]})}}]}};
   }};
   const r=await run(model,undefined,app,{record:true});
-  assert.equal(r.events.filter(e=>e.kind==='execution').length,1);
+  assert.equal(r.events.filter(e=>e.kind==='execution').length,2);
+  assert.equal(r.rubric,'shell-v2');
+  assert.equal(Object.values(r.files)[0],samples[engine]);
   assert.ok(r.events.some(e=>e.kind==='tool'&&e.ok),JSON.stringify(r.events.filter(e=>e.kind==='tool')));
   assert.equal(r.score,9,JSON.stringify(r.details.checks.filter(c=>!c.passed)));
   console.log(app,r.score+'/9',r.wallMs+'ms');
@@ -68,8 +70,28 @@ async function commands(){
   assert.equal((await t.execute('bash',{command:'pwd && npm install jest'})).issue,'preflight');
   console.log('Command selection, aliases, preflight, PowerShell and disposable files passed.');
 }
+async function submission(){
+  const attempt=async calls=>{
+    let i=0;
+    return run({id:'fixture',connect:async()=>'fixture',async chat(){
+      if(i>=calls.length)return {message:{content:'Done'}};
+      const [name,command]=calls[i++];
+      return {message:{tool_calls:[{id:String(i),type:'function',function:{name,arguments:JSON.stringify({command})}}]}};
+    }},undefined,'shell-bash',{record:true});
+  };
+  const trial=await attempt([['bash',samples.bash]]);
+  assert.equal(trial.score,null);
+  assert.deepEqual(trial.files,{});
+  assert.equal(trial.stopReason,'missing');
+  assert.match(trial.events.find(e=>e.kind==='tool').text,/Trial only.*submit/);
+  const r=await attempt([['submit','echo wrong'],['submit',samples.bash],['bash','echo scratch']]);
+  assert.equal(r.files['solution.sh'],samples.bash);
+  assert.equal(r.score,9);
+  assert.equal(r.stopReason,'answered');
+}
 async function main(){
   await commands();
+  await submission();
   for(const app of Object.keys(definitions))await check(app);
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

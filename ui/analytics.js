@@ -460,13 +460,13 @@ if(typeof window!=='undefined')pages.analytics={setup(){
       return [titles[id],rs.length,s?s.points+' / '+(rs.length*9):'—',s?.perfect??'—',s?(hunt?rs.filter(r=>!r.hunt?.answered).length:rs.length-s.submitted):'—',seconds(s?.time)];
     });
     return [menu,
-      note(hunt?'Explore the same parcel app with six different tool menus. Each of nine questions needs an exact path and line number. The two-caller question requires both references.':'Each model reads a ledger and sums paid amounts by team. The last executed command faces nine new files. A successful sample alone earns no points.'),
+      note(hunt?'Explore the same parcel app with six different tool menus. Each of nine questions needs an exact path and line number. The two-caller question requires both references.':'Each model sums paid amounts by team on nine unseen ledgers. Shell v1 grades the last executed command. Shell v2 grades the last explicit submission after public sample checks.'),
       hunt?tools(select('Hunt cohort',selectedBatch.id,batches.map(b=>[b.id,b.label]),value=>{huntBatch.value=value;huntBase.value=''}),
         earlier?select('Compare with',earlier.id,other.map(b=>[b.id,b.label]),value=>huntBase.value=value):null,
         choose('Compare measure',huntMetric,Object.entries(huntLabels))):null,
       pairs.length?matchedTable(pairs,titles):null,
       table('Individual attempts · '+entries.length,['Model and build',...Object.values(titles)],groups.map(group=>[
-        h('div',[modelCell(group[0].model),h('small',group[0].provider+' · '+String(group[0].revision).slice(0,8)+(hunt?' · '+group[0].rubric:'')+(group[0].tuning?.profile?' · '+group[0].tuning.profile:''))]),
+        h('div',[modelCell(group[0].model),h('small',group[0].provider+' · '+String(group[0].revision).slice(0,8)+(group[0].rubric?' · '+group[0].rubric:'')+(group[0].tuning?.profile?' · '+group[0].tuning.profile:''))]),
         ...names.map(app=>{
           const picks=group.filter(r=>r.app===app);
           return picks.length?h('div',picks.map(cell)):'—';

@@ -263,7 +263,7 @@ class Session {
           if(!study&&(missing||recovery.failed)&&!redirected){
             redirected=true;
             const hint=this.tuning.hints&&(mentioned||!calls&&missing)?invocationHint(mentioned||'list_files',schemas):'';
-            const text=missing?(hint||this.tools.missing||'Required file missing. Save '+this.required+' using write_file.'):
+            const text=missing?(this.tools.missing||hint||'Required file missing. Save '+this.required+' using write_file.'):
               (hint||lastFailure||'Last execution failed.')+' Investigate or report the failure explicitly.';
             summary.retry=true;
             send('warning',{text});
@@ -386,7 +386,7 @@ class Session {
             const hint=await flow.probeTests(signal);
             if(hint)result={...result,text:result.text+'\n'+hint};
           }
-          if(result.sample)lastFailure=result.exit===0?'Last command exited 0 but failed sample verification.':undefined;
+          if(result.sample&&result.sample.submitted!==false)lastFailure=!result.ok&&result.exit===0?'Last command exited 0 but failed sample verification.':undefined;
           if(checked){summary.gate=checked.gate;summary.passed=checked.ok}
           batch.observe(id,name,result,checked,recovery.failed);
           const state=recovery.observe(name||'unknown',args||{},result);

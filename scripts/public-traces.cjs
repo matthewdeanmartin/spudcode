@@ -2,7 +2,7 @@
 // Local, explicit redaction step. Never run against the project library or in Pages CI.
 const fs=require('node:fs'),path=require('node:path');
 const results=require('../bench/results/spud-s9.json');
-const names=new Set(['run_gate','apply_diff','run','run_tests','write_file','patch','bash','list_files','search','read_file','memory_load','memory_remember','use_skill']);
+const names=new Set(['submit','run_gate','apply_diff','run','run_tests','write_file','patch','bash','list_files','search','read_file','memory_load','memory_remember','use_skill']);
 const files=new Set(['main.py','app.py','tests/test_cli.py','src/main.mjs','src/app.mjs','src/store.mjs','test/app.test.mjs','game.py','index.html','app.mjs','store.mjs','store.test.mjs']);
 const kinds=new Set(['usage','warning','tool','stage','stop','restore','error','turn_summary']);
 function redact(events){
