@@ -35,11 +35,14 @@ function summary(r){
   return {id,model,app,shell:r.shell,wallMs:r.wallMs,evidence:evidence(r),tuning:r.tuning,rubric:r.rubric||'v1',mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching,
     cost:r.cost??costOf(r.trace),graniteMs:r.graniteMs??r.events?.at(-1)?.granite?.ms};
 }
+function dispatchFailed(r){
+  return r.mode==='shell'&&r.stopReason==='error'&&r.toolCalls===0&&r.score==null;
+}
 function personal(rows){
-  return rows.filter(r=>r.status==='finished').map(r=>{
+  return rows.filter(r=>r.status==='finished'&&!dispatchFailed(r)).map(r=>{
     const {app,model,score,elapsedMs,toolCalls,cost,stopReason,provider,revision,adaptive,teaching,seconds,mode,started,graniteMs}=r;
     return {id:r.id,app,shell:r.shell,wallMs:r.wallMs,evidence:r.evidence,tuning:r.tuning,rubric:r.rubric||'v1',model,score,elapsedMs,toolCalls,cost,stopReason,provider:provider||'unknown',source:'My runs',
       revision:revision||'unknown',adaptive,teaching,seconds,stage:mode,order:started,graniteMs};
   });
 }
-module.exports={published,personal,metadata,summary};
+module.exports={dispatchFailed,published,personal,metadata,summary};

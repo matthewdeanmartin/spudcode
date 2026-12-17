@@ -2,7 +2,7 @@
 // Only read completed cohort outputs discovered under the managed benchmark root.
 // The browser supplies opaque IDs, never filesystem paths.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const {summary}=require('./metrics');
+const {summary,dispatchFailed}=require('./metrics');
 const key=r=>JSON.stringify([r.app,r.model,r.elapsedMs,r.originalScore??r.score,r.toolCalls]);
 function archive(root){
   const cache=new Map();
@@ -26,7 +26,7 @@ function archive(root){
             const app=r.app||(dir.name.startsWith('spud-router-')?'dating':null);
             if(!app)continue;
             const row=summary({...r,app,id,status:'finished',started:r.events[0].at});
-            item={file,row,mtime:stat.mtimeMs,metrics:require('./tool-metrics').report({...r,app,id})};
+            item={file,row,mtime:stat.mtimeMs,metrics:dispatchFailed(r)?null:require('./tool-metrics').report({...r,app,id})};
             cache.set(id,item);
           }
           rows.push(item.row);
@@ -49,6 +49,6 @@ function archive(root){
         evidence:match?.evidence||(own?r.evidence:r.id&&r.source!=='My runs'?'public':undefined)};
     });
   }
-  return {list,read,link,tools:()=>list().map(row=>cache.get(row.id).metrics)};
+  return {list,read,link,tools:()=>list().map(row=>cache.get(row.id).metrics).filter(Boolean)};
 }
 module.exports={archive};

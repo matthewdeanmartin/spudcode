@@ -100,7 +100,7 @@ function workspace({router=new (require('./router').Router)(),strategy,library,p
       if(req.url==='/tool-metrics'){
         const rows=archive.tools();
         for(const r of bench.list()){
-          if(r.status!=='finished'||!r.evidence)continue;
+          if(r.status!=='finished'||!r.evidence||metrics.dispatchFailed(r))continue;
           rows.push(require('./tool-metrics').report(bench.read(r.id)));
         }
         return json(200,{rows});
@@ -225,7 +225,16 @@ function workspace({router=new (require('./router').Router)(),strategy,library,p
       if(req.url==='/shell'){
         if(input.name!==session.name||mode!=='sandbox'||bench.active)throw Error('Choose an idle sandbox workspace');
         require('./shells').select(input.shell,tools.stack);
-        if(tools.worker&&!tools.setShell)throw Error('Reopen the project to load the updated tools.');
+        // A dev server can still hold an earlier toolbox for an open project.
+        if(tools.worker&&!tools.setShell){
+          changing=true;
+          try{
+            const next=await require('./tools').toolbox({mode,stack:tools.stack,shell:input.shell},undefined,tools);
+            next.teach=tools.teach;
+            Session.prototype.observeWorker.call(session,next);
+            session.tools=tools=next;
+          }finally{changing=false}
+        }
         tools.setShell?.(input.shell);
         selectedShell=input.shell;
         return json(200,{});

@@ -74,7 +74,7 @@ const ToolReport={setup(){
       ]),
       h('dl',{class:'reportNumbers'},[['Recorded runs',rows.length],['Calls',calls.length],['Reported OK',ok],['Reported failures',calls.length-ok],
         ...(!demoSite&&shell?[['Check zero exits',flagged]]:[])].map(([k,v])=>h('div',[h('dt',k),h('dd',v)]))),
-      note(shell?'Bash reports the final exit status. A failing test can be useful and a zero exit can hide an earlier error. Each run may contribute many calls.':
+      note(shell?'Ordinary Bash calls report exit status. Shell benchmarks also require the sample to match. A failing test can be useful and a zero exit can hide an earlier error. Each run may contribute many calls.':
         'The tool reports its own outcome. A rejected edit or failing test can still give the model useful feedback.'),
       shell&&!demoSite?note('Command families estimate the first recognized launcher, with priority for npm and npx in compound commands. '+clipped+' calls have only a command prefix. A dash means no observations.'):null,
       table('Observed outcomes by model',['Model','Runs using tool / runs','OK / calls','OK rate','Mean per run','Failed',...(!demoSite&&shell?['Check zero exits']:[])],

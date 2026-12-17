@@ -7,7 +7,7 @@ const help=[
   'Files      /files · /show [file] · /find [text] · /edit [file] · /check',
   'History    /history · /diff [ID] · /undo · /restore [ID]',
   'Sessions   /sessions · /chat · /switch · /rename · /archive · /transcript',
-  'Agent      /strategy [guided|tdd] · /model [ID] · /stats · /clear · /resume · /quit · Ctrl+C cancels',
+  'Agent      /strategy [guided|tdd] · /shell [choice] · /model [ID] · /stats · /clear · /resume · /quit · Ctrl+C cancels',
   'Bench      /bench · /runs · /replay [ID]',
   'Type a task to ask the model. Leave an argument out for a prompt.'
 ].join('\n');
@@ -20,7 +20,7 @@ function create(model,tools,fallback){
 async function start(session,mode,library){
   const rl=require('node:readline').createInterface({input:process.stdin,output:process.stdout,prompt:'› '});
   const lines=rl[Symbol.asyncIterator]();
-  let bench;
+  let bench,shell=session.tools.shell||process.env.SPUD_SHELL||'auto';
   function interrupt(){
     if(bench?.active)bench.cancel();
     else if(session.active)session.cancel();
@@ -80,6 +80,12 @@ async function start(session,mode,library){
             session.model=next;
             await session.run(session.pending);break;
           }
+          case '/shell':{
+            if(mode!=='sandbox')throw Error('Command tools require Docker sandbox mode');
+            const value=await choose('Command tools',require('./shells').choices,arg);
+            session.tools.setShell?.(value);
+            shell=value;console.log('Command tools · '+shell);break;
+          }
           case '/strategy':session.setStrategy(await choose('Workflow',['guided','tdd'],arg));console.log(session.strategy);break;
           case '/check':await session.verify();break;
           case '/history':console.table(session.revisions?.list()||[]);break;
@@ -116,7 +122,7 @@ async function start(session,mode,library){
             const prior=cmd==='/open'?library.read(arg||await choose('Project',saved())):null;
             const template=prior?prior.template:await choose('Template',[...catalog.map(t=>t.id),'session'],arg);
             const name=prior?.name||(await ask('Project name')).trim();
-            const tools=await require('./tools').toolbox({mode,template,stack:prior?.stack});
+            const tools=await require('./tools').toolbox({mode,template,shell,stack:prior?.stack});
             const next=create(session.model,tools,session.fallback);
             library.attach(next,name,prior);
             session=next;
@@ -129,10 +135,10 @@ async function start(session,mode,library){
           case '/bench':{
             if(mode!=='sandbox'||process.env.CI||process.env.GITHUB_ACTIONS)throw Error('Requires sandbox outside CI');
             const model=await choose('Model',await models());
-            const app=await choose('Challenge',['dating','kiosk','password','reader']);
-            const strategy=await choose('Strategy',['guided','agent','template','tdd']);
-            const seconds=Number(await ask('Seconds (1–766)'));
-            const {id}=libraryRuns().start(session.model.endpoint,{model,app,mode:strategy,seconds},session.model);
+            const app=await choose('Challenge',['dating','kiosk','password','reader',...Object.keys(require('../../bench/shells').definitions)]);
+            const strategy=app.startsWith('shell-')?'shell':await choose('Strategy',['guided','agent','template','tdd']);
+            const seconds=Number(await ask(strategy==='shell'?'Seconds (1–480)':'Seconds (1–766)'));
+            const {id}=libraryRuns().start(session.model.endpoint,{model,app,mode:strategy,seconds,shell},session.model);
             console.log('Running '+id+' · Ctrl+C cancels');
             await bench.done;
             console.table(bench.list().filter(r=>r.id===id));break;

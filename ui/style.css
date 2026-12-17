@@ -332,3 +332,11 @@ nav+div>.wrap:first-child{padding-top:1.6rem}
 .checkResults .gain{color:#216e1f}
 .checkResults .loss{color:#b50909}
 .checkResults li{break-inside:avoid}
+
+.analytics .shell-bash{--engine:#174b36}
+.analytics .shell-powershell{--engine:#005ea2}
+.analytics .shell-python{--engine:#96590d}
+.analytics .shell-node{--engine:#67509c}
+.reportPlot .series[class*="shell-"]{stroke:var(--engine)}
+.reportPlot .marker[class*="shell-"]{fill:var(--engine)}
+.legend[class*="shell-"]:before{background:var(--engine)}

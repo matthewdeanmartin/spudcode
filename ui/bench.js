@@ -1,9 +1,11 @@
 'use strict';
 function dropdown(label,field,items){
-  return h('label',[label,h('select',{class:'usa-select',value:field.value,onChange:e=>field.value=e.target.value},
+  return h('label',[label,h('select',{'aria-label':label,class:'usa-select',value:field.value,onChange:e=>field.value=e.target.value},
     items.map(([id,title])=>h('option',{value:id},title)))]);
 }
-const challengeTitles={kiosk:'Kiosk blog',dating:'Second Date',password:'Password generator',reader:'CLI reader'};
+const shellOptions=[['auto','Automatic'],['bash','Bash only'],['powershell','PowerShell only'],['python_c','Python -c only'],['node_e','Node -e only'],['all','All four']];
+const shellTitles={'shell-bash':'Bash','shell-powershell':'PowerShell','shell-python':'Python -c','shell-node':'Node -e'};
+const challengeTitles={kiosk:'Kiosk blog',dating:'Second Date',password:'Password generator',reader:'CLI reader',...(demoSite?{}:shellTitles)};
 const challenge=id=>challengeTitles[id]||id;
 const scoreText=r=>r.score==null?'—':r.score+'/9';
 // Adapt both private recordings and compact public replays to the session renderer.
@@ -25,7 +27,7 @@ function benchmarkSnapshot(r){
   const title=challenge(r.app||'dating')+' · '+r.model+' · '+(r.score==null?'No score':r.score+'/9');
   const note=compact?'Public replay. Prompts, arguments, source and raw results were omitted.':
     'Private recording. Review source and tool arguments before sharing.';
-  const summary=[title,r.mode,r.stopReason,duration(r.elapsedMs),r.rubric||"v1",note].filter(Boolean).join(' · ');
+  const summary=[title,r.mode,r.shell,r.stopReason,duration(r.elapsedMs),r.rubric||"v1",note].filter(Boolean).join(' · ');
   const files=r.files??(r.details?.source?{'game.py':r.details.source}:{});
   const blocks=[['Run',summary],['Specification',r.prompt],['Grader diagnostic',r.details?.diagnostic||r.details?.failure]];
   for(const c of checks){
@@ -89,6 +91,9 @@ pages.bench={setup(){
   }
   const peer=ref(null),filter=ref('');
   const runs=ref([]),current=ref(null),ids=ref([]),model=ref(''),app=ref('kiosk'),strategy=ref('guided'),seconds=ref(766),error=ref(''),busy=ref(false);
+  const shell=ref(context.value.shell||'auto');
+  const snippet=()=>Object.hasOwn(shellTitles,app.value);
+  Vue.watch(app,()=>{if(snippet())seconds.value=Math.min(seconds.value,480)});
   let timer,closed=false;
   async function act(fn){error.value='';try{await fn()}catch(e){error.value=e.message}}
   async function view(id){if(current.value?.id!==id)peer.value=null;current.value=await api('benchmark',{id})}
@@ -109,7 +114,7 @@ pages.bench={setup(){
   onUnmounted(()=>{closed=true;clearTimeout(timer)});
   function start(){
     act(async()=>{
-      const r=await api('start-bench',{provider:context.value.provider,selected:context.value.model,model:model.value,app:app.value,mode:strategy.value,seconds:Number(seconds.value)});
+      const r=await api('start-bench',{provider:context.value.provider,selected:context.value.model,model:model.value,app:app.value,mode:snippet()?'shell':strategy.value,shell:shell.value,seconds:Number(seconds.value)});
       await view(r.id);clearTimeout(timer);await poll();
     });
   }
@@ -125,9 +130,10 @@ pages.bench={setup(){
         h('div',{class:'columns'},[
           dropdown('Model',model,ids.value.map(id=>[id,id.split(/[\\/]/).at(-1)])),
           dropdown('Challenge',app,Object.entries(challengeTitles)),
-          dropdown('Strategy',strategy,[['agent','Agent tools only'],['guided','Guided checks'],['template','Guided with starter'],['tdd','Test first with starter']])
+          snippet()?h('p','Fixed interpreter · one sample and nine unseen ledger files. Last executed snippet is graded.'):dropdown('Strategy',strategy,[['agent','Agent tools only'],['guided','Guided checks'],['template','Guided with starter'],['tdd','Test first with starter']])
         ]),
-        h('label',['Session limit in seconds ',h('input',{type:'number',min:1,max:766,value:seconds.value,onInput:e=>seconds.value=e.target.value})]),
+        snippet()?link('analytics/shells','Compare command benchmarks'):dropdown('Command tools',shell,shellOptions),
+        h('label',['Session limit in seconds ',h('input',{type:'number',min:1,max:snippet()?480:766,value:seconds.value,onInput:e=>seconds.value=e.target.value})]),
         busy.value?button('Stop benchmark',()=>act(()=>api('stop-bench')),false,'usa-button--secondary'):button('Start benchmark',start,!model.value),
         diagnostic.value?h('p',{role:'status'},[diagnostic.value,' ',link('models','Provider settings'),' ',button('Retry',discover,finding.value,'usa-button--unstyled')]):null
       ]),
@@ -158,7 +164,7 @@ pages.bench={setup(){
           r.recording?button('View public replay',()=>act(()=>viewBenchmark(r,true)),false,'usa-button--outline'):null,
           !demoSite&&r.status!=='recorded'?button('Benchmark X-ray',()=>inspection.value={title:r.model,events:r.events.slice()}):null,
           h('p',[r.mode,r.status,r.rubric||"v1",r.stopReason,r.elapsedMs?Math.round(r.elapsedMs/1000)+'s':null].filter(Boolean).join(' · ')),
-          h('p',r.app==='kiosk'?'Score measures store behavior. Browser UI unverified.':r.app==='password'?'Nine policy and output checks. No security certification.':r.app==='reader'?'Nine paging and bookmark checks.':'Nine terminal transcripts.'),
+          h('p',Object.hasOwn(shellTitles,r.app)?'Nine independent input files in fresh Docker containers. The score measures the submitted command.':r.app==='kiosk'?'Score measures store behavior. Browser UI unverified.':r.app==='password'?'Nine policy and output checks. No security certification.':r.app==='reader'?'Nine paging and bookmark checks.':'Nine terminal transcripts.'),
           r.checkNames&&r.passed?h('ol',{class:'checkResults'},r.checkNames.map((name,i)=>
             h('li',[h('strong',{class:r.passed[i]?'gain':'loss'},r.passed[i]?'Pass · ':'Fail · '),name]))):null,
           r.finding?h('p',r.finding):null,

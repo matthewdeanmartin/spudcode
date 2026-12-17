@@ -97,3 +97,39 @@ The local process reads these switches when starting a session. Set them before 
 Check intervals count saved changes. The periodic check waits for the end of a batch. A check taking longer than four seconds raises the interval to at least six for that turn. Two consecutive edits to tests can trigger a separate implementation probe. Test-first projects retain their own red, green and refactor loop. Probes never mark a project verified.
 
 The first comparison changes the three defaults together. To isolate a setting, change one switch at a time and repeat the same model, task, prompt and grading version. Optional type checking remains an experiment. No new type checker or mandatory annotations are required to run these templates.
+
+## Command tools
+
+Open **Settings → Command tools** on the installed site or type `/shell` in the CLI. A selection lasts for this server or CLI process. New projects and background jobs inherit it. A project benchmark has a separate selector so you can compare the same challenge with different tools. The four shell benchmarks always use the assigned interpreter.
+
+| Selection or SPUD_SHELL value | Tool offered | Execution |
+|---|---|---|
+| `auto` | Bash except in PowerShell projects | PowerShell projects get PowerShell |
+| `bash` | `bash` | Bash with profiles disabled |
+| `powershell` | `powershell` | PowerShell 7 in the Linux automation image |
+| `python_c` | `python_c` | Python 3 with `-B -c` |
+| `node_e` | `node_e` | Node.js with `-e` |
+| `all` | All four tools | The model chooses for each call |
+
+The model supplies raw code as `command` with optional text `stdin`. The runner passes code directly to the selected interpreter as one argument. There is no nested Bash quoting for Python, Node or PowerShell. The working directory is a fresh `/tmp/project` snapshot. Both `python` and `python3` run Python 3. Each call starts over. Save lasting edits with a file tool.
+
+These settings change the command menu. File and project tools, including the project's own test runner, remain available. Interpreters can start other processes inside Docker. No command tool runs on the Windows host. Linux PowerShell cannot validate Windows-only modules or corporate execution policies.
+
+Standalone Bash requests for `list_files`, `read_file PATH`, `memory_load`, `run_tests` and `run_gate tests` can use their corresponding harness tools. A simple `node:test` invocation becomes `node --test`. The result identifies the redirect. Common offline install commands get an immediate explanation before a worker launches. This is a heuristic for ordinary mistakes. Docker still enforces isolation.
+
+### Four matched benchmarks
+
+Each model gets a sample ledger, a read tool, a file listing and one command tool. It can inspect output, revise and try again. A fresh worker runs the last executed snippet on each of nine unseen files. The grader compares output and exit status, with one optional trailing newline and CRLF normalization. Tests cover grouping, filtering, ordering, signed amounts, blank lines and zero totals. A silent program that exits successfully can score one point for the empty result. A missing submission earns no credit.
+
+Open **Analytics → Shell benchmarks** to compare scores, time and recordings. Each row groups one model, provider and build. Times beside scores end at the model's stop. The CSV also includes `wallMs` with independent grading. The sample check helps the bot debug. A sample match does not count toward the score. Compare the same file task across tools before drawing conclusions about routing. PowerShell startup, model response time, command attempts and Docker contention all affect elapsed time.
+
+For the installed app, rebuild both managed images after upgrading. These commands use the existing local OpenRouter configuration. CI skips real-provider runs.
+
+```sh
+npm run images
+npm run bench:shells
+node bench/router.js --shell-powershell ibm-granite/granite-4.2-8b
+node bench/router.js --reader --template --shell=python_c ibm-granite/granite-4.2-8b
+```
+
+Individual selectors are `--shell-bash`, `--shell-powershell`, `--shell-python` and `--shell-node`. The existing `--suite` still runs the four application tasks. Use `node containers/smoke-shells.js` for an offline check with four reference solutions. The Pages demo includes only scores, timing, tool counts and build metadata for these challenges.

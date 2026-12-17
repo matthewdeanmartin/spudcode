@@ -15,18 +15,18 @@ function schema(name,description,fields){
   }
   return {type:'function',function:{name,description,parameters:{type:'object',properties,required,additionalProperties:false}}};
 }
-async function toolbox({mode,stack='python',include=[],starter=false,template,shell=process.env.SPUD_SHELL||'auto'},project){
+async function toolbox({mode,stack='python',include=[],starter=false,template,shell=process.env.SPUD_SHELL||'auto'},project,reuse){
   if(template==='session'){
     if(include.length||starter)throw Error('Session Projects have no files');
     return {...draft,chat:true,stack:'session',project:new Project()};
   }
-  const contract=template?catalog.contractFor(template):null;
-  if(contract){
+  const contract=reuse?.contract??(template?catalog.contractFor(template):null);
+  if(contract&&!reuse){
     if(mode==='draft'||starter||include.length||project)throw Error('Choose a template in a new workspace');
     stack=contract.stack;
     project=catalog.scaffold(template);
   }
-  project??=new Project();
+  project??=reuse?.project??new Project();
   if(mode==='draft'){
     if(include.length||starter)throw Error('Draft does not read files');
     return draft;
@@ -68,7 +68,7 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
     if(!['debugging','tdd'].includes(a.name))throw Error('Choose debugging or tdd');
     return guide(a.name);
   });
-  const notes=new Map();
+  const notes=reuse?.notes??new Map();
   add('memory_remember','Save a short note for this session',['name','content'],a=>{
     if(a.name.length>64||a.content.length>800||(!notes.has(a.name)&&notes.size>=16))throw Error('Note budget exceeded');
     notes.set(a.name,a.content);return 'Saved note';
@@ -87,6 +87,7 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
         const route=shells.redirect(name,a.command);
         if(route?.error)return {ok:false,issue:'preflight',text:route.error};
         if(route?.tool){
+          if(route.tool==='run_gate'&&!contract&&route.args.gate==='tests'){route.tool='run_tests';route.args={}}
           if(!tools.has(route.tool))return {ok:false,issue:'preflight',text:route.tool+' is unavailable. Use run_tests.'};
           const r=await tools.get(route.tool).fn(route.args,s);
           return {...(typeof r==='string'?{ok:true}:r),routed:route.tool,text:'Called '+route.tool+' directly.\n'+(typeof r==='string'?r:r.text)};
@@ -107,10 +108,13 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
       return r;
     });
   }
+  const available=()=>[...tools.values()].map(t=>t.schema).filter(({function:{name}})=>
+    name!=='apply_diff'&&(!Object.hasOwn(shells.engines,name)||offered.includes(name)));
+  const schemas=available();
   return {
     project,worker,contract,stack,notes,image:worker?.id,
     get shell(){return shell},
-    setShell(value){offered=shells.select(value,stack);shell=value},
+    setShell(value){offered=shells.select(value,stack);shell=value;schemas.splice(0,schemas.length,...available())},
     guidance:guidance(false),teach:!!contract&&process.env.SPUD_TEACH==='1',
     get brief(){return this.instructions()},
     instructions(phase){
@@ -122,8 +126,7 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
         'No execution. Report unverified work.';
       return (this.teach?guidance(phase):'')+layout+'Files: '+(project.names.join(', ')||'empty')+'. Use tools to implement changes. '+execution;
     },
-    get schemas(){return [...tools.values()].map(t=>t.schema).filter(({function:{name}})=>
-      name!=='apply_diff'&&(!Object.hasOwn(shells.engines,name)||offered.includes(name)))},
+    schemas,
     alternate:tools.get('apply_diff').schema,
     async execute(name,args,signal){
       const tool=tools.get(name);

@@ -49,3 +49,17 @@ test('each grader case receives one file, no expected results, and checks exit s
   const sample=await grade('bash','fixed',async()=>({status:0,stdout:'amber=5\nblue=6\n'}));
   assert.ok(sample.checks.every(c=>!c.passed));
 });
+
+test('shell summaries contain only shareable fields and skip failed dispatches',()=>{
+  const rows=require('../bench/results/spud-s51-shells.json');
+  const {personal}=require('../src/spud/metrics');
+  assert.equal(new Set(rows.map(r=>r.model+' '+r.app)).size,40);
+  for(const r of rows){
+    assert.deepEqual(Object.keys(r).sort(),['app','elapsedMs','model','provider','revision','rubric','score','toolCalls','wallMs']);
+    assert.ok(Object.hasOwn(definitions,r.app));
+    assert.ok(Number.isInteger(r.score)&&r.score>=0&&r.score<=9);
+  }
+  const failure={mode:'shell',status:'finished',stopReason:'error',toolCalls:0,score:null};
+  assert.equal(personal([failure]).length,0);
+  assert.equal(personal([{...failure,stopReason:'turn_budget'}]).length,1);
+});

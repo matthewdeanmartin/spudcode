@@ -22,4 +22,26 @@ async function check(app){
   assert.equal(r.score,9,JSON.stringify(r.details.checks.filter(c=>!c.passed)));
   console.log(app,r.score+'/9',r.wallMs+'ms');
 }
-Promise.all(Object.keys(definitions).map(check)).catch(e=>{console.error(e);process.exitCode=1});
+async function commands(){
+  const t=await require('../src/spud/tools').toolbox({mode:'sandbox',stack:'python',starter:true,shell:'all'});
+  assert.match(t.brief,/Linux Docker.*\/tmp\/project/);
+  const r=await t.execute('bash',{command:'pwd && python -V && touch ephemeral'});
+  assert.match(r.text,/\/tmp\/project\nPython 3/);
+  assert.ok((await t.execute('bash',{command:'test ! -e ephemeral'})).ok);
+  assert.equal((await t.execute('bash',{command:'run_tests'})).routed,'run_tests');
+  assert.ok((await t.execute('powershell',{command:'[Environment]::CurrentDirectory'})).text.includes('/tmp/project'));
+  assert.ok(!(await t.execute('powershell',{command:'Get-Content ./absent-record'})).ok);
+  t.setShell('node_e');
+  assert.ok(!t.schemas.some(s=>s.function.name==='bash'));
+  await assert.rejects(t.execute('bash',{command:'pwd'}),/unavailable/);
+  assert.ok((await t.execute('node_e',{command:'console.log(require("fs").readFileSync(0,"utf8"))',stdin:'abc'})).text.includes('abc'));
+  t.setShell('bash');
+  t.worker.execute=async()=>{throw Error('Unexpected worker launch')};
+  assert.equal((await t.execute('bash',{command:'pwd && npm install jest'})).issue,'preflight');
+  console.log('Command selection, aliases, preflight, PowerShell and disposable files passed.');
+}
+async function main(){
+  await commands();
+  for(const app of Object.keys(definitions))await check(app);
+}
+main().catch(e=>{console.error(e);process.exitCode=1});

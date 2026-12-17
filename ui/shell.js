@@ -77,9 +77,9 @@ async function mount(){
   if(!demoSite)await connect();
   const provider=pages.models;
   pages.models={setup(){
-    const tab=ref('Models');
+    const tab=ref('Models'),notice=ref('');
     return ()=>h('div',{class:'wrap preferences'},[
-      h('aside',[h('h1','Settings'),...['Models',...(demoSite?[]:['Guidance']),'Playback','Privacy'].map(name=>button(name,()=>tab.value=name,false,tab.value===name?'':'usa-button--unstyled'))]),
+      h('aside',[h('h1','Settings'),...['Models',...(demoSite?[]:['Command tools','Guidance']),'Playback','Privacy'].map(name=>button(name,()=>tab.value=name,false,tab.value===name?'':'usa-button--unstyled'))]),
       tab.value==='Models'?h(provider):tab.value==='Guidance'?panel('Template guidance',[
         h('label',[h('input',{type:'checkbox',checked:!!context.value.adaptive,disabled:context.value.busy,onChange:async e=>{
           try{await api('batching',{enabled:e.target.checked,name:context.value.name})}catch(err){alert(err.message)}finally{refreshContext()}
@@ -92,6 +92,20 @@ async function mount(){
           h('pre',context.value.guidance),
           h('p','Experimental. Reopening the project resets this choice to the startup setting.')
         ]):h('p','Open a template project first. Standalone conversations have no coding instructions.')
+      ]):tab.value==='Command tools'?panel('Command tools',[
+        h('p','Choose the command interpreters offered to the model in Docker. The project runner, file tools and test gates stay available.'),
+        context.value.mode==='sandbox'?h('div',[
+          h('label',['Command tools ',h('select',{'aria-label':'Command tools',class:'usa-select',disabled:context.value.busy,value:context.value.shell||'auto',
+            onChange:async e=>{
+              try{await api('shell',{name:context.value.name,shell:e.target.value});notice.value='Updated for future turns and new projects on this server.'}
+              catch(err){notice.value=err.message}
+              finally{await refreshContext();e.target.value=context.value.shell||'auto'}
+            }},shellOptions.map(([id,title])=>h('option',{value:id},title)))]),
+          h('p',{role:'status'},notice.value),
+          h('p','Automatic chooses PowerShell for PowerShell projects and Bash elsewhere. The selection lasts until this server restarts. Set SPUD_SHELL to change the startup choice.'),
+          h('p','Every command starts in a fresh Linux copy at /tmp/project. PowerShell runs in the automation container. This selection guides the bot. Programs can still start other processes inside Docker.'),
+          link('analytics/shells','Compare command benchmarks')
+        ]):h('p','Start the installed app in sandbox mode to run command tools. No commands run on the host.')
       ]):tab.value==='Playback'?panel('Playback',[
         h('label',['Demo step delay ',h('select',{value:displayDelay.value,onChange:e=>displayDelay.value=Number(e.target.value)},
           [750,1500,3000,5000].map(ms=>h('option',{value:ms},ms/1000+' seconds')))]),
@@ -117,7 +131,7 @@ async function mount(){
       return;
     }
     routeKey.value=id;
-    route.value=id.startsWith('viewer/')?'viewer':['analytics/bonsai','analytics/tools'].includes(id)?'analytics':id==='settings'?'models':id!=='session'&&Object.hasOwn(pages,id)?id:initial;
+    route.value=id.startsWith('viewer/')?'viewer':['analytics/bonsai','analytics/tools','analytics/shells'].includes(id)?'analytics':id==='settings'?'models':id!=='session'&&Object.hasOwn(pages,id)?id:initial;
     if(!disconnected.value)refreshContext();
     window.scrollTo(0,0);
   }

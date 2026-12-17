@@ -35,11 +35,11 @@ function redirect(shell,command){
   if(shell==='python_c'||shell==='node_e')return;
   if(shell==='bash'){
     if(/^(list_files|run_tests|memory_load)(?:\s+\{\})?$/.test(line))return {tool:line.split(/\s/)[0],args:{}};
-    const gate=/^run_gate\s+(?:gate=)?(layout|syntax|tests)$/.exec(line);
-    if(gate)return {tool:'run_gate',args:{gate:gate[1]}};
+    const gate=/^run_gate\s+(?:gate=)?(layout|syntax|tests|unit)$/.exec(line);
+    if(gate)return {tool:'run_gate',args:{gate:gate[1]==='unit'?'tests':gate[1]}};
     const file=/^read_file\s+(?:path=)?([\w./-]+)$/.exec(line);
     if(file)return {tool:'read_file',args:{path:file[1]}};
-    if(/^node:test(?:\s+[\w./-]+)*$/.test(line))return {command:line.replace(/^node:test/,'node --test')};
+    if(/^node:test(?:\s+[\w./-]+)*(?:\s+2>&1)?$/.test(line))return {command:line.replace(/^node:test/,'node --test')};
   }
   for(const part of segments(line)){
     const cmd=part.replace(/^(?:sudo\s+)?(?:\/[\w./-]+\/)?/,'');

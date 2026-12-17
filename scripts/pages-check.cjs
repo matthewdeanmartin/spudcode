@@ -165,6 +165,9 @@ async function check(){
     await page.getByRole('button',{name:'Run map',exact:true}).click();
     await page.getByText('Reply by reply').waitFor();
     await link('Analytics');
+    await tab('Shell benchmarks');
+    await page.getByText('Individual attempts · 40').waitFor();
+    assert.equal(await report.locator('table').first().locator('tbody tr').count(),10);
     await tab('Tool outcomes');
     await page.getByText('Observed outcomes by model').waitFor();
     await page.getByLabel('Tool',{exact:true}).selectOption('bash');

@@ -33,7 +33,14 @@ class Session {
       sink(e);
     });
     this.emit=(kind,data)=>publish(kind,{...this.call,...data});
-    if(inspect&&tools.worker?.execute){
+    this.observeWorker(tools);
+    this.budgetMs=budgetMs;
+    this.maxTurns=maxTurns;
+    this.maxTools=maxTools;
+    this.history=[];
+  }
+  observeWorker(tools){
+    if(this.inspect&&tools.worker?.execute){
       const execute=tools.worker.execute;
       tools.worker.execute=async(job,signal)=>{
         const {project,...input}=job;
@@ -46,10 +53,6 @@ class Session {
         }catch(error){this.emit('result',{text:error.message,ms:Math.round(performance.now()-start)});throw error}
       };
     }
-    this.budgetMs=budgetMs;
-    this.maxTurns=maxTurns;
-    this.maxTools=maxTools;
-    this.history=[];
   }
   get supportsTdd(){return available(this.tools)}
   setStrategy(value){
@@ -259,11 +262,12 @@ class Session {
             send('recommendation',{id,name,target,text:hint});
             result.text+='\n'+hint;
           }
-          flow?.action(name,result);
+          const action=result.routed==='run_tests'?'run_tests':name;
+          flow?.action(action,result);
           await testFirst?.observe(result,target,signal);
           let checked;
-          if(flow&&flow.shouldCheck(name,result,target,index===msg.tool_calls.length-1)){
-            checked=await flow.check(signal,false,name==='run_tests'&&this.contract===this.tools.contract?result:undefined);
+          if(flow&&flow.shouldCheck(action,result,target,index===msg.tool_calls.length-1)){
+            checked=await flow.check(signal,false,action==='run_tests'&&this.contract===this.tools.contract?result:undefined);
             const briefCheck=flow.periodic;
             result={...result,text:(name==='run_tests'&&this.tools.contract?'':result.text+'\n')+'Public checks '+(checked.ok?'passed':'failed')+' · '+(briefCheck?compact(checked.text):checked.text)};
           }
@@ -278,7 +282,7 @@ class Session {
               result={...result,text:result.text+'\n'+hint};
             }
           }
-          if(testFirst&&(result.changed||name==='run_tests')&&!result.text.includes(testFirst.hint))
+          if(testFirst&&(result.changed||action==='run_tests')&&!result.text.includes(testFirst.hint))
             result.text+='\n'+testFirst.hint;
           batch.observe(id,name,result,checked,recovery.failed);
           const state=recovery.observe(name||'unknown',args||{},result);
