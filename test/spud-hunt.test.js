@@ -37,3 +37,48 @@ test('structured exploration has no command or edit access and records evidence'
   assert.deepEqual(r.files,r.initial);
   assert.equal(r.events.filter(e=>e.kind==='answer').length,1);
 });
+
+test('exploration counters distinguish finding a file from citing the right line',()=>{
+  const {evidence}=require('../src/spud/hunt-metrics');
+  const {questions,files}=fixture();
+  const details=grade(questions,solution(questions).replace('counter.py:12','counter.py:11'));
+  const request={kind:'request',name:'read_file',args:{path:'src/rates.py'}};
+  const e=evidence({mode:'hunt',initial:files,details,events:[
+    {kind:'usage',at:20,input:123,output:32},request,
+    {kind:'tool',at:120,ok:true,text:'hi',target:'src/rates.py'},request,
+    {kind:'tool',at:121,ok:false,text:'bad'},{kind:'answer',text:'1. bin/counter.py:11'}]});
+  const metrics=require('../src/spud/metrics');
+  const row=metrics.summary({mode:'hunt',app:'hunt-tools',hunt:e,status:'finished',stopReason:'answered'});
+  assert.equal(metrics.personal([row])[0].hunt.fileHits,9);
+  assert.equal(metrics.personal([{...row,stopReason:'error'}]).length,0);
+  assert.equal(e.fileHits,9);
+  assert.equal(e.passed.filter(Boolean).length,8);
+  assert.equal(e.firstPathMs,100);
+  assert.equal(e.failed,1);
+  assert.equal(e.repeats,1);
+  assert.equal(e.readRepeats,1);
+  assert.equal(e.outputBytes,5);
+  assert.equal(e.outputTokens,32);
+  assert.equal(e.inputTokens,123);
+  assert.equal(e.answered,true);
+});
+
+test('offline hunt data includes numeric counters and controlled labels only',()=>{
+  const rows=require('../bench/results/spud-s53-hunt.json');
+  const known=require('../bench/results/capability-v1.json').map(r=>r.model);
+  assert.equal(new Set(rows.map(r=>r.model)).size,10);
+  assert.equal(new Set(rows.map(r=>r.model+r.app)).size,rows.length);
+  for(const r of rows){
+    assert.ok(known.includes(r.model)&&Object.hasOwn(definitions,r.app));
+    assert.equal(r.score,r.hunt.passed.filter(Boolean).length);
+    assert.ok(r.hunt.fileHits>=r.score&&r.hunt.fileHits<=9);
+    assert.equal(r.hunt.passed.length,9);
+    assert.equal(r.provider,'openrouter');
+    assert.match(r.revision,/^[a-f0-9]{40}$/);
+    assert.equal(r.rubric,'hunt-v1-a');
+    assert.deepEqual(Object.keys(r).sort(),['model','app','provider','revision','rubric','score','elapsedMs','toolCalls','stopReason','cost','hunt'].filter(k=>k!=='cost'||k in r).sort());
+    const {passed,...numbers}=r.hunt;
+    assert.ok(passed.every(v=>typeof v==='boolean'));
+    assert.ok(Object.values(numbers).every(n=>n==null||Number.isFinite(n)||typeof n==='boolean'));
+  }
+});

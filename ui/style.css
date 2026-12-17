@@ -344,3 +344,5 @@ nav+div>.wrap:first-child{padding-top:1.6rem}
 .tuneBox{border-left:4px solid #005ea2;background:#f0f6fb;padding:.5rem 1.25rem 1rem;margin-block:1rem;overflow-wrap:anywhere}
 .tuneGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr));gap:.8rem;margin-block:1rem}
 .tuneBox label{display:block;font-weight:600}.tuneBox input[type=checkbox]{width:1.1rem;height:1.1rem;vertical-align:middle}.tuneBox p:empty{display:none}
+
+.huntScore{padding:.25rem .35rem}.huntScore.perfect{background:#ecf3ec;color:#216e1f}.huntScore.zero{background:#f9eeee;color:#8b0a03}.huntScore a{color:inherit}.huntScore .stopLabel{display:block;font-weight:400}

@@ -66,3 +66,15 @@ test('web profile reaches the next chat, matches a related model and resets on a
   assert.equal((await post('select',{id:'granite-9b'})).status,200);
   assert.equal((await (await post('state')).json()).profiles.active,undefined);
 });
+
+test('benchmark profile affects applications while the hunt keeps its assigned menu',async t=>{
+  const {Benchmarks}=require('../src/spud/benchmarks');
+  const b=new Benchmarks(path.dirname(temp(t)),async(client,sink,app,opts)=>({shell:opts.shell,mode:opts.mode,score:1}));
+  const profile=validate({...defaults('bash,node_e'),name:'Pair'});
+  for(const app of ['hunt-tools','hunt-python','shell-node','reader']){
+    b.start('http://127.0.0.1:8123/v1',{model:'fake',app,profile,mode:'guided',seconds:480});
+    await b.done;
+    assert.equal(b.current.shell,({'hunt-tools':'tools','hunt-python':'python_c','shell-node':'node_e',reader:'bash,node_e'})[app]);
+    assert.equal(b.current.status,'finished');
+  }
+});

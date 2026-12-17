@@ -111,8 +111,8 @@ function benchmarkAnalytics(){
       if(typeof v==='string'&&/^\s*[=+@-]/.test(s))s="'"+s;
       return '"'+s.replaceAll('"','""')+'"';
     };
-    const fields=['source','provider','app','rubric','profile','sampling','toolMode','hinting','checkEvery','model','revision','stage','order','score','elapsedMs','wallMs','shell','graniteMs','toolCalls','cost','stopReason','seconds','adaptive','teaching'];
-    return [fields.join(','),...rows.map(r=>{const values={...r,profile:r.tuning?.profile,sampling:r.tuning?.sampling?JSON.stringify(r.tuning.sampling):undefined,toolMode:r.tuning?(r.tuning.repair?'repair':'strict'):undefined,hinting:r.tuning?.hints,checkEvery:r.tuning?.every};return fields.map(k=>quote(values[k])).join(',')})].join('\r\n');
+    const fields=['source','provider','app','rubric','fileHits','failed','repeats','readRepeats','outputBytes','firstPathMs','inputTokens','outputTokens','profile','sampling','toolMode','hinting','checkEvery','model','revision','stage','order','score','elapsedMs','wallMs','shell','graniteMs','toolCalls','cost','stopReason','seconds','adaptive','teaching'];
+    return [fields.join(','),...rows.map(r=>{const values={...r,...r.hunt,profile:r.tuning?.profile,sampling:r.tuning?.sampling?JSON.stringify(r.tuning.sampling):undefined,toolMode:r.tuning?(r.tuning.repair?'repair':'strict'):undefined,hinting:r.tuning?.hints,checkEvery:r.tuning?.every};return fields.map(k=>quote(values[k])).join(',')})].join('\r\n');
   }
   return {stats,stages,trend,compare,frontier,csv,combinedRows,challengeScores};
 }
@@ -122,8 +122,8 @@ if(typeof window!=='undefined')pages.analytics={setup(){
   const calc=benchmarkAnalytics();
   const studyLink=location.hash==='#/analytics/bonsai';
   const rows=ref([]),excluded=ref(0),error=ref(''),loading=ref(true),source=ref(studyLink?'Bonsai study':'Published');
-  const modes=['Harness trends','Model frontier','Compare runs','Cross-tabs','Challenge scores','Recordings','Tool outcomes','Shell benchmarks',...(!demoSite?['Scavenger hunt']:[])];
-  const view=ref(!demoSite&&location.hash==='#/analytics/hunt'?'Scavenger hunt':location.hash==='#/analytics/shells'?'Shell benchmarks':location.hash==='#/analytics/tools'?'Tool outcomes':studyLink?'Recordings':modes[0]),app=ref('kiosk'),model=ref(''),metric=ref('score'),matched=ref(true),separate=ref(false);
+  const modes=['Harness trends','Model frontier','Compare runs','Cross-tabs','Challenge scores','Recordings','Tool outcomes','Shell benchmarks',...(!demoSite||window.datasetSpud?.hunt?['Scavenger hunt']:[])];
+  const view=ref(modes.includes('Scavenger hunt')&&location.hash==='#/analytics/hunt'?'Scavenger hunt':location.hash==='#/analytics/shells'?'Shell benchmarks':location.hash==='#/analytics/tools'?'Tool outcomes':studyLink?'Recordings':modes[0]),app=ref('kiosk'),model=ref(''),metric=ref('score'),matched=ref(true),separate=ref(false);
   const left=ref('Neutral'),right=ref('Skills'),layout=ref('stages'),selected=ref('Skills'),focus=ref(''),order=ref('');
   const labels=challengeTitles,boardId=ref(''),historyId=ref('');
   const names={score:'Mean checks / 9',time:'Median seconds',success:'Perfect runs %',submission:'Submission %',tools:'Median tool calls',
@@ -361,34 +361,66 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     ];
   }
   const evidence=ref('');
+  const huntMetric=ref('score');
+  const huntLabels={score:'Exact answers',fileHits:'Correct paths',toolCalls:'Tool calls',failed:'Failed calls',repeats:'Repeated requests',
+    readRepeats:'Repeated read_file calls',outputBytes:'Tool output bytes',firstPathMs:'Time to first path',inputTokens:'Input tokens',
+    outputTokens:'Output tokens',cost:'Reported cost',stopReason:'Stop reason'};
+  function huntValue(r){
+    const key=huntMetric.value;
+    if(key==='score')return r.score+'/9 · '+seconds(r.elapsedMs);
+    const v=r.hunt?.[key]??r[key];
+    if(v==null)return '—';
+    if(key==='cost')return '$'+v.toFixed(5);
+    if(key==='fileHits')return v+'/9';
+    if(key==='firstPathMs')return seconds(v);
+    return v.toLocaleString();
+  }
+  function huntAnalysis(entries,titles){
+    const byTool=Object.keys(titles).map(id=>entries.filter(r=>r.app===id&&r.hunt));
+    const questions=['Entry point','Largest file','Definition','Both callers','Default fee','Rush override','Unused option','Error condition','Threshold bug'];
+    const totals=byTool.map((rs,i)=>{
+      const sum=f=>rs.reduce((n,r)=>n+f(r),0);
+      const score=sum(r=>r.score);
+      return [Object.values(titles)[i],rs.length,sum(r=>r.hunt.answered?1:0),sum(r=>r.hunt.fileHits),
+        score,score?fmt(sum(r=>r.toolCalls)/score):'—',sum(r=>r.hunt.failed),sum(r=>r.hunt.repeats)];
+    });
+    return [
+      table('Navigation and citation accuracy',['Menu','Attempts','Replies','Paths right','Exact','Calls per point','Failed calls','Repeats'],totals),
+      note('Paths right counts answers with the correct file paths, ignoring line numbers. The caller question still needs two references. Repeats count identical tool requests within a session. Calls per point includes work on failed attempts.'),
+      table('Correct references by question',['Question',...Object.values(titles)],questions.map((q,i)=>[q,...byTool.map(rs=>rs.length?rs.filter(r=>r.hunt.passed[i]).length+' / '+rs.length:'—')])),
+      note('Provider errors are excluded from these scores. A deadline without a reply earns zero and can reflect provider latency. Time to first path measures the first successful tool result that names a project file or reads it by path. Provider token counts include repeated context. Tool output uses UTF-8 bytes.')
+    ];
+  }
   function commandReport(hunt=false){
     const titles=hunt?huntTitles:shellTitles;
-    const entries=demoSite?window.datasetSpud.shells:rows.value.filter(r=>Object.hasOwn(titles,r.app));
+    const entries=demoSite?(hunt?window.datasetSpud.hunt:window.datasetSpud.shells):rows.value.filter(r=>Object.hasOwn(titles,r.app));
     if(error.value)return h('p',{role:'alert'},error.value);
     if(loading.value)return note('Loading recordings…');
     const names=Object.keys(titles);
     const all=new Map();
     for(const r of entries){
-      const key=JSON.stringify([r.model,r.provider,r.revision,r.rubric,r.tuning?.profile,r.tuning?.sampling]);
+      const key=JSON.stringify([r.model,r.provider,r.revision,r.rubric,r.tuning,r.seconds,r.adaptive]);
       if(!all.has(key))all.set(key,[]);
       all.get(key).push(r);
     }
     const groups=[...all.values()].sort((a,b)=>a[0].model.localeCompare(b[0].model));
     const cell=r=>{
-      const label=(r.score==null?'No submission':r.score+'/9')+' · '+seconds(r.elapsedMs);
-      return h('div',r.recording?[
-        h('a',{href:'#/viewer/bench/'+encodeURIComponent(r.recording),title:hunt?'Open transcript and investigation files':'Open transcript and final code'},label)
-      ]:label);
+      const label=hunt?huntValue(r):(r.score==null?'No submission':r.score+'/9')+' · '+seconds(r.elapsedMs);
+      const detail=hunt&&huntMetric.value==='score'&&r.stopReason!=='answered'?h('small',{class:'stopLabel'},r.stopReason):null;
+      const value=r.recording?
+        h('a',{href:'#/viewer/bench/'+encodeURIComponent(r.recording),title:hunt?'Open transcript and investigation files':'Open transcript and final code'},label):label;
+      return h('div',{class:hunt&&huntMetric.value==='score'?'huntScore '+(r.score===9?'perfect':r.score===0?'zero':''):''},[value,detail]);
     };
-    const menu=h('div',{class:'reportHead'},[h('h2',hunt?'Scavenger hunt':'Shell benchmarks'),demoSite?note('Offline scores · Sprint 51 · OpenRouter'):[btn('Refresh',refresh,{class:'reportLink'}),link('bench','Run a benchmark')]]);
+    const menu=h('div',{class:'reportHead'},[h('h2',hunt?'Scavenger hunt':'Shell benchmarks'),demoSite?note(hunt?'Offline scores · Sprint 53 · OpenRouter':'Offline scores · Sprint 51 · OpenRouter'):[btn('Refresh',refresh,{class:'reportLink'}),link('bench','Run a benchmark')]]);
     if(!entries.length)return [menu,empty(hunt?'Run a Hunt challenge in Benchmarks.':'No shell runs yet. Choose Bash, PowerShell, Python -c or Node -e in Benchmarks.')];
     const totals=names.map(id=>{
       const rs=entries.filter(r=>r.app===id);
       const s=calc.stats(rs);
-      return [titles[id],rs.length,s?s.points+' / '+(rs.length*9):'—',s?.perfect??'—',s?rs.length-s.submitted:'—',seconds(s?.time)];
+      return [titles[id],rs.length,s?s.points+' / '+(rs.length*9):'—',s?.perfect??'—',s?(hunt?rs.filter(r=>!r.hunt?.answered).length:rs.length-s.submitted):'—',seconds(s?.time)];
     });
     return [menu,
       note(hunt?'Explore the same parcel app with six different tool menus. Each of nine questions needs an exact path and line number. The two-caller question requires both references.':'Each model reads a ledger and sums paid amounts by team. The last executed command faces nine new files. A successful sample alone earns no points.'),
+      hunt?tools(choose('Compare measure',huntMetric,Object.entries(huntLabels))):null,
       table('Individual attempts · '+entries.length,['Model and build',...Object.values(titles)],groups.map(group=>[
         h('div',[modelCell(group[0].model),h('small',group[0].provider+' · '+String(group[0].revision).slice(0,8)+(hunt?' · '+group[0].rubric:'')+(group[0].tuning?.profile?' · '+group[0].tuning.profile:''))]),
         ...names.map(app=>{
@@ -396,8 +428,9 @@ if(typeof window!=='undefined')pages.analytics={setup(){
           return picks.length?h('div',picks.map(cell)):'—';
         })
       ])),
-      note((demoSite?'Private transcripts stay on the recording machine. ':hunt?'Select a score for the transcript and evidence. ':'Select a score to read the transcript and final code. ')+'Time includes the model and its tools, excluding independent grading. A dash means no recorded attempt.'),
-      table('All recorded attempts, including repeats',[hunt?'Tool menu':'Interpreter','Attempts','Checks passed','Perfect','No submission','Median time'],totals),
+      note((demoSite?'Private transcripts stay on the recording machine. ':hunt?'Select a score for the transcript and evidence. ':'Select a score to read the transcript and final code. ')+'Time includes the model and its tools, excluding independent grading. A dash means no graded attempt.'),
+      table('All recorded attempts, including repeats',[hunt?'Tool menu':'Interpreter','Attempts','Checks passed','Perfect',hunt?'No reply':'No submission','Median time'],totals),
+      ...(hunt?huntAnalysis(entries,titles):[]),
       note('Missing submissions count as zero. Different cohorts and small samples can distort these totals. Compare the same models and builds first.')
     ];
   }

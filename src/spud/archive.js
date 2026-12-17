@@ -45,7 +45,7 @@ function archive(root){
     return rows.map(r=>{
       const own=r.source==='My runs'&&!!r.evidence;
       const match=!own&&ids.get(key(r));
-      return {...r,recording:match?.id||(own?r.id:undefined),
+      return {...r,hunt:r.hunt??match?.hunt,recording:match?.id||(own?r.id:undefined),
         evidence:match?.evidence||(own?r.evidence:r.id&&r.source!=='My runs'?'public':undefined)};
     });
   }

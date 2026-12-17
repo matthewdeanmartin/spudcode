@@ -168,6 +168,12 @@ async function check(){
     await tab('Shell benchmarks');
     await page.getByText('Individual attempts · 40').waitFor();
     assert.equal(await report.locator('table').first().locator('tbody tr').count(),10);
+    await tab('Scavenger hunt');
+    await page.getByText('Individual attempts · '+require('../bench/results/spud-s53-hunt.json').length).waitFor();
+    await page.getByLabel('Compare measure').selectOption('fileHits');
+    await page.getByText('Navigation and citation accuracy',{exact:true}).waitFor();
+    assert.equal(await report.locator('table').first().locator('tbody tr').count(),10);
+    assert.equal(await report.locator('table').first().locator('a').count(),0);
     await tab('Tool outcomes');
     await page.getByText('Observed outcomes by model').waitFor();
     await page.getByLabel('Tool',{exact:true}).selectOption('bash');
