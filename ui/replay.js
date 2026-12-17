@@ -5,6 +5,10 @@ function makeSessionTrace(){
   const editTools=['write_file','patch','apply_diff','apply_draft'];
   const ms=n=>!Number.isFinite(n)?'—':n<1000?n+' ms':n<60000?(n/1000).toFixed(1)+' s':Math.floor(n/60000)+'m '+Math.floor(n%60000/1000)+'s';
   function outcome(e){
+    if(e.assertion)return 'Expectation '+e.assertion.state;
+    if(e.stability)return 'Stability '+e.stability.state;
+    if(e.sample)return e.ok?'Sample matched':'Sample failed';
+    if(e.ok&&e.execution&&!e.gate&&!e.routed&&e.name!=='run_tests'&&!e.sample)return 'Executed';
     if(e.issue==='interrupted')return 'Interrupted';
     if(e.issue==='blocked'||e.issue==='Workflow blocked edit')return 'Held by workflow';
     if(!e.ok){
@@ -29,7 +33,7 @@ function makeSessionTrace(){
     let model=0,worker=0,tokens=0,timed=0,calls=0,tools=0,failed=0,saves=0,unchanged=0,largest=0;
     let accounting;
     for(const e of events){
-      if(e.kind==='turn_summary'&&accounting?.e.turn===e.turn){
+      if(e.kind==='turn_summary'&&accounting&&accounting.e.turn===e.turn){
         accounting.summary=e;
         continue;
       }
@@ -74,15 +78,20 @@ function makeSessionTrace(){
       if(e.kind==='result'){row.job=job;worker+=e.ms??(job?Math.max(0,e.at-job.at):0);job=null}
       if(['edit','restore','change'].includes(e.kind)||e.kind==='tool'&&e.changed&&!change){
         if(e.kind==='restore'||e.kind==='edit'){saved.clear();reason=undefined}
+        const example=e.keepsExamples&&failures.get('run_gate examples');
         failures.clear();verified=null;proof=null;
+        if(example)failures.set('run_gate examples',example);
         if(e.kind==='change'||e.kind==='tool'){first??=time;saves++}
         if(e.kind==='change')change=e;
         if(e.kind==='restore'&&e.revision!=null)verified='Restored checked revision #'+e.revision;
       }
-      if(e.kind==='check'){
+      if(e.kind==='check'&&e.independent){
+        if(e.ok)failures.delete('run_gate examples');
+        else failures.set('run_gate examples',e);
+      }else if(e.kind==='check'){
         if(reason)reason=undefined;
         if(e.ok){
-          failures.clear();
+          for(const k of failures.keys())if(!k.startsWith('assertion ')&&k!=='run_gate stability'&&k!=='run_gate examples')failures.delete(k);
           verified=e.gate==='smoke'?'Starter checks only · behavior unverified':'Public checks passed';
           if(e.gate!=='smoke')firstTests??=time;
         }else{failures.set('checks',e);verified=null}
@@ -101,7 +110,7 @@ function makeSessionTrace(){
         if(e.ok===false)failed++;
         if(row.status==='Unchanged')unchanged++;
         if(['run','run_tests','run_gate','bash','powershell','python_c','node_e'].includes(e.name)){
-          const key=e.name+' '+(e.target||'');
+          const key=e.assertionId?'assertion '+e.assertionId:e.name+' '+(e.target||e.gate||'');
           if(!e.ok)failures.set(key,e);
           else{
             failures.delete(key);
@@ -163,8 +172,14 @@ function makeSessionTrace(){
     if(t.timed)fields.push(t.tokens+' output tokens',(1000*t.tokens/t.timed).toFixed(1)+' tokens/s effective');
     if(t.worker)fields.push(ms(t.worker)+' in workers');
     fields.push(t.tools+' tool calls',t.failed+' failed',t.saves+' saves',t.unchanged+' unchanged');
+    const batches=t.rows.map(r=>r.summary).filter(s=>s?.requested!=null);
+    if(batches.length){
+      const total=k=>batches.reduce((n,s)=>n+(s[k]||0),0);
+      fields.push(total('requested')+' requested',total('dispatched')+' dispatched',total('reused')+' reused',
+        total('rejected')+' rejected',total('skipped')+' skipped before execution');
+    }
     const skipped=t.rows.filter(r=>r.e.kind==='skipped').length;
-    if(skipped)fields.push(skipped+' skipped before execution');
+    if(skipped&&!batches.length)fields.push(skipped+' skipped before execution');
     if(t.largest>1)fields.push('Largest batch '+t.largest);
     if(t.tools)fields.push('First save '+ms(t.first),'First successful run '+ms(t.firstRun),'First successful test command '+ms(t.firstTests));
     if(t.last!=null)fields.push(ms(t.elapsed-t.last)+' since last save');
@@ -276,7 +291,11 @@ function makeSessionTrace(){
     const add=(label,text)=>{if(text!=null&&text!=='')blocks.push({label,text:String(text)})};
     switch(e.kind){
       case 'task':title='You';break;
-      case 'model':title='Model';add('Selected',e.id);break;
+      case 'model':
+        title='Model';add('Selected',e.id);
+        if(e.schemaBytes)add('Initial tool schemas',e.schemaBytes+' bytes');
+        if(e.readLimit)add('Distinct reads per reply',String(e.readLimit));
+        break;
       case 'answer':title='Model answer · check claims against saved files';break;
       case 'input':{
         title='To model · call '+e.turn+(row.received?' · '+row.received+' tool result'+(row.received===1?'':'s'):'');
@@ -309,6 +328,9 @@ function makeSessionTrace(){
         if(row.summary){
           const s=row.summary;
           const lines=[s.native+' native, '+s.extracted+' extracted, '+s.dispatched+' dispatched, '+s.edits+' saved changes.'];
+          if(s.requested>1)lines.push(s.requested+' requested, '+s.distinct+' distinct valid requests, '+s.reused+' reused, '+s.skipped+' skipped.');
+          if(s.passedAssertions||s.failedAssertions||s.inconclusiveAssertions)
+            lines.push('Expectations · '+(s.passedAssertions||0)+' passed, '+(s.failedAssertions||0)+' failed, '+(s.inconclusiveAssertions||0)+' inconclusive.');
           if(s.mentioned)lines.push('Mentioned '+s.mentioned+' in text without invoking it.');
           if(s.intercepted)lines.push('Intercepted '+s.intercepted.replaceAll('_',' ')+'.');
           if(s.rejected)lines.push(s.rejected+' rejected before dispatch ('+(s.validation||'invalid')+' arguments).');
@@ -318,6 +340,8 @@ function makeSessionTrace(){
           add('What happened',lines.join(' '));
         }else if(row.next)add('What happened',row.next);
         break;
+      case 'reused':
+        title='Reused #'+e.prior+' · '+e.name+' · '+e.position+'/'+e.batch;break;
       case 'skipped':
         title='Skipped · '+e.name+' · '+e.position+'/'+e.batch+' in reply '+e.turn;
         add('Arguments',callArgs(e,e.args));break;
@@ -343,6 +367,8 @@ function makeSessionTrace(){
       case 'tool':
         title='Result #'+e.id+' · '+e.name+' · '+row.status+' · '+ms(e.ms);
         if(e.exit!=null)title+=' · exit '+e.exit;
+        if(e.gate)add('Gate',e.gate);
+        if(e.execution)add('Streams',Object.entries(e.execution).filter(([k,v])=>k.endsWith('Bytes')&&Number.isInteger(v)).map(([k,v])=>k.slice(0,-5)+' '+v+' bytes').join(' · '));
         if(e.target)add('Target',e.target);
         if(!row.req)add('Request',callArgs(e,row.args));
         if(e.issue==='Workflow blocked edit')add('Workflow decision','Test-first mode blocked the edit before it ran. This replay omits the exact test requirement.');
@@ -361,7 +387,10 @@ function makeSessionTrace(){
         break;
       case 'stage':title=e.stage?'Stage · '+e.stage:'Stage (details unavailable)';break;
       case 'check':title=(e.ok?'Passed':'Failed')+' · '+(e.gate||'checks')+' · '+(e.version||'current files');break;
-      case 'stop':title='Turn ended · '+String(e.reason).replaceAll('_',' ');break;
+      case 'stop':
+        title='Turn ended · '+String(e.reason).replaceAll('_',' ');
+        if(e.assertions)add('Manual expectations',e.assertions.passed+' passed · '+e.assertions.failed+' failed · '+e.assertions.inconclusive+' inconclusive · '+e.assertions.unresolved+' unresolved · '+e.assertions.stale+' stale');
+        break;
       case 'extracted':title='Converted model text to tool calls';break;
     }
     add(e.kind==='tool'?(e.issue==='blocked'?'Workflow guidance':'Tool output'):'',e.text);

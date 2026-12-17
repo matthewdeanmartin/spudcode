@@ -64,6 +64,8 @@ const ToolReport={setup(){
     const examples=calls.filter(c=>issue.value==='all'||(issue.value?(c.issue||(!c.ok?'Unspecified':''))===issue.value:c.issue||!c.ok));
     const families=unique(all.flatMap(r=>r.calls.map(c=>c.family)).concat('PowerShell','Python -c'));
     const clipped=calls.filter(c=>c.clipped).length;
+    const batches=rows.filter(r=>r.activity).sort((a,b)=>b.activity.requested-a.activity.requested);
+    const asserted=calls.filter(c=>c.expectation);
     return h('section',[
       h('div',{class:'reportHead'},[h('h2','Tool outcomes'),!demoSite?button('Refresh',load,false,'usa-button--outline'):null]),
       note(demoSite?'Public replays retain tool status only. The installed app can also analyze commands and diagnostics.':
@@ -75,6 +77,12 @@ const ToolReport={setup(){
       ]),
       h('dl',{class:'reportNumbers'},[['Recorded runs',rows.length],['Calls',calls.length],['Reported OK',ok],['Reported failures',calls.length-ok],
         ...(!demoSite&&shell?[['Check zero exits',flagged]]:[])].map(([k,v])=>h('div',[h('dt',k),h('dd',v)]))),
+      asserted.length?note('Declared expectations · '+asserted.filter(c=>c.expectation==='passed').length+' passed · '+
+        asserted.filter(c=>c.expectation==='failed').length+' failed · '+asserted.filter(c=>c.expectation==='inconclusive').length+' inconclusive'):null,
+      batches.length?table('Busiest runs across tools · challenge and model filters · missing counts shown as —',
+        ['Recording','Requested','Dispatched','Reused','Rejected','Skipped','Largest batch'],
+        batches.slice(0,5).map(r=>[h('a',{href:'#/viewer/bench/'+r.id},short(r.model)+' · '+challenge(r.app)),
+          ...['requested','dispatched','reused','rejected','skipped','largest'].map(k=>String(r.activity[k]??'—'))])):null,
       note(shell?'Ordinary Bash calls report exit status. Shell benchmarks also require the sample to match. A failing test can be useful and a zero exit can hide an earlier error. Each run may contribute many calls.':
         'The tool reports its own outcome. A rejected edit or failing test can still give the model useful feedback.'),
       shell&&!demoSite?note('Command families estimate the first recognized launcher, with priority for npm and npx in compound commands. '+clipped+' calls have only a command prefix. A dash means no observations.'):null,

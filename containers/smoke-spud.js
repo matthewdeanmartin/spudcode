@@ -14,6 +14,21 @@ async function main(){
       tools.project.write('broken.py','import spud_does_not_exist');
       const bad=await tools.execute('run',{path:'broken.py'});
       assert.ok(!bad.ok&&bad.exit===1&&bad.text.includes('ModuleNotFoundError'));
+      tools.project.write('helper.py','def say(s): print(s)');
+      tools.project.write('entry.py','from helper import say\nimport sys\nsay(open(sys.argv[1]).read()+sys.argv[2]+sys.stdin.read())');
+      const cli=await tools.execute('run',{path:'entry.py',argv:['sample.txt','a b;$(echo injected)'],
+        stdin:'end',fixtures:{'sample.txt':'start'},expect:{stdout:{equals:'starta b;$(echo injected)end\n'}}});
+      assert.equal(cli.assertion.state,'passed',cli.text);
+      assert.ok(!tools.project.names.includes('sample.txt'));
+      const reject=await tools.execute('bash',{command:'test -f sample.txt',expect:{exit:'nonzero',stdout:{empty:true}}});
+      assert.equal(reject.assertion.state,'passed',reject.text);
+      const mismatch=await tools.execute('bash',{command:'printf wrong',expect:{stdout:{empty:true}}});
+      assert.equal(mismatch.ok,false);
+      assert.equal(mismatch.exit,0);
+      const routed=await tools.execute('bash',{command:'run_tests',expect:{exit:0}});
+      assert.equal(routed.issue,'preflight');
+      const stable=await tools.execute('run_gate',{gate:'stability',repeat:2});
+      assert.equal(stable.stability.state,'passed',stable.text);
     }
   }
 }

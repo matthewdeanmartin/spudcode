@@ -46,6 +46,7 @@ async function main(){
     const settings=other.locator('.preferences aside');
     const top=(await settings.boundingBox()).y;
     await settings.getByText('Privacy',{exact:true}).click();
+    await other.getByText(/X-ray can include private prompts/).waitFor();
     assert.equal(await other.getByText('Provider fixture offline',{exact:true}).count(),0);
     assert.equal((await settings.boundingBox()).y,top);
     await other.getByRole('link',{name:'Benchmarks',exact:true}).click();

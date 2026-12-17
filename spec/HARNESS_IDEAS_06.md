@@ -1,6 +1,6 @@
 # 06 — Optional expectations for Bash and evidence of verification
 
-Status — Proposal. Start with the sandbox Bash tool. Keep the evaluator independent of language and reusable by other execution adapters.
+Status — Implemented for sandbox Bash and the direct run tool. Expectations are optional. Use `run_gate` with `{"gate":"stability","repeat":3}` to sample the test suite on fresh copies. The default is three runs and the allowed range is two to five. Identity comparisons depend on the names and counts the runner reports. Model adoption and score impact remain unmeasured.
 
 ## The missed failure
 

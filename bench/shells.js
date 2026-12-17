@@ -81,10 +81,12 @@ async function run(model,sink,app,options){
       const actual=normalize(r.stdout||'');
       const ok=r.status===0&&!r.error&&actual===output;
       const sampleCheck={...comparison('sample',output,actual),file:'ledger.tsv'};
-      const mismatch=r.status===0&&!r.error?'Sample mismatch. Expected '+sampleCheck.expectedLines+' lines, got '+sampleCheck.actualLines+
+      const diff=process.env.SPUD_OUTPUT_DIFF==='1'&&!r.truncated&&r.status===0&&!r.error?
+        require('../src/managed/feedback').difference(output,actual,true)?.diff:undefined;
+      const mismatch=diff?'Sample mismatch (- expected, + actual)\n'+diff:r.status===0&&!r.error?'Sample mismatch. Expected '+sampleCheck.expectedLines+' lines, got '+sampleCheck.actualLines+
         '. '+(r.stdout===''?'stdout empty. ':'')+'Expected output:\n'+output+'\nActual output:':'Command failed.';
       return {ok,exit:r.status,execution:evidence(r,''),sample:sampleCheck,text:'Exit '+r.status+' · '+(ok?'Sample matched. Finish now.':mismatch)+
-        '\n'+[r.stdout,r.stderr,r.error].filter(Boolean).join('\n').slice(-2048)};
+        '\n'+[diff?'':r.stdout,r.stderr,r.error].filter(Boolean).join('\n').slice(-2048)};
     }
   };
   const events=[],start=Date.now();

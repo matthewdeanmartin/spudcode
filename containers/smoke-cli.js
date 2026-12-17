@@ -41,6 +41,12 @@ for n,s in enumerate(a.file.read_text(encoding='utf-8').splitlines()[start:start
 async function main(){
   const tools=await toolbox({mode:'sandbox',template:'python-cli'});
   const execute=tools.worker.execute;
+  const challenge=require('../bench/cli').challenge('reader',true,tools);
+  tools.setExamples(challenge.contract.probe);
+  tools.project.write('main.py',fixtures.reader);
+  tools.project.write('tests/test_cli.py','def broken(');
+  assert.equal((await tools.execute('run_gate',{gate:'syntax'})).ok,false);
+  assert.equal((await tools.execute('run_gate',{gate:'examples'})).ok,true);
   for(const [app,body] of Object.entries(fixtures)){
     const score=async source=>grade(app,{'main.py':source},execute);
     const good=await score(body);

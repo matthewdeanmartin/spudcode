@@ -4,6 +4,7 @@ const {TestFirst,available}=require('./tdd');
 const {Workflow}=require('./workflow');
 const {Revisions,changes,version}=require('./revisions');
 const {Recovery}=require('./recovery');
+const {Batch,ReadBatch}=require('./batch');
 const {Feedback,mention,invocationHint}=require('./feedback');
 const {journal,clean}=require('./events');
 const {extractFromMessage}=require('../tools/tool_call_extractor');
@@ -14,7 +15,8 @@ const {settings,advice,compact}=require('./guidance');
 const draft={schemas:[],brief:'Draft only. Reply in text. You cannot inspect files, edit or run commands.'};
 
 class Session {
-  constructor({tuning=settings(),adaptive=typeof process==='undefined'||process.env.SPUD_BATCH_MODE!=='all',temporary=false,strategy='guided',inspect=false,model,fallback,required,contract,record=false,tools=draft,sink=()=>{},budgetMs=766000,maxTurns=24,maxTools=48}) {
+  constructor({tuning=settings(),adaptive=typeof process==='undefined'||process.env.SPUD_BATCH_MODE!=='all',temporary=false,strategy='guided',inspect=false,model,fallback,required,contract,record=false,tools=draft,sink=()=>{},budgetMs=766000,maxTurns=24,maxTools=48,readLimit=8}) {
+    this.readLimit=Number.isSafeInteger(readLimit)&&readLimit>0?readLimit:8;
     if(temporary){
       this.tempId=require('node:crypto').randomUUID();
       this.temporary=new (require('./threads').Threads)();
@@ -119,6 +121,7 @@ class Session {
     const monitor=new QualityMonitor();
     let recovery=new Recovery();
     const feedback=new Feedback();
+    const assertions=new (require('./expectations').Assertions)();
     let summary,lastFailure;
     const flush=()=>{
       if(summary)send('turn_summary',summary);
@@ -143,11 +146,12 @@ class Session {
       flush();
       flow?.finish(reason);
       const verification=this.verification?.ok?(this.verification.gate==='smoke'?'Starter checks only · behavior unverified':'Public checks passed'):undefined;
-      send('stop',{reason,verification,granite:estimate?.snapshot()});
+      send('stop',{reason,verification,assertions:assertions.report(),granite:estimate?.snapshot()});
       return {reason,text,calls,verification:this.verification};
     };
     try {
-      send('model',{id:await this.model.connect(signal),provider:this.model.provider||'local',tuning:this.tuning,batchMode:this.adaptive?'adaptive':'all'});
+      send('model',{id:await this.model.connect(signal),provider:this.model.provider||'local',tuning:this.tuning,batchMode:this.adaptive?'adaptive':'all',
+        readLimit:study?this.readLimit:undefined,schemaBytes:Buffer.byteLength(JSON.stringify(schemas))});
       turns: for(let turn=1;turn<=this.maxTurns;turn++){
         flush();
         signal.throwIfAborted();
@@ -217,6 +221,14 @@ class Session {
         }
         if(!msg.tool_calls?.length){
           if(!msg.content?.trim())return end('empty');
+          if(assertions.pending.size&&!redirected&&turn<this.maxTurns){
+            redirected=true;
+            summary.retry=true;
+            const text=assertions.pending.size+' unresolved manual expectation(s) on this revision. Recheck the same predicates or explain the discrepancy.';
+            send('warning',{turn,text});
+            messages.push({role:'assistant',content:msg.content.slice(-600)},{role:'user',content:text});
+            continue;
+          }
           if(flow){
             const record=await flow.check(signal,true,undefined,!!(this.tuning.hints&&mentioned&&!calls&&turn<this.maxTurns));
             summary.gate=record.gate;
@@ -263,28 +275,45 @@ class Session {
         }
         if(!names.length)return end('tools_disabled');
         messages.push(msg);
-        const batch=new (require('./batch').Batch)(this.adaptive);
-        const starterBatch=flow?.starterBatch(msg.tool_calls)||0;
+        const batch=new Batch(this.adaptive);
+        const reads=new ReadBatch(study?this.readLimit:Infinity);
+        Object.assign(summary,{requested:msg.tool_calls.length,distinct:0,skipped:0,reused:0});
+        const prepareOne=call=>{
+          const name=call?.function?.name;
+          const spec=schemas.find(s=>s.function.name===name);
+          try{
+            if(!spec)throw Error('Unavailable tool');
+            return {spec,...prepare(call.function.arguments,spec.function,this.tools,this.tuning.repair)};
+          }catch(e){
+            return {spec,notes:[],result:{ok:false,issue:'arguments',validation:e.validation,text:e.message}};
+          }
+        };
+        // Prepare complete writes once. Defer context-sensitive patches until prior edits land.
+        const writes=msg.tool_calls.map(c=>c?.function?.name==='write_file'?prepareOne(c):null);
+        const starterBatch=flow?.starterBatch(writes)||0;
         for(const [index,call] of msg.tool_calls.entries()){
           signal.throwIfAborted();
           const id=calls+1;
           const name=typeof call?.function?.name==='string'?call.function.name:'unknown';
           this.call={turn,id,position:index+1,batch:msg.tool_calls.length,callId:call?.id,origin:message.tool_calls?.length?'native':'extracted'};
           const start=performance.now();
-          let result,target='',args,notes=[];
           const raw=call?.function?.arguments;
-          const spec=schemas.find(s=>s.function.name===name);
-          try{
-            if(!spec)throw Error('Unavailable tool');
-            ({args,notes}=prepare(raw,spec.function,this.tools,this.tuning.repair));
-            target=String(args.path||args.name||args.gate||args.command||args.query||'').slice(0,180);
-
-          }catch(e){
-            target=e.validation?.path||'';
-            result={ok:false,issue:'arguments',validation:e.validation,text:e.message};
+          let {args,result,spec,notes}=writes[index]??prepareOne(call);
+          const target=String(args?.path||args?.name||args?.gate||args?.command||args?.query||result?.validation?.path||'').slice(0,180);
+          const key=args?reads.identify(name,args):null;
+          summary.distinct=reads.keys.size;
+          const prior=reads.cache.get(key);
+          if(prior){
+            summary.reused++;
+            send('reused',{name,target,prior,id:undefined});
+            this.call=null;
+            messages.push({role:'tool',tool_call_id:call.id,content:'Same result as tool #'+prior+'.'});
+            continue;
           }
-          const skip=study&&(study.finish||calls>=this.maxTools)?'Investigation closing. Use the evidence already gathered.':batch.skip(name);
+          const skip=study&&(study.finish||calls>=this.maxTools)?'Investigation closing. Use the evidence already gathered.':
+            key&&reads.reads>=reads.limit?'Read limit for this reply. Review results before requesting more.':batch.skip(name);
           if(skip){
+            summary.skipped++;
             send('skipped',{id:undefined,name,target,text:skip,...((this.record||this.threads)?{args:args??raw}:{})});
             this.call=null;
             messages.push({role:'tool',tool_call_id:call?.id,content:batch.explained?'Skipped':skip});
@@ -321,11 +350,14 @@ class Session {
             if(result.changed){
               summary.edits++;
               this.verification=null;
-              if(before)send('change',{name,target,...this.delta(before),applied:edit.name});
+              if(before)send('change',{name,target,...this.delta(before),applied:edit.name,keepsExamples:flow?.keepsExamples(target)});
               this.persist?.();
             }
           }catch(e){result={ok:false,issue:e.code||'rejected',text:e.message}}
           const toolMs=Math.round(performance.now()-start);
+          const assertionId=assertions.observe(name,args,result);
+          if(result.assertion)summary[result.assertion.state+'Assertions']=(summary[result.assertion.state+'Assertions']||0)+1;
+          reads.store(key,id,result);
           signal.throwIfAborted();
           if(result.changed)failedEdits.delete(target);
           if(!result.ok&&!result.blocked&&!['arguments','layout','absent'].includes(result.issue)&&this.tools.alternate&&['patch','apply_diff'].includes(name)){
@@ -337,6 +369,7 @@ class Session {
             result.text+='\n'+hint;
           }
           const action=result.routed==='run_tests'?'run_tests':name;
+          const diagnostic=result.text;
           flow?.action(action,result);
           await testFirst?.observe(result,target,signal);
           let checked;
@@ -355,7 +388,7 @@ class Session {
           const state=recovery.observe(name||'unknown',args||{},result);
           if(this.tuning.hints&&!study){
             const validation=feedback.arguments(name,result.validation,spec?.function,this.tools.project,names);
-            const progress=feedback.observe(name,args,result,this.tools,this.maxTurns-turn,turn);
+            const progress=feedback.observe(name,args,{...result,diagnostic:checked?.diagnostic||diagnostic},this.tools,this.maxTurns-turn,turn);
             const hint=validation||progress||(this.tools.worker&&(
               require('./command-advice').commandAdvice(name,args.command,result)||
               advice(name,checked&&!checked.ok?checked:result,this.tools.stack)));
@@ -366,14 +399,17 @@ class Session {
           }
           if(testFirst&&(result.changed||action==='run_tests')&&!result.text.includes(testFirst.hint))
             result.text+='\n'+testFirst.hint;
-          const nudge=study?.observe(result);
+          const nudge=study?.observe(result)||(study&&this.tuning.hints&&this.tools.worker&&
+            require('./command-advice').commandAdvice(name,args.command,result));
           if(nudge){
             send('recommendation',{id,name,text:nudge});
             result={...result,text:result.text+'\n'+nudge};
           }
           const text=clean((notes.length?'Normalized '+notes.join(', ')+'. ':'')+result.text);
           if(state==='redirect')send('warning',{text:'Repeated result. Change approach.'});
-          send('tool',{id,name,target,toolMs,routed:result.routed,gate:result.gate,issue:result.issue||(result.blocked?'blocked':undefined),validation:result.validation?.reason,execution:result.execution,...((this.record||this.threads)&&result.changed?{content:this.tools.project.read(target)}:{}),ok:!!result.ok,ms:Math.round(performance.now()-start),text,exit:result.exit,changed:!!result.changed});
+          send('tool',{id,name,target,toolMs,routed:result.routed,gate:result.gate,issue:result.issue||(result.blocked?'blocked':undefined),
+            assertionId,assertion:result.assertion,stability:result.stability,sample:result.sample,validation:result.validation?.reason,execution:result.execution,
+            ...((this.record||this.threads)&&result.changed?{content:this.tools.project.read(target)}:{}),ok:!!result.ok,ms:Math.round(performance.now()-start),text,exit:result.exit,changed:!!result.changed});
           this.call=null;
           messages.push({role:'tool',tool_call_id:call?.id,content:(result.ok?'':'Error: ')+text+
             (state==='redirect'?'\nRepeated result. Change approach.':'')});

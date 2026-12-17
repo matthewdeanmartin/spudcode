@@ -1,6 +1,6 @@
 # 07 — Repeated tool requests and misleading execution failures
 
-Status — Proposal grounded in two local recordings. No grader changes or new model runs. Use the existing observations before asking the model to do more work.
+Status — Implemented except for optional citation review. Investigations default to eight distinct read operations per reply, configurable through `Session.readLimit` at construction. Sandbox `run` accepts `argv`, `stdin` and temporary `fixtures`. For example, `{"path":"main.py","argv":["input.txt"],"fixtures":{"input.txt":"hello"}}` runs against a disposable copy. No grader changes or new model runs.
 
 ## Session A — 109 requests in one reply
 

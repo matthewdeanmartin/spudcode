@@ -31,7 +31,7 @@ for step in plan["steps"]:
             text=True,
             timeout=1.5,
         )
-        rows.append(dict(code=result.returncode, out=result.stdout[:360],
+        rows.append(dict(code=result.returncode, out=result.stdout[:360], truncated=len(result.stdout)>360,
                          err=result.stderr[-250:], bookmark=(root / 'bookmarks.json').is_file()))
     except (subprocess.TimeoutExpired, UnicodeError):
         rows.append(dict(code=None, out="", err="timeout or invalid encoding"))

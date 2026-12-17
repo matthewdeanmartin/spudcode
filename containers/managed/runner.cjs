@@ -32,7 +32,8 @@ const plans={
 function invoke(cwd,[cmd,...args],input='',timeout=3000) {
   const start=performance.now();
   const r=spawnSync(cmd,args,{cwd,input,encoding:'utf8',timeout,killSignal:'SIGKILL',maxBuffer:16384});
-  return {status:r.status,stdout:r.stdout||'',stderr:r.stderr||'',error:r.error?.code,ms:Math.round(performance.now()-start)};
+  return {status:r.status,stdout:r.stdout||'',stderr:r.stderr||'',error:r.error?.code,
+    signal:r.signal||undefined,truncated:r.error?.code==='ENOBUFS'||undefined,ms:Math.round(performance.now()-start)};
 }
 function events(cwd) {
   const file=path.join(cwd,'events.jsonl');
@@ -112,7 +113,12 @@ function execute(job) {
       return invoke(cwd,argv[shell],job.stdin,12000);
     }
     if (!Object.hasOwn(job.project,job.path)) throw Error('Unknown file');
-    return invoke(cwd,[...plan.run,job.path],job.stdin,12000);
+    const args=job.argv??[];
+    if(!Array.isArray(args)||args.length>64||args.some(a=>typeof a!=='string'||a.includes('\0'))||
+        Buffer.byteLength(JSON.stringify(args))>16384)throw Error('Invalid argument vector');
+    // Match project tests and CLI probes. Keep isolated mode for worker internals.
+    const runtime=profile==='python'?['python3','-B']:plan.run;
+    return invoke(cwd,[...runtime,job.path,...args],job.stdin,12000);
   }
   if (!/^[a-z_][a-z0-9_]*\.[a-z0-9]+$/i.test(filename) || Buffer.byteLength(source)>65536) throw new Error('Bad input');
   if (job.inspect) {

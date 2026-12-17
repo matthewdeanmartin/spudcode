@@ -60,7 +60,7 @@ function reader(publicOnly){
     const i=steps.push({args})-1;
     const start=((page??(flags[0]==='--load'?3:1))-1)*(size??10);
     const expected=lines.slice(start,start+(size??10)).map((s,j)=>(start+j+1)+': '+s).join('\n');
-    tests.push({name,pass:rows=>{
+    tests.push({name,expected,pass:rows=>{
       const r=rows[i];
       if(bad)return rejected(r);
       return valid(r)&&(!flags.includes('--save')||r.bookmark)&&r.out.replace(/\r\n/g,'\n').replace(/\n$/,'')===expected;
@@ -149,7 +149,18 @@ async function grade(app,project,execute,signal,publicOnly=false,rubric='v2'){
   });
   const count=checks.filter(c=>c.passed).length;
   const diagnostic=count<checks.length?(Array.isArray(rows)&&rows.find(r=>r?.err&&r.code!==0&&(publicOnly||/Traceback|timeout|\b\w*(?:Error|Exception):/.test(r.err)))?.err)||run.error||(!usable?'No usable program output.':''):'';
-  return {rubric,passed:count===checks.length,checks,summary:count+'/'+checks.length+' CLI checks',diagnostic};
+  const silent=publicOnly&&Array.isArray(rows)&&rows.some(r=>r?.code>0&&r.out===''&&r.err==='');
+  let comparison='';
+  if(publicOnly&&app==='reader'&&process.env.SPUD_OUTPUT_DIFF==='1'&&usable&&!run.truncated){
+    const i=checks.findIndex((c,i)=>!c.passed&&valid(rows[i])&&!rows[i].truncated);
+    if(i>=0){
+      const diff=require('../src/managed/feedback').difference(tests[i].expected,rows[i].out.replace(/\r\n/g,'\n').replace(/\n$/,''),true);
+      if(diff)comparison=checks[i].name+' · '+(diff.diff?'Public output (- expected, + actual)\n'+diff.diff:
+        'expected '+diff.expectedLines+' lines, got '+diff.actualLines+'. First mismatch on line '+diff.line);
+    }
+  }
+  return {rubric,passed:count===checks.length,checks,summary:count+'/'+checks.length+' CLI checks',
+    diagnostic:silent?'Valid public input exited nonzero with empty stdout and stderr. Check for suppressed exceptions in a disposable run.':comparison||diagnostic};
 }
 function challenge(app,starter,tools){
   const prompt=definitions[app].prompt+(starter?

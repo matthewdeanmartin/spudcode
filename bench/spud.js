@@ -24,7 +24,8 @@ async function run(model,sink=()=>{},app='dating',options={}){
   const required=extra?extra.required:starter?(blog?'src/store.mjs':'main.py'):(blog?'store.mjs':'game.py');
   const gates=require('./public-gates')[app];
   const contract=mode==='agent'?null:extra?extra.contract:starter?{
-    required:[...tools.contract.required,required],
+    independentExamples:!blog,
+    required:[...new Set([...tools.contract.required,required])],
     async probe(files,execute,signal){
       if(blog){
         // Public interface from the prompt. No hidden grader fixtures.
@@ -41,6 +42,8 @@ async function run(model,sink=()=>{},app='dating',options={}){
       return this.probe(files,execute,signal);
     }
   }:gates;
+  if(contract?.probe)tools.setExamples(contract.probe.bind(contract));
+  else if(contract&&app==='dating')tools.setExamples(contract.check.bind(contract));
   const events=[];
   const initial=tools.project.snapshot();
   let prompt=blog?kiosk.prompt:task.prompt;

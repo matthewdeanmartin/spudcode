@@ -5,7 +5,7 @@ const lines=s=>s===''?[]:s.split('\n');
 
 // Align a bounded window after the first mismatch. Use the matching
 // suffix as a control, rather than telling the model to change it.
-function difference(expected,actual) {
+function difference(expected,actual,compare=false) {
   const a=lines(expected),b=lines(actual);
   let i=0;
   while (i<a.length && a[i]===b[i]) i++;
@@ -17,8 +17,23 @@ function difference(expected,actual) {
   const missing=!y.length || (x.length && d[1][0]>d[0][1]);
   const extra=!x.length || (y.length && d[0][1]>d[1][0]);
   const kind=missing?'missing_line':extra?'extra_line':'wrong_value';
-  return {kind,line:i+1,expected:extra?undefined:clip(x[0]),actual:missing?undefined:clip(y[0]),
+  const result={kind,line:i+1,expected:extra?undefined:clip(x[0]),actual:missing?undefined:clip(y[0]),
     preserved:missing && y.length && x[1]===y[0] ? clip(y[0]) : extra && x.length && y[1]===x[0] ? clip(x[0]) : undefined};
+  if(compare){
+    result.expectedLines=a.length;
+    result.actualLines=b.length;
+    if(a.length+b.length<=12&&Buffer.byteLength(expected)+Buffer.byteLength(actual)<=512&&!/[\0\ufffd]/.test(expected+actual)){
+      const out=a.slice(0,i).map(s=>' '+s);
+      let j=0,k=0;
+      while(j<x.length||k<y.length){
+        if(j<x.length&&k<y.length&&x[j]===y[k]){out.push(' '+x[j++]);k++}
+        else if(k===y.length||j<x.length&&d[j+1][k]>=d[j][k+1])out.push('-'+x[j++]);
+        else out.push('+'+y[k++]);
+      }
+      result.diff=out.join('\n');
+    }
+  }
+  return result;
 }
 
 function assertion(profile,r) {
@@ -41,7 +56,7 @@ function assertion(profile,r) {
   };
   return Object.fromEntries(Object.entries(parsers[profile]?.()||{}).filter(([,v])=>v).map(([k,v])=>[k,clip(v)]));
 }
-function feedback(profile,id,run,example={}) {
+function feedback(profile,id,run,example={},compare=false) {
   const base={id};
   if (!run || run.unrun) return {...base,kind:'unrun'};
   if (run.diagnostic) return {...base,kind:'syntax',detail:clip(run.diagnostic,400)};
@@ -56,7 +71,7 @@ function feedback(profile,id,run,example={}) {
   }
   if (example.expected!==undefined) {
     const actual=run.stdout.replace(/\r\n/g,'\n').replace(/\n$/,'');
-    const diff=difference(example.expected,actual);
+    const diff=difference(example.expected,actual,compare&&!run.truncated);
     if (diff) return {...base,...diff,unit:profile==='sqlite'?'row':'line'};
   }
   return {...base,kind:'pass'};

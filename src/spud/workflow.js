@@ -6,6 +6,7 @@ const {clean}=require('./events');
 const {assertion}=require('../managed/feedback');
 
 function testReport(stack,r){
+  if(r.error||r.signal)return {ok:false,unavailable:true,exit:r.status,text:'Test worker unavailable · '+(r.error||r.signal)};
   const raw=(r.stdout||'')+'\n'+(r.stderr||'');
   const failure=stack==='javascript'&&tap.failure(raw);
   if(failure?.setup)return {ok:false,setup:true,exit:r.status,text:clean(tap.relative('Test setup failed. Check test imports and hooks. '+failure.text))};
@@ -45,22 +46,23 @@ class Workflow{
     if(text)this.session.emit('stage',{stage:next,text:clean(text)});
   }
   action(name,result){
+    if(name==='run_gate'&&result.gate==='examples'){
+      this.probeMessage=result.text;
+      this.probePassed=result.ok;
+      this.testEdits=0;
+      this.probeReminded=false;
+    }
     this.move(result.changed?'edit':['run','bash','powershell','python_c','node_e','run_tests','run_gate'].includes(name)?'probe':'inspect');
     this.move('work');
   }
   // Replacing an entire starter in one reply can temporarily break imports.
   // Check the complete set, while keeping validation on every individual write.
   starterBatch(calls){
-    const paths=this.contract.required;
+    const paths=[...new Set(this.contract.required)];
     if(this.testFirst||this.firstComplete||paths.length<2||calls.length<paths.length)return 0;
     const pending=new Set(paths);
     for(const call of calls.slice(0,paths.length)){
-      if(call.function?.name!=='write_file')return 0;
-      try{
-        const raw=call.function.arguments;
-        const args=typeof raw==='string'?JSON.parse(raw):raw;
-        if(!pending.delete(args.path)||typeof args.content!=='string')return 0;
-      }catch{return 0}
+      if(!call?.args||!pending.delete(call.args.path)||typeof call.args.content!=='string')return 0;
     }
     return paths.length;
   }
@@ -72,7 +74,11 @@ class Workflow{
   async probeTests(signal){
     if(!this.interval||this.testEdits<2||this.session.verification?.ok)return;
     const {tools}=this.session;
-    if(this.probeMessage)return this.testEdits%3===0?this.probeMessage:undefined;
+    if(this.probeMessage&&this.contract.independentExamples){
+      if(this.probeReminded||this.probePassed)return;
+      this.probeReminded=true;
+      return 'Only tests changed. The public example still fails on the same implementation. Use run_gate with gate="examples".';
+    }
     const probe=this.contract.probe||tools.contract?.probe;
     if(!probe)return;
     this.move('probe','Repeated test edits · checking the implementation independently');
@@ -80,11 +86,21 @@ class Workflow{
     try{result=await probe.call(this.contract,tools.project.snapshot(),tools.worker.execute,signal)}
     catch(e){signal.throwIfAborted();result={ok:false,text:e.message}}
     this.move('work');
+    this.probePassed=result.ok;
+    this.session.emit('check',{gate:this.contract.probe?'examples':'probe',independent:true,ok:result.ok,text:clean(result.text).slice(0,1400)});
     const text=result.ok?'Implementation probe passed. Isolate the failing test setup or assertion.':
-      'Implementation probe failed. Check the entry point and interface before changing more tests. '+compact(result.text);
+      'Implementation probe failed. Check the entry point and interface before changing more tests. '+
+      (result.text?.includes('Public output (- expected')?result.text.slice(0,1100):compact(result.text));
+    if(this.probeMessage===text)return;
     this.probeMessage=text;
     this.session.emit('recommendation',{text});
     return text;
+  }
+  testPath(target){
+    return target===this.session.tools.contract?.test||/^(tests?|spec)\//.test(target);
+  }
+  keepsExamples(target){
+    return !!this.contract.independentExamples&&this.testPath(target);
   }
   shouldCheck(name,result,target='',last=true,remainingWrites=-1){
     this.periodic=false;
@@ -92,8 +108,8 @@ class Workflow{
     if(name==='run_tests')return !!this.session.tools.contract||result.ok;
     if(!result.changed&&!(remainingWrites===0&&result.ok&&this.edits))return false;
     this.edits++;
-    if(target===this.session.tools.contract?.test||/^(tests?|spec)\//.test(target))this.testEdits++;
-    else{this.testEdits=0;this.probeMessage=null}
+    if(this.testPath(target))this.testEdits++;
+    else{this.testEdits=0;this.probeMessage=null;this.probeReminded=false}
     if(remainingWrites>0)return false;
     if(this.firstComplete){
       if(!last||!this.interval||this.edits<this.interval)return false;
@@ -136,6 +152,7 @@ class Workflow{
       if(!smoke)this.best={...snapshot,gate:record.gate};
       this.move(finish?'deliver':'work',(record.gate==='smoke'?'Starter checks only · ':'Checks passed · ')+record.text);
     }else{
+      record.diagnostic=record.text;
       const advice=this.failures.hint(record.gate,record.text,hash);
       if(advice){
         this.session.emit('recommendation',{text:advice});
@@ -147,6 +164,12 @@ class Workflow{
         syntax:'Inspect the build error, then use the syntax gate before rerunning tests.',
         tests:result.setup?'Repair the test setup before investigating behavior.':'Compare the failing assertion with the intended behavior. Check the implementation and the test.'
       };
+      if(this.contract.probe&&['syntax','tests'].includes(record.gate)&&!this.testFirst&&
+        this.session.tuning?.hints&&this.session.tools.schemas?.some(t=>t.function.name==='run_gate')&&
+        !this.suggestedExamples&&result.gate!=='examples'){
+        next[record.gate]+=' Use run_gate with gate="examples" to check the implementation independently.';
+        this.suggestedExamples=true;
+      }
       if(Object.hasOwn(next,record.gate)){
         this.move(record.gate,next[record.gate]);
         record.text=next[record.gate]+' '+record.text;

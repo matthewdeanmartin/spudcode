@@ -39,6 +39,8 @@ function diagnosis(e){
 }
 function report(run){
   const calls=[];
+  const batches=run.events.filter(e=>e.kind==='turn_summary'&&Number.isInteger(e.requested));
+  const skipped=run.events.filter(e=>e.kind==='skipped').length;
   let request;
   for(const [index,e] of run.events.entries()){
     if(e.kind==='request')request=e;
@@ -58,6 +60,10 @@ function report(run){
       item.issue=diagnosis(e);
     }
     if(!item.ok&&run.mode==='shell'&&e.exit===0)item.issue='Sample mismatch';
+    if(e.assertion){
+      item.expectation=e.assertion.state;
+      item.issue=e.ok?'':e.assertion.state==='inconclusive'?'Expectation inconclusive':'Expectation failed';
+    }
     if(!item.ok&&!item.issue){
       const text=e.text||'';
       if(e.issue==='blocked'||/^TDD /.test(text))item.issue='Workflow hold';
@@ -69,6 +75,10 @@ function report(run){
     calls.push(item);
     request=null;
   }
-  return {id:run.id,app:run.app,model:run.model,score:run.score,calls};
+  const sum=k=>batches.reduce((n,e)=>n+(e[k]||0),0);
+  const activity=batches.length?{requested:sum('requested'),dispatched:sum('dispatched'),skipped:sum('skipped'),
+    reused:sum('reused'),distinct:sum('distinct'),rejected:sum('rejected'),largest:Math.max(...batches.map(e=>e.requested))}:
+    skipped?{skipped,requested:calls.length+skipped,largest:run.events.reduce((n,e)=>Math.max(n,e.batch||0),0)}:undefined;
+  return {id:run.id,app:run.app,model:run.model,score:run.score,calls,activity};
 }
 module.exports={family,diagnosis,report};

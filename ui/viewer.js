@@ -122,7 +122,7 @@ function renderViewer(root,data,trace,initial={},navigate){
       if(row.e.kind==='usage'||row.e.kind==='response'&&row.e.failed){
         lane={row,steps:[],ms:row.ms??row.e.ms};replies.push(lane);
       }
-      if(['tool','repair','skipped','stage','warning','recommendation','answer','check','restore'].includes(row.e.kind)){
+      if(['tool','repair','reused','skipped','stage','warning','recommendation','answer','check','restore'].includes(row.e.kind)){
         if(!lane){lane={steps:[]};replies.push(lane)}
         lane.steps.push(row);
       }
@@ -134,10 +134,13 @@ function renderViewer(root,data,trace,initial={},navigate){
       const label=row?'Reply '+row.e.turn:'Before replies';
       const line=el('section','lane',el('div','meter',text('b',label),chart(ms||0,max,label+' · '+trace.ms(ms)),text('strong',trace.ms(ms))));
       if(row)line.append(text('p',(row.e.output??'—')+' output tokens · '+tools.length+' calls · '+tools.filter(r=>!r.e.ok).length+' failed'));
+      const s=row?.summary;
+      if(s?.requested>1)line.append(text('p',s.requested+' requested · '+s.dispatched+' dispatched · '+s.rejected+' rejected · '+s.reused+' reused · '+s.skipped+' skipped'));
+      else if(steps.some(r=>r.e.kind==='skipped'))line.append(text('p',steps.filter(r=>r.e.kind==='skipped').length+' skipped'));
       const flow=el('div','steps');
       for(const r of steps){
         const e=r.e;
-        const label=e.kind==='tool'?'#'+e.id+' '+e.name+' · '+r.status:e.kind==='skipped'?'Skipped '+e.name:e.stage||e.kind;
+        const label=e.kind==='tool'?'#'+e.id+' '+e.name+' · '+r.status:e.kind==='skipped'?'Skipped '+e.name:e.kind==='reused'?'Reused #'+e.prior:e.stage||e.kind;
         const step=action(label,()=>jump(r),descriptor(r).bad?'bad':e.changed?'saved':'');
         step.title=e.target||e.text||label;
         if(trace.stepHelp(e))flow.append(el('span','',step,trace.stepTip(e)));
@@ -187,7 +190,7 @@ function renderViewer(root,data,trace,initial={},navigate){
       let n=0;
       for(const r of t.rows){
         const e=r.e;
-        if(mode==='Transcript'&&compact&&!query&&!e.failed&&e.ok!==false&&['transition','execution','result','input','extracted'].includes(e.kind))continue;
+        if(mode==='Transcript'&&compact&&!query&&!e.failed&&e.ok!==false&&['transition','execution','result','input','extracted','reused','skipped'].includes(e.kind))continue;
         if(mode==='Failures'&&!(e.ok===false||e.failed||['error','warning','recommendation'].includes(e.kind)||e.stage==='recover'))continue;
         if(mode==='Files'&&!(['edit','change','restore'].includes(e.kind)||['tool','skipped'].includes(e.kind)&&
           ['write_file','patch','apply_diff','apply_draft'].includes(e.name)))continue;

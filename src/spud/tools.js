@@ -6,12 +6,13 @@ const catalog=require('./catalog');
 const explore=require('./explore');
 const shells=require('./shells');
 const {clean}=require('./events');
+const expectations=require('./expectations');
 
 function schema(name,description,fields){
   const properties={},required=[];
   for(const key of fields){
     const k=key.replace('?','');
-    properties[k]={type:k==='raw'?'boolean':['start','end','context'].includes(k)?'integer':'string'};
+    properties[k]=expectations.properties[k]??{type:k==='raw'?'boolean':['start','end','context','repeat'].includes(k)?'integer':'string'};
     if(!key.endsWith('?'))required.push(k);
   }
   return {type:'function',function:{name,description,parameters:{type:'object',properties,required,additionalProperties:false}}};
@@ -69,18 +70,34 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
     notes.set(a.name,a.content);return 'Saved note';
   });
   add('memory_load','Read session notes',[],()=>JSON.stringify(Object.fromEntries(notes)));
+  let examples;
   if(worker){
-    async function run(job,signal){
-      const r=await worker.execute({project:project.snapshot(),...job},signal);
-      const ok=r.status===0&&!r.error;
+    async function run({expect,fixtures,...job},signal){
+      const files=project.snapshot();
+      if(fixtures){
+        const copy=new Project(project.dirs);
+        copy.replace(files);
+        for(const [file,content] of Object.entries(fixtures)){
+          if(Object.hasOwn(files,file))throw Error('Temporary fixtures cannot replace saved files');
+          copy.write(file,content);
+          files[file]=content;
+        }
+      }
+      const r=await worker.execute({project:files,...job},signal);
+      const assertion=expect&&expectations.evaluate(expect,r);
+      const ok=assertion?assertion.state==='passed':r.status===0&&!r.error;
       const text=require('./tap').relative(clean([r.stdout,r.stderr,r.error].filter(Boolean).join('\n').trim()));
-      return {ok,exit:r.status,execution:require('./feedback').evidence(r,job.stdin??''),
-        text:'Exit '+r.status+'\n'+(text.length>4096?'[Earlier output omitted]\n':'')+text.slice(-4096)};
+      return {ok,exit:r.status,assertion,execution:require('./feedback').evidence(r,job.stdin??''),
+        text:'Exit '+r.status+'\n'+(assertion?assertion.text+'\n':'')+(text.length>4096?'[Earlier output omitted]\n':'')+text.slice(-4096)};
     }
-    add('run','Run a '+stack+' file in Docker',['path','stdin?'],(a,s)=>{project.read(a.path);return run({path:a.path,stdin:a.stdin},s)});
+    add('run','Run a '+stack+' file in Docker',['path','stdin?','argv?','fixtures?','expect?'],(a,s)=>{
+      project.read(a.path);
+      return run({path:a.path,stdin:a.stdin,argv:a.argv,fixtures:a.fixtures,expect:a.expect},s);
+    });
     for(const [name,title] of Object.entries(shells.engines)){
-      add(name,'Run raw '+title+' source in command. No interpreter wrapper. Newlines OK. Fresh Linux snapshot. Optional stdin.',['command','stdin?'],async(a,s)=>{
+      add(name,'Run raw '+title+' source in command. No interpreter wrapper. Newlines OK. Fresh Linux snapshot. Optional stdin.',['command','stdin?',...(name==='bash'?['expect?']:[])],async(a,s)=>{
         const route=shells.redirect(name,a.command,stack);
+        if(route&&a.expect)return {ok:false,issue:'preflight',text:'Expectations require a direct command. '+(route.error||'Use the named tool separately.')};
         if(route?.error)return {ok:false,issue:'preflight',text:route.error};
         if(route?.tool){
           if(route.tool==='run_gate'&&!contract&&route.args.gate==='tests'){route.tool='run_tests';route.args={}}
@@ -88,15 +105,43 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
           const r=await tools.get(route.tool).fn(route.args,s);
           return {...(typeof r==='string'?{ok:true}:r),routed:route.tool,text:'Called '+route.tool+' directly.\n'+(typeof r==='string'?r:r.text)};
         }
-        const r=await run({shell:name,command:route?.command??a.command,stdin:a.stdin},s);
-        if(require('./command-advice').noMatch(name,a.command,r))
+        const r=await run({shell:name,command:route?.command??a.command,stdin:a.stdin,expect:a.expect},s);
+        if(!a.expect&&require('./command-advice').noMatch(name,a.command,r))
           return {...r,ok:true,issue:'no_match',text:'Exit 1 · No matches. Try a different literal or path.'};
         return route?{...r,routed:'node --test',text:'Used node --test.\n'+r.text}:r;
       });
     }
-    if(contract)add('run_gate','Check layout, syntax or tests separately',['gate'],async(a,signal)=>{
-      if(!['layout','syntax','tests'].includes(a.gate))throw Error('Choose layout, syntax or tests');
-      return contract.check(project.snapshot(),worker.execute,signal,a.gate);
+    add('run_gate',contract?'Check layout, syntax, tests or stability (repeat 2–5).':'Check test stability (repeat 2–5).',['gate','repeat?'],async(a,signal)=>{
+      const files=project.snapshot();
+      if(a.gate==='stability'){
+        const repeat=a.repeat??3;
+        if(!Number.isInteger(repeat)||repeat<2||repeat>5)throw Error('Choose repeat from 2 to 5');
+        return require('./stability').stability(async()=>{
+          let transcript;
+          const execute=async job=>{
+            const output=await worker.execute(job,signal);
+            transcript=[output.stdout,output.stderr].join('\n');
+            return output;
+          };
+          if(contract){
+            const result=await contract.check(files,execute,signal,'tests');
+            return {...result,transcript};
+          }
+          if(!p.command){
+            const r=await execute({project:files,path:p.entry,stdin:project.read(p.test)});
+            return {ok:r.status===0&&r.stdout.trim()===p.expected,unavailable:!!r.error,transcript};
+          }
+          const output=await execute({project:files,command:p.command});
+          return {...require('./workflow').testReport(stack,output),transcript};
+        },repeat,signal);
+      }
+      if(a.repeat!==undefined)throw Error('repeat applies only to stability');
+      if(a.gate==='examples'&&examples){
+        const r=await examples(files,worker.execute,signal);
+        return {...r,gate:'examples',text:'Public examples · '+r.text};
+      }
+      if(!contract||!['layout','syntax','tests'].includes(a.gate))throw Error(tools.get('run_gate').schema.function.description);
+      return contract.check(files,worker.execute,signal,a.gate);
     });
     add('run_tests','Run profile tests in Docker',[],async(_,s)=>{
       if(contract)return contract.check(project.snapshot(),worker.execute,s);
@@ -111,6 +156,11 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
   const schemas=available();
   return {
     project,worker,contract,stack,notes,image:worker?.id,
+    setExamples(probe){
+      if(!worker||typeof probe!=='function')throw Error('Public example probe unavailable');
+      examples=probe;
+      tools.get('run_gate').schema.function.description+=' Use examples to check behavior independently of authored tests.';
+    },
     get commandTools(){return offered.slice()},
     get shell(){return shell},
     setShell(value){offered=shells.select(value,stack);shell=value;schemas.splice(0,schemas.length,...available())},
@@ -132,7 +182,10 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
       if(!tool||name==='run'&&!offered.length||Object.hasOwn(shells.engines,name)&&!offered.includes(name))throw Error('Tool unavailable in '+mode);
       for(const field of tool.schema.function.parameters.required)if(typeof args[field]!=='string')throw Error('Missing string '+field);
       for(const [field,value] of Object.entries(args)){
-        const kind=tool.schema.function.parameters.properties[field]?.type;
+        const properties=tool.schema.function.parameters.properties;
+        const kind=Object.hasOwn(properties,field)?properties[field].type:undefined;
+        if(kind==='object'||kind==='array'){expectations.validate(field,value);continue}
+        if(!kind)throw Error('Unknown argument '+field);
         if(typeof value!=='string'&&!(kind==='integer'&&Number.isSafeInteger(value))&&!(kind==='boolean'&&typeof value==='boolean'))throw Error('Unexpected type for '+field);
       }
       const result=await tool.fn(args,signal);

@@ -77,7 +77,10 @@ class Feedback {
         return '';
       }
       if(test||execution?.timeout===false&&result.exit!==0&&tools.project?.names?.some(p=>result.text.includes(p))){
-        if(test||!this.diagnostic)this.diagnostic={key,text:result.text.trim().slice(0,170)};
+        const raw=(result.diagnostic||result.text).trim();
+        const cause=raw.split('\n').find(s=>/\w*Error:|FAILED |^not ok |Public CLI examples failed/.test(s))||raw;
+        const text=cause.slice(0,190);
+        if((test||!this.diagnostic)&&(key!==this.diagnostic?.key||text!==this.diagnostic.text))this.diagnostic={key,text};
       }
       if(history.length===4&&history[0]===history[2]&&history[1]===outcome&&prev!==outcome&&!history.includes('pass'))
         hint='The last four checks alternate between two failures. Inspect an intermediate result.';
@@ -90,7 +93,13 @@ class Feedback {
     }
     if(result.ok)return '';
     this.failures++;
-    if((result.issue==='layout'||result.issue==='absent'||/Cannot find module|No such file/.test(result.text))&&
+    if(name==='bash'&&result.exit===126&&/permission denied/i.test(result.text)&&tools.worker){
+      const runtime={python:'python3',javascript:'node',ruby:'ruby',bash:'bash',powershell:'pwsh'}[tools.stack];
+      hint='Permission changes disappear after each shell call. '+(runtime?'Invoke the saved script using '+runtime+' or run with argv.':'Use the configured runtime.');
+    }
+    if(name==='run'&&/No such file|FileNotFoundError|ENOENT/.test(result.text)&&tools.worker){
+      hint='Use argv for script arguments and fixtures for temporary data files in the same run. Check the relative filename.';
+    }else if((result.issue==='layout'||result.issue==='absent'||/Cannot find module|No such file/.test(result.text))&&
       /test|spec/i.test(args.path||args.command||'')){
       const files=tools.project?.names||[];
       const tests=files.filter(f=>/test|spec/i.test(f));

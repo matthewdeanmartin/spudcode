@@ -27,14 +27,16 @@ function header(source,diff){
   const line=text.slice(0,offset).split('\n').length;
   return '@@ -'+line+','+old.length+' +'+line+','+next.length+' @@\n'+lines.join('\n');
 }
-// JSON.parse would silently choose the last duplicate argument. Inspect the
-// quoted keys in a parsed flat argument object before using any of them.
+// JSON.parse silently chooses the last duplicate key. Track each object separately.
 function objectJSON(text){
   const value=JSON.parse(text);
   if(value&&typeof value==='object'){
-    const keys=new Set();
-    for(const match of text.matchAll(/"(?:[^"\\]|\\.)*"/g)){
-      if(!/^\s*:/.test(text.slice(match.index+match[0].length)))continue;
+    const stack=[];
+    for(const match of text.matchAll(/"(?:[^"\\]|\\.)*"(?:\s*(?=:))?|[{}]/g)){
+      if(match[0]==='{'){stack.push(new Set());continue}
+      if(match[0]==='}'){stack.pop();continue}
+      if(text[match.index+match[0].length]!==':')continue;
+      const keys=stack.at(-1);
       const k=JSON.parse(match[0]);
       if(keys.has(k))throw Error('Duplicate tool field');
       keys.add(k);
@@ -77,6 +79,12 @@ function prepare(raw,tool,tools,loose=true){
     if(!field)throw invalid('Unknown argument. Use '+(fields.join(', ')||'{}'),'arguments','unknown');
     if(Object.hasOwn(args,field))throw invalid('Conflicting values for '+field+'. Send one field.',field,'conflict');
     const kind=params.properties[field].type;
+    if(kind==='object'||kind==='array'){
+      try{require('./expectations').validate(field,value)}
+      catch(e){throw invalid(e.message,field,'type')}
+      args[field]=value;
+      continue;
+    }
     if(kind==='integer'||kind==='boolean'){
       const normalized=loose&&typeof value==='string'&&
         (kind==='integer'? /^\d+$/.test(value):/^(true|false)$/.test(value));
@@ -97,7 +105,7 @@ function prepare(raw,tool,tools,loose=true){
     }
     if(tool.name==='run_gate'&&args.gate){
       const gate=args.gate.trim().toLowerCase();
-      const resolved=args.gate===tools.contract?.test?'tests':
+      const resolved=['examples','stability'].includes(gate)?gate:args.gate===tools.contract?.test?'tests':
         ['tests','test','pytest','node:test'].includes(gate)?'tests':['layout','syntax'].includes(gate)?gate:null;
       if(resolved&&resolved!==args.gate){notes.push('gate → '+resolved);args.gate=resolved}
     }

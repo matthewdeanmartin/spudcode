@@ -78,6 +78,6 @@ function apply(session,p){
   session.tools.setShell?.(shell);
   if(session.tools.worker)session.tools.teach=teach;
   session.adaptive=adaptive;
-  session.tuning={repair,hints,every,sampling:p.sampling,profile:p.name};
+  session.tuning={repair,hints,every,sampling:p.sampling,profile:p.name,...(session.tuning?.outputDiff?{outputDiff:true}:{})};
 }
 module.exports={group,defaults,Presets,sampling,validate,apply};

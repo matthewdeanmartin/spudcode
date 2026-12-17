@@ -1,7 +1,7 @@
 'use strict';
 function settings(env=typeof process==='undefined'?{}:process.env){
   const n=Number(env.SPUD_CHECK_EVERY??3);
-  return {repair:env.SPUD_TOOL_MODE!=='strict',hints:env.SPUD_HINTS!=='0',
+  return {repair:env.SPUD_TOOL_MODE!=='strict',hints:env.SPUD_HINTS!=='0',...(env.SPUD_OUTPUT_DIFF==='1'?{outputDiff:true}:{}),
     every:Number.isSafeInteger(n)&&n>=0&&n<=48?n:3};
 }
 function advice(name,result,stack){

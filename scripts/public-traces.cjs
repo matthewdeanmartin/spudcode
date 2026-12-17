@@ -10,15 +10,20 @@ function redact(events){
   return events.filter(e=>kinds.has(e.kind)).map(e=>{
     const safe={kind:e.kind,at:e.at-start};
     if(e.kind==='turn_summary'){
-      for(const k of ['turn','native','extracted','dispatched','rejected','edits'])
+      for(const k of ['turn','native','extracted','dispatched','rejected','edits','requested','distinct','skipped','reused',
+        'passedAssertions','failedAssertions','inconclusiveAssertions'])
         if(Number.isSafeInteger(e[k])&&e[k]>=0)safe[k]=e[k];
       for(const k of ['passed','retry'])if(typeof e[k]==='boolean')safe[k]=e[k];
       if(names.has(e.mentioned))safe.mentioned=e.mentioned;
       if(['missing','type','invalid','unknown','conflict'].includes(e.validation))safe.validation=e.validation;
       if(['repeat_call','empty_tool_name','hallucinated_tool','empty_response'].includes(e.intercepted))safe.intercepted=e.intercepted;
-      if(['layout','scaffold','syntax','tests','smoke','tdd','unit'].includes(e.gate))safe.gate=e.gate;
+      if(['layout','scaffold','syntax','tests','smoke','tdd','unit','examples','stability'].includes(e.gate))safe.gate=e.gate;
     }
     if(e.kind==='tool'){
+      if(['passed','failed','inconclusive'].includes(e.assertion?.state))safe.assertion={state:e.assertion.state};
+      if(['passed','failed','inconsistent','inconclusive'].includes(e.stability?.state))safe.stability={state:e.stability.state};
+      if(Number.isSafeInteger(e.assertionId)&&e.assertionId>0)safe.assertionId=e.assertionId;
+      if(['layout','syntax','tests','examples','stability'].includes(e.gate))safe.gate=e.gate;
       safe.name=names.has(e.name)?e.name:'other';
       safe.target=files.has(e.target)?e.target:'';
       safe.ok=!!e.ok;safe.changed=!!e.changed;

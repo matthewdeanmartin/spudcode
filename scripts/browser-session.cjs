@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path');
 // Only portable session logic. Never follow arbitrary imports into the host runtime.
 const allowed=['spud/feedback','spud/command-advice','spud/investigation','spud/shells','spud/explore','spud/arguments','spud/guidance','spud/batch','spud/projection','spud/threads','spud/session','spud/workflow','spud/tdd','spud/tap','spud/events','spud/recovery','spud/revisions','spud/edits',
-  'governor/progress','governor/quality_monitor','tools/tool_call_extractor','tools/liquid_tool_parser','managed/feedback'];
+  'spud/expectations','governor/progress','governor/quality_monitor','tools/tool_call_extractor','tools/liquid_tool_parser','managed/feedback'];
 module.exports=function bundle(){
   const factories=allowed.map(id=>{
     const code=fs.readFileSync(path.join(__dirname,'../src',id+'.js'),'utf8')

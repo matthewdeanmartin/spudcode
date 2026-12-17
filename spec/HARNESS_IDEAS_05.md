@@ -1,6 +1,6 @@
 # 05 — Independent checks and small output comparisons
 
-Status — Proposal. Keep public examples, authored tests and build diagnostics separately addressable. Use the [quality gate DAG](IDEA_DAG_01.md) for scheduling.
+Status — Implemented on demand. Use `run_gate` with `{"gate":"examples"}` where a public probe is available. Set `SPUD_OUTPUT_DIFF=1` for bounded public comparisons. First mismatch remains the default. The [quality gate DAG](IDEA_DAG_01.md) remains a proposal.
 
 ## Why this matters
 

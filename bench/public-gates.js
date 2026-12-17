@@ -5,8 +5,12 @@ const {feedback}=require('../src/managed/feedback');
 const dating={required:['game.py'],async check(files,execute,signal){
   const runs=await execute({source:files['game.py'],inputs:task.examples.map(e=>e.input)},signal);
   for(const [i,example] of task.examples.entries()){
-    const report=feedback('python','example '+(i+1),runs[i],example);
-    if(report.kind!=='pass')return {ok:false,text:JSON.stringify({input:example.input,...report})};
+    const report=feedback('python','example '+(i+1),runs[i],example,process.env.SPUD_OUTPUT_DIFF==='1');
+    if(report.kind!=='pass'){
+      const {diff,...failure}=report;
+      return {ok:false,text:JSON.stringify({input:example.input,...failure})+
+        (diff?'\nPublic output (- expected, + actual)\n'+diff:'')};
+    }
   }
   return {ok:true,text:'Five public examples passed'};
 }};
