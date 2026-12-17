@@ -44,7 +44,8 @@ function report(run){
     if(e.kind==='request')request=e;
     if(e.kind!=='tool')continue;
     const item={tool:e.name,ok:e.ok===true,seq:e.seq??index+1};
-    if(e.routed)item.family='Routed to tool';
+    if(e.issue==='no_match')item.family='Search · no matches';
+    else if(e.routed)item.family='Routed to tool';
     else if(e.issue==='preflight')item.issue='Stopped before launch';
     else if(['python_c','node_e','powershell'].includes(e.name)){
       item.family={python_c:'Python -c',node_e:'Node -e',powershell:'PowerShell'}[e.name];

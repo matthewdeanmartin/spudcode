@@ -276,7 +276,8 @@ class Session {
             if(hint)result={...result,text:result.text+'\n'+hint};
           }
           if(this.tuning.hints&&this.tools.worker){
-            const hint=advice(name,checked&&!checked.ok?checked:result,this.tools.stack);
+            const hint=require('./command-advice').commandAdvice(name,args.command,result)||
+              advice(name,checked&&!checked.ok?checked:result,this.tools.stack);
             if(hint){
               send('recommendation',{name,target,text:hint});
               result={...result,text:result.text+'\n'+hint};

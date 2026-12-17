@@ -78,7 +78,7 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
     }
     add('run','Run a '+stack+' file in Docker',['path','stdin?'],(a,s)=>{project.read(a.path);return run({path:a.path,stdin:a.stdin},s)});
     for(const [name,title] of Object.entries(shells.engines)){
-      add(name,'Run raw '+title+' code as command in a disposable Linux snapshot. Optional stdin.',['command','stdin?'],async(a,s)=>{
+      add(name,'Run raw '+title+' source in command. No interpreter wrapper. Newlines OK. Fresh Linux snapshot. Optional stdin.',['command','stdin?'],async(a,s)=>{
         const route=shells.redirect(name,a.command);
         if(route?.error)return {ok:false,issue:'preflight',text:route.error};
         if(route?.tool){
@@ -88,6 +88,8 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
           return {...(typeof r==='string'?{ok:true}:r),routed:route.tool,text:'Called '+route.tool+' directly.\n'+(typeof r==='string'?r:r.text)};
         }
         const r=await run({shell:name,command:route?.command??a.command,stdin:a.stdin},s);
+        if(require('./command-advice').noMatch(name,a.command,r))
+          return {...r,ok:true,issue:'no_match',text:'Exit 1 · No matches. Try a different literal or path.'};
         return route?{...r,routed:'node --test',text:'Used node --test.\n'+r.text}:r;
       });
     }
