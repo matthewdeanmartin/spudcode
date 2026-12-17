@@ -11,6 +11,8 @@ const grader=require('./check-dating');
 const task=require('./write-dating');
 
 async function run(model,sink=()=>{},app='dating',options={}){
+  const hunt=require('./hunt');
+  if(Object.hasOwn(hunt.definitions,app))return hunt.run(model,sink,app,options);
   const shells=require('./shells');
   if(Object.hasOwn(shells.definitions,app))return shells.run(model,sink,app,options);
   const {signal,budgetMs,mode='guided',provider='openrouter'}=options;

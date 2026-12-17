@@ -18,6 +18,7 @@
     "local": "node scripts/local.cjs",
     "web": "node bin/spud.js --web",
     "bench:kiosk": "node bench/router.js --kiosk --all",
+    "bench:hunt": "node bench/router.js --hunt --all",
     "bench:shells": "node bench/router.js --shells --all",
     "bench:agent": "node bench/router.js --all",
     "test:integration": "node bench/router.js --all",

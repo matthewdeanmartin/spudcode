@@ -9,7 +9,7 @@ function select(shell,stack){
   return shell==='all'?Object.keys(engines):[shell];
 }
 function brief(names){
-  return 'Linux Docker. Each call starts in a fresh /tmp/project containing current files. Use relative paths. /tmp is writable. Shell writes disappear. Use file tools to save edits. Offline, no installs. python = python3. '+
+  return 'Linux Docker. Each call starts in a fresh /tmp/project containing current files. Use relative paths. /tmp is writable. cd and shell writes last only for this call. Use file tools to save edits. Offline, no installs. python = python3. '+
     names.map(n=>n+' runs '+engines[n]).join(', ')+'. Pass raw code in command. ';
 }
 // Fast feedback for recognizable mistakes. This is deliberately not a security filter.

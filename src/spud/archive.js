@@ -10,7 +10,7 @@ function archive(root){
     const rows=[];
     if(!fs.existsSync(root)||fs.lstatSync(root).isSymbolicLink())return rows;
     for(const dir of fs.readdirSync(root,{withFileTypes:true})){
-      if(!dir.isDirectory()||!/^spud-(?:router|suite|cli-pair|shells|shell-(?:bash|powershell|python|node)|dating|kiosk|password|reader)-[\w-]+$/.test(dir.name))continue;
+      if(!dir.isDirectory()||!/^spud-(?:router|hunt(?:-(?:tools|all|bash|powershell|python|node))?|suite|cli-pair|shells|shell-(?:bash|powershell|python|node)|dating|kiosk|password|reader)-[\w-]+$/.test(dir.name))continue;
       const parent=path.join(root,dir.name);
       for(const entry of fs.readdirSync(parent,{withFileTypes:true})){
         if(!entry.isFile()||!entry.name.endsWith('.json'))continue;

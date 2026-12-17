@@ -36,7 +36,7 @@ function summary(r){
     cost:r.cost??costOf(r.trace),graniteMs:r.graniteMs??r.events?.at(-1)?.granite?.ms};
 }
 function dispatchFailed(r){
-  return r.mode==='shell'&&r.stopReason==='error'&&r.toolCalls===0&&r.score==null;
+  return (r.mode==='shell'||r.mode==='hunt')&&r.stopReason==='error'&&r.toolCalls===0&&r.score==null;
 }
 function personal(rows){
   return rows.filter(r=>r.status==='finished'&&!dispatchFailed(r)).map(r=>{

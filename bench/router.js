@@ -5,16 +5,19 @@ const path=require('node:path');
 const {run}=require('./spud');
 const cohort=require('./results/capability-v1.json').map(r=>r.model);
 const shellApps=Object.keys(require('./shells').definitions);
+const hunts=Object.keys(require('./hunt').definitions);
 function schedule(selection,ids){
-  const suite=selection==='shells'||selection==='suite'||selection==='cli-pair';
-  const apps=selection==='shells'?shellApps:selection==='cli-pair'?['password','reader']:suite?['password','reader','dating','kiosk']:[selection];
+  const suite=selection==='hunt'||selection==='shells'||selection==='suite'||selection==='cli-pair';
+  const apps=selection==='hunt'?hunts:selection==='shells'?shellApps:selection==='cli-pair'?['password','reader']:suite?['password','reader','dating','kiosk']:[selection];
   const queue=apps.flatMap((_,round)=>ids.map((id,i)=>({id,app:apps[(round+i)%apps.length]})));
   return {queue,suite};
 }
 async function main(args){
   if(disabled(process.env)){console.log('Skipped real-model benchmark in CI');return}
-  const selection=['--shells',...shellApps.map(a=>'--'+a),'--suite','--cli-pair','--kiosk','--password','--reader','--dating'].includes(args[0])?args.shift().slice(2):'dating';
+  const selection=['--hunt',...hunts.map(a=>'--'+a),'--shells',...shellApps.map(a=>'--'+a),'--suite','--cli-pair','--kiosk','--password','--reader','--dating'].includes(args[0])?args.shift().slice(2):'dating';
   if(args.includes('--teach')){process.env.SPUD_TEACH='1';args=args.filter(a=>a!=='--teach')}
+  const variant=args.includes('--variant=b')?'b':'a';
+  args=args.filter(a=>a!=='--variant=b');
   const option=args.find(a=>a.startsWith('--shell='));
   const shell=option?.slice(8)||process.env.SPUD_SHELL||'auto';
   require('../src/spud/shells').select(shell,'python');
@@ -39,8 +42,8 @@ async function main(args){
       const {id,app}=queue.shift();
       const start=Date.now();
       try{
-        const seconds=shellApps.includes(app)?480:766;
-        const r=await run(adapter(id,key),undefined,app,{mode,record:true,shell,budgetMs:seconds*1000});
+        const seconds=hunts.includes(app)||shellApps.includes(app)?480:766;
+        const r=await run(adapter(id,key),undefined,app,{mode,variant,record:true,shell,budgetMs:seconds*1000});
         const json=JSON.stringify(r,null,2);
         if(json.includes(key))throw Error('Unexpected credential in output');
         fs.writeFileSync(path.join(dir,(suite?app+'-':'')+id.replace('/','-')+'.json'),json+'\n',{flag:'wx',mode:0o600});
