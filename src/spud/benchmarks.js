@@ -17,6 +17,7 @@ class Benchmarks{
         const data=JSON.parse(fs.readFileSync(path.join(this.root,file),'utf8'));
         if(data.id!==file.split('.')[0])continue;
         if(!fs.existsSync(path.join(this.root,data.id+'.json')))delete data.evidence;
+        else if(data.mode==='hunt')Object.assign(data,summary(this.read(data.id)));
         else if(!data.evidence)data.evidence=summary(this.read(data.id)).evidence;
         rows.push(summary(data));
       }catch{}
@@ -26,15 +27,18 @@ class Benchmarks{
   read(id){
     if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))throw Error('Unknown run');
     if(this.current?.id===id)return this.current;
-    return JSON.parse(fs.readFileSync(path.join(this.root,id+'.json'),'utf8'));
+    return require('../../bench/hunt').corrected(JSON.parse(fs.readFileSync(path.join(this.root,id+'.json'),'utf8')));
   }
-  start(endpoint,{model,app,mode,seconds,profile,shell=process.env.SPUD_SHELL||'auto'},selected){
+  start(endpoint,{model,app,mode,seconds,profile,variant='a',shell=process.env.SPUD_SHELL||'auto'},selected){
     if(this.active)throw Error('Benchmark busy');
     const defs=require('../../bench/shells').definitions;
     const hunts=require('../../bench/hunt').definitions;
     const hunt=Object.hasOwn(hunts,app),snippet=hunt||Object.hasOwn(defs,app);
     if(profile&&!snippet)shell=profile.shell;
-    if(hunt){mode='hunt';shell=hunts[app]}
+    if(hunt){
+      if(!['a','b'].includes(variant))throw Error('Choose hunt layout A or B');
+      mode='hunt';shell=hunts[app];
+    }
     else if(snippet){mode='shell';shell=defs[app][0]}
     require('./shells').select(shell,'python');
     if(!snippet&&(!['dating','kiosk','password','reader'].includes(app)||!['agent','guided','template','tdd'].includes(mode))||
@@ -44,7 +48,7 @@ class Benchmarks{
     const id=randomUUID(),controller=new AbortController();
     this.active=controller;
     const r=this.current={...metadata(),provider:client.provider||'local',id,model,app,mode,shell,seconds,started:Date.now(),status:'running',events:[]};
-    this.done=this.runner(client,e=>r.events.push(e),app,{provider:client.provider||'local',record:true,mode,shell,profile,budgetMs:seconds*1000,signal:controller.signal})
+    this.done=this.runner(client,e=>r.events.push(e),app,{provider:client.provider||'local',record:true,mode,shell,profile,variant,budgetMs:seconds*1000,signal:controller.signal})
       .then(out=>{
         if(controller.signal.aborted)throw Error('Cancelled');
         Object.assign(r,out,{status:'finished'});

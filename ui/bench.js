@@ -32,6 +32,7 @@ function benchmarkSnapshot(r){
   const summary=[title,r.mode,r.shell,r.stopReason,duration(r.elapsedMs),r.rubric||"v1",note].filter(Boolean).join(' · ');
   const files=r.files??(r.details?.source?{'game.py':r.details.source}:{});
   const blocks=[['Run',summary],['Specification',r.prompt],['Grader diagnostic',r.details?.diagnostic||r.details?.failure]];
+  if(r.mode==='hunt'&&r.originalScore!==undefined)blocks.push(['Grading versions','Recorded '+r.originalScore+'/9 · corrected '+r.score+'/9. The original parser lost the leading dot in relative paths.']);
   for(const c of checks){
     blocks.push([(c.passed?'PASS':'FAIL')+' · '+c.name,
       ['input','expected','actual','error','diagnostic'].filter(k=>c[k]!=null).map(k=>k+'\n'+c[k]).join('\n')||'Only the check result was recorded.']);
@@ -94,7 +95,7 @@ pages.bench={setup(){
   const peer=ref(null),filter=ref('');
   const runs=ref([]),current=ref(null),ids=ref([]),model=ref(''),app=ref('kiosk'),strategy=ref('guided'),seconds=ref(766),error=ref(''),busy=ref(false);
   const shell=ref(context.value.shell||'auto');
-  const profileId=ref(''),hunt=()=>Object.hasOwn(huntTitles,app.value);
+  const layout=ref('a'),profileId=ref(''),hunt=()=>Object.hasOwn(huntTitles,app.value);
   const snippet=()=>hunt()||Object.hasOwn(shellTitles,app.value);
   Vue.watch(app,()=>{if(snippet())seconds.value=Math.min(seconds.value,480)});
   let timer,closed=false;
@@ -117,7 +118,7 @@ pages.bench={setup(){
   onUnmounted(()=>{closed=true;clearTimeout(timer)});
   function start(){
     act(async()=>{
-      const r=await api('start-bench',{provider:context.value.provider,selected:context.value.model,model:model.value,app:app.value,profileId:profileId.value,mode:hunt()?'hunt':snippet()?'shell':strategy.value,shell:shell.value,seconds:Number(seconds.value)});
+      const r=await api('start-bench',{provider:context.value.provider,selected:context.value.model,model:model.value,app:app.value,variant:hunt()?layout.value:undefined,profileId:profileId.value,mode:hunt()?'hunt':snippet()?'shell':strategy.value,shell:shell.value,seconds:Number(seconds.value)});
       await view(r.id);clearTimeout(timer);await poll();
     });
   }
@@ -135,6 +136,7 @@ pages.bench={setup(){
           dropdown('Challenge',app,Object.entries(challengeTitles)),
           hunt()?h('p','Scavenger hunt · inspect a small project and cite the exact file and line for nine questions. The tool menu is fixed.'):snippet()?h('p','Fixed interpreter · one sample and nine unseen ledger files. Last executed snippet is graded.'):dropdown('Strategy',strategy,[['agent','Agent tools only'],['guided','Guided checks'],['template','Guided with starter'],['tdd','Test first with starter']])
         ]),
+        hunt()?dropdown('Investigation layout',layout,[['a','A · original paths'],['b','B · alternate paths and reversed mixed menu']]):null,
         dropdown('Benchmark profile',profileId,[['','Benchmark defaults'],...(context.value.profiles?.items||[]).map(p=>[p.id,p.name])]),
         profileId.value?h('p',snippet()?'Uses profile sampling and harness settings. The challenge fixes the command menu.':'The selected profile supplies sampling, harness settings and command tools.'):null,
         hunt()?link('analytics/hunt','Compare scavenger hunts'):snippet()?link('analytics/shells','Compare command benchmarks'):profileId.value?null:dropdown('Command tools',shell,commandOptions(shell.value)),

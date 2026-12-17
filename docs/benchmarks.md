@@ -153,3 +153,20 @@ Leave sampling fields blank to use provider defaults. Temperature and top p go t
 For Bash and Python together use the profile checkboxes or `/shell bash,python_c`. With `/shell tools` the command interpreters and direct file runner disappear. File tools and test gates remain. Tests still execute untrusted code in Docker. No menu is a host security boundary. Directory changes and temporary files last for a single invocation.
 
 On the benchmark form choose a saved profile explicitly. The default leaves the experiment independent of workspace settings. A hunt or ledger task always keeps its assigned tool menu. Application tasks inherit the selected profile's command tools. The CLI cohort keeps its reproducible defaults.
+
+## Investigating an existing project
+
+In a project session choose **Workflow → Investigate** or use **/strategy investigate**. The agent can inspect the current snapshot with the configured readers and interpreters. The workflow hides editing commands and skips automatic test gates. An interpreter still executes code inside a disposable container. Select **Structured tools only** to investigate without interpreter access. Switch back to **Guided checks** or **Test first** to make changes.
+
+* **list_files** includes sizes in UTF-8 bytes and counts lines including blank lines.
+* **read_file** numbers lines from one. Optional start and end are inclusive. Set raw to true for exact patch text with original line endings. A large numbered response can suggest a continuation.
+* **search** returns literal matches and one surrounding line on either side. Set context to 0 for matches alone or up to 3 for additional lines. A colon follows a matching line number. Adjacent lines have a dash.
+* On a failed interpreter call, runtime hints can explain wrong-language syntax or Python line breaks. The request and diagnostic remain visible in X-ray. A recognizable plain grep or rg miss keeps exit 1 and reports no matches. Compound commands and diagnostic errors retain ordinary failure handling.
+
+The investigation loop asks for a different approach after repeated output or failed probes. It checks impossible file or line citations once. It can request a final report early on a stall and reserves the last model turn for a text reply. The deadline still applies. This check cannot establish whether a line supports a claim.
+
+### Paired trial
+
+Use **npm run bench:hunt:pair** for two layouts × six tool menus × ten models on the installed OpenRouter configuration. Only run it when you intend to make paid requests. Each layout has its own output directory. The two runs of the mixed menu use opposite orders from a reproducible per-model shuffle. The fixture changes at the same time as tool order, so this trial cannot isolate the effect of position. No interpreter is silently substituted.
+
+The trial uses six concurrent slots. The deadline is 480 seconds for each session including any rate-limit waits. A 429 can retry the same pending request after 5, 15 and 30 seconds. Provider failures remain in the private archive. **Analytics → Scavenger hunt** lets you select a cohort and compare matching models on the same layout. Multiple runs of a model and menu are averaged before comparison. File hits remain a diagnostic. Only exact references earn points.

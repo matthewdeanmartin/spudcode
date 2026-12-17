@@ -36,6 +36,26 @@ async function commands(){
   await assert.rejects(t.execute('bash',{command:'pwd'}),/unavailable/);
   assert.ok((await t.execute('node_e',{command:'console.log(require("fs").readFileSync(0,"utf8"))',stdin:'abc'})).text.includes('abc'));
   t.setShell('bash,python_c');
+  const events=[];
+  const model={id:'fixture',connect:async()=>'fixture',async chat(messages){
+    if(messages.at(-1).role==='tool'){
+      assert.match(messages.at(-1).content,/raw Python/);
+      return {message:{content:'No results'}};
+    }
+    return {message:{tool_calls:[{id:'x',type:'function',function:{name:'python_c',arguments:'{"command":"echo hello"}'}}]}};
+  }};
+  const session=new (require('../src/spud/session').Session)({model,tools:t,inspect:true,strategy:'investigate',sink:e=>events.push(e)});
+  const outcome=await session.run('Inspect the files.');
+  assert.equal(outcome.reason,'answered');
+  assert.ok(events.some(e=>e.kind==='request'&&e.args.command==='echo hello'));
+  assert.ok(events.some(e=>e.kind==='recommendation'&&e.text.includes('raw Python')));
+  const missed=await t.execute('bash',{command:'grep -n never_here service.py'});
+  assert.equal(missed.exit,1);
+  assert.equal(missed.ok,true);
+  assert.equal(missed.issue,'no_match');
+  const usage=await t.execute('bash',{command:'grep -n never_here .'});
+  assert.equal(usage.ok,false);
+  assert.equal(usage.exit,2);
   assert.deepEqual(t.commandTools,['bash','python_c']);
   await assert.rejects(t.execute('powershell',{command:'pwd'}),/unavailable/);
   t.setShell('tools');

@@ -169,7 +169,13 @@ async function check(){
     await page.getByText('Individual attempts · 40').waitFor();
     assert.equal(await report.locator('table').first().locator('tbody tr').count(),10);
     await tab('Scavenger hunt');
-    await page.getByText('Individual attempts · '+require('../bench/results/spud-s53-hunt.json').length).waitFor();
+    const hunts=require('../bench/results/spud-s58-hunt.json');
+    await page.getByText('Individual attempts · '+hunts.filter(r=>r.rubric==='hunt-v1-a').length).waitFor();
+    await page.getByText(/Matched model and menu scores/).first().waitFor();
+    const huntSelect=page.getByLabel('Hunt cohort');
+    await huntSelect.selectOption({label:(await huntSelect.locator('option').allTextContents()).find(s=>s.startsWith('Layout B'))});
+    await page.getByText('Individual attempts · '+hunts.filter(r=>r.rubric==='hunt-v1-b').length).waitFor();
+    assert.equal(await page.getByText(/Matched model and menu scores/).count(),0);
     await page.getByLabel('Compare measure').selectOption('fileHits');
     await page.getByText('Navigation and citation accuracy',{exact:true}).waitFor();
     assert.equal(await report.locator('table').first().locator('tbody tr').count(),10);

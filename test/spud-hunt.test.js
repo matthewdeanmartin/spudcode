@@ -64,10 +64,10 @@ test('exploration counters distinguish finding a file from citing the right line
 });
 
 test('offline hunt data includes numeric counters and controlled labels only',()=>{
-  const rows=require('../bench/results/spud-s53-hunt.json');
+  const rows=[...require('../bench/results/spud-s53-hunt.json'),...require('../bench/results/spud-s58-hunt.json')];
   const known=require('../bench/results/capability-v1.json').map(r=>r.model);
   assert.equal(new Set(rows.map(r=>r.model)).size,10);
-  assert.equal(new Set(rows.map(r=>r.model+r.app)).size,rows.length);
+  assert.equal(new Set(rows.map(r=>r.revision+r.rubric+r.model+r.app)).size,rows.length);
   for(const r of rows){
     assert.ok(known.includes(r.model)&&Object.hasOwn(definitions,r.app));
     assert.equal(r.score,r.hunt.passed.filter(Boolean).length);
@@ -75,10 +75,31 @@ test('offline hunt data includes numeric counters and controlled labels only',()
     assert.equal(r.hunt.passed.length,9);
     assert.equal(r.provider,'openrouter');
     assert.match(r.revision,/^[a-f0-9]{40}$/);
-    assert.equal(r.rubric,'hunt-v1-a');
+    assert.match(r.rubric,/^hunt-v1-[ab]$/);
     assert.deepEqual(Object.keys(r).sort(),['model','app','provider','revision','rubric','score','elapsedMs','toolCalls','stopReason','cost','hunt'].filter(k=>k!=='cost'||k in r).sort());
     const {passed,...numbers}=r.hunt;
     assert.ok(passed.every(v=>typeof v==='boolean'));
     assert.ok(Object.values(numbers).every(n=>n==null||Number.isFinite(n)||typeof n==='boolean'));
   }
+});
+
+test('number punctuation never absorbs the dot of a project-relative reference',()=>{
+  const {questions}=fixture();
+  for(const start of ['1. ./','1 ./','1) ./','1: ./','1. /tmp/project/','1. '])
+    assert.equal(grade(questions,start+'bin/counter.py:12').checks[0].passed,true);
+  assert.equal(grade(questions,'1. /bin/counter.py:12').checks[0].passed,false);
+  const prior={mode:'hunt',rubric:'hunt-v1-a',score:0,events:[{kind:'answer',text:'1. ./bin/counter.py:12'}]};
+  const fixed=require('../bench/hunt').corrected(prior);
+  assert.equal(fixed.originalScore,0);
+  assert.equal(fixed.score,1);
+  assert.equal(prior.score,0);
+});
+
+test('hunt comparisons pair like layouts and give repeat runs equal weight per model',()=>{
+  const {huntBatches,huntPairs}=require('../ui/analytics');
+  const r={app:'hunt-all',model:'A',revision:'old',rubric:'hunt-v1-a',score:3,order:1};
+  const [b,next,prior]=huntBatches([r,{...r,score:5},{...r,revision:'new',score:6,order:2},
+    {...r,model:'B',revision:'new',score:9,order:2},{...r,rubric:'hunt-v1-b',order:3}]);
+  assert.deepEqual(huntPairs(next,b),[]);
+  assert.deepEqual(huntPairs(prior,next),[{model:'A',app:'hunt-all',before:4,after:6,change:2}]);
 });

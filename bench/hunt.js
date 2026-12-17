@@ -64,7 +64,7 @@ function fixture(variant='a'){
 function grade(questions,answer){
   const lines=new Map();
   for(const line of answer.split(/\r?\n/)){
-    const m=/^\s*(?:[-*]\s*)?Q?([1-9])(?:[.):\s-]+)(.*)$/i.exec(line.replace(/[`*]/g,''));
+    const m=/^\s*(?:[-*]\s*)?Q?([1-9])(?:[.):\-]\s*|\s+)(.*)$/i.exec(line.replace(/[`*]/g,''));
     if(!m)continue;
     const refs=[...m[2].matchAll(/(?:^|[\s,(])(?:\.\/|\/tmp\/project\/)?([\w./-]+\.[a-z]+):(?:L)?(\d+)\b/gi)].map(v=>v[1]+':'+Number(v[2]));
     const n=Number(m[1]);
@@ -88,6 +88,16 @@ function menu(schemas,model,variant){
     [order[i],order[j]]=[order[j],order[i]];
   }
   return variant==='b'?order.reverse():order;
+}
+// Re-evaluate archived dotted paths without modifying the original recording.
+function corrected(run){
+  if(run.mode!=='hunt'||!/^hunt-v1-[ab]$/.test(run.rubric)||run.stopReason==='error'||
+      run.stopReason==='truncated'||!run.events?.length||run.originalScore!==undefined)return run;
+  const text=run.events.findLast(e=>e.kind==='answer')?.text;
+  if(!text?.includes('./'))return run;
+  const details=grade(fixture(run.rubric.at(-1)).questions,text);
+  if(JSON.stringify(details.checks)===JSON.stringify(run.details?.checks))return run;
+  return {...run,details,originalScore:run.score,score:details.checks.filter(c=>c.passed).length};
 }
 async function run(model,sink,app,options){
   const shell=definitions[app],variant=options.variant??'a';
@@ -131,4 +141,4 @@ async function run(model,sink,app,options){
     model:model.id,provider:options.provider||'openrouter',trace:model.trace,elapsedMs,wallMs:Date.now()-start,
     score,toolCalls:outcome.calls,stopReason:outcome.reason,image:tools.image,toolsOffered:challenge.schemas.map(s=>s.function.name),adaptive:session.adaptive,tuning:session.tuning};
 }
-module.exports={menu,fixture,grade,definitions,run};
+module.exports={corrected,menu,fixture,grade,definitions,run};

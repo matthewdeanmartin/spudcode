@@ -21,7 +21,7 @@ function archive(root){
           const id='batch-'+crypto.createHash('sha256').update(dir.name+'/'+entry.name).digest('hex').slice(0,24);
           let item=cache.get(id);
           if(!item||item.mtime!==stat.mtimeMs){
-            const r=JSON.parse(fs.readFileSync(file,'utf8'));
+            const r=require('../../bench/hunt').corrected(JSON.parse(fs.readFileSync(file,'utf8')));
             if(!r.model||!r.events?.length||!Array.isArray(r.details?.checks))continue;
             const app=r.app||(dir.name.startsWith('spud-router-')?'dating':null);
             if(!app)continue;
@@ -38,14 +38,15 @@ function archive(root){
   function read(id){
     const row=list().find(r=>r.id===id);
     if(!row)throw Error('Recording unavailable');
-    return {...JSON.parse(fs.readFileSync(cache.get(id).file,'utf8')),...row};
+    return {...require('../../bench/hunt').corrected(JSON.parse(fs.readFileSync(cache.get(id).file,'utf8'))),...row};
   }
   function link(rows){
     const ids=new Map(list().map(r=>[key(r),r]));
     return rows.map(r=>{
       const own=r.source==='My runs'&&!!r.evidence;
       const match=!own&&ids.get(key(r));
-      return {...r,hunt:r.hunt??match?.hunt,recording:match?.id||(own?r.id:undefined),
+      const correction=match?.originalScore!==undefined?{originalScore:match.originalScore,score:match.score,hunt:match.hunt}:{};
+      return {...r,hunt:r.hunt??match?.hunt,...correction,recording:match?.id||(own?r.id:undefined),
         evidence:match?.evidence||(own?r.evidence:r.id&&r.source!=='My runs'?'public':undefined)};
     });
   }

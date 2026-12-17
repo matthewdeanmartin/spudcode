@@ -105,6 +105,28 @@ function benchmarkAnalytics(){
     const known=new Set(rows.filter(r=>r.source==='Published'&&r.build).map(r=>fingerprint(r,r.build)));
     return rows.filter(r=>!r.study&&r.provider==='openrouter'&&(r.source==='Published'||!known.has(fingerprint(r,r.revision))));
   }
+  function huntBatches(rows){
+    const key=r=>JSON.stringify([r.provider,r.revision,r.rubric,r.tuning,r.seconds,r.adaptive]);
+    return [...group(rows,key)].map(([id,items])=>{
+      const r=items[0],build=String(r.revision).slice(0,8);
+      const label=[r.rubric?.endsWith('-b')?'Layout B':'Layout A',r.provider,r.studyTag||build,r.tuning?.profile,
+        r.seconds?r.seconds+'s':'',items.length+' attempts'].filter(Boolean).join(' · ');
+      return {id,label,rubric:r.rubric,items,latest:Math.max(...items.map(row=>row.order??0))};
+    }).sort((a,b)=>b.latest-a.latest);
+  }
+  // Multiple attempts with identical settings count as one model/menu pair.
+  function huntPairs(base,next){
+    if(!base||!next||base.rubric!==next.rubric)return [];
+    const byPair=rs=>group(rs,r=>JSON.stringify([r.model,r.app]));
+    const earlier=byPair(base.items),out=[];
+    for(const [key,items] of byPair(next.items)){
+      const prior=earlier.get(key);
+      if(!prior)continue;
+      const a=stats(prior),b=stats(items);
+      out.push({model:items[0].model,app:items[0].app,before:a.score,after:b.score,change:b.score-a.score});
+    }
+    return out;
+  }
   function csv(rows){
     const quote=v=>{
       let s=String(v??'');
@@ -114,7 +136,7 @@ function benchmarkAnalytics(){
     const fields=['source','provider','app','rubric','fileHits','failed','repeats','readRepeats','outputBytes','firstPathMs','inputTokens','outputTokens','profile','sampling','toolMode','hinting','checkEvery','model','revision','stage','order','score','elapsedMs','wallMs','shell','graniteMs','toolCalls','cost','stopReason','seconds','adaptive','teaching'];
     return [fields.join(','),...rows.map(r=>{const values={...r,...r.hunt,profile:r.tuning?.profile,sampling:r.tuning?.sampling?JSON.stringify(r.tuning.sampling):undefined,toolMode:r.tuning?(r.tuning.repair?'repair':'strict'):undefined,hinting:r.tuning?.hints,checkEvery:r.tuning?.every};return fields.map(k=>quote(values[k])).join(',')})].join('\r\n');
   }
-  return {stats,stages,trend,compare,frontier,csv,combinedRows,challengeScores};
+  return {huntBatches,huntPairs,stats,stages,trend,compare,frontier,csv,combinedRows,challengeScores};
 }
 if(typeof module!=='undefined')module.exports=benchmarkAnalytics();
 
@@ -391,11 +413,29 @@ if(typeof window!=='undefined')pages.analytics={setup(){
       note('Provider errors are excluded from these scores. A deadline without a reply earns zero and can reflect provider latency. Time to first path measures the first successful tool result that names a project file or reads it by path. Provider token counts include repeated context. Tool output uses UTF-8 bytes.')
     ];
   }
+  const huntBatch=ref(''),huntBase=ref('');
+  function matchedTable(pairs,titles){
+    function values(label,rs){
+      const total=key=>rs.reduce((v,r)=>v+r[key],0);
+      return [label,rs.length,fmt(total('before')),fmt(total('after')),delta(total('change')),
+        rs.filter(r=>r.change>0).length,rs.filter(r=>r.change<0).length];
+    }
+    return table('Matched model and menu scores · same layout only',
+      ['Menu','Pairs','Comparison points','Selected points','Change','Higher','Lower'],[
+        ...Object.entries(titles).map(([id,label])=>values(label,pairs.filter(r=>r.app===id))),
+        values('All matched pairs',pairs)]);
+  }
   function commandReport(hunt=false){
     const titles=hunt?huntTitles:shellTitles;
-    const entries=demoSite?(hunt?window.datasetSpud.hunt:window.datasetSpud.shells):rows.value.filter(r=>Object.hasOwn(titles,r.app));
+    const pool=demoSite?(hunt?window.datasetSpud.hunt:window.datasetSpud.shells):rows.value.filter(r=>Object.hasOwn(titles,r.app));
     if(error.value)return h('p',{role:'alert'},error.value);
     if(loading.value)return note('Loading recordings…');
+    const batches=hunt?calc.huntBatches(pool):[];
+    const selectedBatch=batches.find(b=>b.id===huntBatch.value)||batches.find(b=>b.rubric?.endsWith('-a'))||batches[0];
+    const other=batches.filter(b=>b!==selectedBatch&&b.rubric===selectedBatch.rubric);
+    const earlier=other.find(b=>b.id===huntBase.value)||other[0];
+    const pairs=calc.huntPairs(earlier,selectedBatch);
+    const entries=selectedBatch?.items||pool;
     const names=Object.keys(titles);
     const all=new Map();
     for(const r of entries){
@@ -411,7 +451,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
         h('a',{href:'#/viewer/bench/'+encodeURIComponent(r.recording),title:hunt?'Open transcript and investigation files':'Open transcript and final code'},label):label;
       return h('div',{class:hunt&&huntMetric.value==='score'?'huntScore '+(r.score===9?'perfect':r.score===0?'zero':''):''},[value,detail]);
     };
-    const menu=h('div',{class:'reportHead'},[h('h2',hunt?'Scavenger hunt':'Shell benchmarks'),demoSite?note(hunt?'Offline scores · Sprint 53 · OpenRouter':'Offline scores · Sprint 51 · OpenRouter'):[btn('Refresh',refresh,{class:'reportLink'}),link('bench','Run a benchmark')]]);
+    const menu=h('div',{class:'reportHead'},[h('h2',hunt?'Scavenger hunt':'Shell benchmarks'),demoSite?note(hunt?'Offline scores · Sprints 53 and 58 · OpenRouter':'Offline scores · Sprint 51 · OpenRouter'):[btn('Refresh',refresh,{class:'reportLink'}),link('bench','Run a benchmark')]]);
     if(!entries.length)return [menu,empty(hunt?'Run a Hunt challenge in Benchmarks.':'No shell runs yet. Choose Bash, PowerShell, Python -c or Node -e in Benchmarks.')];
     const totals=names.map(id=>{
       const rs=entries.filter(r=>r.app===id);
@@ -420,7 +460,10 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     });
     return [menu,
       note(hunt?'Explore the same parcel app with six different tool menus. Each of nine questions needs an exact path and line number. The two-caller question requires both references.':'Each model reads a ledger and sums paid amounts by team. The last executed command faces nine new files. A successful sample alone earns no points.'),
-      hunt?tools(choose('Compare measure',huntMetric,Object.entries(huntLabels))):null,
+      hunt?tools(select('Hunt cohort',selectedBatch.id,batches.map(b=>[b.id,b.label]),value=>{huntBatch.value=value;huntBase.value=''}),
+        earlier?select('Compare with',earlier.id,other.map(b=>[b.id,b.label]),value=>huntBase.value=value):null,
+        choose('Compare measure',huntMetric,Object.entries(huntLabels))):null,
+      pairs.length?matchedTable(pairs,titles):null,
       table('Individual attempts · '+entries.length,['Model and build',...Object.values(titles)],groups.map(group=>[
         h('div',[modelCell(group[0].model),h('small',group[0].provider+' · '+String(group[0].revision).slice(0,8)+(hunt?' · '+group[0].rubric:'')+(group[0].tuning?.profile?' · '+group[0].tuning.profile:''))]),
         ...names.map(app=>{
