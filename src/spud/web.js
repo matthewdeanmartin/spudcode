@@ -8,10 +8,13 @@ const {Session}=require('./session');
 const {clean}=require('./events');
 const assets=new Map([
   ['/', ['index.html','text/html']],
+  ['/milestones.js',['milestones.js','text/javascript']],
+  ['/routes.js',['routes.js','text/javascript']],
   ['/shell.js',['shell.js','text/javascript']],
   ['/projects.js',['projects.js','text/javascript']],
   ['/files.js',['files.js','text/javascript']],
   ['/tool-report.js',['tool-report.js','text/javascript']],
+  ['/milestone-report.js',['milestone-report.js','text/javascript']],
   ['/analytics.js',['analytics.js','text/javascript']],
   ['/bench.js',['bench.js','text/javascript']],
   ['/viewer.css',['viewer.css','text/css']],
@@ -116,6 +119,15 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
       if(reserved)session.detached=reserved;
       const threads=session.threads;
       const events=(threads||session.temporary).current.events;
+      if(req.url==='/project'&&library){
+        const saved=library.read(input.name);
+        if(saved.name!==input.name)throw Error('Unknown project');
+        const live=session.name===saved.name&&!session.detached;
+        const conversations=live?session.threads:new Threads(saved.threads);
+        const files=live?tools.project.snapshot():saved.files;
+        return json(200,{name:saved.name,template:saved.template,threads:conversations.list,
+          files,version:require('./revisions').digest(files),readOnly:!live});
+      }
       if(req.url==='/transcript'){
         let source=threads||session.temporary;
         if(session.detached)source=new Threads(library.read(session.name).threads);
@@ -138,6 +150,16 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
         events:Threads.page(events,input),files:tools.project?.names||[]
       });
       if(req.url==='/templates')return json(200,{items:catalog.catalog.map(t=>({...t,files:catalog.filesFor(t.id)}))});
+      if(req.url==='/milestones'){
+        const rows=[];
+        for(const r of [...bench.list(),...archive.list()]){
+          if(r.status!=='finished'||!r.evidence||!['reader','password','kiosk','dating'].includes(r.app))continue;
+          const {id,app,model,provider,mode,started}=r;
+          const measures=r.milestones||require('../../ui/milestones').measure(bench.read(id));
+          rows.push({id,app,model,provider,mode,started,...measures});
+        }
+        return json(200,{rows:rows.sort((a,b)=>b.started-a.started)});
+      }
       if(req.url==='/tool-metrics'){
         const rows=archive.tools();
         for(const r of bench.list()){
@@ -264,7 +286,10 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
         session.restore(input.id);
         return json(200,{});
       }
-      if(req.url==='/save'&&tools.project&&!tools.chat)return json(200,{path:tools.project.save()});
+      if(req.url==='/save'&&tools.project&&!tools.chat){
+        if(input.name!=null&&session.name!==input.name)throw Error('Project changed. Reopen before exporting.');
+        return json(200,{path:tools.project.save()});
+      }
       if(req.url==='/tuning'){
         if(bench.active||session.model.demo||input.model!==(session.model.id||'Auto'))throw Error('Refresh the model selection first.');
         await refreshTools();

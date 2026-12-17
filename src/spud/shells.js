@@ -34,7 +34,7 @@ function segments(text){
   result.push(part.trim());
   return result;
 }
-function redirect(shell,command){
+function redirect(shell,command,stack){
   const line=command.trim();
   if(!line||command.includes('\0')||Buffer.byteLength(command)>65536)
     return {error:'Provide nonempty command text up to 64 KiB.'};
@@ -50,7 +50,8 @@ function redirect(shell,command){
   for(const part of segments(line)){
     const cmd=part.replace(/^(?:sudo\s+)?(?:\/[\w./-]+\/)?/,'');
     if(/^(?:(?:npm|pnpm|yarn)\s+(?:install|i|ci|add|uninstall|init|update|exec)|npx|(?:python3?\s+-m\s+)?pip3?\s+install|apt(?:-get)?\s+(?:-\w+\s+)*(?:install|update)|gem\s+install|Install-(?:Module|Package|PSResource))\b/i.test(cmd))
-      return {error:'Offline snapshot. Package setup cannot persist. Use installed tools or the standard library. For project tests call run_tests directly. Node has node --test and Python has python3 -m pytest.'};
+      return {error:'Offline snapshot. Package setup cannot persist. Call run_tests with {} for project tests.'+
+        (stack==='javascript'?' Node includes node:test and node --test.':stack==='python'?' Python includes pytest here.':'')};
   }
 }
 module.exports={engines,select,choices,brief,redirect};

@@ -1,4 +1,5 @@
 'use strict';
+const savingProject=ref(false);
 const SaveWork={props:['state','disabled'],setup(props){
   const dialog=ref(null),list=ref([]),target=ref(''),title=ref(''),error=ref(''),working=ref(false);
   async function show(){
@@ -14,12 +15,13 @@ const SaveWork={props:['state','disabled'],setup(props){
         const trace=await api('transcript');
         downloadSession({format:'spud-session-v1',title:'Temporary session',events:trace.events},true);
       }
+      savingProject.value=route.value==='workspace';
       if(target.value)await api('attach',{name:target.value,title:title.value,tempId:s.tempId});
       else await api('name',{name:title.value,tempId:s.tempId});
       dialog.value.close();
       if(route.value!=='workspace')go('workspace');
       else await refreshContext();
-    }catch(e){error.value=e.message}finally{working.value=false}
+    }catch(e){savingProject.value=false;error.value=e.message}finally{working.value=false}
   }
   return ()=>{
     const s=props.state;
@@ -42,7 +44,28 @@ const SaveWork={props:['state','disabled'],setup(props){
     ]);
   };
 }};
+const ProjectSummary={setup(){
+  const name=destination.value.project,data=ref(null),error=ref('');
+  onMounted(async()=>{try{data.value=await api('project',{name})}catch(e){error.value=e.message}});
+  return ()=>panel(name,[
+    link('projects','All projects'),
+    error.value?h('p',{role:'alert'},error.value):null,
+    data.value?h('section',[
+      h('p',data.value.template||'Project'),
+      button('Open workspace',async()=>{
+        try{if((await api('state')).name!==name)await api('switch',{name,open:true});go('workspace')}catch(e){error.value=e.message}
+      }),
+      Object.keys(data.value.files).length?link(routes.filePath(name),'Browse files'):null,
+      h('h2','Conversations'),
+      ...data.value.threads.map(t=>h('p',[
+        link('viewer/session/'+routes.identity({name,active:t.id}),t.title),
+        ' · '+t.count+' events'+(t.archived?' · Archived':'')
+      ]))
+    ]):null
+  ]);
+}};
 pages.projects={setup(){
+  if(destination.value.project)return ()=>h(ProjectSummary);
   const list=ref([]),root=ref(''),templates=ref([]),name=ref(''),id=ref('browser'),error=ref(''),pending=ref(false),state=ref({});
   async function load(){
     error.value='';
@@ -88,7 +111,7 @@ pages.projects={setup(){
       ]),
       h('section',[h('h2','Saved projects'),!list.value.length?h('p','No saved projects yet.'):null,
         ...list.value.map(p=>h('div',{class:'credit'},[
-          h('strong',p.name),h('p',p.invalid?'Unreadable project':(p.template==='session'?'Session Project':p.template||p.stack)+' · '+new Date(p.updated).toLocaleString()),
+          h('strong',p.invalid?p.name:link('projects/'+encodeURIComponent(p.name),p.name)),h('p',p.invalid?'Unreadable project':(p.template==='session'?'Session Project':p.template||p.stack)+' · '+new Date(p.updated).toLocaleString()),
           button('Open',()=>activate(p.name,true),pending.value||p.invalid,'usa-button--outline')
         ]))])
     ]):null

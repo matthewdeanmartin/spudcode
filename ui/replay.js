@@ -27,7 +27,12 @@ function makeSessionTrace(){
     const rows=[],start=events[0].at,failures=new Map();
     let req,response,batch,count,turn,position,change,job,verified,reason,proof,first,firstRun,firstTests,last;
     let model=0,worker=0,tokens=0,timed=0,calls=0,tools=0,failed=0,saves=0,unchanged=0,largest=0;
+    let accounting;
     for(const e of events){
+      if(e.kind==='turn_summary'&&accounting?.e.turn===e.turn){
+        accounting.summary=e;
+        continue;
+      }
       const time=e.at-start;
       const row={e,time,index:rows.length};
       rows.push(row);
@@ -49,6 +54,7 @@ function makeSessionTrace(){
         position=0;count=e.batch||batch?.length;
       }
       if(e.kind==='usage'){
+        accounting=row;
         turn=e.turn;
         row.ms=e.ms??response?.ms;row.count=batch?.length||response?.batch;
         if(!response){model+=e.ms||0;calls++;position=0}
@@ -300,7 +306,17 @@ function makeSessionTrace(){
         title='Model call '+e.turn+' · '+(row.ms!=null?ms(row.ms)+' · ':'')+(e.input??'?')+' input tokens / '+(e.output??'?')+' output tokens';
         if(row.ms>0&&Number.isFinite(e.output))title+=' · '+(1000*e.output/row.ms).toFixed(1)+' tokens/s';
         if(row.count>1)add('Batch',row.count+' calls requested together. The model could only react to results in a later reply.');
-        if(row.next)add('What happened',row.next);
+        if(row.summary){
+          const s=row.summary;
+          const lines=[s.native+' native, '+s.extracted+' extracted, '+s.dispatched+' dispatched, '+s.edits+' saved changes.'];
+          if(s.mentioned)lines.push('Mentioned '+s.mentioned+' in text without invoking it.');
+          if(s.intercepted)lines.push('Intercepted '+s.intercepted.replaceAll('_',' ')+'.');
+          if(s.rejected)lines.push(s.rejected+' rejected before dispatch ('+(s.validation||'invalid')+' arguments).');
+          if(typeof s.passed==='boolean')lines.push((s.gate||'Public check')+(s.passed?' passed.':' failed.'));
+          if(s.retry)lines.push('The harness requested a retry.');
+          if(s.rejected||s.passed===false)bad=true;
+          add('What happened',lines.join(' '));
+        }else if(row.next)add('What happened',row.next);
         break;
       case 'skipped':
         title='Skipped · '+e.name+' · '+e.position+'/'+e.batch+' in reply '+e.turn;

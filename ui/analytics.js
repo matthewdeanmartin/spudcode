@@ -142,10 +142,10 @@ if(typeof module!=='undefined')module.exports=benchmarkAnalytics();
 
 if(typeof window!=='undefined')pages.analytics={setup(){
   const calc=benchmarkAnalytics();
-  const studyLink=location.hash==='#/analytics/bonsai';
+  const studyLink=destination.value.path==='analytics/bonsai';
   const rows=ref([]),excluded=ref(0),error=ref(''),loading=ref(true),source=ref(studyLink?'Bonsai study':'Published');
-  const modes=['Harness trends','Model frontier','Compare runs','Cross-tabs','Challenge scores','Recordings','Tool outcomes','Shell benchmarks',...(!demoSite||window.datasetSpud?.hunt?['Scavenger hunt']:[])];
-  const view=ref(modes.includes('Scavenger hunt')&&location.hash==='#/analytics/hunt'?'Scavenger hunt':location.hash==='#/analytics/shells'?'Shell benchmarks':location.hash==='#/analytics/tools'?'Tool outcomes':studyLink?'Recordings':modes[0]),app=ref('kiosk'),model=ref(''),metric=ref('score'),matched=ref(true),separate=ref(false);
+  const modes=['Harness trends','Model frontier','Compare runs','Cross-tabs','Challenge scores','Recordings','Tool outcomes','Shell benchmarks',...(!demoSite||window.datasetSpud?.hunt?['Scavenger hunt']:[]),'Milestones'];
+  const view=ref(routes.reports[destination.value.report]),app=ref('kiosk'),model=ref(''),metric=ref('score'),matched=ref(true),separate=ref(false);
   const left=ref('Neutral'),right=ref('Skills'),layout=ref('stages'),selected=ref('Skills'),focus=ref(''),order=ref('');
   const labels=challengeTitles,boardId=ref(''),historyId=ref('');
   const names={score:'Mean checks / 9',time:'Median seconds',success:'Perfect runs %',submission:'Submission %',tools:'Median tool calls',
@@ -414,6 +414,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     ];
   }
   const huntBatch=ref(''),huntBase=ref('');
+  rememberFilters({source,app,model,metric,matched,separate,left,right,layout,selected,focus,order,boardId,historyId,evidence,huntMetric,huntBatch,huntBase});
   function matchedTable(pairs,titles){
     function values(label,rs){
       const total=key=>rs.reduce((v,r)=>v+r[key],0);
@@ -556,13 +557,16 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     const index=modes.indexOf(view.value);
     const tabs=h('div',{class:'reportTabs',role:'group','aria-label':'Analytics reports'},
       modes.map(name=>btn(name,()=>{
+        const report=Object.keys(routes.reports).find(k=>routes.reports[k]===name);
+        if(view.value===name)return;
+        const q=routeParams();
+        if(studyLink)q.source=source.value;
+        history.pushState(null,'',routes.format('analytics/'+report,q));
+        destination.value=routes.parse(location.hash,demoSite);
         view.value=name;
-        if(name==='Tool outcomes')history.replaceState(null,'','#/analytics/tools');
-        else if(name==='Shell benchmarks')history.replaceState(null,'','#/analytics/shells');
-        else if(name==='Scavenger hunt')history.replaceState(null,'','#/analytics/hunt');
-        else if(['#/analytics/tools','#/analytics/shells','#/analytics/hunt'].includes(location.hash))history.replaceState(null,'','#/analytics');
       },{'aria-pressed':name===view.value})));
     if(['Shell benchmarks','Scavenger hunt'].includes(view.value))return panel('Benchmark analytics',[h('section',{class:'analytics'},[tabs,commandReport(view.value==='Scavenger hunt')])]);
+    if(view.value==='Milestones')return panel('Benchmark analytics',[h('section',{class:'analytics'},[tabs,h(MilestoneReport)])]);
     if(view.value==='Tool outcomes')return panel('Benchmark analytics',[
       h('section',{class:'analytics'},[tabs,h(ToolReport)])
     ]);

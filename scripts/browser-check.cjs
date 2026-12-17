@@ -32,11 +32,13 @@ async function main(){
     const trace=other.getByLabel('Private trace',{exact:true});
     await trace.setInputFiles(process.env.SPUD_TRACE||{name:'fixture.json',mimeType:'application/json',
       buffer:Buffer.from(JSON.stringify({events:[{kind:'tool',seq:28,at:1,text:'beforeEach is not defined'}]}))});
-    await other.getByLabel('Search events').fill('beforeEach is not defined');
-    const entry=other.locator('.xray .traceEvent').filter({hasText:'#28 ·'}).first();
-    assert.equal(await other.locator('.xray details').count(),0);
-    assert.match(await entry.locator('pre').innerText(),/beforeEach is not defined/);
-    await other.getByText('Close X-ray').click();
+    await other.getByRole('button',{name:'Raw events'}).click();
+    await other.locator('.sessionViewer input[type=search]').fill('beforeEach is not defined');
+    await other.locator('.sessionViewer article').filter({hasText:'beforeEach is not defined'}).first().waitFor();
+    await other.getByText(/Temporary import/).waitFor();
+    await other.reload();
+    await other.getByText('Open session JSON').waitFor();
+    assert.equal(await other.locator('.sessionViewer').count(),0);
     const previousModels=model.models;
     model.models=async()=>{throw Error('Provider fixture offline')};
     await other.getByRole('link',{name:'Settings',exact:true}).click();

@@ -43,8 +43,27 @@ async function api(name,data={}){
 }
 let fileRequest=null;
 const pages={},route=ref(''),about=ref({licenses:{}});
-const go=name=>location.hash='/'+name;
-const link=(id,title)=>h('a',{href:'#/'+id,'aria-current':route.value===id?'page':undefined},title);
+const destination=Vue.shallowRef(routes.parse(location.hash,demoSite));
+const go=(name,query)=>{location.hash=routes.format(name,query)};
+const routeParams=()=>routes.parse(location.hash,demoSite).params;
+function rememberFilters(fields){
+  const params=routeParams(),defaults=Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.value]));
+  for(const [k,f] of Object.entries(fields)){
+    if(Object.hasOwn(params,k))f.value=typeof f.value==='boolean'?params[k]==='true':params[k];
+  }
+  Vue.watch(Object.values(fields),()=>{
+    const current=routes.parse(location.hash,demoSite);
+    if(destination.value.key!==current.key)return;
+    const q={...current.params};
+    for(const [k,f] of Object.entries(fields)){
+      if(f.value===defaults[k]||typeof f.value==='string'&&(f.value.includes('\\')||f.value.startsWith('/')||/^[a-z]:/i.test(f.value)))delete q[k];
+      else q[k]=f.value;
+    }
+    history.replaceState(null,'',routes.format(current.path,q));
+  });
+}
+pages.missing=()=>panel('Destination unavailable',[h('p','Check the link or open it in the installation that recorded it.'),link('projects','All projects')]);
+const link=(id,title)=>h('a',{href:'#/'+id,'aria-current':location.hash==='#/'+id||route.value===id?'page':undefined},title);
 const panel=(title,children)=>h('main',{class:'wrap panel'},[h('h1',title),...children]);
 const credits=[
  ['SmallCode · Doorman11991','SpudCode is a fork of SmallCode (MIT), imported at 51d0cf2. The agent still uses its tool-call extraction, exact text edits, quality monitor, progress tracking and short skill guides. The reference CLI, session helpers, benchmark history and tests remain for comparison. SpudCode adds its own project model, Docker workflow and Vue workspace.'],
@@ -77,9 +96,9 @@ async function mount(){
   if(!demoSite)await connect();
   const provider=pages.models;
   pages.models={setup(){
-    const tab=ref('Models'),notice=ref('');
+    const tab=Vue.computed(()=>routes.settings[destination.value.tab]),notice=ref('');
     return ()=>h('div',{class:'wrap preferences'},[
-      h('aside',[h('h1','Settings'),...['Models',...(demoSite?[]:['Command tools','Guidance']),'Playback','Privacy'].map(name=>button(name,()=>tab.value=name,false,tab.value===name?'':'usa-button--unstyled'))]),
+      h('aside',[h('h1','Settings'),...['Models',...(demoSite?[]:['Command tools','Guidance']),'Playback','Privacy'].map(name=>button(name,()=>go('settings/'+Object.keys(routes.settings).find(key=>routes.settings[key]===name)),false,tab.value===name?'':'usa-button--unstyled'))]),
       tab.value==='Models'?h(provider):tab.value==='Guidance'?panel('Template guidance',[
         h('label',[h('input',{type:'checkbox',checked:!!context.value.adaptive,disabled:context.value.busy,onChange:async e=>{
           try{await api('batching',{enabled:e.target.checked,name:context.value.name})}catch(err){alert(err.message)}finally{refreshContext()}
@@ -116,24 +135,34 @@ async function mount(){
       ])
     ]);
   }};
-  const initial=demoSite?'home':'workspace';
   const routeKey=ref('');
   let navigation=0;
-  async function sync(){
-    const ticket=++navigation;
-    const id=location.hash.slice(2);
-    if(id.startsWith('workspace/')&&!disconnected.value){
-      await refreshContext();
-      if(ticket!==navigation)return;
-      route.value=sessionHash(context.value)===location.hash?'workspace':'session';
-      routeKey.value=id;
-      window.scrollTo(0,0);
-      return;
+  async function sync(event){
+    const ticket=++navigation,hash=location.hash;
+    const next=routes.parse(hash,demoSite);
+    if(next.page==='viewer'&&next.kind){
+      const previous=event?.oldURL&&new URL(event.oldURL).hash;
+      const source=routes.parse(previous||'',demoSite);
+      const saved=history.state?.returnRoute;
+      const back=saved||(['bench','analytics','jobs','projects'].includes(source.page)?previous:
+        source.key===next.key?destination.value.returnRoute:null);
+      if(back&&['bench','analytics','jobs','projects'].includes(routes.parse(back,demoSite).page)){
+        next.returnRoute=back;
+        history.replaceState({returnRoute:back},'',hash);
+      }
     }
-    routeKey.value=id;
-    route.value=id.startsWith('viewer/')?'viewer':['analytics/bonsai','analytics/tools','analytics/shells','analytics/hunt'].includes(id)?'analytics':id==='settings'?'models':id!=='session'&&Object.hasOwn(pages,id)?id:initial;
-    if(!disconnected.value)refreshContext();
-    window.scrollTo(0,0);
+    let page=next.page;
+    if(page==='workspace'&&next.target&&!disconnected.value){
+      await refreshContext();
+      if(ticket!==navigation||hash!==location.hash)return;
+      if(routes.identity(context.value)!==routes.identity(next.target))page='session';
+    }else if(!disconnected.value)refreshContext();
+    const key=page==='models'?page:page==='viewer'||page==='files'?next.key:ticket;
+    const changed=routeKey.value!==key||route.value!==page;
+    destination.value=next;
+    route.value=page;
+    routeKey.value=key;
+    if(changed)window.scrollTo(0,0);
   }
   await sync();
   addEventListener('hashchange',sync);
@@ -147,7 +176,7 @@ async function mount(){
     ])),
     h('nav',{'aria-label':'Main'},h('div',{class:'wrap'},Object.entries({
       home:'Home',workspace:'Workspace',projects:'Projects',files:'Files',viewer:'Session viewer',jobs:'Jobs',bench:'Benchmarks',analytics:'Analytics',models:'Settings'
-    }).filter(([id])=>pages[id]).map(([id,title])=>link(id,title)))),
+    }).filter(([id])=>pages[id]).map(([id,title])=>link(id==='files'&&context.value.name?routes.filePath(context.value.name):id,title)))),
     ['workspace','files'].includes(route.value)?h('div',{class:'wrap crumbs','aria-label':'Breadcrumb'},[
         link(demoSite?'home':'projects',demoSite?'Demo home':'All projects'),demoSite?[' › ',link('projects','All projects')]:null,' › ',route.value==='files'?'Files':'Workspace'
       ]):null,

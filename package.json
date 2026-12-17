@@ -21,6 +21,8 @@
     "bench:hunt:pair": "node bench/router.js --hunt --pair --all",
     "bench:hunt": "node bench/router.js --hunt --all",
     "bench:shells": "node bench/router.js --shells --all",
+    "bench:challengers": "node bench/router.js --suite --template --challengers",
+    "bench:milestones": "node bench/milestones.js",
     "bench:agent": "node bench/router.js --all",
     "test:integration": "node bench/router.js --all",
     "test:docker": "node containers/smoke.js && node containers/smoke-spud.js && node containers/smoke-feedback.js && node containers/smoke-checkpoint.js dag && node containers/smoke-kiosk.js && node containers/smoke-templates.js && node containers/smoke-benchmark.js && node containers/smoke-cli.js && node containers/smoke-tdd.js && node containers/smoke-shells.js",

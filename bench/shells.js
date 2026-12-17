@@ -2,6 +2,7 @@
 // Same data task and rubric in each interpreter. Each call runs in a new
 // disposable worker. Only the last executed snippet is graded.
 const {Session}=require('../src/spud/session');
+const {evidence,comparison}=require('../src/spud/feedback');
 const {toolbox}=require('../src/spud/tools');
 const {engines,brief,redirect}=require('../src/spud/shells');
 const definitions={
@@ -79,7 +80,10 @@ async function run(model,sink,app,options){
       tools.project.write(file,command);
       const actual=normalize(r.stdout||'');
       const ok=r.status===0&&!r.error&&actual===output;
-      return {ok,exit:r.status,text:'Exit '+r.status+' · '+(ok?'Sample matched. Finish now.':'Sample mismatch. Revise your command.')+
+      const sampleCheck={...comparison('sample',output,actual),file:'ledger.tsv'};
+      const mismatch=r.status===0&&!r.error?'Sample mismatch. Expected '+sampleCheck.expectedLines+' lines, got '+sampleCheck.actualLines+
+        '. '+(r.stdout===''?'stdout empty. ':'')+'Expected output:\n'+output+'\nActual output:':'Command failed.';
+      return {ok,exit:r.status,execution:evidence(r,''),sample:sampleCheck,text:'Exit '+r.status+' · '+(ok?'Sample matched. Finish now.':mismatch)+
         '\n'+[r.stdout,r.stderr,r.error].filter(Boolean).join('\n').slice(-2048)};
     }
   };

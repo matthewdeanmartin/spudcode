@@ -4,11 +4,20 @@ const fs=require('node:fs'),path=require('node:path');
 const results=require('../bench/results/spud-s9.json');
 const names=new Set(['run_gate','apply_diff','run','run_tests','write_file','patch','bash','list_files','search','read_file','memory_load','memory_remember','use_skill']);
 const files=new Set(['main.py','app.py','tests/test_cli.py','src/main.mjs','src/app.mjs','src/store.mjs','test/app.test.mjs','game.py','index.html','app.mjs','store.mjs','store.test.mjs']);
-const kinds=new Set(['usage','warning','tool','stage','stop','restore','error']);
+const kinds=new Set(['usage','warning','tool','stage','stop','restore','error','turn_summary']);
 function redact(events){
   const start=events[0].at;
   return events.filter(e=>kinds.has(e.kind)).map(e=>{
     const safe={kind:e.kind,at:e.at-start};
+    if(e.kind==='turn_summary'){
+      for(const k of ['turn','native','extracted','dispatched','rejected','edits'])
+        if(Number.isSafeInteger(e[k])&&e[k]>=0)safe[k]=e[k];
+      for(const k of ['passed','retry'])if(typeof e[k]==='boolean')safe[k]=e[k];
+      if(names.has(e.mentioned))safe.mentioned=e.mentioned;
+      if(['missing','type','invalid','unknown','conflict'].includes(e.validation))safe.validation=e.validation;
+      if(['repeat_call','empty_tool_name','hallucinated_tool','empty_response'].includes(e.intercepted))safe.intercepted=e.intercepted;
+      if(['layout','scaffold','syntax','tests','smoke','tdd','unit'].includes(e.gate))safe.gate=e.gate;
+    }
     if(e.kind==='tool'){
       safe.name=names.has(e.name)?e.name:'other';
       safe.target=files.has(e.target)?e.target:'';

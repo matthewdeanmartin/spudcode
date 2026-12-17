@@ -1,5 +1,6 @@
 .sessionViewer{font:1.0625rem/1.5 "Source Sans Pro Web",system-ui,sans-serif;color:#1b1b1b;overflow-wrap:anywhere;max-width:74rem;margin:1rem auto;padding:0 0 2rem}
 .sessionViewer *{box-sizing:border-box}
+.sessionViewer button.eventLink{padding:0 .25rem;border:none;background:none;color:#005ea2;font:inherit;font-size:.9em;text-decoration:underline}
 .sessionViewer h2,.sessionViewer h3{color:#162e51;font:700 1.5rem/1.3 "Merriweather Web",Georgia,serif;margin:1.5rem 0 .8rem}
 .sessionViewer h3{font-size:1.25rem}
 .sessionViewer p{margin:.6rem 0}

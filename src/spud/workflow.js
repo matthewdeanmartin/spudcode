@@ -48,6 +48,22 @@ class Workflow{
     this.move(result.changed?'edit':['run','bash','powershell','python_c','node_e','run_tests','run_gate'].includes(name)?'probe':'inspect');
     this.move('work');
   }
+  // Replacing an entire starter in one reply can temporarily break imports.
+  // Check the complete set, while keeping validation on every individual write.
+  starterBatch(calls){
+    const paths=this.contract.required;
+    if(this.testFirst||this.firstComplete||paths.length<2||calls.length<paths.length)return 0;
+    const pending=new Set(paths);
+    for(const call of calls.slice(0,paths.length)){
+      if(call.function?.name!=='write_file')return 0;
+      try{
+        const raw=call.function.arguments;
+        const args=typeof raw==='string'?JSON.parse(raw):raw;
+        if(!pending.delete(args.path)||typeof args.content!=='string')return 0;
+      }catch{return 0}
+    }
+    return paths.length;
+  }
   async closeLoop(signal){
     if(this.state==='work'&&!this.session.verification&&!signal.aborted){
       await this.check(signal,true);
@@ -70,14 +86,15 @@ class Workflow{
     this.session.emit('recommendation',{text});
     return text;
   }
-  shouldCheck(name,result,target='',last=true){
+  shouldCheck(name,result,target='',last=true,remainingWrites=-1){
     this.periodic=false;
     if(this.testFirst)return name==='run_tests';
     if(name==='run_tests')return !!this.session.tools.contract||result.ok;
-    if(!result.changed)return false;
+    if(!result.changed&&!(remainingWrites===0&&result.ok&&this.edits))return false;
     this.edits++;
     if(target===this.session.tools.contract?.test||/^(tests?|spec)\//.test(target))this.testEdits++;
     else{this.testEdits=0;this.probeMessage=null}
+    if(remainingWrites>0)return false;
     if(this.firstComplete){
       if(!last||!this.interval||this.edits<this.interval)return false;
       this.periodic=true;
@@ -87,7 +104,7 @@ class Workflow{
     this.firstComplete=true;
     return true;
   }
-  async check(signal,finish=false,existing){
+  async check(signal,finish=false,existing,missedInvocation=false){
     this.edits=0;
     if(finish)this.periodic=false;
     const started=performance.now();
@@ -134,7 +151,8 @@ class Workflow{
         this.move(record.gate,next[record.gate]);
         record.text=next[record.gate]+' '+record.text;
       }
-      const retry=finish&&this.retries++<2&&this.lastFailure!==hash;
+      const retry=finish&&this.retries++<2&&(this.lastFailure!==hash||
+        (missedInvocation&&record.gate==='scaffold'));
       if(finish)this.lastFailure=hash;
       this.move(!finish||retry?'work':'deliver');
       record.retry=retry;

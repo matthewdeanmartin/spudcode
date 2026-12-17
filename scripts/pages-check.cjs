@@ -80,8 +80,9 @@ async function check(){
     await page.getByText(/Turn ended · answered/).waitFor();
     await page.getByText('Manage sessions and transcripts').click();
     await page.getByText('View transcript').first().click();
-    await page.getByRole('dialog').getByText(/Review/).first().waitFor();
-    await page.getByText('Close transcript').click();
+    await page.locator('.sessionViewer article').getByText(/Review/).first().waitFor();
+    assert.match(page.url(),/viewer\/session\//);
+    await page.goBack();
     await page.locator('.sessionbar > button').filter({hasText:'X-ray'}).click();
     await page.getByLabel('Event type').selectOption('request');
     await page.getByLabel('Search events').fill('read_file');
@@ -141,6 +142,7 @@ async function check(){
     await report.getByLabel('Layout',{exact:true}).selectOption('stops');
     await report.getByText('turn budget',{exact:true}).waitFor();
     await tab('Challenge scores');
+    await report.getByLabel('Historical results').waitFor();
     assert.equal(await report.locator('table').count(),3);
     assert.equal(await report.locator('table').first().locator('tbody tr').count(),10);
     await report.getByLabel('Historical results').selectOption('Neutral');

@@ -36,9 +36,8 @@ function timingStrip(stats,busy){
   ]);
 }
 function sessionHash(s){
-  if(s.name&&s.active)return '#/workspace/'+encodeURIComponent(s.name)+'/'+s.active;
-  if(s.tempId)return '#/workspace/~/'+s.tempId;
-  return '';
+  const id=routes.identity(s);
+  return id?'#/workspace/'+id:'';
 }
 function sessionInput(s){
   return s.name?{name:s.name,id:s.active}:{tempId:s.tempId};
@@ -53,42 +52,55 @@ function downloadSession(data,format){
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 // A read-only snapshot never changes the active project or feeds data to a model.
-let viewerSnapshot;
+let imported;
 function openViewer(data){
-  viewerSnapshot=data;
+  // Disk imports have no durable identity. Never reuse the previous bare viewer.
+  imported=data;
   go('viewer');
 }
+function readSession(s,view){
+  const id=routes.identity(s);
+  if(id)go('viewer/session/'+id,{view});
+}
+async function resumeSession(target){
+  const now=await api('state');
+  if(target.name===now.name){
+    if(target.active!==now.active)await api('thread',{op:'open',id:target.active,name:now.name,active:now.active});
+  }else await api('switch',{name:target.name,open:true,thread:target.active});
+  go('workspace');
+}
 pages.viewer={setup(){
-  const path=location.hash.slice(2).split('/');
-  const linked=path.length>1;
-  const current=Vue.shallowRef(linked?null:viewerSnapshot),error=ref(''),copied=ref(''),loading=ref(linked);
+  const entry=destination.value,linked=!!entry.kind;
+  const current=Vue.shallowRef(linked?null:imported),error=ref(''),copied=ref(''),loading=ref(linked);
+  imported=null;
   function replace(data){
-    viewerSnapshot=data;
-    if(linked)go('viewer');
+    if(linked)openViewer(data);
     else current.value=data;
   }
-  function showWorkspace(s){
-    const hash=sessionHash(s);
-    if(hash)go('viewer/session/'+hash.slice('#/workspace/'.length));
+  let display;
+  function position(d){
+    return {event:d.event,task:Number(d.params.task),mode:routes.views[d.params.view]};
+  }
+  Vue.watch(destination,d=>{
+    if(d.key===entry.key){copied.value='';display?.(position(d))}
+  });
+  function navigate({task,mode,event}){
+    if(!linked)return;
+    const view=Object.keys(routes.views).find(k=>routes.views[k]===mode);
+    go(entry.key+(event?'/event/'+event:''),event?{}:{task,view});
   }
   async function copy(){
     const url=location.origin+location.pathname+location.hash;
     try{
       await navigator.clipboard.writeText(url);
-      copied.value=demoSite&&path[1]==='replay'?'Public replay link copied.':'Local link copied. Use a miniwebsite to share outside this installation.';
+      copied.value=demoSite&&entry.kind==='replay'?'Public replay link copied.':'Local link copied. Use a miniwebsite to share outside this installation.';
     }catch{copied.value=url}
   }
   onMounted(async()=>{
     if(!linked)return;
     try{
-      const [,kind,key,id]=path;
-      if(kind==='session'&&path.length===4&&key&&id){
-        const data=await api('transcript',key==='~'?{tempId:id}:{name:decodeURIComponent(key),id:Number(id)});
-        if(!data.events.length)throw Error('No events in this session yet.');
-        current.value=data;
-      }else if(['bench','replay'].includes(kind)&&key&&(path.length===3||path.length===5&&id==='event'&&/^\d+$/.test(path[4]))){
-        current.value=await loadBenchmark(decodeURIComponent(key),kind==='replay');
-      }else throw Error('Invalid recording link.');
+      if(entry.target)current.value=await api('transcript',sessionInput(entry.target));
+      else current.value=await loadBenchmark(entry.recording,entry.kind==='replay');
     }catch(e){error.value='Cannot open recording. '+e.message}
     finally{loading.value=false}
   });
@@ -103,9 +115,12 @@ pages.viewer={setup(){
     }catch(e){error.value=e instanceof SyntaxError?'Invalid session JSON.':e.message}
   }
   return ()=>panel('Session viewer',[
-    path[3]==='event'?button('Back to tool outcomes',()=>go('analytics/tools'),false,'usa-button--unstyled'):null,
-    current.value?.benchmark?button('Back to Benchmarks',()=>go('bench'),false,'usa-button--unstyled'):null,
+    entry.returnRoute?h('p',h('a',{href:entry.returnRoute},'Return to '+({analytics:'Analytics',bench:'Benchmarks',projects:'Projects',jobs:'Jobs'})[routes.parse(entry.returnRoute,demoSite).page])):null,
+    entry.target?.name?h('p',[link('projects/'+encodeURIComponent(entry.target.name),entry.target.name),' · Session '+entry.target.active]):null,
+    !entry.returnRoute&&entry.recording&&current.value?.benchmark?link('bench/'+encodeURIComponent(entry.recording),'Back to Benchmarks'):null,
     loading.value?h('p','Loading recording…'):null,
+    entry.target?.name&&current.value?button('Continue in workspace',async()=>{try{await resumeSession(entry.target)}catch(e){error.value=e.message}}):null,
+    current.value&&!linked?h('p','Temporary import. Reloading or leaving this page closes the snapshot.'):null,
     linked&&current.value?button('Copy session link',copy,false,'usa-button--outline'):null,
     copied.value?h('p',{role:'status'},copied.value):null,
     current.value?.benchmark?.compact?h('p','Public replay only. The private transcript and code stay on the recording machine.'):
@@ -113,7 +128,7 @@ pages.viewer={setup(){
     !current.value?h('a',{href:'#/analytics/bonsai'},'Browse Bonsai recordings'):null,
     h('div',{class:'presets'},[
       h('label',['Open session JSON ',h('input',{type:'file',accept:'.json',onChange:e=>{load(e.target.files[0]);e.target.value=''}})]),
-      context.value.active||context.value.tempId?button('View current session',()=>showWorkspace(context.value)):null,
+      context.value.active||context.value.tempId?button('View current session',()=>readSession(context.value)):null,
       current.value?button('Clear snapshot',()=>replace(null),false,'usa-button--unstyled'):null]),
     error.value?h('p',{class:'error',role:'alert'},error.value):null,
     current.value?h('div',{class:'presets'},[
@@ -122,15 +137,15 @@ pages.viewer={setup(){
       button('Download Markdown',()=>downloadSession(current.value,false),false,'usa-button--outline'),
       button('Download X-ray JSON',()=>downloadSession(current.value,true),false,'usa-button--outline')
     ]):null,
-    current.value?h('div',{class:'sessionViewer',key:current.value.events,onVnodeMounted:v=>{
-      try{renderViewer(v.el,current.value,sessionTrace,Number(path[4]))}catch{error.value='Cannot display this recording. Check the session format.'}
+    current.value&&!current.value.events.length?h('p','No events in this session yet.'):current.value?h('div',{class:'sessionViewer',key:current.value.events,onVnodeMounted:v=>{
+      try{display=renderViewer(v.el,current.value,sessionTrace,position(destination.value),linked?navigate:undefined)}catch{error.value='Cannot display this recording. Check the session format.'}
     }}):null
   ]);
 }};
 const SessionActions={props:['state'],setup(props){
   const message=ref(''),data=ref(null);
   async function copy(){
-    const url=location.origin+location.pathname+sessionHash(props.state);
+    const url=location.origin+location.pathname+'#/viewer/session/'+routes.identity(props.state);
     try{
       await navigator.clipboard.writeText(url);
       message.value=demoSite?'Link copied. Opens in this browser profile.':'Local link copied. Requires access to this running server. Share the export elsewhere.';
@@ -138,12 +153,13 @@ const SessionActions={props:['state'],setup(props){
   }
   async function prepare(view=false){
     const s=props.state;
+    if(view===true&&routes.identity(s))return readSession(s);
     try{
       const result=await api('transcript',sessionInput(s));
       data.value={format:'spud-session-v1',project:s.name,title:result.title||s.threads?.find(t=>t.id===s.active)?.title||'Temporary session',
         exportedAt:new Date().toISOString(),events:result.events};
       if(view===true){
-        if(result.events.length){const hash=sessionHash(s);if(hash)go('viewer/session/'+hash.slice('#/workspace/'.length));else openViewer(data.value)}
+        if(result.events.length)openViewer(data.value)
         else message.value='Start a task to record a session.';
         data.value=null;
       }
@@ -220,22 +236,16 @@ function density(full){
   return h('div',{class:'density',role:'group','aria-label':'Detail level'},[false,true].map(value=>
     h('button',{type:'button','aria-pressed':full.value===value,onClick:()=>full.value=value},value?'Show all':'Compact')));
 }
-function safeProject(name){try{return decodeURIComponent(name)}catch{return ''}}
 pages.session={setup(){
   const data=ref(null),error=ref(''),full=ref(false),inspect=ref(false);
-  const [, ,project,id]=location.hash.split('/');
-  const target=project==='~'?{tempId:id}:{name:safeProject(project),active:Number(id)};
+  const target=destination.value.target;
   async function read(){
     try{if(!target.tempId&&(!target.name||!Number.isSafeInteger(target.active)))throw Error('Invalid session link');data.value=await api('transcript',sessionInput(target))}catch(e){error.value=e.message}
   }
   onMounted(read);
   async function resume(){
     try{
-      const now=await api('state');
-      if(target.name===now.name){
-        if(target.active!==now.active)await api('thread',{op:'open',id:target.active,name:now.name,active:now.active});
-      }else await api('switch',{name:target.name,open:true,thread:target.active});
-      go('workspace');
+      await resumeSession(target);
     }catch(e){error.value=e.message}
   }
   return ()=>panel(data.value?.title||'Saved session',[
@@ -247,11 +257,11 @@ pages.session={setup(){
         density(full),button('X-ray',()=>inspect.value=true),h(SessionActions,{state:{...target,sessionLinks:true}})]),
       timingStrip(modelTiming(data.value.events),false),
       ...transcriptRows(data.value.events,full.value),
-      inspect.value?h(Inspector,{data:data.value,onClose:()=>inspect.value=false}):null
+      inspect.value?h(Inspector,{data:data.value,source:'viewer/session/'+routes.identity(target),onClose:()=>inspect.value=false}):null
     ]):null
   ]);
 }};
-const Inspector={props:['data'],emits:['close'],setup(props,{emit}){
+const Inspector={props:['data','source'],emits:['close'],setup(props,{emit}){
   const search=ref(''),kind=ref(''),expanded=ref(true);
   return ()=>{
     const all=props.data.events;
@@ -266,7 +276,7 @@ const Inspector={props:['data'],emits:['close'],setup(props,{emit}){
         h('select',{'aria-label':'Event type',value:kind.value,onChange:e=>kind.value=e.target.value},[
           h('option',{value:''},'All types'),...[...new Set(all.map(e=>e.kind))].map(k=>h('option',{value:k},k))]),
         density(expanded),
-        button('Open viewer',()=>openViewer(props.data),!all.length),
+        button('Open viewer',()=>props.source?go(props.source,{view:'raw'}):openViewer(props.data),!all.length),
         button('Download X-ray JSON',()=>downloadSession(props.data,true),false,'usa-button--outline'),
         h('b',rows.length+' of '+all.length)
       ]),
@@ -278,7 +288,7 @@ const Inspector={props:['data'],emits:['close'],setup(props,{emit}){
   };
 }};
 if(!demoSite)pages.jobs={setup(){
-  const items=ref([]),error=ref(''),loading=ref(true);
+  const jobId=destination.value.job,items=ref([]),error=ref(''),loading=ref(true);
   let closed=false,timer;
   async function refresh(){
     try{
@@ -297,19 +307,18 @@ if(!demoSite)pages.jobs={setup(){
     h('p','Run SpudCode again and return to Jobs to see progress. A session snapshot shows the latest saved events.'),
     error.value?h('p',{class:'error'},error.value):null,
     !items.value.length?h('p',loading.value?'Loading…':'No jobs yet. Open a saved project, enter a task and select Run in background.'):null,
-    ...items.value.map(job=>{
+    jobId?link('jobs','All jobs'):null,
+    jobId&&!loading.value&&!items.value.some(j=>j.id===jobId)?h('p',{role:'alert'},'Job unavailable.'):null,
+    ...items.value.filter(j=>!jobId||jobId===j.id).map(job=>{
       const busy=['starting','running'].includes(job.status);
       return h('section',{class:'credit',key:job.id},[
-        h('h2',job.name+' · Session '+job.thread+' · '+job.status),
+        h('h2',link('jobs/'+encodeURIComponent(job.id),job.name+' · Session '+job.thread+' · '+job.status)),
         h('p',new Date(job.started).toLocaleString()+' · '+duration((job.finished||Date.now())-job.started)+' · '+job.provider+' · '+job.model+' · '+job.mode),
         job.reason?h('p','Stop reason · '+job.reason+' · '+job.calls+' tool calls'):null,
         job.error?h('p',{class:'error'},job.error):null,
         job.granite?h('p',sessionTrace.projection(job.granite)):null,
-        button('View session',()=>act(async()=>{
-          const data=await api('job-session',{id:job.id});
-          if(!data.events.length)throw Error('Waiting for the first checkpoint.');
-          openViewer(data);
-        })),
+        link('viewer/session/'+routes.identity({name:job.name,active:job.thread}),'View session'),
+        jobId?h('p','This saved conversation can include later work on the same thread.'):null,
         busy?button('Cancel job',()=>act(()=>api('stop-job',{id:job.id})),false,'usa-button--secondary'):
           button('Open project',()=>act(async()=>{
             await api('switch',{name:job.name,open:true,thread:job.thread});await refreshContext();go('workspace');
@@ -326,7 +335,7 @@ pages.workspace={setup(){
   const attachment=ref(''),projects=ref([]),inspection=ref(null),follow=ref(!demoSite);
   const inspect=id=>action(async()=>{
     const title=state.value.threads?.find(t=>t.id===id)?.title||'Temporary';
-    inspection.value={title,...await api('transcript',{...sessionInput(state.value),id})};
+    inspection.value={title,source:'viewer/session/'+routes.identity({...state.value,active:id}),...await api('transcript',{...sessionInput(state.value),id})};
   });
   async function switchProject(name){
     if(!name)return go('projects');
@@ -334,14 +343,15 @@ pages.workspace={setup(){
     if(text.value.trim()&&!confirm('Discard the unsent message and switch projects?'))return;
     locked.value=true;
     try{
-      await api('switch',{name,open:true});
       generation++;clearTimeout(timer);
-      feed.value=[];selection.value='';file.value='';attachment.value='';text.value='';transcript.value=null;
-      await poll();
+      try{await api('switch',{name,open:true})}catch(e){await poll();throw e}
+      feed.value=[];selection.value='';file.value='';attachment.value='';text.value='';
+      await poll(true);
     }finally{locked.value=false}
   }
-  const transcript=ref(null),locked=ref(false);
+  const locked=ref(false);
   let timer,closed=false,generation=0;
+  const moved=ref(false);
   async function change(op,id){
     if(locked.value)return;
     const draft=text.value,attached=attachment.value;
@@ -350,11 +360,10 @@ pages.workspace={setup(){
     if(title===null)return;
     locked.value=true;
     try{
-      await api('thread',{op,id,title,name:state.value.name,active:state.value.active});
-      generation++;
-      clearTimeout(timer);
+      generation++;clearTimeout(timer);
+      try{await api('thread',{op,id,title,name:state.value.name,active:state.value.active})}catch(e){await poll();throw e}
       text.value=op==='rename'?draft:'';attachment.value=op==='rename'?attached:'';feed.value=[];
-      await poll();
+      await poll(op!=='rename');
     }finally{locked.value=false}
   }
   async function importSession(e,s){
@@ -368,9 +377,10 @@ pages.workspace={setup(){
     if(data?.format!=='spud-session-v1')throw Error('Choose an exported session X-ray JSON.');
     locked.value=true;
     try{
-      await api('import-thread',{name:s.name,active:s.active,data});
-      generation++;clearTimeout(timer);feed.value=[];attachment.value='';
-      await poll();
+      generation++;clearTimeout(timer);
+      try{await api('import-thread',{name:s.name,active:s.active,data})}catch(e){await poll();throw e}
+      feed.value=[];attachment.value='';
+      await poll(true);
     }finally{locked.value=false}
   }
   function conversations(s,busy){
@@ -389,15 +399,10 @@ pages.workspace={setup(){
         button('Archive',()=>action(()=>change('archive',active.id)),busy,'usa-button--outline'),
         ...s.threads.map(t=>h('div',{class:'revision'},[
           h('b',t.title+(t.archived?' · archived':'')),
-          button('View transcript',()=>action(async()=>transcript.value={...t,...await api('transcript',{name:s.name,id:t.id})}),false,'usa-button--unstyled'),
-          button('X-ray',()=>inspect(t.id),false,'usa-button--unstyled'),
+          link('viewer/session/'+routes.identity({...s,active:t.id}),'View transcript'),
+          link('viewer/session/'+routes.identity({...s,active:t.id})+'?view=raw','X-ray'),
           t.archived?button('Reopen',()=>action(()=>change('open',t.id)),busy,'usa-button--unstyled'):null
         ]))]),
-      transcript.value?h('dialog',{'aria-label':'Transcript',onVnodeMounted:v=>v.el.showModal(),onClose:()=>transcript.value=null},[
-        button('Close transcript',e=>e.currentTarget.closest('dialog').close()),h('h2',transcript.value.title),
-        h(SessionActions,{state:{...s,active:transcript.value.id}}),
-        density(full),...transcriptRows(transcript.value.events,full.value)
-      ]):null
     ]);
   }
   async function action(fn){
@@ -421,16 +426,23 @@ pages.workspace={setup(){
       if(log.value)window.scrollBy(0,log.value.offsetHeight-height);
     }catch(e){error.value=e.message}finally{loadingHistory.value=false}
   }
-  async function poll(){
+  async function poll(deliberate=false){
     const current=generation;
     try{
       const after=feed.value.at(-1)?.seq;
       const data=await api('state',{after,all:full.value&&!after});
       if(current!==generation||closed)return;
+      const prior=routes.identity(state.value),next=routes.identity(data);
+      if(!deliberate&&!savingProject.value&&(
+        prior&&prior!==next||!prior&&destination.value.target&&routes.identity(destination.value.target)!==next
+      )){
+        moved.value=true;
+        return;
+      }
       if(state.value.active!==data.active||state.value.name!==data.name){
         feed.value=[];
         if(state.value.active){text.value='';file.value='';attachment.value=''}
-        if(after){timer=setTimeout(poll,0);return}
+        if(after){timer=setTimeout(()=>poll(deliberate),0);return}
       }
       if(fileRequest){
         if(data.name===fileRequest.name&&data.files.includes(fileRequest.path)){
@@ -444,7 +456,12 @@ pages.workspace={setup(){
       state.value=data;
       if(identityChange&&data.name)api('projects').then(r=>projects.value=r.items.filter(p=>!p.invalid)).catch(()=>{});
       context.value=data;
-      if(route.value==='workspace'&&(data.name||data.hasWork)&&data.sessionLinks&&sessionHash(data)&&location.hash!==sessionHash(data))history.replaceState(null,'',sessionHash(data));
+      const hash=sessionHash(data);
+      if(route.value==='workspace'&&(data.name||data.hasWork)&&data.sessionLinks&&hash&&location.hash!==hash){
+        if(deliberate)location.hash=hash;
+        else if(!destination.value.target||savingProject.value)history.replaceState(null,'',hash);
+      }
+      if(prior!==next)savingProject.value=false;
       waiting.value=false;
       if(data.events.length){
         const stick=!after||log.value?.getBoundingClientRect().bottom<innerHeight+80;
@@ -488,8 +505,9 @@ pages.workspace={setup(){
       fresh&&current?button('Create project',()=>action(async()=>{
         starting.value=true;
         try{
-          await api('template',{id:current.id,name:projectName.value});refreshContext();
-          state.value=await api('state');
+          generation++;clearTimeout(timer);
+          try{await api('template',{id:current.id,name:projectName.value})}
+          finally{await poll(true)}
           selection.value='';
         }finally{starting.value=false}
       }),busy||s.library&&!projectName.value.trim()):null,
@@ -536,6 +554,12 @@ pages.workspace={setup(){
   }
   return ()=>{
     const s=state.value,busy=s.busy||locked.value||waiting.value||starting.value;
+    if(moved.value)return panel('Active workspace changed',[
+      h('p','Another tab changed the active session. Sending is paused. Copy your draft before leaving.'),
+      text.value?h('textarea',{readonly:true,value:text.value,'aria-label':'Unsent draft'}):null,
+      link('viewer/session/'+routes.identity(s),'View previous conversation'),
+      button('Follow active workspace',()=>location.hash==='#/workspace'?location.reload():go('workspace'))
+    ]);
     if(s.detached)return panel('Background session',[h('p','This workspace was handed to a background worker. Check the saved session or reopen the latest project from Jobs.'),button('View jobs',()=>go('jobs'))]);
     if(demoSite&&!s.name)return panel('Workspace',[h('p','Create a project or start a conversation with Session Project.'),button('Choose a project',()=>go('projects'))]);
     const events=feed.value;
@@ -562,14 +586,14 @@ pages.workspace={setup(){
             action(async()=>{await api('strategy',{strategy,name:s.name,active:s.active});s.strategy=strategy});
           }},[h('option',{value:'guided'},'Guided checks'),s.tdd?h('option',{value:'tdd'},'Test first (TDD)'):null,s.investigate?h('option',{value:'investigate'},'Investigate · no saved edits'):null])]):null,
           focused&&s.template&&s.mode==='sandbox'&&!s.chat?button('Run checks',()=>action(()=>api('check')),busy,'usa-button--outline'):null,
-          focused&&s.files.length?button(demoSite?'Browse files':'Browse and export',()=>go('files'),busy,'usa-button--unstyled'):null,
+          focused&&s.files.length?button(demoSite?'Browse files':'Browse and export',()=>go(s.name?routes.filePath(s.name):'files'),busy,'usa-button--unstyled'):null,
           !demoSite?timingStrip(stats,s.busy):null
           ]),
           focused?h('div',{class:'sessionTools'},[
             density(full),h(SessionActions,{state:s}),
             !s.name&&s.library?h(SaveWork,{state:s,disabled:busy}):null
           ]):null,
-          inspection.value?h(Inspector,{data:inspection.value,onClose:()=>inspection.value=null}):null,
+          inspection.value?h(Inspector,{data:inspection.value,source:inspection.value.source,onClose:()=>inspection.value=null}):null,
           s.chat?h('p','Session Project · Conversation only. No files, tools or automated checks.'):focused?null:chooser(s,busy),
           s.provider==='openrouter'?h('p',{class:'warning'},'OpenRouter · '+s.model+' · Cloud requests include conversation, files read by tools and tool output. Charges may apply.'):null,
           h('div',{class:'log',ref:log,'aria-live':'polite'},[

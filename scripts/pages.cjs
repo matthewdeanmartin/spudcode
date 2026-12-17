@@ -21,7 +21,7 @@ function build(dest){
   for(const font of ['sourcesanspro-regular-webfont','sourcesanspro-bold-webfont','Latin-Merriweather-Bold'])
     output[font+'.woff2']=read('vendor/uswds/'+font+'.woff2');
   output['session.js']=require('./browser-session.cjs')();
-  const scripts=['vue','data','demo','shell','projects','files','bench','tool-report','analytics','replay','viewer','session','eliza','app','front'].map(n=>n+'.js');
+  const scripts=['vue','data','demo','milestones','routes','shell','projects','files','bench','tool-report','milestone-report','analytics','replay','viewer','session','eliza','app','front'].map(n=>n+'.js');
   for(const f of scripts)output[f]??=read(f);
   const csp="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
   output['index.html']=`<!doctype html>

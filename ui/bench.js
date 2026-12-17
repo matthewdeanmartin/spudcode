@@ -48,7 +48,8 @@ function recordingType(row){
   return row.evidence||(row.status==='recorded'||row.id&&(row.study||row.source==='Published')?'public':row.status?'partial':'scores');
 }
 function viewBenchmark(row,replay=false){
-  const id=(row.source==='My runs'?row.recording:row.id)||row.recording;
+  replay=replay||demoSite||(!row.recording&&recordingType(row)==='public');
+  const id=replay?row.id:row.recording||row.id;
   if(!id)throw Error('No recording for this score.');
   go('viewer/'+(replay||demoSite?'replay/':'bench/')+encodeURIComponent(id));
 }
@@ -66,7 +67,7 @@ async function loadBenchmark(id,replay){
   return snapshot;
 }
 pages.bench={setup(){
-  const inspection=ref(null);
+  const inspection=ref(null),entry=destination.value;
   async function inspectFile(e){
     const file=e.target.files[0];
     if(!file)return;
@@ -83,6 +84,7 @@ pages.bench={setup(){
   }
   const evidence=ref('');
   const history={model:ref(''),app:ref(''),mode:ref('')};
+  rememberFilters({...history,evidence});
   const finding=ref(false),diagnostic=ref('');
   async function discover(){
     finding.value=true;diagnostic.value='';ids.value=[];model.value='';
@@ -101,10 +103,21 @@ pages.bench={setup(){
   let timer,closed=false;
   async function act(fn){error.value='';try{await fn()}catch(e){error.value=e.message}}
   async function view(id){if(current.value?.id!==id)peer.value=null;current.value=await api('benchmark',{id})}
+  function chooseRun(id,compare){
+    go('bench/'+encodeURIComponent(id),{...routeParams(),compare});
+  }
   async function update(){
     const data=await api('runs');
     runs.value=data.rows;busy.value=data.busy;
     if(current.value?.status==='running')await view(current.value.id);
+    if(!current.value&&entry.run){
+      if(!runs.value.some(r=>r.id===entry.run))throw Error('Recording unavailable on this installation.');
+      await view(entry.run);
+      if(entry.params.compare){
+        if(!runs.value.some(r=>r.id===entry.params.compare&&r.app===current.value.app))throw Error('Comparison unavailable for this challenge.');
+        peer.value=await api('benchmark',{id:entry.params.compare});
+      }
+    }
     if(!current.value&&runs.value.length)await view((runs.value.find(r=>r.status==='running')||runs.value.find(r=>r.app==='kiosk'&&r.mode==='guided'&&r.model==='qwen/qwen3-14b')||runs.value[0]).id);
   }
   async function poll(){
@@ -119,7 +132,7 @@ pages.bench={setup(){
   function start(){
     act(async()=>{
       const r=await api('start-bench',{provider:context.value.provider,selected:context.value.model,model:model.value,app:app.value,variant:hunt()?layout.value:undefined,profileId:profileId.value,mode:hunt()?'hunt':snippet()?'shell':strategy.value,shell:shell.value,seconds:Number(seconds.value)});
-      await view(r.id);clearTimeout(timer);await poll();
+      chooseRun(r.id);
     });
   }
   return ()=>{
@@ -150,8 +163,8 @@ pages.bench={setup(){
         h('p','Open an exported JSON run from this computer. It stays in this tab. Older runs may omit model inputs, outputs and file edits.'),
         h('label',['Private trace ',h('input',{type:'file',accept:'.json',onChange:inspectFile})])
       ]):null,
-      inspection.value?h(Inspector,{data:inspection.value,onClose:()=>inspection.value=null}):null,
-      h('h2','Run history'),
+      inspection.value?h(Inspector,{data:inspection.value,source:inspection.value.source,onClose:()=>inspection.value=null}):null,
+      h('h2','Run history'),link('analytics/milestones','Compare coding milestones'),
       h('p','These models come from recorded runs. Playback works even when no model is connected.'),
       h('div',{class:'historyFilters'},filters.map(([key,f])=>{
         const label={model:'model',mode:'strategy',app:'challenge'}[key];
@@ -162,22 +175,22 @@ pages.bench={setup(){
         h('section',[h('div',{class:'filterRuns'},[h('h2','Runs · '+visible.length),
           h('input',{type:'search','aria-label':'Filter runs',placeholder:'Model, challenge or strategy',value:filter.value,onInput:e=>filter.value=e.target.value})]),!visible.length?h('p',runs.value.length?'No matching runs.':'No runs yet.'):null,
           dropdown('Recording detail',evidence,[['','All recordings'],...Object.entries(recordingLabels).filter(([k])=>k!=='scores')]),
-          ...visible.map(item=>button(challenge(item.app)+' · '+scoreText(item)+' · '+item.model.split(/[\\/]/).at(-1)+' · '+item.mode+' · '+recordingLabels[recordingType(item)]+(item.id.startsWith('batch-')?' · Local batch '+new Date(item.started).toLocaleString():''),()=>act(()=>view(item.id)),false,'usa-button--unstyled runItem '+(r?.id===item.id?'selected':'')))]),
+          ...visible.map(item=>button(challenge(item.app)+' · '+scoreText(item)+' · '+item.model.split(/[\\/]/).at(-1)+' · '+item.mode+' · '+recordingLabels[recordingType(item)]+(item.id.startsWith('batch-')?' · Local batch '+new Date(item.started).toLocaleString():''),()=>chooseRun(item.id),false,'usa-button--unstyled runItem '+(r?.id===item.id?'selected':'')))]),
         r?h('section',{class:'inspect'},[
           h('h2',challenge(r.app)+' · '+scoreText(r)),
           h('strong',r.model),
           r.events.at(-1)?.granite?h('p',sessionTrace.projection(r.events.at(-1).granite)):null,
           button(r.evidence==='full'?'Read transcript in Session Viewer':r.recording?'Open private recording in Session Viewer':'Open in Session Viewer',()=>act(()=>viewBenchmark(r)),!r.events.length),
           r.recording?button('View public replay',()=>act(()=>viewBenchmark(r,true)),false,'usa-button--outline'):null,
-          !demoSite&&r.status!=='recorded'?button('Benchmark X-ray',()=>inspection.value={title:r.model,events:r.events.slice()}):null,
+          !demoSite&&r.status!=='recorded'?button('Benchmark X-ray',()=>inspection.value={title:r.model,source:'viewer/bench/'+encodeURIComponent(r.id),events:r.events.slice()}):null,
           h('p',[r.mode,r.status,r.rubric||"v1",r.stopReason,r.elapsedMs?Math.round(r.elapsedMs/1000)+'s':null].filter(Boolean).join(' · ')),
           h('p',Object.hasOwn(huntTitles,r.app)?'Nine exact file and line checks. Inspect the session to compare references.':Object.hasOwn(shellTitles,r.app)?'Nine independent input files in fresh Docker containers. The score measures the submitted command.':r.app==='kiosk'?'Score measures store behavior. Browser UI unverified.':r.app==='password'?'Nine policy and output checks. No security certification.':r.app==='reader'?'Nine paging and bookmark checks.':'Nine terminal transcripts.'),
           r.checkNames&&r.passed?h('ol',{class:'checkResults'},r.checkNames.map((name,i)=>
             h('li',[h('strong',{class:r.passed[i]?'gain':'loss'},r.passed[i]?'Pass · ':'Fail · '),name]))):null,
           r.finding?h('p',r.finding):null,
           r.providerError?h('p',{class:'error'},'Provider error during this session. Any saved submission was still graded.'):null,
-          pair?button('Compare '+pair.mode.toLowerCase()+' starter',()=>act(async()=>{peer.value=await api('benchmark',{id:pair.id})})):null,
-          h('label',['Compare with',h('select',{class:'usa-select',value:peer.value?.id||'',onChange:e=>act(async()=>{peer.value=e.target.value?await api('benchmark',{id:e.target.value}):null})},[
+          pair?button('Compare '+pair.mode.toLowerCase()+' starter',()=>chooseRun(r.id,pair.id)):null,
+          h('label',['Compare with',h('select',{class:'usa-select',value:peer.value?.id||'',onChange:e=>chooseRun(r.id,e.target.value)},[
             h('option',{value:''},'Choose another run'),...runs.value.filter(x=>x.app===r.app&&x.id!==r.id).map(x=>h('option',{value:x.id},x.model+' · '+x.mode+' · '+scoreText(x)))
           ])]),
           window.replay?h(window.replay,{run:r,key:r.id,peer:peer.value}):h('pre',r.events.map(e=>[e.kind,e.name,e.target,e.text].filter(Boolean).join(' ')).join('\n'))

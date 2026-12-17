@@ -4,11 +4,12 @@ const {TestFirst,available}=require('./tdd');
 const {Workflow}=require('./workflow');
 const {Revisions,changes,version}=require('./revisions');
 const {Recovery}=require('./recovery');
+const {Feedback,mention,invocationHint}=require('./feedback');
 const {journal,clean}=require('./events');
 const {extractFromMessage}=require('../tools/tool_call_extractor');
 const {QualityMonitor}=require('../governor/quality_monitor');
 
-const {prepare}=require('./arguments');
+const {prepare,projectCalls}=require('./arguments');
 const {settings,advice,compact}=require('./guidance');
 const draft={schemas:[],brief:'Draft only. Reply in text. You cannot inspect files, edit or run commands.'};
 
@@ -117,6 +118,12 @@ class Session {
     const send=this.emit;
     const monitor=new QualityMonitor();
     let recovery=new Recovery();
+    const feedback=new Feedback();
+    let summary,lastFailure;
+    const flush=()=>{
+      if(summary)send('turn_summary',summary);
+      summary=null;
+    };
     let redirected=false,switched=false;
     this.pending=null;
     let calls=0;
@@ -133,6 +140,7 @@ class Session {
     const flow=!study&&this.contract&&this.tools.worker?new Workflow(this,this.contract):null;
     if(flow){flow.testFirst=testFirst;this.verification=null}
     const end=(reason,text='')=>{
+      flush();
       flow?.finish(reason);
       const verification=this.verification?.ok?(this.verification.gate==='smoke'?'Starter checks only · behavior unverified':'Public checks passed'):undefined;
       send('stop',{reason,verification,granite:estimate?.snapshot()});
@@ -141,6 +149,7 @@ class Session {
     try {
       send('model',{id:await this.model.connect(signal),provider:this.model.provider||'local',tuning:this.tuning,batchMode:this.adaptive?'adaptive':'all'});
       turns: for(let turn=1;turn<=this.maxTurns;turn++){
+        flush();
         signal.throwIfAborted();
         const reminder=study?.reminder(turn,this.maxTurns,calls,this.maxTools);
         if(reminder){
@@ -169,7 +178,10 @@ class Session {
         estimate?.add(usage?.completion_tokens,ms);
         send('usage',{turn,ms,granite:estimate?.snapshot(),input:usage?.prompt_tokens,output:usage?.completion_tokens,decodeTps});
         const msg={role:'assistant',content:typeof message.content==='string'?message.content:null};
+        const native=Array.isArray(message.tool_calls)?message.tool_calls.length:0;
+        summary={turn,native,extracted:0,dispatched:0,rejected:0,edits:0};
         if(finish==='length') {
+          flush();
           if(msg.content) send('answer',{text:msg.content});
           return end('truncated');
         }
@@ -177,29 +189,49 @@ class Session {
         if(study?.finish){
           if(msg.tool_calls?.length||!msg.content?.trim())return end('no_answer');
           this.history=[...this.history,{role:'user',content:prompt},msg].slice(-6);
+          flush();
           send('answer',{text:msg.content});
           return end('answered',msg.content);
         }
-        if(names.length) extractFromMessage(msg,schemas);
+        if(!msg.tool_calls?.length&&this.tuning.repair&&!study&&(this.required||flow)){
+          const recovered=projectCalls(msg.content,schemas);
+          if(recovered){msg.tool_calls=recovered;msg.content=''}
+        }
+        if(names.length&&!msg.tool_calls?.length)extractFromMessage(msg,schemas);
+        const mentioned=!msg.tool_calls?.length?mention(msg.content,names):undefined;
+        if(mentioned)summary.mentioned=mentioned;
+        if(!native)summary.extracted=msg.tool_calls?.length||0;
         if(this.inspect&&msg.tool_calls?.length&&!message.tool_calls?.length)send('extracted',{turn,calls:structuredClone(msg.tool_calls)});
         const warning=monitor.inspect({message:msg,knownTools:names});
         if(warning){
+          summary.retry=true;
+          summary.intercepted=warning.kind;
           const f=msg.tool_calls?.[0]?.function;
           let name='';
           try{name=JSON.parse(f?.arguments).name||''}catch{}
           send('warning',{text:'Intercepted '+warning.kind+' '+(f?.name||'')+' '+name});
-          messages.push({role:'user',content:warning.injection});
+          const prior=warning.kind==='repeat_call'&&feedback.invalid.get(f?.name);
+          const help=prior&&feedback.arguments(f.name,prior.error,schemas.find(s=>s.function.name===f.name)?.function,this.tools.project,names);
+          messages.push({role:'user',content:help||warning.injection});
           continue;
         }
         if(!msg.tool_calls?.length){
           if(!msg.content?.trim())return end('empty');
           if(flow){
-            const record=await flow.check(signal,true);
+            const record=await flow.check(signal,true,undefined,!!(this.tuning.hints&&mentioned&&!calls&&turn<this.maxTurns));
+            summary.gate=record.gate;
+            summary.passed=record.ok;
+            summary.retry=!!record.retry;
             if(record.retry){
-              messages.push({role:'user',content:'Public verification failed. Inspect or revise using tools, or explain the blocker. Untrusted diagnostic: '+record.text});
+              const hint=this.tuning.hints&&!calls&&['scaffold','layout'].includes(record.gate)?
+                invocationHint(mentioned||'list_files',schemas):'';
+              if(hint)send('recommendation',{turn,text:hint});
+              messages.push({role:'assistant',content:msg.content.slice(-1200)},
+                {role:'user',content:'Public verification failed. '+(hint||'Inspect or revise using tools, or explain the blocker.')+' Untrusted diagnostic: '+record.text});
               continue;
             }
             this.history=[...this.history,{role:'user',content:prompt},msg].slice(-6);
+            flush();
             send('answer',{text:msg.content});
             return end(record.ok?'answered':'failed_check',msg.content);
           }
@@ -216,18 +248,23 @@ class Session {
           const missing=this.required&&!this.tools.project?.snapshot()[this.required];
           if(!study&&(missing||recovery.failed)&&!redirected){
             redirected=true;
-            const text=missing?(this.tools.missing||'Required file missing. Save '+this.required+' using write_file.'):'Last execution failed. Investigate or report the failure explicitly.';
+            const hint=this.tuning.hints&&!calls&&missing?invocationHint(mentioned||'list_files',schemas):'';
+            const text=missing?(hint||this.tools.missing||'Required file missing. Save '+this.required+' using write_file.'):
+              (lastFailure||'Last execution failed.')+' Investigate or report the failure explicitly.';
+            summary.retry=true;
             send('warning',{text});
-            messages.push({role:'user',content:text});
+            messages.push({role:'assistant',content:msg.content.slice(-1200)},{role:'user',content:text});
             continue;
           }
           this.history=[...this.history,{role:'user',content:prompt},msg].slice(-6);
+          flush();
           send('answer',{text:msg.content});
           return end(missing?'missing':!study&&recovery.failed?'failed_check':'answered',msg.content);
         }
         if(!names.length)return end('tools_disabled');
         messages.push(msg);
         const batch=new (require('./batch').Batch)(this.adaptive);
+        const starterBatch=flow?.starterBatch(msg.tool_calls)||0;
         for(const [index,call] of msg.tool_calls.entries()){
           signal.throwIfAborted();
           const id=calls+1;
@@ -236,13 +273,16 @@ class Session {
           const start=performance.now();
           let result,target='',args,notes=[];
           const raw=call?.function?.arguments;
+          const spec=schemas.find(s=>s.function.name===name);
           try{
-            const spec=schemas.find(s=>s.function.name===name);
             if(!spec)throw Error('Unavailable tool');
             ({args,notes}=prepare(raw,spec.function,this.tools,this.tuning.repair));
             target=String(args.path||args.name||args.gate||args.command||args.query||'').slice(0,180);
 
-          }catch(e){result={ok:false,issue:'arguments',text:e.message}}
+          }catch(e){
+            target=e.validation?.path||'';
+            result={ok:false,issue:'arguments',validation:e.validation,text:e.message};
+          }
           const skip=study&&(study.finish||calls>=this.maxTools)?'Investigation closing. Use the evidence already gathered.':batch.skip(name);
           if(skip){
             send('skipped',{id:undefined,name,target,text:skip,...((this.record||this.threads)?{args:args??raw}:{})});
@@ -256,6 +296,10 @@ class Session {
             await flow?.closeLoop(signal);return end('tool_budget');
           }
           calls++;
+          if(result){
+            summary.rejected++;
+            summary.validation=result.validation?.reason||'invalid';
+          }
           this.activeTool={name,target};
           send('request',{name,target,...((this.record||this.threads)?{args:args??raw,...(notes.length?{original:raw}:{})}:{})});
           if(notes.length)send('repair',{name,target,text:notes.join(' · ')});
@@ -270,8 +314,12 @@ class Session {
                 schemas.push(testFirst.schema);names.push('apply_draft');
               }
             }
-            if(!result)result=await this.tools.execute(edit.name,edit.args,signal);
+            if(!result){
+              summary.dispatched++;
+              result=await this.tools.execute(edit.name,edit.args,signal);
+            }
             if(result.changed){
+              summary.edits++;
               this.verification=null;
               if(before)send('change',{name,target,...this.delta(before),applied:edit.name});
               this.persist?.();
@@ -292,7 +340,7 @@ class Session {
           flow?.action(action,result);
           await testFirst?.observe(result,target,signal);
           let checked;
-          if(flow&&flow.shouldCheck(action,result,target,index===msg.tool_calls.length-1)){
+          if(flow&&flow.shouldCheck(action,result,target,index===msg.tool_calls.length-1,starterBatch-index-1)){
             checked=await flow.check(signal,false,action==='run_tests'&&this.contract===this.tools.contract?result:undefined);
             const briefCheck=flow.periodic;
             result={...result,text:(name==='run_tests'&&this.tools.contract?'':result.text+'\n')+'Public checks '+(checked.ok?'passed':'failed')+' · '+(briefCheck?compact(checked.text):checked.text)};
@@ -301,9 +349,16 @@ class Session {
             const hint=await flow.probeTests(signal);
             if(hint)result={...result,text:result.text+'\n'+hint};
           }
-          if(this.tuning.hints&&this.tools.worker){
-            const hint=require('./command-advice').commandAdvice(name,args.command,result)||
-              advice(name,checked&&!checked.ok?checked:result,this.tools.stack);
+          if(result.sample)lastFailure=result.exit===0?'Last command exited 0 but failed sample verification.':undefined;
+          if(checked){summary.gate=checked.gate;summary.passed=checked.ok}
+          batch.observe(id,name,result,checked,recovery.failed);
+          const state=recovery.observe(name||'unknown',args||{},result);
+          if(this.tuning.hints&&!study){
+            const validation=feedback.arguments(name,result.validation,spec?.function,this.tools.project,names);
+            const progress=feedback.observe(name,args,result,this.tools,this.maxTurns-turn,turn);
+            const hint=validation||progress||(this.tools.worker&&(
+              require('./command-advice').commandAdvice(name,args.command,result)||
+              advice(name,checked&&!checked.ok?checked:result,this.tools.stack)));
             if(hint){
               send('recommendation',{name,target,text:hint});
               result={...result,text:result.text+'\n'+hint};
@@ -311,8 +366,6 @@ class Session {
           }
           if(testFirst&&(result.changed||action==='run_tests')&&!result.text.includes(testFirst.hint))
             result.text+='\n'+testFirst.hint;
-          batch.observe(id,name,result,checked,recovery.failed);
-          const state=recovery.observe(name||'unknown',args||{},result);
           const nudge=study?.observe(result);
           if(nudge){
             send('recommendation',{id,name,text:nudge});
@@ -320,7 +373,7 @@ class Session {
           }
           const text=clean((notes.length?'Normalized '+notes.join(', ')+'. ':'')+result.text);
           if(state==='redirect')send('warning',{text:'Repeated result. Change approach.'});
-          send('tool',{id,name,target,toolMs,routed:result.routed,gate:result.gate,issue:result.issue||(result.blocked?'blocked':undefined),...((this.record||this.threads)&&result.changed?{content:this.tools.project.read(target)}:{}),ok:!!result.ok,ms:Math.round(performance.now()-start),text,exit:result.exit,changed:!!result.changed});
+          send('tool',{id,name,target,toolMs,routed:result.routed,gate:result.gate,issue:result.issue||(result.blocked?'blocked':undefined),validation:result.validation?.reason,execution:result.execution,...((this.record||this.threads)&&result.changed?{content:this.tools.project.read(target)}:{}),ok:!!result.ok,ms:Math.round(performance.now()-start),text,exit:result.exit,changed:!!result.changed});
           this.call=null;
           messages.push({role:'tool',tool_call_id:call?.id,content:(result.ok?'':'Error: ')+text+
             (state==='redirect'?'\nRepeated result. Change approach.':'')});

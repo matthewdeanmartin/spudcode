@@ -36,7 +36,7 @@ async function main(){
     await click('Compact');
     assert.equal(await page.locator('.log details').count(),0);
     await click('Open viewer');
-    await page.locator('.sessionViewer').getByText('Plan complete').waitFor();
+    await page.locator('.sessionViewer article').getByText('Plan complete').first().waitFor();
     await click('Statistics');
     await page.locator('.sessionViewer').getByText('32',{exact:true}).waitFor();
     await page.getByRole('link',{name:'Workspace',exact:true}).click();

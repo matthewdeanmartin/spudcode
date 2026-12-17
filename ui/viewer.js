@@ -1,7 +1,7 @@
 'use strict';
 // The same DOM renderer runs inside Vue and in a portable, offline session website.
 // Treat every string in the transcript as text, including Markdown and filenames.
-function renderViewer(root,data,trace,eventNumber){
+function renderViewer(root,data,trace,initial={},navigate){
   const tasks=trace.analyse(data.events);
   const modes=['Overview','Run map','Timeline','Failures','Files','Statistics','Raw events'];
   const files=data.benchmark?.blocks?.filter(b=>b.label.startsWith('Submission · ')||b.label.startsWith('Investigation file · '))||[];
@@ -49,7 +49,10 @@ function renderViewer(root,data,trace,eventNumber){
   }
   const calls=t=>t.rows.filter(r=>r.e.kind==='tool');
   const descriptor=r=>trace.describe(r);
-  function jump(row){
+  const taskId=t=>t.rows.find(r=>r.e.kind==='task')?.e.seq||t.rows[0]?.e.seq;
+  const publish=()=>navigate?.({task:taskId(tasks[current]),mode});
+  function jump(row,restore=false){
+    if(!restore&&navigate&&row.e.seq){navigate({event:row.e.seq});return}
     mode='Timeline';query='';draw();
     const node=root.querySelector('[data-row="'+row.index+'"]');
     node?.focus({preventScroll:true});node?.scrollIntoView({block:'center'});
@@ -159,6 +162,12 @@ function renderViewer(root,data,trace,eventNumber){
     }
     body.append(heading('Tools'),table(['Tool','Calls','Failed','Changed','No change','Total incl. checks'],
       [...byTool].map(([name,v])=>[name,v.calls,v.failed,v.changed,v.same,trace.ms(v.ms)])));
+    const progress=milestones.measure({events:t.rows.map(r=>r.e)});
+    body.append(heading('Coding milestones'),text('p','First evidence in this task. A dash means no recorded evidence.'),
+      table(['Milestone','Elapsed','Event'],Object.entries(milestones.labels).map(([key,label])=>{
+        const point=progress.first[key];
+        return [label,point?trace.ms(point.ms):'—',point?'#'+point.seq:'—'];
+      })));
     body.append(heading('Model requests'),table(['Reply','Time','Input','Output','Effective tokens/s','Decode tokens/s'],
       t.rows.filter(r=>r.e.kind==='usage').map(({e,ms})=>[e.turn,trace.ms(ms),e.input??'—',e.output??'—',ms&&Number.isFinite(e.output)?(1000*e.output/ms).toFixed(1):'—',e.decodeTps??'—'])));
     const sum=key=>tasks.reduce((n,item)=>n+item[key],0);
@@ -184,7 +193,15 @@ function renderViewer(root,data,trace,eventNumber){
           ['write_file','patch','apply_diff','apply_draft'].includes(e.name)))continue;
         if(search&&!JSON.stringify([e,r.req,r.snapshot]).toLowerCase().includes(search))continue;
         const item=record(r,raw);
-        if(item){list.append(item);n++}
+        if(item){
+          if(navigate&&e.seq){
+            const jumpLink=action('#'+e.seq,()=>jump(r),'eventLink');
+            jumpLink.title='Link to event #'+e.seq;
+            jumpLink.setAttribute('aria-label',jumpLink.title);
+            item.firstChild.append(' ',jumpLink);
+          }
+          list.append(item);n++;
+        }
       }
       count.textContent=n+' records';
       if(!n)list.append(text('p',query?'No matching records.':'No records in this view.'));
@@ -210,10 +227,10 @@ function renderViewer(root,data,trace,eventNumber){
       choose.append(new Option((i+1)+' · '+String(prompt).slice(0,80),String(i)));
     });
     choose.value=String(current);
-    choose.onchange=()=>{current=Number(choose.value);query='';draw()};
+    choose.onchange=()=>{current=Number(choose.value);query='';draw();publish()};
     const tabs=el('div','modes');
     for(const name of modes){
-      const tab=action(name,()=>{mode=name;query='';draw();root.querySelector('[aria-pressed=true]').focus({preventScroll:true})});
+      const tab=action(name,()=>{mode=name;query='';draw();publish();root.querySelector('[aria-pressed=true]').focus({preventScroll:true})});
       tab.setAttribute('aria-pressed',String(mode===name));tabs.append(tab);
     }
     const body=el('div','viewBody');
@@ -237,21 +254,29 @@ function renderViewer(root,data,trace,eventNumber){
     else if(mode==='Statistics')statistics(t,body);
     else listing(t,body);
   }
-  if(eventNumber){
-    const i=tasks.findIndex(t=>t.rows.some(r=>r.e.seq===eventNumber));
-    if(i!==-1){
-      current=i;
-      jump(tasks[i].rows.find(r=>r.e.seq===eventNumber));
+  function restore({event,task,mode:requested}){
+    query='';
+    const i=event?tasks.findIndex(t=>t.rows.some(r=>r.e.seq===event)):
+      task?tasks.findIndex(t=>taskId(t)===task):tasks.length-1;
+    if(i===-1||(!event&&requested&&!modes.includes(requested))){
+      root.replaceChildren(text('p','This task, event or view is unavailable in this recording.'),
+        action('View recording',()=>navigate?.({})));
       return;
     }
+    current=i;
+    if(event)return jump(tasks[i].rows.find(r=>r.e.seq===event),true);
+    mode=requested||modes[0];
+    draw();
   }
-  draw();
+  restore(typeof initial==='number'?{event:initial}:initial);
+  return restore;
 }
 
 // Only trusted renderer code is executable. All session data lives in an inert
 // JSON block with HTML delimiters escaped. No CDN, file imports or API calls.
 function sessionSite(data){
   const node=typeof module!=='undefined'&&module.exports;
+  const analyse=node?require('./milestones').factory:makeMilestones;
   const factory=node?require('./replay').factory:makeSessionTrace;
   const css=node?require('node:fs').readFileSync(require('node:path').join(__dirname,'viewer.css'),'utf8'):
     Array.from([...document.styleSheets].find(s=>s.href&&new URL(s.href).pathname.endsWith('/viewer.css')).cssRules,r=>r.cssText).join('\n');
@@ -264,7 +289,7 @@ function sessionSite(data){
     '</style></head><body><header><div><strong>🥔 SpudCode</strong> · Offline session viewer<br>Private copy including raw events, code and prompts. Review before sharing.</div></header>'+
     '<main><div id="viewer" class="sessionViewer"></div><noscript>Enable JavaScript to use the viewer or open the static HTML report.</noscript></main>'+
     '<script type="application/json" id="recording">'+recording+'</script>'+
-    '<script nonce="'+nonce+'">"use strict";\n'+factory.toString()+'\n'+renderViewer.toString()+
+    '<script nonce="'+nonce+'">"use strict";\n'+analyse.toString()+'\nconst milestones=makeMilestones();\n'+factory.toString()+'\n'+renderViewer.toString()+
     '\nrenderViewer(document.getElementById("viewer"),JSON.parse(document.getElementById("recording").textContent),makeSessionTrace());</script></body></html>';
 }
 if(typeof module!=='undefined')module.exports={sessionSite};

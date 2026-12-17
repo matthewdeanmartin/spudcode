@@ -74,12 +74,13 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
       const r=await worker.execute({project:project.snapshot(),...job},signal);
       const ok=r.status===0&&!r.error;
       const text=require('./tap').relative(clean([r.stdout,r.stderr,r.error].filter(Boolean).join('\n').trim()));
-      return {ok,exit:r.status,text:'Exit '+r.status+'\n'+(text.length>4096?'[Earlier output omitted]\n':'')+text.slice(-4096)};
+      return {ok,exit:r.status,execution:require('./feedback').evidence(r,job.stdin??''),
+        text:'Exit '+r.status+'\n'+(text.length>4096?'[Earlier output omitted]\n':'')+text.slice(-4096)};
     }
     add('run','Run a '+stack+' file in Docker',['path','stdin?'],(a,s)=>{project.read(a.path);return run({path:a.path,stdin:a.stdin},s)});
     for(const [name,title] of Object.entries(shells.engines)){
       add(name,'Run raw '+title+' source in command. No interpreter wrapper. Newlines OK. Fresh Linux snapshot. Optional stdin.',['command','stdin?'],async(a,s)=>{
-        const route=shells.redirect(name,a.command);
+        const route=shells.redirect(name,a.command,stack);
         if(route?.error)return {ok:false,issue:'preflight',text:route.error};
         if(route?.tool){
           if(route.tool==='run_gate'&&!contract&&route.args.gate==='tests'){route.tool='run_tests';route.args={}}
@@ -122,7 +123,7 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
         (worker?'run_tests checks the full project. run_gate can isolate a failure. ':''):p.description+'. Flat project. ';
       const execution=worker?'Test before claiming success. '+shells.brief(offered):
         'No execution. Report unverified work.';
-      return (this.teach?guidance(phase):'')+layout+'Files: '+(project.names.join(', ')||'empty')+'. Use tools to implement changes. '+execution;
+      return (this.teach?guidance(phase):'')+layout+'Files: '+(project.names.join(', ')||'empty')+'. Save via write_file(path, content) or patch. '+execution;
     },
     schemas,
     alternate:tools.get('apply_diff').schema,

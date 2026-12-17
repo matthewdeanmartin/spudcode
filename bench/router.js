@@ -4,6 +4,8 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {run}=require('./spud');
 const cohort=require('./results/capability-v1.json').map(r=>r.model);
+// Explicit opt-in keeps the historical ten-model --all comparison stable.
+const challengers=['amazon/nova-micro-v1','cohere/command-r7b-12-2024'];
 const shellApps=Object.keys(require('./shells').definitions);
 const hunts=Object.keys(require('./hunt').definitions);
 function schedule(selection,ids){
@@ -39,8 +41,8 @@ async function main(args){
   if(option)args=args.filter(a=>a!==option);
   const mode=args.includes('--tdd')?'tdd':args.includes('--template')?'template':'guided';
   args=args.filter(a=>a!=='--template'&&a!=='--tdd');
-  const ids=args.length===1&&args[0]==='--all'?[...cohort]:[...args];
-  if(new Set(ids).size!==ids.length||!ids.length||ids.some(id=>!cohort.includes(id)))throw Error('Choose --all or model IDs from capability-v1');
+  const ids=args.length===1&&args[0]==='--all'?[...cohort]:args.length===1&&args[0]==='--challengers'?[...challengers]:[...args];
+  if(new Set(ids).size!==ids.length||!ids.length||ids.some(id=>!cohort.includes(id)&&!challengers.includes(id)))throw Error('Choose --all, --challengers or explicit benchmark model IDs');
   const {key}=config();
   if(!key)throw Error('Missing OpenRouter key in ../.env');
   const base=path.resolve(__dirname,'../.smallcode/benchmarks');

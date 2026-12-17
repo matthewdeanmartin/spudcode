@@ -21,6 +21,21 @@ async function exportTree(data){
 }
 pages.files={setup(){
   const data=ref({files:{}}),active=ref(''),tabs=ref([]),editing=ref(false),draft=ref(''),search=ref(''),message=ref(''),status=ref({});
+  const project=destination.value.project;
+  function openPath(path){
+    if(path&&!Object.hasOwn(data.value.files,path)){
+      active.value='';message.value='File unavailable in this project.';return;
+    }
+    if(message.value==='File unavailable in this project.')message.value='';
+    select(path||Object.keys(data.value.files)[0]||'');
+  }
+  Vue.watch(destination,d=>{
+    if(d.page==='files'&&d.project===project&&!editing.value)openPath(d.file);
+  });
+  function visit(name){
+    if(data.value.name)go(routes.filePath(data.value.name,name));
+    else select(name);
+  }
   async function act(fn){
     message.value='';
     try{await fn()}catch(e){message.value=e.message}
@@ -33,9 +48,10 @@ pages.files={setup(){
   }
   async function refresh(){
     status.value=await api('state');
-    data.value=await api('snapshot');
+    data.value=project?await api('project',{name:project}):await api('snapshot');
+    if(!project&&data.value.name){location.replace('#/'+routes.filePath(data.value.name));return}
     tabs.value=tabs.value.filter(n=>Object.hasOwn(data.value.files,n));
-    select(tabs.value.includes(active.value)?active.value:Object.keys(data.value.files)[0]||'');
+    openPath(destination.value.file);
   }
   onMounted(()=>act(refresh));
   const timer=setInterval(()=>{
@@ -49,9 +65,10 @@ pages.files={setup(){
     const files=data.value.files,names=Object.keys(files).sort();
     const groups=[...new Set(names.map(n=>n.includes('/')?n.split('/')[0]:''))];
     const src=files[active.value]||'',find=search.value.toLowerCase();
-    const btn=n=>button(n.split('/').at(-1),()=>select(n),editing.value,'usa-button--unstyled '+(n===active.value?'selected':''));
+    const btn=n=>button(n.split('/').at(-1),()=>visit(n),editing.value,'usa-button--unstyled '+(n===active.value?'selected':''));
     return panel(data.value.name||'Project files',[
-      h('p',data.value.name?'Edits update your named project. Export creates an independent copy.':'Temporary work. Save the session with its files or download a copy before closing.'),
+      project?link('projects/'+encodeURIComponent(project),'Project conversations'):null,
+      h('p',data.value.readOnly?'Read-only snapshot. Open this project in the workspace to edit.':data.value.name?'Edits update your named project. Export creates an independent copy.':'Temporary work. Save the session with its files or download a copy before closing.'),
       !data.value.name&&status.value.library?h('div',{class:'sessionTools'},[
         h(SaveWork,{state:status.value,disabled:editing.value||status.value.busy}),h(SessionActions,{state:status.value})
       ]):null,
@@ -61,8 +78,8 @@ pages.files={setup(){
           h('strong',dir||'Project root'),...names.filter(n=>dir?n.startsWith(dir+'/'):!n.includes('/')).map(btn)
         ]))),
         h('div',{class:'source'},[
-          h('div',{class:'tabs'},tabs.value.map(n=>button(n,()=>select(n),editing.value,n===active.value?'':'usa-button--outline'))),
-          editing.value?h('div',[
+          h('div',{class:'tabs'},tabs.value.map(n=>button(n,()=>visit(n),editing.value,n===active.value?'':'usa-button--outline'))),
+          !active.value?null:editing.value?h('div',[
             h('textarea',{rows:17,'aria-label':'Source',spellcheck:false,value:draft.value,onInput:e=>draft.value=e.target.value}),
             button('Save edit',()=>act(async()=>{
               const r=await api('edit',{name:data.value.name,version:data.value.version,path:active.value,content:draft.value});
@@ -72,9 +89,9 @@ pages.files={setup(){
             h('input',{type:'search',placeholder:'Find in file','aria-label':'Find in file',value:search.value,onInput:e=>search.value=e.target.value}),
             h('pre',{class:'code'},src.split('\n').map((line,i)=>!find||line.toLowerCase().includes(find)?
               h('div',[h('small',i+1),...colorLine(line)]):null)),
-            h('div',{class:'file-actions'},['Ask about','Change','Write tests for','Review'].map(intent=>
+            data.value.readOnly?null:h('div',{class:'file-actions'},['Ask about','Change','Write tests for','Review'].map(intent=>
               button(intent,()=>{fileRequest={name:data.value.name,path:active.value,text:intent+' '+active.value+' '};go('workspace')},false,'usa-button--outline'))),
-            button('Edit file',()=>{draft.value=src;editing.value=true}),
+            !data.value.readOnly&&button('Edit file',()=>{draft.value=src;editing.value=true}),
             button('Refresh files',()=>act(refresh),false,'usa-button--outline')
           ])
         ])
@@ -82,8 +99,8 @@ pages.files={setup(){
       names.length&&window.showDirectoryPicker?button('Export to folder…',()=>act(async()=>{
         const result=await exportTree(data.value);message.value='Exported this snapshot to '+result;
       }),editing.value):null,
-      !demoSite&&names.length?button('Export beside launcher',()=>act(async()=>{
-        message.value='Exported to '+(await api('save')).path;
+      !demoSite&&names.length&&!data.value.readOnly?button('Export beside launcher',()=>act(async()=>{
+        message.value='Exported to '+(await api('save',{name:data.value.name})).path;
       }),editing.value,'usa-button--outline'):null,
       names.length&&!window.showDirectoryPicker?h('p','Use Edge or Chrome for the folder picker, or /save DIRECTORY in the CLI.'):null,
       h('p',{role:'status'},message.value)

@@ -64,6 +64,7 @@
     if(running&&['switch','thread','run','select','edit','restore','reset'].includes(action))throw Error('Finish or stop the active turn first.');
     switch(action){
       case 'about':return about;
+      case 'milestones':return {rows:runs.map(r=>({id:r.id,app:r.app||'dating',model:r.model,mode:r.mode,provider:'Replay',...milestones.measure(r)}))};
       case 'tool-metrics':return {rows:runs.map(({id,app,model,score,events})=>({id,app,model,score,
         calls:events.flatMap((e,index)=>e.kind==='tool'?[{tool:e.name,ok:e.ok,seq:index+1,issue:e.issue}]:[])}))};
       case 'analytics':return {rows:window.datasetSpud.analytics};
@@ -77,6 +78,12 @@
       case 'thread':
         if(p.name!==x.name||p.threads.active!==x.active)throw Error('Session changed');
         p.threads.change(x);p.threads.resume(p.version);save();return {};
+      case 'project':{
+        const item=saved.projects.find(item=>item.name===x.name);
+        if(!item)throw Error('This project is unavailable in this browser.');
+        return {name:item.name,template:item.template,threads:new SpudHarness.Threads(item.threads).list,
+          files:{...item.files},version:item.version,readOnly:item!==p};
+      }
       case 'transcript':{
         const from=x.name?saved.projects.find(item=>item.name===x.name):p;
         if(!from)throw Error('This project is unavailable in this browser.');

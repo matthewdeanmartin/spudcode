@@ -22,6 +22,7 @@ function summarizeTools(rows,tool,family){
 if(typeof module!=='undefined')module.exports={summarizeTools};
 const ToolReport={setup(){
   const tool=ref('bash'),family=ref(''),app=ref(''),model=ref(''),issue=ref(''),limit=ref(15);
+  rememberFilters({tool,family,toolApp:app,toolModel:model,issue});
   const runs=Vue.shallowRef([]),loading=ref(false),error=ref('');
   async function load(){
     loading.value=true;error.value='';
