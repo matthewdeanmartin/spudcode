@@ -18,6 +18,7 @@
     "local": "node scripts/local.cjs",
     "web": "node bin/spud.js --web",
     "bench:kiosk": "node bench/router.js --kiosk --all",
+    "bench:shells": "node bench/router.js --shells --all",
     "bench:agent": "node bench/router.js --all",
     "test:integration": "node bench/router.js --all",
     "test:docker": "node containers/smoke.js && node containers/smoke-spud.js && node containers/smoke-feedback.js && node containers/smoke-checkpoint.js dag && node containers/smoke-kiosk.js && node containers/smoke-templates.js && node containers/smoke-benchmark.js && node containers/smoke-cli.js && node containers/smoke-tdd.js",

@@ -20,7 +20,7 @@ class Recovery {
       this.progress.record(name,args,{path:args.path,action:'Edited'});
       return;
     }
-    if(['run','run_tests','bash'].includes(name)) this.failed=!result.ok;
+    if(['run','run_tests','bash','powershell','node_e','python_c'].includes(name)) this.failed=!result.ok;
     const output=result.text.replace(/\/tmp\/check-[a-z0-9]+/ig,'<work>').replace(/\d+\.\d+s\b/g,'<time>');
     const guard=this.progress.record(name,{command:JSON.stringify(args)},{result:output,error:result.ok?null:'failed'});
     const key=createHash('sha256').update(JSON.stringify([name,args,output])).digest('hex');

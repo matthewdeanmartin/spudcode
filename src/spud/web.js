@@ -39,6 +39,7 @@ function workspace({router=new (require('./router').Router)(),strategy,library,p
   if(previous)tools=session.tools;
   if(!previous&&library&&name)library.attach(session,name,prior);
   let localEndpoint=previous?.localEndpoint??(model.provider==='openrouter'?'http://127.0.0.1:18800/v1':model.endpoint);
+  let selectedShell=previous?.selectedShell??tools.shell??process.env.SPUD_SHELL??'auto';
   let changing=false;
   async function handle(req,res){
     const {origin,browser}=auth;
@@ -90,7 +91,7 @@ function workspace({router=new (require('./router').Router)(),strategy,library,p
         provider:session.model.provider||'local',router:router.status(),localEndpoint,
         tempId:session.name?undefined:session.tempId,hasWork:!!events.length||!!tools.project?.names.length,
         timing:Threads.timing(events,session.active),sessionLinks:true,canSave:!!(library&&tools.project),
-        adaptive:session.adaptive,strategy:session.strategy,tdd:session.supportsTdd,guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
+        shell:selectedShell,adaptive:session.adaptive,strategy:session.strategy,tdd:session.supportsTdd,guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
         mode,library:!!library,name:session.name,saveError:session.saveError,demo:!!session.model.demo,stack:tools.stack||stack,template:tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
         busy:changing||!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name),
         events:Threads.page(events,input),files:tools.project?.names||[]
@@ -147,7 +148,7 @@ function workspace({router=new (require('./router').Router)(),strategy,library,p
         changing=true;
         try{
           const saved=library.read(input.name);
-          const next=await require('./tools').toolbox({mode,stack:saved.stack,template:saved.template});
+          const next=await require('./tools').toolbox({mode,shell:selectedShell,stack:saved.stack,template:saved.template});
           const target=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback});
           library.attach(target,saved.name,saved);
           const files=tools.project.snapshot();
@@ -180,7 +181,7 @@ function workspace({router=new (require('./router').Router)(),strategy,library,p
         changing=true;
         try{
           const saved=input.open?library.read(input.name):null;
-          const next=await require('./tools').toolbox({mode,stack:saved?.stack||'python',template:saved?saved.template:input.id});
+          const next=await require('./tools').toolbox({mode,shell:selectedShell,stack:saved?.stack||'python',template:saved?saved.template:input.id});
           const nextSession=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback,temporary:true});
           library.attach(nextSession,input.name,saved);
           if(input.open&&input.thread!=null&&input.thread!==nextSession.threads.active)
@@ -199,7 +200,7 @@ function workspace({router=new (require('./router').Router)(),strategy,library,p
           return json(409,{error:'Choose a template in a new, empty workspace.'});
         changing=true;
         try{
-          const next=await require('./tools').toolbox({mode,template:catalog.get(input.id).id});
+          const next=await require('./tools').toolbox({mode,shell:selectedShell,template:catalog.get(input.id).id});
           const created=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback,temporary:true});
           if(library)library.attach(created,input.name);
           session=created;
@@ -221,6 +222,14 @@ function workspace({router=new (require('./router').Router)(),strategy,library,p
         return json(200,{});
       }
       if(req.url==='/save'&&tools.project&&!tools.chat)return json(200,{path:tools.project.save()});
+      if(req.url==='/shell'){
+        if(input.name!==session.name||mode!=='sandbox'||bench.active)throw Error('Choose an idle sandbox workspace');
+        require('./shells').select(input.shell,tools.stack);
+        if(tools.worker&&!tools.setShell)throw Error('Reopen the project to load the updated tools.');
+        tools.setShell?.(input.shell);
+        selectedShell=input.shell;
+        return json(200,{});
+      }
       if(req.url==='/batching'){
         if(input.name!==session.name||typeof input.enabled!=='boolean')throw Error('Refresh the project');
         session.adaptive=input.enabled;
@@ -288,7 +297,7 @@ function workspace({router=new (require('./router').Router)(),strategy,library,p
   }
   return {handle,close(){bench.cancel();session.cancel()},
     idle:()=>!changing&&!bench.active&&!session.active,
-    snapshot:()=>({session,localEndpoint})};
+    snapshot:()=>({session,localEndpoint,selectedShell})};
 }
 
 async function listen(options){

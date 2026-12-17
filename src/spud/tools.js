@@ -3,6 +3,7 @@ const {Project}=require('./project');
 const {profile,scaffold,sandbox}=require('./profiles');
 const {draft}=require('./session');
 const catalog=require('./catalog');
+const shells=require('./shells');
 const {clean}=require('./events');
 
 function schema(name,description,fields){
@@ -14,7 +15,7 @@ function schema(name,description,fields){
   }
   return {type:'function',function:{name,description,parameters:{type:'object',properties,required,additionalProperties:false}}};
 }
-async function toolbox({mode,stack='python',include=[],starter=false,template},project){
+async function toolbox({mode,stack='python',include=[],starter=false,template,shell=process.env.SPUD_SHELL||'auto'},project){
   if(template==='session'){
     if(include.length||starter)throw Error('Session Projects have no files');
     return {...draft,chat:true,stack:'session',project:new Project()};
@@ -35,6 +36,7 @@ async function toolbox({mode,stack='python',include=[],starter=false,template},p
   if(starter)scaffold(project,p);
   for(const file of include)project.include(file);
   const worker=mode==='sandbox'?await sandbox(p):null;
+  let offered=shells.select(shell,stack);
   const tools=new Map();
   function add(name,description,fields,fn){tools.set(name,{schema:schema(name,description,fields),fn})}
   add('list_files','List project files',[],()=>project.names.join(', ')||'(empty)');
@@ -60,7 +62,7 @@ async function toolbox({mode,stack='python',include=[],starter=false,template},p
     if(!contract)return '';
     const order=testFirst?'':'Write a working implementation early. ';
     return ' '+skill+' '+order+'Replace smoke tests with behavior assertions that fail on a broken implementation. '+
-      (worker?'Use run_tests. The command shell is Bash. ':'')+'Stop after verifying. ';
+      (worker?'Use run_tests directly. ':'')+'Stop after verifying. ';
   }
   add('use_skill','Read a short guide: debugging or tdd',['name'],a=>{
     if(!['debugging','tdd'].includes(a.name))throw Error('Choose debugging or tdd');
@@ -80,7 +82,19 @@ async function toolbox({mode,stack='python',include=[],starter=false,template},p
       return {ok,exit:r.status,text:'Exit '+r.status+'\n'+(text.length>4096?'[Earlier output omitted]\n':'')+text.slice(-4096)};
     }
     add('run','Run a '+stack+' file in Docker',['path','stdin?'],(a,s)=>{project.read(a.path);return run({path:a.path,stdin:a.stdin},s)});
-    add('bash','Run a command in an isolated snapshot. Shell writes disappear.',['command'],(a,s)=>run({command:a.command},s));
+    for(const [name,title] of Object.entries(shells.engines)){
+      add(name,'Run raw '+title+' code as command in a disposable Linux snapshot. Optional stdin.',['command','stdin?'],async(a,s)=>{
+        const route=shells.redirect(name,a.command);
+        if(route?.error)return {ok:false,issue:'preflight',text:route.error};
+        if(route?.tool){
+          if(!tools.has(route.tool))return {ok:false,issue:'preflight',text:route.tool+' is unavailable. Use run_tests.'};
+          const r=await tools.get(route.tool).fn(route.args,s);
+          return {...(typeof r==='string'?{ok:true}:r),routed:route.tool,text:'Called '+route.tool+' directly.\n'+(typeof r==='string'?r:r.text)};
+        }
+        const r=await run({shell:name,command:route?.command??a.command,stdin:a.stdin},s);
+        return route?{...r,routed:'node --test',text:'Used node --test.\n'+r.text}:r;
+      });
+    }
     if(contract)add('run_gate','Check layout, syntax or tests separately',['gate'],async(a,signal)=>{
       if(!['layout','syntax','tests'].includes(a.gate))throw Error('Choose layout, syntax or tests');
       return contract.check(project.snapshot(),worker.execute,signal,a.gate);
@@ -95,6 +109,8 @@ async function toolbox({mode,stack='python',include=[],starter=false,template},p
   }
   return {
     project,worker,contract,stack,notes,image:worker?.id,
+    get shell(){return shell},
+    setShell(value){offered=shells.select(value,stack);shell=value},
     guidance:guidance(false),teach:!!contract&&process.env.SPUD_TEACH==='1',
     get brief(){return this.instructions()},
     instructions(phase){
@@ -102,15 +118,16 @@ async function toolbox({mode,stack='python',include=[],starter=false,template},p
         'Update implementation and tests together. ';
       const layout=contract?contract.guide+'. Preserve these paths: '+contract.required.join(', ')+'. '+order+
         (worker?'run_tests checks the full project. run_gate can isolate a failure. ':''):p.description+'. Flat project. ';
-      const execution=worker?'Test before claiming success. Each command starts in a fresh project copy. Use relative paths. Use file tools for persistent edits.':
+      const execution=worker?'Test before claiming success. '+shells.brief(offered):
         'No execution. Report unverified work.';
       return (this.teach?guidance(phase):'')+layout+'Files: '+(project.names.join(', ')||'empty')+'. Use tools to implement changes. '+execution;
     },
-    schemas:[...tools.values()].map(t=>t.schema).filter(s=>s.function.name!=='apply_diff'),
+    get schemas(){return [...tools.values()].map(t=>t.schema).filter(({function:{name}})=>
+      name!=='apply_diff'&&(!Object.hasOwn(shells.engines,name)||offered.includes(name)))},
     alternate:tools.get('apply_diff').schema,
     async execute(name,args,signal){
       const tool=tools.get(name);
-      if(!tool)throw Error('Tool unavailable in '+mode);
+      if(!tool||Object.hasOwn(shells.engines,name)&&!offered.includes(name))throw Error('Tool unavailable in '+mode);
       for(const field of tool.schema.function.parameters.required)if(typeof args[field]!=='string')throw Error('Missing string '+field);
       if(Object.values(args).some(v=>typeof v!=='string'))throw Error('Expected text arguments');
       const result=await tool.fn(args,signal);

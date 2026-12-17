@@ -3,6 +3,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3=3.11.2-
 WORKDIR /opt/managed
 RUN npm install --ignore-scripts --no-audit --no-fund --save-exact hono@5.0.3
 RUN apt-get update && apt-get install -y --no-install-recommends ruby ruby-minitest ruby-sinatra ruby-rack-test bats=1.8.2-1 && rm -rf /var/lib/apt/lists/*
+RUN ln -s /usr/bin/python3 /usr/local/bin/python
+ENV npm_config_fetch_retries=0 PIP_NO_INDEX=1
 ENV HOME=/tmp/home PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
 COPY runner.cjs inspect_source.py public_checks.py conftest.py ./
 USER 1000:1000

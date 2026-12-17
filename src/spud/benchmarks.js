@@ -28,16 +28,20 @@ class Benchmarks{
     if(this.current?.id===id)return this.current;
     return JSON.parse(fs.readFileSync(path.join(this.root,id+'.json'),'utf8'));
   }
-  start(endpoint,{model,app,mode,seconds},selected){
+  start(endpoint,{model,app,mode,seconds,shell=process.env.SPUD_SHELL||'auto'},selected){
     if(this.active)throw Error('Benchmark busy');
-    if(!['dating','kiosk','password','reader'].includes(app)||!['agent','guided','template','tdd'].includes(mode)||
-       !Number.isInteger(seconds)||seconds<1||seconds>766||!model||typeof model!=='string')throw Error('Invalid benchmark selection');
+    const defs=require('../../bench/shells').definitions;
+    const snippet=Object.hasOwn(defs,app);
+    if(snippet){mode='shell';shell=defs[app][0]}
+    require('./shells').select(shell,'python');
+    if(!snippet&&(!['dating','kiosk','password','reader'].includes(app)||!['agent','guided','template','tdd'].includes(mode))||
+       !Number.isInteger(seconds)||seconds<1||seconds>(snippet?480:766)||!model||typeof model!=='string')throw Error('Invalid benchmark selection');
     const client=selected?.provider==='openrouter'?selected.forModel(model):new LocalModel(endpoint,model);
     fs.mkdirSync(this.root,{recursive:true,mode:0o700});
     const id=randomUUID(),controller=new AbortController();
     this.active=controller;
-    const r=this.current={...metadata(),provider:client.provider||'local',id,model,app,mode,seconds,started:Date.now(),status:'running',events:[]};
-    this.done=this.runner(client,e=>r.events.push(e),app,{provider:client.provider||'local',record:true,mode,budgetMs:seconds*1000,signal:controller.signal})
+    const r=this.current={...metadata(),provider:client.provider||'local',id,model,app,mode,shell,seconds,started:Date.now(),status:'running',events:[]};
+    this.done=this.runner(client,e=>r.events.push(e),app,{provider:client.provider||'local',record:true,mode,shell,budgetMs:seconds*1000,signal:controller.signal})
       .then(out=>{
         if(controller.signal.aborted)throw Error('Cancelled');
         Object.assign(r,out,{status:'finished'});

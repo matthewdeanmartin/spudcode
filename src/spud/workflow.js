@@ -45,7 +45,7 @@ class Workflow{
     if(text)this.session.emit('stage',{stage:next,text:clean(text)});
   }
   action(name,result){
-    this.move(result.changed?'edit':['run','bash','run_tests','run_gate'].includes(name)?'probe':'inspect');
+    this.move(result.changed?'edit':['run','bash','powershell','python_c','node_e','run_tests','run_gate'].includes(name)?'probe':'inspect');
     this.move('work');
   }
   async closeLoop(signal){

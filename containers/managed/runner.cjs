@@ -87,7 +87,8 @@ function execute(job) {
   }
   if (job.project) {
     // No mounted host path. Every invocation receives a fresh file snapshot.
-    const cwd=scratch();
+    const cwd='/tmp/project';
+    fs.mkdirSync(cwd);
     for (const [name,body] of Object.entries(job.project)) {
       const parts=name.split('/');
       const leaf=parts.pop();
@@ -97,7 +98,19 @@ function execute(job) {
       fs.writeFileSync(path.join(cwd,name),body,{flag:'wx'});
     }
     if(profile==='javascript') fs.symlinkSync('/opt/managed/node_modules',path.join(cwd,'node_modules'));
-    if (job.command) return invoke(cwd,['bash','--noprofile','--norc','-c',job.command],job.stdin,12000);
+    if (job.command!==undefined){
+      const cmd=job.command;
+      if(typeof cmd!=='string'||!cmd.trim()||cmd.includes('\0')||Buffer.byteLength(cmd)>65536)throw Error('Expected command text up to 64 KiB');
+      const argv={
+        bash:['bash','--noprofile','--norc','-c',cmd],
+        python_c:['python3','-B','-c',cmd],
+        node_e:['node','-e',cmd],
+        powershell:[...pw,'-Command',"$ErrorActionPreference='Stop'; $PSNativeCommandUseErrorActionPreference=$true;\n"+cmd]
+      };
+      const shell=job.shell??'bash';
+      if(!Object.hasOwn(argv,shell))throw Error('Unknown shell');
+      return invoke(cwd,argv[shell],job.stdin,12000);
+    }
     if (!Object.hasOwn(job.project,job.path)) throw Error('Unknown file');
     return invoke(cwd,[...plan.run,job.path],job.stdin,12000);
   }

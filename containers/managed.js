@@ -56,7 +56,7 @@ async function prepare(text,requested) {
   const id=pinned(p.image);
   const metrics=[];
   async function execute(job,signal) {
-    const {result,...stats}=await invoke(id,{...job,filename:p.entry,profile:p.profile},signal);
+    const {result,...stats}=await invoke(job.shell==='powershell'&&p.image!=='automation'?pinned('automation'):id,{...job,filename:p.entry,profile:p.profile},signal);
     metrics.push({phase:job.probe?'setup':job.inspect?'inspect':job.compile?'public':'hidden',...stats});
     return result;
   }

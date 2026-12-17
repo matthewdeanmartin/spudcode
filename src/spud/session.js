@@ -38,7 +38,7 @@ class Session {
       tools.worker.execute=async(job,signal)=>{
         const {project,...input}=job;
         const start=performance.now();
-        this.emit('execution',{input,version:project&&version(project),shell:job.command?'bash --noprofile --norc -c':'direct',files:Object.keys(project||{})});
+        this.emit('execution',{input,version:project&&version(project),shell:job.command?({python_c:'python3 -B -c',node_e:'node -e',powershell:'pwsh -NoProfile -NonInteractive -Command'}[job.shell]||'bash --noprofile --norc -c'):'direct',files:Object.keys(project||{})});
         try{
           const output=await execute(job,signal);
           this.emit('result',{output,ms:Math.round(performance.now()-start)});
@@ -138,7 +138,7 @@ class Session {
         if(this.inspect){
           if(messages[sent-1]!==lastMessage)sent=0;
           send('input',{turn,offset:sent,messages:structuredClone(messages.slice(sent)),tools:sent?names.slice():structuredClone(schemas),
-            endpoint:this.model.endpoint,stack:this.tools.stack,image:this.tools.image,template:this.tools.contract?.id});
+            endpoint:this.model.endpoint,stack:this.tools.stack,shell:this.tools.shell,image:this.tools.image,template:this.tools.contract?.id});
           sent=messages.length;lastMessage=messages.at(-1);
         }
         const started=performance.now();
@@ -187,7 +187,7 @@ class Session {
           const missing=this.required&&!this.tools.project?.snapshot()[this.required];
           if((missing||recovery.failed)&&!redirected){
             redirected=true;
-            const text=missing?'Required file missing. Save '+this.required+' using write_file.':'Last execution failed. Investigate or report the failure explicitly.';
+            const text=missing?(this.tools.missing||'Required file missing. Save '+this.required+' using write_file.'):'Last execution failed. Investigate or report the failure explicitly.';
             send('warning',{text});
             messages.push({role:'user',content:text});
             continue;
@@ -284,7 +284,7 @@ class Session {
           const state=recovery.observe(name||'unknown',args||{},result);
           const text=clean((notes.length?'Normalized '+notes.join(', ')+'. ':'')+result.text);
           if(state==='redirect')send('warning',{text:'Repeated result. Change approach.'});
-          send('tool',{id,name,target,toolMs,gate:result.gate,issue:result.issue||(result.blocked?'blocked':undefined),...((this.record||this.threads)&&result.changed?{content:this.tools.project.read(target)}:{}),ok:!!result.ok,ms:Math.round(performance.now()-start),text,exit:result.exit,changed:!!result.changed});
+          send('tool',{id,name,target,toolMs,routed:result.routed,gate:result.gate,issue:result.issue||(result.blocked?'blocked':undefined),...((this.record||this.threads)&&result.changed?{content:this.tools.project.read(target)}:{}),ok:!!result.ok,ms:Math.round(performance.now()-start),text,exit:result.exit,changed:!!result.changed});
           this.call=null;
           messages.push({role:'tool',tool_call_id:call?.id,content:(result.ok?'':'Error: ')+text+
             (state==='redirect'?'\nRepeated result. Change approach.':'')});

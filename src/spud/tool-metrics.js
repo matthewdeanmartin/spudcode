@@ -44,13 +44,19 @@ function report(run){
     if(e.kind==='request')request=e;
     if(e.kind!=='tool')continue;
     const item={tool:e.name,ok:e.ok===true,seq:e.seq??index+1};
-    if(e.name==='bash'){
+    if(e.routed)item.family='Routed to tool';
+    else if(e.issue==='preflight')item.issue='Stopped before launch';
+    else if(['python_c','node_e','powershell'].includes(e.name)){
+      item.family={python_c:'Python -c',node_e:'Node -e',powershell:'PowerShell'}[e.name];
+      item.issue=diagnosis(e);
+    }else if(e.name==='bash'){
       const exact=request?.id===e.id&&request?.name===e.name?request.args?.command:null;
       const command=typeof exact==='string'?exact:String(e.target||'');
       item.family=family(command);
       item.clipped=typeof exact!=='string'&&command.length>=180;
       item.issue=diagnosis(e);
     }
+    if(!item.ok&&run.mode==='shell'&&e.exit===0)item.issue='Sample mismatch';
     if(!item.ok&&!item.issue){
       const text=e.text||'';
       if(e.issue==='blocked'||/^TDD /.test(text))item.issue='Workflow hold';

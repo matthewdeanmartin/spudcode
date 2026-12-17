@@ -99,7 +99,7 @@ class Jobs{
     }finally{fs.closeSync(fd);fs.unlinkSync(lock)}
     try{
       const input={task,endpoint:model.endpoint,model:model.id,graniteTps:model.graniteTps,
-        adaptive:session.adaptive,teach:session.tools.teach,token:session.diskToken(),
+        shell:session.tools.shell,adaptive:session.adaptive,teach:session.tools.teach,token:session.diskToken(),
         fallback:session.fallback&&{id:session.fallback.id,endpoint:session.fallback.endpoint}};
       fs.writeFileSync(this.file(id,'.input'),JSON.stringify(input),{mode:0o600,flag:'wx'});
       const child=spawn(process.execPath,[__filename,path.resolve(this.library.root),id],
@@ -133,7 +133,7 @@ async function work(root,id){
     if(input.graniteTps)router.graniteTps=input.graniteTps;
     const model=job.provider==='openrouter'?router.client(input.model):new LocalModel(input.endpoint,input.model);
     const fallback=input.fallback?new LocalModel(input.fallback.endpoint,input.fallback.id):null;
-    const tools=await require('./tools').toolbox({mode:job.mode,stack:prior.stack,template:prior.template});
+    const tools=await require('./tools').toolbox({mode:job.mode,shell:input.shell,stack:prior.stack,template:prior.template});
     tools.teach=input.teach;
     session=new (require('./session').Session)({model,fallback,tools,inspect:true,adaptive:input.adaptive,strategy:job.strategy,
       sink:e=>{

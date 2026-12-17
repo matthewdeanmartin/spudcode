@@ -5,7 +5,7 @@ const aliases={
   content:['text','contents','file_content','code'],
   old_str:['old','old_string','search','find','before'],
   new_str:['new','new_string','replace','replacement','after'],
-  diff:['patch','unified_diff'],query:['pattern','text'],command:['cmd'],
+  diff:['patch','unified_diff'],query:['pattern','text'],command:['cmd','code','script'],
   stdin:['input'],gate:['check'],name:['skill','skill_name']
 };
 const key=s=>s.replace(/([a-z])([A-Z])/g,'$1_$2').toLowerCase();

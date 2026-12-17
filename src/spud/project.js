@@ -11,7 +11,7 @@ function filename(name,dirs=[]) {
       'Use the project root or one of these directories: '+dirs.join(', '):'Flat project. Use a filename in the project root, without directories.')),{code:'layout'});
     name=parts[1];
   }
-  if(typeof name!=='string'||!/^[A-Za-z0-9_][\w.-]{0,89}\.(?:py|js|mjs|cjs|html|css|rb|sh|bats|ps1|sql|txt|json|md|csv|toml)$/i.test(name)
+  if(typeof name!=='string'||!/^[A-Za-z0-9_][\w.-]{0,89}\.(?:py|js|mjs|cjs|html|css|rb|sh|bats|ps1|sql|txt|json|md|csv|tsv|toml)$/i.test(name)
     || /^(con|prn|aux|nul|com\d|lpt\d)\./i.test(name))throw Error('Use a simple source filename without directories');
   return original;
 }

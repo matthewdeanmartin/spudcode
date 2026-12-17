@@ -11,10 +11,12 @@ const grader=require('./check-dating');
 const task=require('./write-dating');
 
 async function run(model,sink=()=>{},app='dating',options={}){
+  const shells=require('./shells');
+  if(Object.hasOwn(shells.definitions,app))return shells.run(model,sink,app,options);
   const {signal,budgetMs,mode='guided',provider='openrouter'}=options;
   const starter=mode==='template'||mode==='tdd';
   const blog=app==='kiosk';
-  const tools=await toolbox({mode:'sandbox',stack:blog?'javascript':'python',template:starter?(blog?'browser':'python-cli'):undefined});
+  const tools=await toolbox({mode:'sandbox',shell:options.shell,stack:blog?'javascript':'python',template:starter?(blog?'browser':'python-cli'):undefined});
   signal?.throwIfAborted();
   const extra=Object.hasOwn(cli.definitions,app)?cli.challenge(app,starter,tools):null;
   const required=extra?extra.required:starter?(blog?'src/store.mjs':'main.py'):(blog?'store.mjs':'game.py');
@@ -57,7 +59,7 @@ async function run(model,sink=()=>{},app='dating',options={}){
   const details=extra?(source?await cli.grade(app,files,tools.worker.execute,signal):{summary:'No submission',checks:[]}):blog?await kiosk.grade(files,tools.worker.execute,starter):source ? grader.gradeTranscripts(source,await worker(null,null,'play',{source,inputs:grader.inputs(),...(starter?{filename:'main.py',app:files['app.py']||''}:{})}))
     : {summary:'Missing game.py',source:null,checks:[]};
   const score=source?details.checks.filter(c=>c.passed).length:null;
-  return {app,tuning:session.tuning,rubric:extra?'v2':'v1',files,initial,prompt,teaching:!!tools.teach,verification:outcome.verification,model:model.id,provider,trace:model.trace,mode,elapsedMs,score,details,
+  return {app,shell:tools.shell,tuning:session.tuning,rubric:extra?'v2':'v1',files,initial,prompt,teaching:!!tools.teach,verification:outcome.verification,model:model.id,provider,trace:model.trace,mode,elapsedMs,score,details,
     image:tools.image,toolsOffered:tools.schemas.map(s=>s.function.name),stopReason:outcome.reason,
     toolCalls:outcome.calls,events};
 }

@@ -94,7 +94,7 @@ function makeSessionTrace(){
         row.status=outcome(e);
         if(e.ok===false)failed++;
         if(row.status==='Unchanged')unchanged++;
-        if(['run','run_tests','run_gate','bash'].includes(e.name)){
+        if(['run','run_tests','run_gate','bash','powershell','python_c','node_e'].includes(e.name)){
           const key=e.name+' '+(e.target||'');
           if(!e.ok)failures.set(key,e);
           else{
