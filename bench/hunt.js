@@ -78,6 +78,17 @@ function grade(questions,answer){
   return {checks,summary:lines.size+' numbered responses · 9 evidence checks'};
 }
 
+function menu(schemas,model,variant){
+  const order=schemas.slice();
+  if(order.length!==7)return order;
+  // Stable random permutation per model. Reverse it for the second layout.
+  const hash=require('node:crypto').createHash('sha256').update('menu-v1:'+model).digest();
+  for(let i=order.length-1;i>0;i--){
+    const j=hash.readUInt32LE((i-1)*4)%(i+1);
+    [order[i],order[j]]=[order[j],order[i]];
+  }
+  return variant==='b'?order.reverse():order;
+}
 async function run(model,sink,app,options){
   const shell=definitions[app],variant=options.variant??'a';
   const {files,questions}=fixture(variant);
@@ -87,8 +98,8 @@ async function run(model,sink,app,options){
   const commands=shell==='tools'?[]:shell==='all'?Object.keys(engines):[shell];
   const allowed=[...commands,...(shell==='tools'||shell==='all'?readers:[])];
   const challenge={project,worker:tools.worker,image:tools.image,stack:'python',shell,
-    schemas:tools.schemas.filter(s=>allowed.includes(s.function.name)),
-    brief:'Inspect project files. No persistent edits. '+(commands.length?brief(commands).replace('Use file tools to save edits. ',''):'')+
+    schemas:menu(tools.schemas.filter(s=>allowed.includes(s.function.name)),model.id,variant),
+    investigationBrief:'Investigate without changing files. Verify line numbers including blanks. Report gaps rather than inventing citations. '+(commands.length?brief(commands).replace('Use file tools to save edits. ',''):'')+
       (commands.length===1?'Use only the assigned interpreter. Do not invoke another language. ':''),
     async execute(name,args,signal){
       if(!allowed.includes(name))throw Error('Choose a listed tool');
@@ -104,7 +115,7 @@ async function run(model,sink,app,options){
     'Example format: 1. src/example.py:7\nFor two references, separate them with a space and repeat the path. No explanation needed.\n'+
     questions.map((q,i)=>(i+1)+'. '+q.text).join('\n');
   const events=[],start=Date.now();
-  const session=new Session({tools:challenge,model,inspect:true,budgetMs:options.budgetMs??480000,
+  const session=new Session({tools:challenge,model,strategy:'investigate',inspect:true,budgetMs:options.budgetMs??480000,
     sink:e=>{events.push(e);sink(e)}});
   if(options.profile)require('../src/spud/tuning').apply(session,options.profile);
   const cancel=()=>session.cancel();
@@ -118,6 +129,6 @@ async function run(model,sink,app,options){
   const score=outcome.reason==='error'&&!outcome.calls?null:details.checks.filter(c=>c.passed).length;
   return {app,mode:'hunt',shell,rubric:'hunt-v1-'+variant,initial:files,files,prompt,details,events,
     model:model.id,provider:options.provider||'openrouter',trace:model.trace,elapsedMs,wallMs:Date.now()-start,
-    score,toolCalls:outcome.calls,stopReason:outcome.reason,image:tools.image,toolsOffered:allowed,adaptive:session.adaptive,tuning:session.tuning};
+    score,toolCalls:outcome.calls,stopReason:outcome.reason,image:tools.image,toolsOffered:challenge.schemas.map(s=>s.function.name),adaptive:session.adaptive,tuning:session.tuning};
 }
-module.exports={fixture,grade,definitions,run};
+module.exports={menu,fixture,grade,definitions,run};

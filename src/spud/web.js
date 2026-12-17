@@ -132,9 +132,9 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
         provider:session.model.provider||'local',router:router.status(),localEndpoint,
         tempId:session.name?undefined:session.tempId,hasWork:!!events.length||!!tools.project?.names.length,
         timing:Threads.timing(events,session.active),sessionLinks:true,canSave:!!(library&&tools.project),
-        profiles:tuningState(),shell:selectedShell,adaptive:session.adaptive,strategy:session.strategy,tdd:session.supportsTdd,guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
+        profiles:tuningState(),shell:selectedShell,adaptive:session.adaptive,strategy:session.strategy,tdd:session.supportsTdd,investigate:session.canInvestigate,guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
         mode,library:!!library,name:session.name,saveError:session.saveError,demo:!!session.model.demo,stack:tools.stack||stack,template:tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
-        busy:changing||!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name),
+        busy:changing||!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name).filter(n=>session.strategy!=='investigate'||require('./investigation').permitted(n)),
         events:Threads.page(events,input),files:tools.project?.names||[]
       });
       if(req.url==='/templates')return json(200,{items:catalog.catalog.map(t=>({...t,files:catalog.filesFor(t.id)}))});

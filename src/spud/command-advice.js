@@ -26,7 +26,7 @@ function commandAdvice(name,command,result){
       return 'python_c accepts raw Python, including newlines. Omit shell syntax and the python -c wrapper. Example: from pathlib import Path; print(list(Path(".").rglob("*")))';
   }
   if(name==='node_e'&&(bash||/^(?:node|python3?|bash|pwsh)\s/.test(cmd)||/SyntaxError|ReferenceError/.test(text)))
-    return 'node_e accepts raw JavaScript. Omit shell syntax and the node -e wrapper. Example: const fs=require("node:fs"); console.log(fs.readdirSync(".", {recursive:true}))';
+    return 'node_e accepts raw JavaScript. Omit shell syntax and the node -e wrapper. Use the fs module for files. Example: console.log(process.cwd())';
   if(name==='powershell'&&(bash||/ParserError|CommandNotFoundException|NativeCommandExitException/.test(text)))
     return 'Use PowerShell 7 source directly. Try Get-ChildItem -File -Recurse or Select-String -Path ./file.txt -Pattern term. Unix command flags can differ.';
   return '';

@@ -12,10 +12,25 @@ function schedule(selection,ids){
   const queue=apps.flatMap((_,round)=>ids.map((id,i)=>({id,app:apps[(round+i)%apps.length]})));
   return {queue,suite};
 }
+function retryBusy(client,sleep=require('node:timers/promises').setTimeout){
+  const chat=client.chat.bind(client);
+  client.chat=async(messages,schemas,signal,...rest)=>{
+    for(let n=0;;n++){
+      try{return await chat(messages,schemas,signal,...rest)}
+      catch(e){
+        if(signal.aborted||n>=3||!/^OpenRouter failure (?:429 |\d+ code 429$)/.test(e.message))throw e;
+        await sleep([5000,15000,30000][n],undefined,{signal});
+      }
+    }
+  };
+  return client;
+}
 async function main(args){
   if(disabled(process.env)){console.log('Skipped real-model benchmark in CI');return}
   const selection=['--hunt',...hunts.map(a=>'--'+a),'--shells',...shellApps.map(a=>'--'+a),'--suite','--cli-pair','--kiosk','--password','--reader','--dating'].includes(args[0])?args.shift().slice(2):'dating';
   if(args.includes('--teach')){process.env.SPUD_TEACH='1';args=args.filter(a=>a!=='--teach')}
+  const paired=selection==='hunt'&&args.includes('--pair');
+  if(paired)args=args.filter(a=>a!=='--pair');
   const variant=args.includes('--variant=b')?'b':'a';
   args=args.filter(a=>a!=='--variant=b');
   const option=args.find(a=>a.startsWith('--shell='));
@@ -37,24 +52,33 @@ async function main(args){
   const {queue,suite}=schedule(selection,ids);
   const dir=fs.mkdtempSync(path.join(base,'spud-'+selection+'-'));
   console.log(dir);
+  const other=paired?fs.mkdtempSync(path.join(base,'spud-hunt-')):dir;
+  if(paired){
+    console.log(other);
+    const first=queue.splice(0);
+    for(const pass of [0,1])for(const job of first){
+      queue.push({...job,layout:(ids.indexOf(job.id)+pass)%2?'b':'a'});
+    }
+  }
   async function consume(){
     while(queue.length){
-      const {id,app}=queue.shift();
+      const {id,app,layout=variant}=queue.shift();
       const start=Date.now();
       try{
         const seconds=hunts.includes(app)||shellApps.includes(app)?480:766;
-        const r=await run(adapter(id,key),undefined,app,{mode,variant,record:true,shell,budgetMs:seconds*1000});
+        const client=adapter(id,key);
+        const r=await run(hunts.includes(app)?retryBusy(client):client,undefined,app,{mode,variant:layout,record:true,shell,budgetMs:seconds*1000});
         const json=JSON.stringify(r,null,2);
         if(json.includes(key))throw Error('Unexpected credential in output');
-        fs.writeFileSync(path.join(dir,(suite?app+'-':'')+id.replace('/','-')+'.json'),json+'\n',{flag:'wx',mode:0o600});
+        fs.writeFileSync(path.join(layout==='b'?other:dir,(suite?app+'-':'')+id.replace('/','-')+'.json'),json+'\n',{flag:'wx',mode:0o600});
         const row=summary({...r,...build,id:require('node:crypto').randomUUID(),seconds,started:start,status:'finished'});
         fs.writeFileSync(path.join(stats,row.id+'.summary.json'),JSON.stringify(row),{flag:'wx',mode:0o600});
-        console.log(app,id,r.score??'missing',r.stopReason,r.elapsedMs,r.toolCalls,r.trace.at(-1)?.status);
+        console.log(paired?layout+' '+app:app,id,r.score??'missing',r.stopReason,r.elapsedMs,r.toolCalls,r.trace.at(-1)?.status);
         if(r.score===null||r.stopReason==='error')process.exitCode=1;
       }catch(e){console.error(app,id,'runner failed',e.name,Date.now()-start);process.exitCode=2}
     }
   }
-  await Promise.all(Array.from({length:4},consume));
+  await Promise.all(Array.from({length:paired?6:4},consume));
 }
-module.exports={disabled,adapter,main,schedule};
+module.exports={disabled,adapter,main,schedule,retryBusy};
 if(require.main===module)main(process.argv.slice(2)).catch(e=>{console.error(e.message);process.exitCode=2});

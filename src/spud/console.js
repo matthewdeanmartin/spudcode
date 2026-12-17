@@ -7,7 +7,7 @@ const help=[
   'Files      /files · /show [file] · /find [text] · /edit [file] · /check',
   'History    /history · /diff [ID] · /undo · /restore [ID]',
   'Sessions   /sessions · /chat · /switch · /rename · /archive · /transcript',
-  'Agent      /strategy [guided|tdd] · /shell [choice] · /model [ID] · /stats · /clear · /resume · /quit · Ctrl+C cancels',
+  'Agent      /strategy [guided|tdd|investigate] · /shell [choice] · /model [ID] · /stats · /clear · /resume · /quit · Ctrl+C cancels',
   'Bench      /bench · /runs · /replay [ID]',
   'Type a task to ask the model. Leave an argument out for a prompt.'
 ].join('\n');
@@ -87,7 +87,7 @@ async function start(session,mode,library){
             session.tools.setShell?.(value);
             shell=value;console.log('Command tools · '+shell);break;
           }
-          case '/strategy':session.setStrategy(await choose('Workflow',['guided','tdd'],arg));console.log(session.strategy);break;
+          case '/strategy':session.setStrategy(await choose('Workflow',['guided','tdd','investigate'],arg));console.log(session.strategy);break;
           case '/check':await session.verify();break;
           case '/history':console.table(session.revisions?.list()||[]);break;
           case '/undo':session.restore();break;
