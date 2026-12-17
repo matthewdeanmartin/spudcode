@@ -106,6 +106,7 @@ async function run(model,sink,app,options){
   const events=[],start=Date.now();
   const session=new Session({tools:challenge,model,inspect:true,budgetMs:options.budgetMs??480000,
     sink:e=>{events.push(e);sink(e)}});
+  if(options.profile)require('../src/spud/tuning').apply(session,options.profile);
   const cancel=()=>session.cancel();
   options.signal?.throwIfAborted();
   options.signal?.addEventListener('abort',cancel,{once:true});
@@ -117,6 +118,6 @@ async function run(model,sink,app,options){
   const score=outcome.reason==='error'&&!outcome.calls?null:details.checks.filter(c=>c.passed).length;
   return {app,mode:'hunt',shell,rubric:'hunt-v1-'+variant,initial:files,files,prompt,details,events,
     model:model.id,provider:options.provider||'openrouter',trace:model.trace,elapsedMs,wallMs:Date.now()-start,
-    score,toolCalls:outcome.calls,stopReason:outcome.reason,image:tools.image,toolsOffered:allowed,tuning:session.tuning};
+    score,toolCalls:outcome.calls,stopReason:outcome.reason,image:tools.image,toolsOffered:allowed,adaptive:session.adaptive,tuning:session.tuning};
 }
 module.exports={fixture,grade,definitions,run};

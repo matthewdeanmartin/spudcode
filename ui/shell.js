@@ -84,26 +84,26 @@ async function mount(){
         h('label',[h('input',{type:'checkbox',checked:!!context.value.adaptive,disabled:context.value.busy,onChange:async e=>{
           try{await api('batching',{enabled:e.target.checked,name:context.value.name})}catch(err){alert(err.message)}finally{refreshContext()}
         }}),' Adaptive tool batching for this workspace']),
-        h('p','After a failure, keep read-only probes and return the results before more edits or execution. Reopening the project restores the startup setting.'),
+        h('p','After a failure, keep read-only probes and return the results before more edits or execution. A profile can save this choice across projects.'),
         context.value.guidance?h('div',[
           h('label',[h('input',{type:'checkbox',checked:!!context.value.teach,disabled:context.value.busy,onChange:async e=>{
             try{await api('guidance',{enabled:e.target.checked,name:context.value.name})}catch(err){alert(err.message)}finally{refreshContext()}
           }}),' Add these instructions to model requests for this open project']),
           h('pre',context.value.guidance),
-          h('p','Experimental. Reopening the project resets this choice to the startup setting.')
+          h('p','Save this choice in Models → Tuning profiles to reuse it.')
         ]):h('p','Open a template project first. Standalone conversations have no coding instructions.')
       ]):tab.value==='Command tools'?panel('Command tools',[
-        h('p','Choose the command interpreters offered to the model in Docker. The project runner, file tools and test gates stay available.'),
+        h('p','Choose the command interpreters offered to the model in Docker. File tools and test gates stay available. Structured tools only also hides the direct file runner. Save a combination in Models → Tuning profiles.'),
         context.value.mode==='sandbox'?h('div',[
           h('label',['Command tools ',h('select',{'aria-label':'Command tools',class:'usa-select',disabled:context.value.busy,value:context.value.shell||'auto',
             onChange:async e=>{
               try{await api('shell',{name:context.value.name,shell:e.target.value});notice.value='Updated for future turns and new projects on this server.'}
               catch(err){notice.value=err.message}
               finally{await refreshContext();e.target.value=context.value.shell||'auto'}
-            }},shellOptions.map(([id,title])=>h('option',{value:id},title)))]),
+            }},commandOptions(context.value.shell).map(([id,title])=>h('option',{value:id},title)))]),
           h('p',{role:'status'},notice.value),
           h('p','Automatic chooses PowerShell for PowerShell projects and Bash elsewhere. The selection lasts until this server restarts. Set SPUD_SHELL to change the startup choice.'),
-          h('p','Every command starts in a fresh Linux copy at /tmp/project. PowerShell runs in the automation container. This selection guides the bot. Programs can still start other processes inside Docker.'),
+          h('p','Every command starts in a fresh Linux copy at /tmp/project. Even cd lasts only one call. PowerShell runs in the automation container. This selection guides the bot. Programs can still start other processes inside Docker.'),
           link('analytics/shells','Compare command benchmarks')
         ]):h('p','Start the installed app in sandbox mode to run command tools. No commands run on the host.')
       ]):tab.value==='Playback'?panel('Playback',[
@@ -131,7 +131,7 @@ async function mount(){
       return;
     }
     routeKey.value=id;
-    route.value=id.startsWith('viewer/')?'viewer':['analytics/bonsai','analytics/tools','analytics/shells'].includes(id)?'analytics':id==='settings'?'models':id!=='session'&&Object.hasOwn(pages,id)?id:initial;
+    route.value=id.startsWith('viewer/')?'viewer':['analytics/bonsai','analytics/tools','analytics/shells','analytics/hunt'].includes(id)?'analytics':id==='settings'?'models':id!=='session'&&Object.hasOwn(pages,id)?id:initial;
     if(!disconnected.value)refreshContext();
     window.scrollTo(0,0);
   }

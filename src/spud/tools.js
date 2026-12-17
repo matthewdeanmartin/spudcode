@@ -109,10 +109,11 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
     });
   }
   const available=()=>[...tools.values()].map(t=>t.schema).filter(({function:{name}})=>
-    name!=='apply_diff'&&(!Object.hasOwn(shells.engines,name)||offered.includes(name)));
+    name!=='apply_diff'&&(name!=='run'||offered.length>0)&&(!Object.hasOwn(shells.engines,name)||offered.includes(name)));
   const schemas=available();
   return {
     project,worker,contract,stack,notes,image:worker?.id,
+    get commandTools(){return offered.slice()},
     get shell(){return shell},
     setShell(value){offered=shells.select(value,stack);shell=value;schemas.splice(0,schemas.length,...available())},
     guidance:guidance(false),teach:!!contract&&process.env.SPUD_TEACH==='1',
@@ -130,7 +131,7 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
     alternate:tools.get('apply_diff').schema,
     async execute(name,args,signal){
       const tool=tools.get(name);
-      if(!tool||Object.hasOwn(shells.engines,name)&&!offered.includes(name))throw Error('Tool unavailable in '+mode);
+      if(!tool||name==='run'&&!offered.length||Object.hasOwn(shells.engines,name)&&!offered.includes(name))throw Error('Tool unavailable in '+mode);
       for(const field of tool.schema.function.parameters.required)if(typeof args[field]!=='string')throw Error('Missing string '+field);
       if(Object.values(args).some(v=>typeof v!=='string'))throw Error('Expected text arguments');
       const result=await tool.fn(args,signal);

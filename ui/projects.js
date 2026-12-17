@@ -94,6 +94,80 @@ pages.projects={setup(){
     ]):null
   ]);
 }};
+const ProfilePicker={setup(){
+  const draft=ref(null),pending=ref(false),message=ref(''),error=ref('');
+  const options=[['bash','Bash'],['powershell','PowerShell'],['python_c','Python -c'],['node_e','Node -e']];
+  const shellLabel=s=>s==='tools'?'Structured tools only':s==='auto'?'Automatic commands':s==='all'?'All four interpreters':
+    s.split(',').map(key=>options.find(o=>o[0]===key)?.[1]).join(' + ');
+  const data=()=>context.value.profiles;
+  async function change(action,id,profile){
+    pending.value=true;error.value='';message.value='';
+    try{
+      const result=await api('tuning',{action,id,profile,model:context.value.model});
+      draft.value=null;
+      await refreshContext();
+      message.value=action==='prefer'?(id?'Preference saved.':'Preference cleared.'):action==='delete'?'Profile deleted.':
+        'Active for future turns · '+(result.items.find(i=>i.id===result.active)?.name||'Startup defaults');
+    }catch(e){error.value=e.message}finally{pending.value=false}
+  }
+  function edit(item){
+    draft.value=JSON.parse(JSON.stringify(item||{...data().effective,name:''}));
+    message.value=error.value='';
+  }
+  function editor(p){
+    const numeric=(label,key,min,max,step,source=p.sampling)=>h('label',[label,h('input',{class:'usa-input',type:'number',min,max,step,placeholder:'Server default',value:source[key]??'',
+      onInput:e=>{if(e.target.value==='')delete source[key];else source[key]=Number(e.target.value)}})]);
+    const toggle=(text,key)=>h('label',[h('input',{type:'checkbox',checked:p[key],onChange:e=>p[key]=e.target.checked}),' '+text]);
+    const chosen=p.shell==='all'?options.map(o=>o[0]):['auto','tools'].includes(p.shell)?[]:p.shell.split(',');
+    return h('form',{class:'tuneEditor',onSubmit:e=>{e.preventDefault();change('save',p.id,p)}},[
+      h('h3',p.id?'Edit profile':'New profile'),
+      h('label',['Profile name',h('input',{class:'usa-input',required:true,maxlength:50,value:p.name,onInput:e=>p.name=e.target.value})]),
+      h('h3','Model sampling'),
+      h('p','Leave a field empty for the provider default. Local servers may ignore unsupported options. OpenRouter receives only temperature and top p.'),
+      h('div',{class:'tuneGrid'},[numeric('Temperature','temperature',0,2,0.01),numeric('Top p','top_p',0.001,1,0.001),
+        numeric('Top k · local','top_k',0,1000,1),numeric('Min p · local','min_p',0,1,0.001),numeric('Seed · local','seed',0,2147483647,1)]),
+      h('h3','Harness'),
+      h('p','File tools and project checks stay available. Choose any combination of command tools or leave all unchecked for structured tools only.'),
+      h('label',[h('input',{type:'checkbox',checked:p.shell==='auto',onChange:e=>p.shell=e.target.checked?'auto':'tools'}),' Automatic · Bash, or PowerShell for PowerShell projects']),
+      h('div',{class:'tuneGrid'},options.map(([id,label])=>h('label',[h('input',{type:'checkbox',checked:chosen.includes(id),onChange:e=>{
+        const next=options.map(o=>o[0]).filter(k=>k===id?e.target.checked:chosen.includes(k));
+        p.shell=next.length===4?'all':next.join(',')||'tools';
+      }}),' '+label]))),
+      h('p',[h('strong',shellLabel(p.shell)),'. Each Docker call starts at /tmp/project. Directory changes and shell writes vanish when the call ends. Test gates still execute project code in Docker.']),
+      h('div',{class:'tuneGrid'},[toggle('Repair malformed tool arguments','repair'),toggle('Runtime error hints','hints'),toggle('Adaptive tool batching','adaptive'),toggle('Include template guidance','teach')]),
+      numeric('Check every N edits · 0 disables periodic checks','every',0,48,1,p),
+      h('div',{class:'presets'},[h('button',{type:'submit',class:'usa-button',disabled:pending.value},'Save and use profile'),
+        button('Cancel',()=>draft.value=null,pending.value,'usa-button--outline')])
+    ]);
+  }
+  return ()=>{
+    const d=data();
+    if(!d)return null;
+    const item=d.items.find(p=>p.id===d.active),e=d.effective;
+    const locked=pending.value||context.value.busy||!!d.error;
+    const params=Object.entries(e.sampling||{}).map(([k,v])=>k+' '+v).join(' · ');
+    const preferred=d.items.find(p=>p.id===d.preferred);
+    return h('section',{class:'tuneBox'},[
+      h('h2','Tuning profiles'),
+      h('p',[h('strong',context.value.model),' · '+(d.group||'Unknown family or size · manual selection')]),
+      h('p','Profiles are saved on this machine. Switching applies to future turns in all tabs on this server.'),
+      draft.value?editor(draft.value):h('div',[
+        h('label',['Active profile',h('select',{class:'usa-select',disabled:locked,value:d.active||'',onChange:ev=>change('use',ev.target.value)},[
+          h('option',{value:''},'Startup defaults'),...d.items.map(p=>h('option',{value:p.id},p.name))])]),
+        d.modified?h('p','Temporary overrides are active. Edit this profile to save them.'):null,
+        h('p',[h('strong',shellLabel(e.shell)),' · '+(params||'Provider sampling defaults')+' · '+(e.repair?'Repair arguments':'Strict arguments')+' · '+(e.hints?'Hints on':'Hints off')+' · '+(e.adaptive?'Adaptive batches':'Full batches')+' · '+(e.teach?'Guidance on':'Guidance off')+' · '+(e.every?'Check every '+e.every+' edits':'Periodic checks off')]),
+        h('div',{class:'presets'},[button('New profile',()=>edit(),locked),item?button('Edit profile',()=>edit({...item,...e,name:item.name}),locked,'usa-button--outline'):null,
+          item?button('Delete profile',()=>{if(confirm('Delete '+item.name+' and its family preferences?'))change('delete',item.id)},locked,'usa-button--unstyled'):null]),
+        d.group?h('div',[h('p','When selecting '+d.group+' · '+(preferred?.name||'No preferred profile')),
+          item&&item.id!==d.preferred?button('Prefer for this family and size',()=>change('prefer',item.id),locked,'usa-button--outline'):null,
+          preferred?button('Clear preference',()=>change('prefer',''),locked,'usa-button--unstyled'):null]):null
+      ]),
+      h('p',{role:'status'},message.value),
+      d.error||error.value?h('p',{role:'alert',class:'error'},d.error||error.value):null
+    ]);
+  };
+}};
+
 pages.models={setup(){
   const state=ref({}),ids=ref([]),error=ref('');
   const endpoint=ref(''),pending=ref(false);
@@ -112,7 +186,7 @@ pages.models={setup(){
     listing.value=true;
     try{
       await api('provider',{provider:'openrouter',id:selection.value,graniteTps:granite.value?Number(granite.value):undefined});
-      await refreshContext();go('workspace');
+      await refreshContext();state.value=context.value;document.querySelector('.tuneBox')?.scrollIntoView({block:'start'});
     }catch(e){cloudError.value=e.message}finally{listing.value=false}
   }
   function cloud(){
@@ -148,12 +222,13 @@ pages.models={setup(){
       }
       const result=change?await api('provider',{endpoint:endpoint.value.trim()}):await api('models');
       state.value=await api('state');
-      ids.value=result.ids;refreshContext();
+      ids.value=result.ids;await refreshContext();
     }catch(e){error.value=e.message}finally{pending.value=false}
   }
   onMounted(()=>connect());
   return ()=>panel('Model provider',[
-    h('p','Configured server · '+(state.value.endpoint||'No address')),
+    h('p',['Configured server · '+(state.value.endpoint||'No address')+' · ',link('workspace','Return to workspace')]),
+    !demoSite?h(ProfilePicker,{key:context.value.model}):null,
     cloud(),h('h2','Local server'),
     h('p','SpudCode contacts a local OpenAI-compatible server for you. No browser CORS settings are required. Changing servers affects all tabs.'),
     h('label',['Endpoint',h('input',{class:'usa-input',placeholder:'http://127.0.0.1:18800/v1',value:endpoint.value,onInput:e=>endpoint.value=e.target.value})]),
@@ -163,6 +238,6 @@ pages.models={setup(){
     state.value.provider==='openrouter'&&!error.value?null:h('p',{role:'status'},pending.value?'Checking local server…':error.value||(ids.value.length?'Connected · '+ids.value.length+' available':'Connected. Load a model in your server, then retry.')),
     state.value.provider!=='openrouter'&&!ids.value.length&&!pending.value?button('Retry configured server',()=>connect(),false,'usa-button--outline'):null,
     ...ids.value.map(id=>h('div',{class:'credit'},[h('strong',id),h('br'),button('Select model',async()=>{
-      try{await api('select',{id});refreshContext();go('workspace')}catch(e){error.value=e.message}
+      try{await api('select',{id});await refreshContext();state.value=context.value;document.querySelector('.tuneBox')?.scrollIntoView({block:'start'})}catch(e){error.value=e.message}
     },!!state.value.busy)]))]);
 }};

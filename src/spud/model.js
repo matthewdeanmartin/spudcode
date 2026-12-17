@@ -29,8 +29,8 @@ class LocalModel {
     if (!ids.includes(this.id)) throw Error('Select a served model with --model or /model. Available: '+ids.join(', '));
     return this.id;
   }
-  async chat(messages, tools, signal) {
-    const payload = {model:this.id, messages, stream:false};
+  async chat(messages, tools, signal, sampling) {
+    const payload = {...require('./tuning').sampling(sampling),model:this.id, messages, stream:false};
     if (tools.length) payload.tools = tools;
     const {body,status} = await request(this.port,payload,signal);
     if (status!==200 || !body.choices?.[0]?.message)

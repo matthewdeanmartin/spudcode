@@ -4,9 +4,11 @@
 function renderViewer(root,data,trace,eventNumber){
   const tasks=trace.analyse(data.events);
   const modes=['Overview','Run map','Timeline','Failures','Files','Statistics','Raw events'];
-  const files=data.benchmark?.blocks?.filter(b=>b.label.startsWith('Submission · '))||[];
+  const files=data.benchmark?.blocks?.filter(b=>b.label.startsWith('Submission · ')||b.label.startsWith('Investigation file · '))||[];
+  const hunt=files.some(f=>f.label.startsWith('Investigation file · '));
+  const fileTab=hunt?'Investigation files':'Final code';
   if(data.benchmark)modes.unshift('Benchmark');
-  if(files.length)modes.unshift('Final code');
+  if(files.length)modes.unshift(fileTab);
   if(!data.benchmark?.compact)modes.unshift('Transcript');
   let compact=false;
   let current=tasks.length-1,mode=modes[0],query='';
@@ -221,11 +223,14 @@ function renderViewer(root,data,trace,eventNumber){
     if(note&&['Transcript','Timeline','Files','Failures'].includes(mode))body.append(text('p',note));
     const versions=data.benchmark?.blocks?.find(b=>b.label==='Grading versions');
     if(versions&&mode!=='Benchmark')body.append(text('p',versions.text));
-    if(mode==='Final code'){
+    if(mode===fileTab&&hunt){
+      body.append(heading('Files available to the model'));
+      for(const item of files)body.append(el('article','',formatted(item.label,item.text.replace(/\n$/,'').split('\n').map((line,i)=>(i+1)+'  '+line).join('\n'))));
+    }else if(mode===fileTab){
       body.append(heading('Files submitted for grading'),text('p','The final snapshot includes unchanged starter files. Files shows the edit history.'));
       for(const item of files)body.append(el('article','',formatted(item.label,item.text)));
     }else if(mode==='Benchmark'){
-      body.append(heading('Independent grade and submitted files'));
+      body.append(heading(hunt?'Expected and reported evidence':'Independent grade and submitted files'));
       for(const item of data.benchmark.blocks)body.append(el('article',item.label.startsWith('FAIL')?'bad':'',formatted(item.label,item.text)));
     }else if(mode==='Overview')overview(t,body);
     else if(mode==='Run map')map(t,body);

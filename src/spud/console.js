@@ -82,7 +82,8 @@ async function start(session,mode,library){
           }
           case '/shell':{
             if(mode!=='sandbox')throw Error('Command tools require Docker sandbox mode');
-            const value=await choose('Command tools',require('./shells').choices,arg);
+            const value=arg?.includes(',')?arg:await choose('Command tools',require('./shells').choices,arg);
+            require('./shells').select(value,session.tools.stack);
             session.tools.setShell?.(value);
             shell=value;console.log('Command tools · '+shell);break;
           }
@@ -135,9 +136,9 @@ async function start(session,mode,library){
           case '/bench':{
             if(mode!=='sandbox'||process.env.CI||process.env.GITHUB_ACTIONS)throw Error('Requires sandbox outside CI');
             const model=await choose('Model',await models());
-            const app=await choose('Challenge',['dating','kiosk','password','reader',...Object.keys(require('../../bench/shells').definitions)]);
-            const strategy=app.startsWith('shell-')?'shell':await choose('Strategy',['guided','agent','template','tdd']);
-            const seconds=Number(await ask(strategy==='shell'?'Seconds (1–480)':'Seconds (1–766)'));
+            const app=await choose('Challenge',['dating','kiosk','password','reader',...Object.keys(require('../../bench/shells').definitions),...Object.keys(require('../../bench/hunt').definitions)]);
+            const strategy=app.startsWith('hunt-')?'hunt':app.startsWith('shell-')?'shell':await choose('Strategy',['guided','agent','template','tdd']);
+            const seconds=Number(await ask(['shell','hunt'].includes(strategy)?'Seconds (1–480)':'Seconds (1–766)'));
             const {id}=libraryRuns().start(session.model.endpoint,{model,app,mode:strategy,seconds,shell},session.model);
             console.log('Running '+id+' · Ctrl+C cancels');
             await bench.done;

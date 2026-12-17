@@ -35,6 +35,14 @@ async function commands(){
   assert.ok(!t.schemas.some(s=>s.function.name==='bash'));
   await assert.rejects(t.execute('bash',{command:'pwd'}),/unavailable/);
   assert.ok((await t.execute('node_e',{command:'console.log(require("fs").readFileSync(0,"utf8"))',stdin:'abc'})).text.includes('abc'));
+  t.setShell('bash,python_c');
+  assert.deepEqual(t.commandTools,['bash','python_c']);
+  await assert.rejects(t.execute('powershell',{command:'pwd'}),/unavailable/);
+  t.setShell('tools');
+  assert.ok(!t.schemas.some(s=>['bash','powershell','run','node_e','python_c'].includes(s.function.name)));
+  await assert.rejects(t.execute('bash',{command:'pwd'}),/unavailable/);
+  await assert.rejects(t.execute('run',{path:'service.py'}),/unavailable/);
+  assert.ok((await t.execute('run_tests',{})).ok);
   t.setShell('bash');
   t.worker.execute=async()=>{throw Error('Unexpected worker launch')};
   assert.equal((await t.execute('bash',{command:'pwd && npm install jest'})).issue,'preflight');

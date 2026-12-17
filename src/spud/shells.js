@@ -2,13 +2,19 @@
 const engines={
   bash:'Bash',powershell:'PowerShell 7',python_c:'Python 3 -c',node_e:'Node.js -e'
 };
-const choices=['auto','all',...Object.keys(engines)];
+const choices=['auto','tools','all',...Object.keys(engines)];
 function select(shell,stack){
+  if(shell==='tools')return [];
+  if(typeof shell==='string'&&shell.includes(',')){
+    const parts=shell.split(',');
+    if(parts.every(k=>Object.hasOwn(engines,k))&&new Set(parts).size===parts.length)return parts;
+  }
   if(!choices.includes(shell))throw Error('Choose '+choices.join(', '));
   if(shell==='auto')return [stack==='powershell'?'powershell':'bash'];
   return shell==='all'?Object.keys(engines):[shell];
 }
 function brief(names){
+  if(!names.length)return 'Use structured project tools only. Commands unavailable. Run tests through run_tests.';
   return 'Linux Docker. Each call starts in a fresh /tmp/project containing current files. Use relative paths. /tmp is writable. cd and shell writes last only for this call. Use file tools to save edits. Offline, no installs. python = python3. '+
     names.map(n=>n+' runs '+engines[n]).join(', ')+'. Pass raw code in command. ';
 }

@@ -35,7 +35,7 @@ async function start({launch=openBrowser,open=true}={}){
   const mode='sandbox';
   const tools=await require('../src/spud/tools').toolbox({mode});
   const model=new (require('../src/spud/model').LocalModel)(process.env.SPUD_ENDPOINT||process.env.SMALLCODE_BASE_URL||'http://127.0.0.1:18800/v1');
-  const watched=['src','containers','skills','ui','bench/results'].map(folder=>path.join(root,folder));
+  const watched=['src','containers','skills','ui','bench'].map(folder=>path.join(root,folder));
   const live=reloadable(previous=>{
     if(previous){
       for(const key of Object.keys(require.cache)){
@@ -51,6 +51,7 @@ async function start({launch=openBrowser,open=true}={}){
   const update=()=>{clearTimeout(timer);timer=setTimeout(live.update,300)};
   const watchers=watched.map(dir=>fs.watch(dir,{recursive:true},(_,file)=>{
     // Static assets are served from disk without a cache on every request.
+    if(dir===path.join(root,'bench')&&!/^(?:results[\\/]|[^\\/]+\.js$)/.test(file||''))return;
     if(dir!==path.join(root,'ui')||file?.endsWith('.json'))update();
   }));
   for(const entry of ['.git/HEAD','.git/refs/heads']){

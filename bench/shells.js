@@ -86,6 +86,7 @@ async function run(model,sink,app,options){
   const events=[],start=Date.now();
   const session=new Session({tools:challenge,model,required:file,inspect:true,record:true,budgetMs:options.budgetMs??480000,
     sink:e=>{events.push(e);sink(e)}});
+  if(options.profile)require('../src/spud/tuning').apply(session,options.profile);
   const cancel=()=>session.cancel();
   options.signal?.throwIfAborted();
   options.signal?.addEventListener('abort',cancel,{once:true});
@@ -98,6 +99,6 @@ async function run(model,sink,app,options){
   return {app,mode:'shell',shell:engine,rubric:'shell-v1',initial,files:code?{[file]:code}:{},prompt,details,events,
     model:model.id,provider:options.provider||'openrouter',trace:model.trace,elapsedMs,wallMs:Date.now()-start,
     score:code?details.checks.filter(c=>c.passed).length:null,toolCalls:outcome.calls,stopReason:outcome.reason,
-    image:tools.image,toolsOffered:allowed,tuning:session.tuning};
+    image:tools.image,toolsOffered:allowed,adaptive:session.adaptive,tuning:session.tuning};
 }
 module.exports={definitions,run,grade,foreign,spec,sample,output};

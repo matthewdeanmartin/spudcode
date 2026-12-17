@@ -146,7 +146,7 @@ class Session {
         }
         const started=performance.now();
         let reply;
-        try{reply=await this.model.chat(messages,schemas,signal)}
+        try{reply=await this.model.chat(messages,schemas,signal,this.tuning.sampling)}
         catch(e){
           if(estimate)estimate.incomplete=true;
           if(this.inspect)send('response',{turn,ms:Math.round(performance.now()-started),failed:true});

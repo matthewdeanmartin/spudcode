@@ -7,11 +7,11 @@ const endpoint='https://openrouter.ai/api/v1';
 function disabled(env){return !!(env.CI || env.GITHUB_ACTIONS || env.GITHUB_RUN_ID)}
 function adapter(id,key,send=fetch){
   const trace=[];
-  return {id,provider:"openrouter",endpoint,trace,connect:async()=>id,async chat(messages,tools,signal){
+  return {id,provider:"openrouter",endpoint,trace,connect:async()=>id,async chat(messages,tools,signal,sampling){
     const response=await send('https://openrouter.ai/api/v1/chat/completions',{
       method:'POST',redirect:'error',signal,
       headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
-      body:JSON.stringify({model:id,messages,...(tools.length?{tools}:{}),stream:false})
+      body:JSON.stringify({...require('./tuning').sampling(sampling,true),model:id,messages,...(tools.length?{tools}:{}),stream:false})
     });
     const body=await response.json().catch(()=>({}));
     if(response.ok&&JSON.stringify(body).includes(key))throw Error('Credential in provider response. Discarded.');
@@ -75,9 +75,9 @@ class Router{
         if(!(await this.models(signal)).includes(this.id))throw Error('Choose a tool-capable OpenRouter model.');
         return this.id;
       },
-      async chat(messages,tools,signal){
+      async chat(messages,tools,signal,sampling){
         const client=adapter(this.id,router.#settings.key,router.#send);
-        try{return await client.chat(messages,tools,signal)}
+        try{return await client.chat(messages,tools,signal,sampling)}
         finally{this.trace.push(...client.trace)}
       },
       forModel:model=>router.client(model)

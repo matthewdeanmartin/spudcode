@@ -133,3 +133,23 @@ node bench/router.js --reader --template --shell=python_c ibm-granite/granite-4.
 ```
 
 Individual selectors are `--shell-bash`, `--shell-powershell`, `--shell-python` and `--shell-node`. The existing `--suite` still runs the four application tasks. Use `node containers/smoke-shells.js` for an offline check with four reference solutions. The Pages demo includes only scores, timing, tool counts and build metadata for these challenges.
+
+## Project Explorer
+
+Under **Benchmarks**, select a Hunt challenge. All six menus investigate the same unfamiliar parcel app. The model can use Bash, PowerShell, Python, Node, three structured readers, or all seven tools. The question sheet and worker contain no answer key. The last reply supplies nine numbered answers with project-relative paths and 1-based line numbers. Both direct callers must be present for that question. Duplicate question numbers receive no credit. Unanswered questions receive zero. Inspect the answers, independent checks and numbered investigation files in the session viewer.
+
+**Analytics → Scavenger hunt** compares matched runs. Keep fixture layouts separate. Use the same layout for every menu in a comparison. One probe per model and menu offers exploratory evidence. The test measures navigation, interpretation, line counting and following the output format together. Interpreter separation uses tool schemas and a check for obvious delegation. Docker remains the isolation boundary.
+
+Run all 60 from the installed checkout with `npm run bench:hunt`. Pick one menu with `node bench/router.js --hunt-tools ibm-granite/granite-4.2-8b`. Append `--variant=b` to rotate paths, values and line positions. Other selectors are `--hunt-bash`, `--hunt-powershell`, `--hunt-python`, `--hunt-node` and `--hunt-all`. The existing ledger and application suites remain independently runnable.
+
+## Tuning profiles
+
+In the installed app open **Settings → Models → New profile**. Save a combination of sampling and harness controls. Switch with **Active profile**. The next turn uses the selected settings in every connected tab, including new projects and detached jobs launched after the change. Jobs already running retain their settings. The local file `~/.spudcode/tuning.json` stores profiles and preferences. No provider credentials are saved in profiles. Startup defaults restore the launch settings.
+
+**Prefer for this family and size** automatically applies a profile when selecting another recognized model in that group. The ranges are below 4B, 4B through 8B, above 8B through 16B, and above 16B. Names without an explicit, unambiguous family and parameter count require manual selection. Version, provider, date and quantization do not select separate profiles. The model identifier is still recorded with each session.
+
+Leave sampling fields blank to use provider defaults. Temperature and top p go to both providers. Top k, min p and seed are local requests and server support varies. Profiles do not restart llama.cpp or control GPU allocation. A profile can change argument repair, hints, periodic test interval, batching, guidance and command offerings. The existing project strategy still controls TDD.
+
+For Bash and Python together use the profile checkboxes or `/shell bash,python_c`. With `/shell tools` the command interpreters and direct file runner disappear. File tools and test gates remain. Tests still execute untrusted code in Docker. No menu is a host security boundary. Directory changes and temporary files last for a single invocation.
+
+On the benchmark form choose a saved profile explicitly. The default leaves the experiment independent of workspace settings. A hunt or ledger task always keeps its assigned tool menu. Application tasks inherit the selected profile's command tools. The CLI cohort keeps its reproducible defaults.
