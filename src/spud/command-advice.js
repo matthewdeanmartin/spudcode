@@ -8,6 +8,16 @@ function noMatch(shell,command,result){
   const unquoted=command.trim().replace(/"[^"]*"|'[^']*'/g,'');
   return !/[;&|<>()"']/.test(unquoted);
 }
+function wrapperAdvice(name,command,result){
+  if(result.ok||typeof command!=='string')return '';
+  if(name==='node_e'&&/^\s*node(?:js)?\s+(?:-e|--eval)\b/.test(command))
+    return 'node_e accepts raw JavaScript. Remove the node -e wrapper and its outer quotes.';
+  if(name==='python_c'&&/^\s*python(?:3(?:\.\d+)?)?\s+-c\b/.test(command))
+    return 'python_c accepts raw Python. Remove the python -c wrapper and its outer quotes.';
+  if(name==='powershell'&&/^\s*(?:pwsh|powershell)\s+-(?:command|c)\b/i.test(command))
+    return 'Pass the PowerShell source directly without the interpreter wrapper.';
+  return '';
+}
 function commandAdvice(name,command,result){
   if(result.ok||typeof command!=='string')return '';
   const cmd=command.trim(),text=result.text||'';
@@ -22,7 +32,9 @@ function commandAdvice(name,command,result){
   if(name==='python_c'){
     if(/;\s*(?:if|for|with|def|while|class|try)\b/.test(cmd)&&/SyntaxError/.test(text))
       return 'Python needs a newline before a compound statement and an indented body. Send multiline source directly, e.g.\nfor n in range(3):\n    print(n)';
-    if(bash||/^(?:python(?:3)?|node|bash|pwsh)\s/.test(cmd)||/SyntaxError|NameError/.test(text))
+    if(/NameError: name .* is not defined/.test(text))
+      return 'Each python_c call starts a fresh interpreter. Include the required imports and definitions in this call.';
+    if(bash||/^(?:python(?:3)?|node|bash|pwsh)\s/.test(cmd)||/SyntaxError/.test(text))
       return 'python_c accepts raw Python, including newlines. Omit shell syntax and the python -c wrapper. Example: from pathlib import Path; print(list(Path(".").rglob("*")))';
   }
   if(name==='node_e'&&(bash||/^(?:node|python3?|bash|pwsh)\s/.test(cmd)||/SyntaxError|ReferenceError/.test(text)))
@@ -31,4 +43,4 @@ function commandAdvice(name,command,result){
     return 'Use PowerShell 7 source directly. Try Get-ChildItem -File -Recurse or Select-String -Path ./file.txt -Pattern term. Unix command flags can differ.';
   return '';
 }
-module.exports={commandAdvice,noMatch};
+module.exports={commandAdvice,wrapperAdvice,noMatch};

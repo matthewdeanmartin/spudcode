@@ -12,7 +12,8 @@ function schema(name,description,fields){
   const properties={},required=[];
   for(const key of fields){
     const k=key.replace('?','');
-    properties[k]=expectations.properties[k]??{type:k==='raw'?'boolean':['start','end','context','repeat'].includes(k)?'integer':'string'};
+    properties[k]=expectations.properties[k]??{type:['raw','descending'].includes(k)?'boolean':['start','end','context','repeat'].includes(k)?'integer':'string'};
+    if(k==='sort')properties[k].enum=['name','bytes','lines'];
     if(!key.endsWith('?'))required.push(k);
   }
   return {type:'function',function:{name,description,parameters:{type:'object',properties,required,additionalProperties:false}}};
@@ -41,7 +42,7 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
   let offered=shells.select(shell,stack);
   const tools=new Map();
   function add(name,description,fields,fn){tools.set(name,{schema:schema(name,description,fields),fn})}
-  add('list_files','List project paths, bytes and line counts',[],()=>explore.list(project));
+  add('list_files','List project paths, bytes and line counts',['sort?','descending?'],a=>explore.list(project,a));
   add('read_file','Numbered lines, inclusive start/end from 1. Use raw=true for exact patch text without numbers.',['path','start?','end?','raw?'],a=>explore.read(project,a));
   add('write_file','Create or replace a complete text file',['path','content'],a=>changed(project.write(a.path,a.content)));
   add('patch','Replace one exact unique match',['path','old_str','new_str'],a=>changed(project.patch(a.path,a.old_str,a.new_str)));

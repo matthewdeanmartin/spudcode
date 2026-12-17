@@ -374,7 +374,7 @@ class Session {
           }
           const action=result.routed==='run_tests'?'run_tests':name;
           const diagnostic=result.text;
-          flow?.action(action,result);
+          flow?.action(action,result,target);
           await testFirst?.observe(result,target,signal);
           let checked;
           if(flow&&flow.shouldCheck(action,result,target,index===msg.tool_calls.length-1,starterBatch-index-1)){
@@ -390,11 +390,14 @@ class Session {
           if(checked){summary.gate=checked.gate;summary.passed=checked.ok}
           batch.observe(id,name,result,checked,recovery.failed);
           const state=recovery.observe(name||'unknown',args||{},result);
+          const review=flow?.review(action,result,checked,turn,this.maxTurns-turn,assertions.pending.size);
+          const interpreter=name==='submit'?this.tools.shell:name;
+          const wrapper=this.tuning.hints&&this.tools.worker&&require('./command-advice').wrapperAdvice(interpreter,args.command,result);
           if(this.tuning.hints&&!study){
             const validation=feedback.arguments(name,result.validation,spec?.function,this.tools.project,names);
             const progress=feedback.observe(name,args,{...result,diagnostic:checked?.diagnostic||diagnostic},this.tools,this.maxTurns-turn,turn);
-            const hint=validation||progress||(this.tools.worker&&(
-              require('./command-advice').commandAdvice(name,args.command,result)||
+            const hint=validation||wrapper||review||progress||(this.tools.worker&&(
+              require('./command-advice').commandAdvice(interpreter,args.command,result)||
               advice(name,checked&&!checked.ok?checked:result,this.tools.stack)));
             if(hint){
               send('recommendation',{name,target,text:hint});
@@ -403,7 +406,8 @@ class Session {
           }
           if(testFirst&&(result.changed||action==='run_tests')&&!result.text.includes(testFirst.hint))
             result.text+='\n'+testFirst.hint;
-          const nudge=study?.observe(result)||(study&&this.tuning.hints&&this.tools.worker&&
+          const repeated=study?.observe(result);
+          const nudge=study&&(wrapper||repeated||this.tuning.hints&&this.tools.worker&&
             require('./command-advice').commandAdvice(name,args.command,result));
           if(nudge){
             send('recommendation',{id,name,text:nudge});
@@ -413,7 +417,7 @@ class Session {
           if(state==='redirect')send('warning',{text:'Repeated result. Change approach.'});
           send('tool',{id,name,target,toolMs,routed:result.routed,gate:result.gate,issue:result.issue||(result.blocked?'blocked':undefined),
             assertionId,assertion:result.assertion,stability:result.stability,sample:result.sample,validation:result.validation?.reason,execution:result.execution,
-            steps:result.steps,discarded:result.discarded,
+            steps:result.steps,discarded:result.discarded,tests:result.tests,
             ...((this.record||this.threads)&&result.changed?{content:this.tools.project.read(target)}:{}),ok:!!result.ok,ms:Math.round(performance.now()-start),text,exit:result.exit,changed:!!result.changed});
           this.call=null;
           messages.push({role:'tool',tool_call_id:call?.id,content:(result.ok?'':'Error: ')+text+

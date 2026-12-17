@@ -5,11 +5,17 @@ function lines(text){
   if(!rows.at(-1))rows.pop();
   return rows;
 }
-function list(project){
-  return project.names.map(name=>{
+function list(project,{sort,descending=false}={}){
+  if(sort!==undefined&&!['bytes','lines','name'].includes(sort))throw Error('Sort by name, bytes or lines');
+  const rows=project.names.map(name=>{
     const text=project.read(name);
-    return name+' · '+Buffer.byteLength(text)+' bytes · '+lines(text).length+' lines';
-  }).join('\n')||'(empty)';
+    return {name,bytes:Buffer.byteLength(text),lines:lines(text).length};
+  });
+  if(sort||descending)rows.sort((a,b)=>{
+    const order=sort&&sort!=='name'?a[sort]-b[sort]:a.name.localeCompare(b.name);
+    return descending?-order:order;
+  });
+  return rows.map(r=>r.name+' · '+r.bytes+' bytes · '+r.lines+' lines').join('\n')||'(empty)';
 }
 function integer(v,fallback,min,max=Number.MAX_SAFE_INTEGER){
   if(v===undefined)return fallback;

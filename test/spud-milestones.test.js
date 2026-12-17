@@ -49,3 +49,20 @@ test('completion rates include misses and keep unknown costs unknown',()=>{
   assert.equal(summary.perHour,2);
   assert.equal(totals([pass,attempt([])]).perDollar,null);
 });
+test('completion measures start after full verification and exclude its triggering tool',()=>{
+  const events=[edit('app.py'),check('smoke',true),{...check('examples',true),independent:true},
+    {kind:'request',id:1,name:'run_tests'},{...check('tests',true),turn:4,id:1},
+    {kind:'tool',id:1,name:'run_tests',ok:true},{kind:'usage',input:45,output:6},
+    {kind:'tool',id:2,name:'bash',ok:true},edit('tests/test_app.py'),
+    {kind:'test_count_drop'},{kind:'stop',reason:'turn_budget'}];
+  const {finish}=attempt(events,{score:9});
+  assert.equal(finish.verified.turn,4);
+  assert.equal(finish.lastEdit.ms,800);
+  assert.deepEqual(finish.after,{ms:600,tools:1,turns:1,input:45,output:6});
+  assert.equal(finish.drops,1);
+  assert.equal(finish.answered,false);
+  assert.equal(finish.perfectAtLimit,true);
+  const complete=attempt([...events.slice(0,6),{kind:'usage',input:7},{kind:'answer',text:'done'}]);
+  assert.equal(complete.finish.after.output,null);
+  assert.equal(complete.finish.answered,true);
+});

@@ -44,7 +44,7 @@ async function attempt(model,sink,app,options){
     async check(files,execute,signal){
       const result=await tools.contract.check(files,execute,signal);
       if(blog||!result.ok)return result;
-      return this.probe(files,execute,signal);
+      return {...await this.probe(files,execute,signal),tests:result.tests,examples:true};
     }
   }:gates;
   if(contract?.probe)tools.setExamples(contract.probe.bind(contract));

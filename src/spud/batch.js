@@ -29,7 +29,8 @@ class ReadBatch{
   }
   identify(name,args){
     const read=['list_files','read_file','search'].includes(name);
-    const effective=name==='search'?{context:1,...args}:name==='read_file'?{raw:false,...args}:args;
+    const effective=name==='search'?{context:1,...args}:name==='read_file'?{raw:false,...args}:
+      name==='list_files'?{descending:false,...args}:args;
     const key=JSON.stringify([name,Object.keys(effective).sort().map(k=>[k,effective[k]])]);
     this.keys.add(key);
     return read?key:null;

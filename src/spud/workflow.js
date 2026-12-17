@@ -5,7 +5,45 @@ const {digest}=require('./revisions');
 const {clean}=require('./events');
 const {assertion}=require('../managed/feedback');
 
+// Compare complete runner summaries only. Collection and setup failures do
+// not establish how many tests the suite contains.
+function counts(stack,stdout){
+  const text=clean(stdout).trim();
+  let passed,failed,total,m;
+  if(stack==='python'){
+    const tail=text.split('\n').at(-1);
+    if(!/ in \d+(?:\.\d+)?s(?: \(.*\))?\s*=*$/.test(tail)||/error|deselected|interrupted/i.test(tail))return;
+    const values=Object.fromEntries([...tail.matchAll(/(\d+) (passed|failed|skipped|xfailed|xpassed)\b/g)].map(x=>[x[2],+x[1]]));
+    total=Object.values(values).reduce((a,b)=>a+b,0);
+    passed=values.passed||0;failed=values.failed||0;
+  }else if(stack==='javascript'){
+    total=Number(text.match(/^# tests (\d+)$/m)?.[1]);
+    passed=Number(text.match(/^# pass (\d+)$/m)?.[1]);
+    failed=Number(text.match(/^# fail (\d+)$/m)?.[1]);
+    if(/^# cancelled [1-9]/m.test(text))return;
+  }else if(stack==='ruby'&&(m=text.match(/(\d+) runs?, \d+ assertions?, (\d+) failures?, (\d+) errors?, (\d+) skips?$/))){
+    total=Number(m[1]);failed=Number(m[2])+Number(m[3]);passed=total-failed-Number(m[4]);
+  }else if(stack==='bash'){
+    total=Number(text.match(/^1\.\.(\d+)$/m)?.[1]);
+    const tests=text.match(/^(?:not )?ok \d+.*$/gm)||[];
+    if(tests.length!==total)return;
+    failed=tests.filter(s=>s.startsWith('not ok')).length;
+    passed=tests.filter(s=>s.startsWith('ok')&&!/# skip/i.test(s)).length;
+  }else if(stack==='powershell'&&(m=text.match(/Tests Passed:\s*(\d+), Failed:\s*(\d+), Skipped:\s*(\d+)(?:, Inconclusive:\s*(\d+), NotRun:\s*(\d+))?/))){
+    passed=+m[1];failed=+m[2];total=passed+failed+Number(m[3])+Number(m[4]||0)+Number(m[5]||0);
+  }
+  if([total,passed,failed].every(n=>Number.isSafeInteger(n)&&n>=0)&&total>0&&passed+failed<=total)
+    return {total,passed,failed};
+}
 function testReport(stack,r){
+  const report=describeTests(stack,r);
+  if(!report.unavailable&&!report.setup&&!r.truncated){
+    const tests=counts(stack,r.stdout);
+    if(tests)report.tests=tests;
+  }
+  return report;
+}
+function describeTests(stack,r){
   if(r.error||r.signal)return {ok:false,unavailable:true,exit:r.status,text:'Test worker unavailable · '+(r.error||r.signal)};
   const raw=(r.stdout||'')+'\n'+(r.stderr||'');
   const failure=stack==='javascript'&&tap.failure(raw);
@@ -45,8 +83,23 @@ class Workflow{
     this.state=next;
     if(text)this.session.emit('stage',{stage:next,text:clean(text)});
   }
-  action(name,result){
+  example(result){
+    if(result.ok){this.mismatch=null;return}
+    const key=clean(result.text).replace(/^Public examples · /,'');
+    if(!key)return;
+    if(this.mismatch?.key===key)this.mismatch.times++;
+    else this.mismatch={key,times:1,probes:0};
+    this.verified=false;
+  }
+  action(name,result,target){
+    if(result.changed){
+      this.verified=false;
+      this.completionShown=false;
+      if(this.testPath(target))this.testsEdited=true;
+      if(!this.keepsExamples(target))this.mismatch=null;
+    }
     if(name==='run_gate'&&result.gate==='examples'){
+      this.example(result);
       this.probeMessage=result.text;
       this.probePassed=result.ok;
       this.testEdits=0;
@@ -54,6 +107,46 @@ class Workflow{
     }
     this.move(result.changed?'edit':['run','bash','powershell','python_c','node_e','run_tests','run_gate'].includes(name)?'probe':'inspect');
     this.move('work');
+  }
+  // Hints use observations only. They never schedule or block a tool.
+  review(name,result,checked,turn,remaining,pending){
+    const tests=checked?.tests??result.tests;
+    let reduction;
+    if(tests){
+      if(this.testsEdited&&this.lastTests&&tests.total<this.lastTests.total){
+        reduction='Reported test count fell from '+this.lastTests.total+' to '+tests.total+
+          ' ('+tests.passed+' passed, '+tests.failed+' failed). Check whether cases were lost.';
+        if(this.mismatch)reduction+=' The public example still fails.';
+        this.session.emit('test_count_drop',{previous:this.lastTests,current:tests,turn});
+      }
+      this.lastTests=tests;
+      this.testsEdited=false;
+    }
+    const probe=['run','run_tests','run_gate','bash','powershell','node_e','python_c'].includes(name);
+    if(checked){
+      if(!checked.ok||checked.gate==='smoke')this.verified=false;
+      else if(!this.verified){
+        this.verified=true;
+        this.verifiedTurn=turn;
+        this.successes=0;
+      }
+    }
+    if(!result.ok||pending)this.verified=false;
+    if(this.testFirst||!remaining||!this.session.tuning.hints)return;
+    if(reduction)return reduction;
+    if(!probe)return;
+    if(this.mismatch){
+      const m=this.mismatch;
+      if(!checked&&['bash','python_c','node_e','powershell','run'].includes(name)&&!result.issue)m.probes++;
+      if(!m.shown&&m.times>=2&&m.probes>=3){
+        m.shown=true;
+        return 'The same public example failed '+m.times+' times. After '+m.probes+
+          ' probes the implementation is unchanged. Inspect intermediate values inside the failing function on that input.';
+      }
+    }else if(this.verified&&!this.completionShown&&turn>this.verifiedTurn&&++this.successes>=4){
+      this.completionShown=true;
+      return 'Public verification passed on this revision. Four more probes succeeded. Finish unless a requirement remains unchecked. '+remaining+' model turns left.';
+    }
   }
   // Replacing an entire starter in one reply can temporarily break imports.
   // Check the complete set, while keeping validation on every individual write.
@@ -87,6 +180,7 @@ class Workflow{
     catch(e){signal.throwIfAborted();result={ok:false,text:e.message}}
     this.move('work');
     this.probePassed=result.ok;
+    if(this.contract.probe)this.example(result);
     this.session.emit('check',{gate:this.contract.probe?'examples':'probe',independent:true,ok:result.ok,text:clean(result.text).slice(0,1400)});
     const text=result.ok?'Implementation probe passed. Isolate the failing test setup or assertion.':
       'Implementation probe failed. Check the entry point and interface before changing more tests. '+
@@ -140,10 +234,11 @@ class Workflow{
       signal.throwIfAborted();
       result={ok:false,text:'Check unavailable: '+e.message};
     }
-    const record={ok:!!result.ok,gate:missing.length?'layout':result.gate,hash,text:clean(result.text).slice(0,1400)};
+    const record={ok:!!result.ok,gate:missing.length?'layout':result.gate,hash,text:clean(result.text).slice(0,1400),tests:result.tests};
+    if(result.examples||result.gate==='examples')this.example(result);
     if(this.interval&&performance.now()-started>4000)this.interval=Math.max(this.interval,6);
     this.session.verification=record;
-    if(this.session.inspect)this.session.emit('check',{ok:record.ok,gate:record.gate,text:record.text,version:/^[a-f0-9]{64}$/.test(hash)?hash.slice(0,12):undefined,final:finish});
+    if(this.session.inspect)this.session.emit('check',{ok:record.ok,gate:record.gate,text:record.text,tests:record.tests,version:/^[a-f0-9]{64}$/.test(hash)?hash.slice(0,12):undefined,final:finish});
     if(record.ok){
       this.failures.key=null;
       this.testFirst?.passed(files);

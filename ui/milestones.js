@@ -24,8 +24,28 @@ function makeMilestones(){
         hit('green',e,i);
       }
     }
-    let pendingChange,request;
+    let pendingChange,request,verification,lastEdit,answer=false,stop,afterTools=0,turns=0,input=0,output=0,drops=null;
+    const point=(e,i)=>({seq:e.seq??i+1,ms:Number.isFinite(e.at-start)?Math.max(0,e.at-start):null,turn:e.turn});
     events.forEach((e,i)=>{
+      if(e.kind==='answer'&&e.text?.trim())answer=true;
+      if(e.kind==='stop')stop=e;
+      if(e.tests?.total!=null)drops??=0;
+      if(e.kind==='test_count_drop')drops=(drops??0)+1;
+      if(e.kind==='change'||e.kind==='edit'||e.kind==='restore'||e.kind==='tool'&&e.changed&&!pendingChange)
+        lastEdit=point(e,i);
+      if(!verification&&e.kind==='check'&&e.ok&&!e.independent&&
+        !['smoke','layout','syntax','examples','probe','stability'].includes(e.gate))
+        verification={...point(e,i),index:i};
+      if(verification){
+        // A check triggered by a tool can precede its result in the trace.
+        if(e.kind==='tool'&&(request?request.index>verification.index:e.id==null||e.id!==events[verification.index].id))afterTools++;
+        if(e.kind==='usage'){
+          turns++;
+          input=Number.isFinite(e.input)&&input!=null?input+e.input:null;
+          output=Number.isFinite(e.output)&&output!=null?output+e.output:null;
+        }
+        if(e.kind==='response'&&e.failed)input=output=null;
+      }
       if(e.kind==='request')request={event:e,index:i};
       if(e.kind==='response'&&!e.failed&&(e.message?.tool_calls?.length||String(e.message?.content||'').trim())){
         hit('reply',e,i);
@@ -64,8 +84,17 @@ function makeMilestones(){
       if(e.kind==='check'&&typeof e.ok==='boolean'&&['tests','syntax'].includes(e.gate))gate(e.gate,e.ok,e,i);
     });
     const score=Number.isInteger(r.score)?r.score:null;
+    const reason=stop?.reason??r.stopReason;
+    const end=Number.isFinite(stop?.at-start)?stop.at-start:r.elapsedMs;
+    const finish={lastEdit,reason,drops,answered:answer||reason==='answered'?true:stop?false:null,
+      perfectAtLimit:score===9&&['deadline','turn_budget','tool_budget','truncated'].includes(reason)};
+    if(verification){
+      const {seq,ms,turn}=verification;
+      finish.verified={seq,ms,turn};
+      finish.after={tools:afterTools,turns,input,output,ms:ms!=null&&Number.isFinite(end)?Math.max(0,end-ms):null};
+    }
     const cost=r.cost??(r.trace?.some(c=>Number.isFinite(c.cost))?r.trace.reduce((s,c)=>s+(Number.isFinite(c.cost)?c.cost:0),0):null);
-    return {first,successfulCalls,failedCalls,score,cost,elapsedMs:r.elapsedMs??null,
+    return {first,finish,successfulCalls,failedCalls,score,cost,elapsedMs:r.elapsedMs??null,
       complete:score===9,providerError:!!r.providerError||events.some(e=>e.kind==='response'&&e.failed),
       coverage:r.status==='recorded'?'replay':events.some(e=>e.kind==='response')?'detailed':'partial'};
   }

@@ -179,13 +179,14 @@ function challenge(app,starter,tools){
     return {ok:result.passed,text:failed.length?'Public CLI examples failed: '+failed.join(', ')+' '+result.diagnostic:result.summary};
   }
   return {prompt,required:'main.py',contract:{required,probe,async check(project,execute,signal){
-    let gate='tests';
+    let gate='tests',tests;
     if(starter){
       const result=await tools.contract.check(project,execute,signal);
       if(!result.ok)return result;
       gate=result.gate;
+      tests=result.tests;
     }
-    return {...await probe(project,execute,signal),gate};
+    return {...await probe(project,execute,signal),gate,tests,examples:true};
   }}};
 }
 module.exports={definitions,challenge,grade};
