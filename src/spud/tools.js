@@ -3,6 +3,7 @@ const {Project}=require('./project');
 const {profile,scaffold,sandbox}=require('./profiles');
 const {draft}=require('./session');
 const catalog=require('./catalog');
+const explore=require('./explore');
 const shells=require('./shells');
 const {clean}=require('./events');
 
@@ -10,7 +11,7 @@ function schema(name,description,fields){
   const properties={},required=[];
   for(const key of fields){
     const k=key.replace('?','');
-    properties[k]={type:'string'};
+    properties[k]={type:k==='raw'?'boolean':['start','end','context'].includes(k)?'integer':'string'};
     if(!key.endsWith('?'))required.push(k);
   }
   return {type:'function',function:{name,description,parameters:{type:'object',properties,required,additionalProperties:false}}};
@@ -39,20 +40,14 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
   let offered=shells.select(shell,stack);
   const tools=new Map();
   function add(name,description,fields,fn){tools.set(name,{schema:schema(name,description,fields),fn})}
-  add('list_files','List project files',[],()=>project.names.join(', ')||'(empty)');
-  add('read_file','Read one file',['path'],a=>project.read(a.path));
+  add('list_files','List project paths, bytes and line counts',[],()=>explore.list(project));
+  add('read_file','Numbered lines, inclusive start/end from 1. Use raw=true for exact patch text without numbers.',['path','start?','end?','raw?'],a=>explore.read(project,a));
   add('write_file','Create or replace a complete text file',['path','content'],a=>changed(project.write(a.path,a.content)));
   add('patch','Replace one exact unique match',['path','old_str','new_str'],a=>changed(project.patch(a.path,a.old_str,a.new_str)));
   add('apply_diff','Edit one file with unified @@ -start,count +start,count @@ hunks and exact context',['path','diff'],
     a=>changed(project.write(a.path,require('./edits').applyDiff(project.read(a.path),a.diff))));
   function changed(value){return {ok:true,changed:value,text:value?'Saved':'Unchanged'}}
-  add('search','Literal text across project files',['query'],a=>{
-    const hits=[];
-    for(const file of project.names) project.read(file).split('\n').forEach((line,i)=>{
-      if(hits.length<25&&line.includes(a.query))hits.push(file+':'+(i+1)+' '+line.slice(0,150));
-    });
-    return hits.join('\n')||'No matches';
-  });
+  add('search','Literal matches with path and line. context 0–3 adjacent lines, default 1.',['query','context?'],a=>explore.search(project,a));
   function guide(name){
     const file=require('node:path').join(__dirname,'../../skills','spud-'+name,'SKILL.md');
     return require('node:fs').readFileSync(file,'utf8').split(/^---\s*$/m).at(-1).trim();
@@ -133,7 +128,10 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
       const tool=tools.get(name);
       if(!tool||name==='run'&&!offered.length||Object.hasOwn(shells.engines,name)&&!offered.includes(name))throw Error('Tool unavailable in '+mode);
       for(const field of tool.schema.function.parameters.required)if(typeof args[field]!=='string')throw Error('Missing string '+field);
-      if(Object.values(args).some(v=>typeof v!=='string'))throw Error('Expected text arguments');
+      for(const [field,value] of Object.entries(args)){
+        const kind=tool.schema.function.parameters.properties[field]?.type;
+        if(typeof value!=='string'&&!(kind==='integer'&&Number.isSafeInteger(value))&&!(kind==='boolean'&&typeof value==='boolean'))throw Error('Unexpected type for '+field);
+      }
       const result=await tool.fn(args,signal);
       return typeof result==='string'?{ok:true,text:result}:result;
     }

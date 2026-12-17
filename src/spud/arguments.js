@@ -72,6 +72,16 @@ function prepare(raw,tool,tools,loose=true){
     const field=fields.includes(name)?name:loose&&fields.find(k=>k===key(name)||aliases[k]?.includes(key(name)));
     if(!field)throw Error('Unknown argument. Use '+(fields.join(', ')||'{}'));
     if(Object.hasOwn(args,field))throw Error('Conflicting values for '+field+'. Send one field.');
+    const kind=params.properties[field].type;
+    if(kind==='integer'||kind==='boolean'){
+      const normalized=loose&&typeof value==='string'&&
+        (kind==='integer'? /^\d+$/.test(value):/^(true|false)$/.test(value));
+      if(normalized)notes.push('converted '+field+' to '+kind);
+      const v=normalized?(kind==='integer'?Number(value):value==='true'):value;
+      if(kind==='integer'?!Number.isSafeInteger(v):typeof v!=='boolean')throw Error('Expected '+kind+' for '+field);
+      args[field]=v;
+      continue;
+    }
     if(typeof value!=='string')throw Error('Expected text for '+field);
     if(field!==name)notes.push(name+' → '+field);
     args[field]=value;
