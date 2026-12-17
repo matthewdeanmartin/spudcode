@@ -136,7 +136,7 @@ async function run(model,sink,app,options){
   options.signal?.throwIfAborted();
   const elapsedMs=Date.now()-start;
   const details=grade(questions,outcome.text||'');
-  const score=outcome.reason==='error'&&!outcome.calls?null:details.checks.filter(c=>c.passed).length;
+  const score=outcome.reason==='error'?null:details.checks.filter(c=>c.passed).length;
   return {app,mode:'hunt',shell,rubric:'hunt-v1-'+variant,initial:files,files,prompt,details,events,
     model:model.id,provider:options.provider||'openrouter',trace:model.trace,elapsedMs,wallMs:Date.now()-start,
     score,toolCalls:outcome.calls,stopReason:outcome.reason,image:tools.image,toolsOffered:challenge.schemas.map(s=>s.function.name),adaptive:session.adaptive,tuning:session.tuning};

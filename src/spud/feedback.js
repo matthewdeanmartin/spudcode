@@ -38,6 +38,8 @@ class Feedback {
     const key=field+'/'+reason,prior=this.invalid.get(name);
     const count=prior?.key===key?prior.count+1:1;
     this.invalid.set(name,{key,count,error});
+    if(field==='gate'&&schema.parameters?.properties?.gate?.enum)
+      return count===1?'':'Choose one gate per call. Use {"gate":"stability","repeat":3} or one of '+schema.parameters.properties.gate.enum.join(', ')+'.';
     const saved=path&&project?.names.includes(path);
     const prefix='Call rejected before execution.'+(saved?' '+path+' already exists.':'');
     if(count===1)return prefix;
@@ -65,7 +67,7 @@ class Feedback {
     if(key){
       const history=this.outcomes.get(key)||[];
       const outcome=result.ok?'pass':execution?.timeout?'timeout':
-        result.exit===0&&sample&&!execution?.truncated?'mismatch/'+sample.digest:
+        result.exit===0&&sample&&!execution?.truncated?'mismatch/'+sample.digest+'/'+(result.stderrCause||''):
         result.exit+'/'+result.text.slice(-512);
       const prev=history.at(-1);
       history.push(outcome);
@@ -88,7 +90,9 @@ class Feedback {
       else if(prev===outcome&&history.at(-3)!==outcome)hint='Same outcome twice. Check the inputs before revising again.';
       else if(prev===outcome&&history.at(-3)===outcome&&history.at(-4)!==outcome)
         hint='Three identical outcomes. Inspect an intermediate value or isolate the failing step.';
-      if(sample&&result.exit===0&&execution?.stdoutBytes===0&&!execution.truncated&&execution.stdinBytes===0&&sample.expectedLines>0&&history.length<=3)
+      if(result.stderrCause&&history.length<=3)
+        hint='Check stderr first. '+result.stderrCause;
+      else if(sample&&!execution?.stderrBytes&&result.exit===0&&execution?.stdoutBytes===0&&!execution.truncated&&execution.stdinBytes===0&&sample.expectedLines>0&&history.length<=3)
         hint+=' stdin is empty. Check how the command reads '+(sample.file||'the input file')+'.';
     }
     if(result.ok)return '';

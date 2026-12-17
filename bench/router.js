@@ -14,19 +14,7 @@ function schedule(selection,ids){
   const queue=apps.flatMap((_,round)=>ids.map((id,i)=>({id,app:apps[(round+i)%apps.length]})));
   return {queue,suite};
 }
-function retryBusy(client,sleep=require('node:timers/promises').setTimeout){
-  const chat=client.chat.bind(client);
-  client.chat=async(messages,schemas,signal,...rest)=>{
-    for(let n=0;;n++){
-      try{return await chat(messages,schemas,signal,...rest)}
-      catch(e){
-        if(signal.aborted||n>=3||!/^OpenRouter failure (?:429 |\d+ code 429$)/.test(e.message))throw e;
-        await sleep([5000,15000,30000][n],undefined,{signal});
-      }
-    }
-  };
-  return client;
-}
+const {retryBusy}=require('./provider');
 async function main(args){
   if(disabled(process.env)){console.log('Skipped real-model benchmark in CI');return}
   const selection=['--hunt',...hunts.map(a=>'--'+a),'--shells',...shellApps.map(a=>'--'+a),'--suite','--cli-pair','--kiosk','--password','--reader','--dating'].includes(args[0])?args.shift().slice(2):'dating';
@@ -69,7 +57,7 @@ async function main(args){
       try{
         const seconds=hunts.includes(app)||shellApps.includes(app)?480:766;
         const client=adapter(id,key);
-        const r=await run(hunts.includes(app)?retryBusy(client):client,undefined,app,{mode,variant:layout,record:true,shell,budgetMs:seconds*1000});
+        const r=await run(client,undefined,app,{mode,variant:layout,record:true,shell,budgetMs:seconds*1000});
         const json=JSON.stringify(r,null,2);
         if(json.includes(key))throw Error('Unexpected credential in output');
         fs.writeFileSync(path.join(layout==='b'?other:dir,(suite?app+'-':'')+id.replace('/','-')+'.json'),json+'\n',{flag:'wx',mode:0o600});

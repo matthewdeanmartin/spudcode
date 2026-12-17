@@ -27,7 +27,7 @@ class Benchmarks{
   read(id){
     if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))throw Error('Unknown run');
     if(this.current?.id===id)return this.current;
-    return require('../../bench/hunt').corrected(JSON.parse(fs.readFileSync(path.join(this.root,id+'.json'),'utf8')));
+    return require('../../bench/provider').account(require('../../bench/hunt').corrected(JSON.parse(fs.readFileSync(path.join(this.root,id+'.json'),'utf8'))));
   }
   start(endpoint,{model,app,mode,seconds,profile,variant='a',shell=process.env.SPUD_SHELL||'auto'},selected){
     if(this.active)throw Error('Benchmark busy');

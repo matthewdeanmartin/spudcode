@@ -85,7 +85,8 @@ async function run(model,sink,app,options){
         require('../src/managed/feedback').difference(output,actual,true)?.diff:undefined;
       const mismatch=diff?'Sample mismatch (- expected, + actual)\n'+diff:r.status===0&&!r.error?'Sample mismatch. Expected '+sampleCheck.expectedLines+' lines, got '+sampleCheck.actualLines+
         '. '+(r.stdout===''?'stdout empty. ':'')+'Expected output:\n'+output+'\nActual output:':'Command failed.';
-      return {ok,exit:r.status,execution:evidence(r,''),sample:sampleCheck,text:'Exit '+r.status+' · '+(ok?'Sample matched. Finish now.':mismatch)+
+      const stderrCause=r.stderr?.split('\n').find(s=>/syntax error|unexpected |not found|invalid |error:|exception:/i.test(s))?.slice(0,180);
+      return {ok,exit:r.status,stderrCause,execution:evidence(r,''),sample:sampleCheck,text:'Exit '+r.status+' · '+(ok?'Sample matched. Finish now.':mismatch)+
         '\n'+[diff?'':r.stdout,r.stderr,r.error].filter(Boolean).join('\n').slice(-2048)};
     }
   };

@@ -84,6 +84,20 @@ test('text imitating a tool receives bounded help and never runs automatically',
   assert.equal(disabled.requests.length,2);
   assert.ok(!disabled.events.some(e=>e.kind==='recommendation'));
 });
+test('unsent textual patches get one correction even after successful tools',async()=>{
+  const fake={content:'[patch(path="app.py", old_str="pass", new_str="done")]'};
+  const {requests,tools,result}=await fixture([call('read_file',{path:'app.py'}),fake,fake]);
+  assert.equal(requests.length,3);
+  assert.match(requests[2].at(-1).content,/Invoke patch/);
+  assert.equal(result.calls,1);
+  assert.equal(tools.project.read('app.py'),'pass');
+});
+test('shell syntax errors take precedence over empty stdin guesses',()=>{
+  const hint=new Feedback().observe('bash',{}, {ok:false,exit:0,stderrCause:'awk: syntax error',text:'error',
+    execution:{stdoutBytes:0,stdinBytes:0,stderrBytes:17},sample:{id:'sample',expectedLines:2}}, {},10);
+  assert.match(hint,/awk: syntax error/);
+  assert.doesNotMatch(hint,/stdin is empty/);
+});
 test('public turn evidence is allowlisted and attached to the usage row',()=>{
   const safe=redact([{kind:'usage',at:0,turn:1},{kind:'turn_summary',at:1,turn:1,native:0,extracted:0,
     dispatched:0,rejected:0,edits:0,mentioned:'secret',gate:'secret',validation:'secret',text:'secret',passed:false}]);

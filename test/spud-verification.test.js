@@ -105,6 +105,30 @@ test('project edits invalidate cached reads and the full starter batch uses norm
   assert.equal(events.find(e=>e.kind==='check').ok,true);
   assert.deepEqual(events.filter(e=>e.kind==='tool'&&e.name==='read_file').map(e=>e.text),['1: A','1: B']);
 });
+test('inspection before a complete starter batch does not check a partially saved project',async()=>{
+  const seen=[],contract={required:['main.py','app.py'],check:async files=>{
+    seen.push(files);return {ok:files['app.py']==='updated',gate:'tests',text:'checked'};
+  }};
+  const {events}=await simulate([call('list_files',{}),call('read_file',{path:'/tmp/project/app.py'}),
+    call('write_file',{path:'/tmp/project/main.py',content:'main'}),call('write_file',{path:'app.py',content:'updated'})],
+    {contract},t=>{t.worker={execute:async()=>{}};t.project.write('app.py','starter')});
+  assert.equal(seen[0]['app.py'],'updated');
+  assert.ok(!events.some(e=>e.kind==='skipped'));
+  const fn=schema('read_file','',['path']).function;
+  for(const path of ['/main.py','/tmp/project2/app.py','/tmp/project/../app.py'])
+    assert.throws(()=>require('../src/spud/project').filename(prepare({path},fn,{}).args.path));
+  assert.equal(prepare({path:'/tmp/project/main.py'},fn,{},false).args.path,'/tmp/project/main.py');
+});
+test('step validation checks nested rules and rejects overrides and unbounded sequences',()=>{
+  validate('steps',[{}, {argv:['a b'],stdin:'text',expect:{stdout:{empty:true}}}]);
+  for(const bad of [[],Array(6).fill({}),[{path:'a.py'}],[{argv:[1]}],[{stdin:false}],[{expect:{exit:-1}}]])
+    assert.throws(()=>validate('steps',bad));
+});
+test('gate validation points multi-gate requests to a single valid call',()=>{
+  const fn=schema('run_gate','',['gate','repeat?']).function;
+  fn.parameters.properties.gate.enum=['syntax','stability'];
+  assert.throws(()=>prepare({gate:'layout,syntax,stability',repeat:3},fn,{}),/one gate per call.*"gate":"stability"/);
+});
 test('a failed expectation survives passing public checks and triggers one bounded reminder',async()=>{
   const contract={required:['a.py'],check:async()=>({ok:true,gate:'tests',text:'pass'})};
   const {events,requests}=await simulate([call('bash',{command:'secret',expect:{stdout:{equals:'secret'}}})],{contract},t=>{

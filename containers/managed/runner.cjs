@@ -75,6 +75,43 @@ function unit({profile,filename,source,unit}) {
     r.error='Missing or skipped test';
   return r;
 }
+// Only inspect project files. Never follow a link or open a special file left by a command.
+function discarded(cwd,original){
+  const changes=[],seen=new Set();
+  let remaining=256;
+  function same(file,body){
+    const fd=fs.openSync(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
+    try{
+      const stat=fs.fstatSync(fd),expected=Buffer.from(body);
+      if(!stat.isFile()||stat.size!==expected.length)return false;
+      const buf=Buffer.alloc(expected.length);
+      return fs.readSync(fd,buf)===buf.length&&buf.equals(expected);
+    }finally{fs.closeSync(fd)}
+  }
+  function scan(dir,prefix){
+    const entries=fs.opendirSync(dir);
+    try{
+      for(let item;remaining>0&&(item=entries.readSync());){
+        remaining--;
+        const name=prefix+item.name,file=path.join(dir,item.name);
+        if(!prefix&&item.isDirectory()&&['src','test','tests','app','lib','bin','queries'].includes(name)){
+          scan(file,name+'/');
+          continue;
+        }
+        if(!item.isFile()||!/^[\w][\w.-]{0,89}\.(py|js|mjs|cjs|html|css|rb|sh|bats|ps1|sql|txt|json|md|csv|tsv|toml)$/i.test(item.name))continue;
+        seen.add(name);
+        if(!Object.hasOwn(original,name))changes.push({path:name,action:'created'});
+        else if(!same(file,original[name]))changes.push({path:name,action:'modified'});
+      }
+    }finally{entries.closeSync()}
+  }
+  try{
+    if(!fs.lstatSync(cwd).isDirectory())return;
+    scan(cwd,'');
+    if(remaining)for(const name of Object.keys(original))if(!seen.has(name))changes.push({path:name,action:'removed'});
+    return changes.length?changes.slice(0,12):undefined;
+  }catch{return}
+}
 function execute(job) {
   const {profile,filename,source,inputs}=job;
   if (!Object.hasOwn(plans,profile)) throw new Error('Unknown profile');
@@ -110,15 +147,26 @@ function execute(job) {
       };
       const shell=job.shell??'bash';
       if(!Object.hasOwn(argv,shell))throw Error('Unknown shell');
-      return invoke(cwd,argv[shell],job.stdin,12000);
+      const result=invoke(cwd,argv[shell],job.stdin,12000);
+      if(job.shell)result.discarded=discarded(cwd,job.project);
+      return result;
     }
     if (!Object.hasOwn(job.project,job.path)) throw Error('Unknown file');
-    const args=job.argv??[];
-    if(!Array.isArray(args)||args.length>64||args.some(a=>typeof a!=='string'||a.includes('\0'))||
-        Buffer.byteLength(JSON.stringify(args))>16384)throw Error('Invalid argument vector');
     // Match project tests and CLI probes. Keep isolated mode for worker internals.
     const runtime=profile==='python'?['python3','-B']:plan.run;
-    return invoke(cwd,[...runtime,job.path,...args],job.stdin,12000);
+    const steps=job.steps??[job],results=[],deadline=Date.now()+12000;
+    if(!Array.isArray(steps)||!steps.length||steps.length>5)throw Error('Expected 1–5 steps');
+    for(const step of steps){
+      const args=step.argv??[];
+      if(!Array.isArray(args)||args.length>64||args.some(a=>typeof a!=='string'||a.includes('\0'))||
+          Buffer.byteLength(JSON.stringify(args))>16384)throw Error('Invalid argument vector');
+      const left=deadline-Date.now();
+      const r=left>0?invoke(cwd,[...runtime,job.path,...args],step.stdin,left):{error:'ETIMEDOUT'};
+      results.push(r);
+      if(r.error||r.signal)break;
+    }
+    const changes=discarded(cwd,job.project);
+    return job.steps?{steps:results,discarded:changes}:{...results[0],discarded:changes};
   }
   if (!/^[a-z_][a-z0-9_]*\.[a-z0-9]+$/i.test(filename) || Buffer.byteLength(source)>65536) throw new Error('Bad input');
   if (job.inspect) {

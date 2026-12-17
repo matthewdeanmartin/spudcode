@@ -153,7 +153,7 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
       if(req.url==='/milestones'){
         const rows=[];
         for(const r of [...bench.list(),...archive.list()]){
-          if(r.status!=='finished'||!r.evidence||!['reader','password','kiosk','dating'].includes(r.app))continue;
+          if(r.status!=='finished'||r.providerError||!r.evidence||!['reader','password','kiosk','dating'].includes(r.app))continue;
           const {id,app,model,provider,mode,started}=r;
           const measures=r.milestones||require('../../ui/milestones').measure(bench.read(id));
           rows.push({id,app,model,provider,mode,started,...measures});

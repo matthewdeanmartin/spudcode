@@ -119,7 +119,7 @@ function pair(test,positive){
   test.pass=rows=>positive(rows)&&rejected(rows);
   test.paired=true;
 }
-function calibratedReader(){
+function calibratedReader(crossFile){
   const result=reader(false),{steps,tests}=result;
   // Plain text isolates paging from the separate whitespace and UTF-8 example.
   result.files['plain.txt']=Array.from({length:16},(_,i)=>'row '+(i+1)).join('\n');
@@ -130,11 +130,17 @@ function calibratedReader(){
   const page=rows=>valid(rows[index])&&rows[index].out.replace(/\r\n/g,'\n').replace(/\n$/,'')==='13: row 13\n14: row 14\n15: row 15';
   for(const i of [3,4,5])pair(tests[i],page);
   pair(tests[8],tests[7].pass);
+  if(crossFile){
+    result.files['other.txt']=Array.from({length:10},(_,i)=>'other '+(i+1)).join('\n');
+    const load=steps.push({args:['other.txt','--load','home','--size','2']})-1;
+    tests[7].name='Reload saved page with the supplied file and size';
+    pair(tests[7],rows=>valid(rows[load])&&rows[load].out.replace(/\r\n/g,'\n').replace(/\n$/,'')==='5: other 5\n6: other 6');
+  }
   return result;
 }
-async function grade(app,project,execute,signal,publicOnly=false,rubric='v2'){
-  if(!['v1','v2'].includes(rubric))throw Error('Unknown grading version');
-  const {steps,files,tests}=!publicOnly&&rubric==='v2'?(app==='password'?calibratedPassword():calibratedReader()):app==='password'?password(publicOnly):reader(publicOnly);
+async function grade(app,project,execute,signal,publicOnly=false,rubric=app==='reader'?'v3':'v2'){
+  if(!['v1','v2'].includes(rubric)&&!(app==='reader'&&rubric==='v3'))throw Error('Unknown grading version');
+  const {steps,files,tests}=!publicOnly&&rubric!=='v1'?(app==='password'?calibratedPassword():calibratedReader(rubric==='v3')):app==='password'?password(publicOnly):reader(publicOnly);
   // Only fixed arguments and fixture data enter the probe. Validation stays outside Docker.
   const input={command:['python3','-B','../main.py'],files,steps};
   const run=await execute({project,command:"python3 -I -B -c '"+probe.replaceAll("'","'\\''")+"'",

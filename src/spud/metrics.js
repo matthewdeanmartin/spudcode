@@ -30,13 +30,16 @@ function evidence(r){
     replies.every(e=>e.message||e.failed)&&r.events.every(e=>e.kind!=='request'||e.args!==undefined))return 'full';
   return code?'code':'partial';
 }
+const {account,interrupted}=require('../../bench/provider');
 function summary(r){
+  r=account(r);
   const {id,model,app,mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching}=r;
   return {id,model,app,milestones:r.events?.length&&!['hunt','shell'].includes(r.mode)?require('../../ui/milestones').measure(r):r.milestones,originalScore:r.originalScore,hunt:r.hunt??require('./hunt-metrics').evidence(r),shell:r.shell,wallMs:r.wallMs,evidence:evidence(r),tuning:r.tuning,rubric:r.rubric||'v1',mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching,
+    providerError:r.providerError,partialScore:r.partialScore,
     cost:r.cost??costOf(r.trace),graniteMs:r.graniteMs??r.events?.at(-1)?.granite?.ms};
 }
 function dispatchFailed(r){
-  return r.stopReason==='error'&&(r.mode==='hunt'||r.mode==='shell'&&r.toolCalls===0&&r.score==null);
+  return !!interrupted(r)||r.stopReason==='error'&&(r.mode==='hunt'||r.mode==='shell'&&r.toolCalls===0&&r.score==null);
 }
 function personal(rows){
   return rows.filter(r=>r.status==='finished'&&!dispatchFailed(r)).map(r=>{

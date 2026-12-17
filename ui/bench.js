@@ -9,7 +9,7 @@ const shellTitles={'shell-bash':'Bash','shell-powershell':'PowerShell','shell-py
 const huntTitles={'hunt-bash':'Hunt · Bash','hunt-powershell':'Hunt · PowerShell','hunt-python':'Hunt · Python -c','hunt-node':'Hunt · Node -e','hunt-tools':'Hunt · Structured tools','hunt-all':'Hunt · All tools'};
 const challengeTitles={kiosk:'Kiosk blog',dating:'Second Date',password:'Password generator',reader:'CLI reader',...(demoSite?{}:{...shellTitles,...huntTitles})};
 const challenge=id=>challengeTitles[id]||id;
-const scoreText=r=>r.score==null?'—':r.score+'/9';
+const scoreText=r=>r.providerError&&r.score==null?'Provider error':r.score==null?'—':r.score+'/9';
 // Adapt both private recordings and compact public replays to the session renderer.
 function benchmarkSnapshot(r){
   if(!Array.isArray(r?.events)||!r.events.length)throw Error('No recorded events yet.');
@@ -188,7 +188,7 @@ pages.bench={setup(){
           r.checkNames&&r.passed?h('ol',{class:'checkResults'},r.checkNames.map((name,i)=>
             h('li',[h('strong',{class:r.passed[i]?'gain':'loss'},r.passed[i]?'Pass · ':'Fail · '),name]))):null,
           r.finding?h('p',r.finding):null,
-          r.providerError?h('p',{class:'error'},'Provider error during this session. Any saved submission was still graded.'):null,
+          r.providerError?h('p',{class:'error'},r.score==null?'Provider interrupted this session. Excluded from scoring.':'Provider error during this session. Any saved submission was still graded.'):null,
           pair?button('Compare '+pair.mode.toLowerCase()+' starter',()=>chooseRun(r.id,pair.id)):null,
           h('label',['Compare with',h('select',{class:'usa-select',value:peer.value?.id||'',onChange:e=>chooseRun(r.id,e.target.value)},[
             h('option',{value:''},'Choose another run'),...runs.value.filter(x=>x.app===r.app&&x.id!==r.id).map(x=>h('option',{value:x.id},x.model+' · '+x.mode+' · '+scoreText(x)))

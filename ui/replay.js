@@ -6,6 +6,7 @@ function makeSessionTrace(){
   const ms=n=>!Number.isFinite(n)?'—':n<1000?n+' ms':n<60000?(n/1000).toFixed(1)+' s':Math.floor(n/60000)+'m '+Math.floor(n%60000/1000)+'s';
   function outcome(e){
     if(e.assertion)return 'Expectation '+e.assertion.state;
+    if(e.steps&&e.ok)return 'Executed '+e.steps.length+' steps';
     if(e.stability)return 'Stability '+e.stability.state;
     if(e.sample)return e.ok?'Sample matched':'Sample failed';
     if(e.ok&&e.execution&&!e.gate&&!e.routed&&e.name!=='run_tests'&&!e.sample)return 'Executed';
@@ -362,6 +363,12 @@ function makeSessionTrace(){
         if(out?.status!=null)title+=' · exit '+out.status;
         bad=!!(e.text||out?.error||out?.status);
         add('stdout',out?.stdout);add('stderr',out?.stderr);add('Worker error',out?.error);
+        if(Array.isArray(out?.steps))out.steps.forEach((step,i)=>{
+          const label='Step '+(i+1)+' · exit '+(step.status??'unavailable');
+          add(label,[step.stdout,step.stderr,step.error,step.signal].filter(Boolean).join('\n')||'Empty output');
+          if(step.error||step.signal)bad=true;
+        });
+        if(Array.isArray(out?.discarded))add('Discarded changes',out.discarded.map(c=>c.action+' '+c.path).join('\n'));
         break;
       }
       case 'tool':

@@ -42,6 +42,24 @@ test('mixed menu order is reproducible, reversed on layout B and never changes s
   assert.deepEqual(menu(a,'fixture','b'),first.slice().reverse());
   assert.deepEqual(menu([1,2,3],'fixture','b'),[1,2,3]);
 });
+test('gateway failures including embedded OpenRouter 504 retry once within a turn',async()=>{
+  for(const status of ['200 code 504','502 code 0','503 code 503']){
+    let count=0;
+    const client=retryBusy({async chat(){count++;throw Error('OpenRouter failure '+status)}},async()=>{});
+    await assert.rejects(client.chat([],[],new AbortController().signal),/OpenRouter/);
+    assert.equal(count,2);
+  }
+});
+test('provider errors after dispatched tools retain evidence without recording a zero',()=>{
+  const {summary,personal}=require('../src/spud/metrics');
+  const row=summary({mode:'hunt',stopReason:'error',toolCalls:9,status:'finished',score:0,events:[{kind:'response',failed:true}]});
+  assert.equal(row.providerError,true);
+  assert.equal(row.score,null);
+  assert.equal(row.partialScore,0);
+  assert.deepEqual(personal([row]),[]);
+  const valid=summary({mode:'hunt',stopReason:'answered',toolCalls:9,status:'finished',score:0});
+  assert.equal(personal([valid])[0].score,0);
+});
 test('rate limit waits reuse the request within the same session and respect cancellation',async()=>{
   const waits=[],s=new AbortController();
   const client=retryBusy({async chat(){throw Error('OpenRouter failure 429 code 429')}},async n=>waits.push(n));

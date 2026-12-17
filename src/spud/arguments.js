@@ -100,7 +100,7 @@ function prepare(raw,tool,tools,loose=true){
   }
   if(loose){
     if(args.path){
-      const path=args.path.replaceAll('\\','/').replace(/^(?:\.\/)+/,'');
+      const path=args.path.replaceAll('\\','/').replace(/^\/tmp\/project\/(?=[^/])/,'').replace(/^(?:\.\/)+/,'');
       if(path!==args.path){notes.push('project path separators');args.path=path}
     }
     if(tool.name==='run_gate'&&args.gate){
@@ -135,6 +135,9 @@ function prepare(raw,tool,tools,loose=true){
   if(tool.name==='patch'&&args.old_str===undefined&&args.new_str!==undefined)
     throw Error('Missing string old_str. Read the file and include an exact anchor. For complete replacement use write_file with path and content.');
   for(const k of params.required||[])if(args[k]===undefined)throw invalid('Missing string '+k+'. Use '+fields.join(', '),k,'missing');
+  const choices=params.properties.gate?.enum;
+  if(choices&&!choices.includes(args.gate))
+    throw invalid('Choose one gate per call ('+choices.join(', ')+'). Example: {"gate":"stability","repeat":3}','gate','invalid');
   return {args,notes};
 }
 // Some providers serialize an entire batch as a tool_code envelope. Accept

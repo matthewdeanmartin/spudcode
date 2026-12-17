@@ -20,6 +20,18 @@ async function main(){
         stdin:'end',fixtures:{'sample.txt':'start'},expect:{stdout:{equals:'starta b;$(echo injected)end\n'}}});
       assert.equal(cli.assertion.state,'passed',cli.text);
       assert.ok(!tools.project.names.includes('sample.txt'));
+      const changes=await tools.execute('bash',{command:'echo changed > helper.py; rm broken.py; echo new > created.py; ln -s /etc/passwd link.py'});
+      assert.match(changes.text,/Temporary changes discarded/);
+      assert.deepEqual(Object.fromEntries(changes.discarded.map(c=>[c.path,c.action])),
+        {'helper.py':'modified','broken.py':'removed','created.py':'created'});
+      assert.equal(tools.project.read('helper.py'),'def say(s): print(s)');
+      tools.project.write('state.py','import sys\nif len(sys.argv)>1: open("state.txt","w").write(sys.stdin.read())\nelse: print(open("state.txt").read())');
+      const sequence=await tools.execute('run',{path:'state.py',steps:[
+        {argv:['save'],stdin:'value',expect:{exit:0}},{expect:{stdout:{equals:'value\n'}}}]});
+      assert.equal(sequence.assertion.state,'passed',sequence.text);
+      assert.equal(sequence.steps.length,2);
+      assert.equal((await tools.execute('run',{path:'state.py'})).ok,false);
+      await assert.rejects(tools.execute('run',{path:'state.py',argv:[],steps:[{}]}),/inside each step/);
       const reject=await tools.execute('bash',{command:'test -f sample.txt',expect:{exit:'nonzero',stdout:{empty:true}}});
       assert.equal(reject.assertion.state,'passed',reject.text);
       const mismatch=await tools.execute('bash',{command:'printf wrong',expect:{stdout:{empty:true}}});

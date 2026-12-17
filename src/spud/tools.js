@@ -83,16 +83,38 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
           files[file]=content;
         }
       }
-      const r=await worker.execute({project:files,...job},signal);
+      const {steps,...input}=job;
+      if(steps){
+        if(expect||job.argv!==undefined||job.stdin!==undefined)throw Error('Put argv, stdin and expect inside each step');
+        input.steps=steps.map(({argv,stdin})=>({argv,stdin}));
+      }
+      const r=await worker.execute({project:files,...input},signal);
+      const discarded=r.discarded;
+      const warning=discarded?.length?'\nTemporary changes discarded: '+discarded.map(c=>c.path+' ('+c.action+')').join(', ')+
+        (steps?'.':job.path?'. Use steps for state shared between invocations.':'. Save edits with write_file(path, content) or patch.'):'';
+      if(steps){
+        const results=steps.map((step,i)=>{
+          const output=r.steps?.[i]??{error:'Step did not run'};
+          const assertion=step.expect&&expectations.evaluate(step.expect,output);
+          const ok=assertion?assertion.state==='passed':output.status===0&&!output.error;
+          const text=['Step '+(i+1)+' · Exit '+(output.status??'unavailable'),assertion?.text,output.error,
+            clean([output.stdout,output.stderr].filter(Boolean).join('\n')).slice(-640)].filter(Boolean).join('\n');
+          return {ok,text,exit:output.status,assertion,execution:require('./feedback').evidence(output,step.stdin??'')};
+        });
+        const ok=results.every(s=>s.ok);
+        const state=ok?'passed':results.some(s=>s.assertion?.state==='failed'||(!s.ok&&!s.assertion&&Number.isInteger(s.exit)))?'failed':'inconclusive';
+        return {ok,steps:results,discarded,assertion:steps.some(s=>s.expect)?{state}:undefined,
+          text:results.map(s=>s.text).join('\n')+warning};
+      }
       const assertion=expect&&expectations.evaluate(expect,r);
       const ok=assertion?assertion.state==='passed':r.status===0&&!r.error;
       const text=require('./tap').relative(clean([r.stdout,r.stderr,r.error].filter(Boolean).join('\n').trim()));
-      return {ok,exit:r.status,assertion,execution:require('./feedback').evidence(r,job.stdin??''),
-        text:'Exit '+r.status+'\n'+(assertion?assertion.text+'\n':'')+(text.length>4096?'[Earlier output omitted]\n':'')+text.slice(-4096)};
+      return {ok,exit:r.status,assertion,discarded,execution:require('./feedback').evidence(r,job.stdin??''),
+        text:'Exit '+r.status+'\n'+(assertion?assertion.text+'\n':'')+(text.length>4096?'[Earlier output omitted]\n':'')+text.slice(-4096)+warning};
     }
-    add('run','Run a '+stack+' file in Docker',['path','stdin?','argv?','fixtures?','expect?'],(a,s)=>{
+    add('run','Run a '+stack+' file in Docker',['path','stdin?','argv?','fixtures?','expect?','steps?'],(a,s)=>{
       project.read(a.path);
-      return run({path:a.path,stdin:a.stdin,argv:a.argv,fixtures:a.fixtures,expect:a.expect},s);
+      return run({path:a.path,stdin:a.stdin,argv:a.argv,fixtures:a.fixtures,expect:a.expect,steps:a.steps},s);
     });
     for(const [name,title] of Object.entries(shells.engines)){
       add(name,'Run raw '+title+' source in command. No interpreter wrapper. Newlines OK. Fresh Linux snapshot. Optional stdin.',['command','stdin?',...(name==='bash'?['expect?']:[])],async(a,s)=>{
@@ -135,6 +157,8 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
           return {...require('./workflow').testReport(stack,output),transcript};
         },repeat,signal);
       }
+      if(!tools.get('run_gate').schema.function.parameters.properties.gate.enum.includes(a.gate))
+        throw Error('Choose one gate per call, e.g. {"gate":"stability","repeat":3}');
       if(a.repeat!==undefined)throw Error('repeat applies only to stability');
       if(a.gate==='examples'&&examples){
         const r=await examples(files,worker.execute,signal);
@@ -143,6 +167,7 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
       if(!contract||!['layout','syntax','tests'].includes(a.gate))throw Error(tools.get('run_gate').schema.function.description);
       return contract.check(files,worker.execute,signal,a.gate);
     });
+    tools.get('run_gate').schema.function.parameters.properties.gate.enum=contract?['layout','syntax','tests','stability']:['stability'];
     add('run_tests','Run profile tests in Docker',[],async(_,s)=>{
       if(contract)return contract.check(project.snapshot(),worker.execute,s);
       if(p.command)return run({command:p.command},s);
@@ -159,6 +184,9 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
     setExamples(probe){
       if(!worker||typeof probe!=='function')throw Error('Public example probe unavailable');
       examples=probe;
+      const gates=tools.get('run_gate').schema.function.parameters.properties.gate.enum;
+      if(gates.includes('examples'))return;
+      gates.push('examples');
       tools.get('run_gate').schema.function.description+=' Use examples to check behavior independently of authored tests.';
     },
     get commandTools(){return offered.slice()},

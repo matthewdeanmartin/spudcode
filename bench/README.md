@@ -1,5 +1,31 @@
 # SpudCode agent benchmark
 
+Reader v3 keeps nine checks and strengthens bookmark reload. The grader saves
+a page, then loads it from a different file with a different page size.
+Pass `'v2'` or `'v1'` as the sixth argument to `bench/cli.grade` to replay
+an earlier rubric. Password still uses v2. Compare scores within a rubric.
+
+OpenRouter benchmark turns retry one gateway failure (502, 503 or 504),
+including an error inside an HTTP 200 response. The existing investigation
+rate-limit policy still applies. Retries share the original deadline.
+A provider interruption leaves the recording available with a null score.
+Any partial grade stays separate from scored results.
+
+For a stateful CLI probe, use `run` with one script and up to five `steps`.
+The steps share a disposable project and one 12-second budget. Each can
+specify its own argv, stdin and expectation. The next tool call starts fresh.
+
+```json
+{
+  "path": "main.py",
+  "fixtures": {"a.txt": "alpha\nbeta\n", "b.txt": "gamma\ndelta\n"},
+  "steps": [
+    {"argv": ["a.txt", "--page", "2", "--size", "1", "--save", "home"], "expect": {"exit": 0}},
+    {"argv": ["b.txt", "--load", "home", "--size", "1"], "expect": {"stdout": {"equals": "2: delta\n"}}}
+  ]
+}
+```
+
 [Two-app results](results/spud-s9.md) cover tags spud-s7 and spud-s9.
 Use npm run bench:agent for dating and npm run bench:kiosk for the blog.
 To regenerate the metrics, run node bench/cohort-report.js with the three

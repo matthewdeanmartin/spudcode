@@ -52,6 +52,13 @@ async function main(){
     const good=await score(body);
     assert.equal(good.checks.length,9);
     assert.ok(good.passed,JSON.stringify(good));
+    if(app==='reader'){
+      const wrong=body.replace('if a.load: a.page','if a.load: a.file=Path("test book.txt"); a.page');
+      assert.equal((await grade(app,{'main.py':wrong},execute,undefined,false,'v2')).passed,true);
+      const current=await score(wrong);
+      assert.equal(current.rubric,'v3');
+      assert.deepEqual(current.checks.map(c=>c.passed),[true,true,true,true,true,true,true,false,true]);
+    }
     const empty=await score('raise SystemExit(1)');
     assert.equal(empty.checks.filter(c=>c.passed).length,0);
     const broken=await score(app==='reader'?body.replace("Path(__file__).with_name","Path"):body.replace('if c not in a.exclude','').replace("print(''.join(out))","print('!' if a.exclude else ''.join(out))"));

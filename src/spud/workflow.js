@@ -175,7 +175,7 @@ class Workflow{
         record.text=next[record.gate]+' '+record.text;
       }
       const retry=finish&&this.retries++<2&&(this.lastFailure!==hash||
-        (missedInvocation&&record.gate==='scaffold'));
+        missedInvocation);
       if(finish)this.lastFailure=hash;
       this.move(!finish||retry?'work':'deliver');
       record.retry=retry;

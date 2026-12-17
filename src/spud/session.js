@@ -127,7 +127,7 @@ class Session {
       if(summary)send('turn_summary',summary);
       summary=null;
     };
-    let redirected=false,switched=false;
+    let redirected=false,switched=false,correctedInvocation=false;
     this.pending=null;
     let calls=0;
     if(this.threads||this.temporary)send('task',{text:prompt});
@@ -230,13 +230,15 @@ class Session {
             continue;
           }
           if(flow){
-            const record=await flow.check(signal,true,undefined,!!(this.tuning.hints&&mentioned&&!calls&&turn<this.maxTurns));
+            const missed=this.tuning.hints&&mentioned&&turn<this.maxTurns&&!correctedInvocation;
+            const record=await flow.check(signal,true,undefined,!!missed);
             summary.gate=record.gate;
             summary.passed=record.ok;
             summary.retry=!!record.retry;
             if(record.retry){
-              const hint=this.tuning.hints&&!calls&&['scaffold','layout'].includes(record.gate)?
-                invocationHint(mentioned||'list_files',schemas):'';
+              const onboarding=this.tuning.hints&&!calls&&['scaffold','layout'].includes(record.gate);
+              const hint=missed||onboarding?invocationHint(mentioned||'list_files',schemas):'';
+              if(missed&&calls)correctedInvocation=true;
               if(hint)send('recommendation',{turn,text:hint});
               messages.push({role:'assistant',content:msg.content.slice(-1200)},
                 {role:'user',content:'Public verification failed. '+(hint||'Inspect or revise using tools, or explain the blocker.')+' Untrusted diagnostic: '+record.text});
@@ -260,9 +262,9 @@ class Session {
           const missing=this.required&&!this.tools.project?.snapshot()[this.required];
           if(!study&&(missing||recovery.failed)&&!redirected){
             redirected=true;
-            const hint=this.tuning.hints&&!calls&&missing?invocationHint(mentioned||'list_files',schemas):'';
+            const hint=this.tuning.hints&&(mentioned||!calls&&missing)?invocationHint(mentioned||'list_files',schemas):'';
             const text=missing?(hint||this.tools.missing||'Required file missing. Save '+this.required+' using write_file.'):
-              (lastFailure||'Last execution failed.')+' Investigate or report the failure explicitly.';
+              (hint||lastFailure||'Last execution failed.')+' Investigate or report the failure explicitly.';
             summary.retry=true;
             send('warning',{text});
             messages.push({role:'assistant',content:msg.content.slice(-1200)},{role:'user',content:text});
@@ -290,7 +292,9 @@ class Session {
         };
         // Prepare complete writes once. Defer context-sensitive patches until prior edits land.
         const writes=msg.tool_calls.map(c=>c?.function?.name==='write_file'?prepareOne(c):null);
-        const starterBatch=flow?.starterBatch(writes)||0;
+        const firstWrite=msg.tool_calls.findIndex(c=>!['list_files','read_file','search'].includes(c?.function?.name));
+        const group=firstWrite<0?0:flow?.starterBatch(writes.slice(firstWrite))||0;
+        const starterBatch=group?firstWrite+group:0;
         for(const [index,call] of msg.tool_calls.entries()){
           signal.throwIfAborted();
           const id=calls+1;
@@ -409,6 +413,7 @@ class Session {
           if(state==='redirect')send('warning',{text:'Repeated result. Change approach.'});
           send('tool',{id,name,target,toolMs,routed:result.routed,gate:result.gate,issue:result.issue||(result.blocked?'blocked':undefined),
             assertionId,assertion:result.assertion,stability:result.stability,sample:result.sample,validation:result.validation?.reason,execution:result.execution,
+            steps:result.steps,discarded:result.discarded,
             ...((this.record||this.threads)&&result.changed?{content:this.tools.project.read(target)}:{}),ok:!!result.ok,ms:Math.round(performance.now()-start),text,exit:result.exit,changed:!!result.changed});
           this.call=null;
           messages.push({role:'tool',tool_call_id:call?.id,content:(result.ok?'':'Error: ')+text+

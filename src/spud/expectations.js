@@ -10,9 +10,27 @@ const properties={
         empty:{type:'boolean'},equals:text,contains:text,lines:{type:'integer',minimum:0}
       }}},minProperties:1}
 };
+// Reuse the validation rules without repeating the top-level help text.
+const stepFields={stdin:text};
+for(const field of ['argv','expect']){
+  const {description,...rules}=properties[field];
+  stepFields[field]=rules;
+}
+properties.steps={type:'array',minItems:1,maxItems:5,description:'Same script and temporary files. Move argv, stdin and expect into steps.',
+  items:{type:'object',additionalProperties:false,properties:stepFields}};
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 function validate(field,value){
-  if(field==='argv'){
+  if(field==='steps'){
+    if(!Array.isArray(value)||!value.length||value.length>5||Buffer.byteLength(JSON.stringify(value))>65536)
+      throw Error('Use 1–5 steps, 64 KiB total');
+    for(const step of value){
+      if(!object(step))throw Error('Expected a step object');
+      for(const [name,v] of Object.entries(step)){
+        if(name==='argv'||name==='expect')validate(name,v);
+        else if(name!=='stdin'||typeof v!=='string')throw Error('Each step accepts only argv, stdin (text) and expect');
+      }
+    }
+  }else if(field==='argv'){
     if(!Array.isArray(value)||value.length>64||value.some(x=>typeof x!=='string'||x.includes('\0'))||
       Buffer.byteLength(JSON.stringify(value))>16384)throw Error('argv requires up to 64 strings, 16 KiB total');
   }else if(field==='fixtures'){
