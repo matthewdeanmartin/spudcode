@@ -24,6 +24,33 @@ test('each candidate gets both tool menus on exactly the supported contracts',()
   assert.throws(()=>create('reader','wasm'));
   assert.throws(()=>create('missing','web'));
 });
+
+test('function guidance and read-only investigation expose the same examples without editing files',async()=>{
+  const {Session}=require('../src/spud/session');
+  for(const target of ['web','python','wasm','docker']){
+    const spec={prompt:'Compute a sum',examples:[[[1,2,3],6],[[2,3,4],9]]};
+    const app=create('custom',target,undefined,spec);
+    const tools=toolbox(app,async job=>job.inputs.map(row=>row.reduce((a,b)=>a+b)));
+    const before=app.project.snapshot();
+    const seen=[];
+    const model={id:'practice',connect:async()=>'practice',chat:async(messages,schemas)=>{
+      seen.push(structuredClone(messages));
+      const names=schemas.map(s=>s.function.name);
+      assert.ok(names.includes('read_project_spec'));
+      assert.ok(!names.includes('write_file'));
+      return {message:seen.length===1?{role:'assistant',tool_calls:[{id:'examples',type:'function',
+        function:{name:'read_project_spec',arguments:'{}'}}]}:{role:'assistant',content:'There are two examples.'}};
+    }};
+    const session=new Session({tools,model,strategy:'investigate'});
+    await session.run('Do you see the examples?');
+    assert.equal(seen.length,2);
+    assert.match(seen[0][0].content,/Compute a sum/);
+    assert.match(seen[1].at(-1).content,/Input: \[2,3,4\] → Expected output: 9/);
+    session.setStrategy('guided');
+    assert.match(session.systemPrompt(),/Expected output: 9/);
+    assert.deepEqual(app.project.snapshot(),before);
+  }
+});
 test('nine independent checks per applet and a working calculator reference',async()=>{
   for(const task of Object.keys(tasks)){
     const rows=await grade(task,async inputs=>inputs.map(()=>null));

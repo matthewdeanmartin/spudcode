@@ -120,6 +120,7 @@ class Library{
       }else if(threads.current.requestedStrategy==='investigate'&&session.canInvestigate){
         session.setStrategy('investigate');delete threads.current.requestedStrategy;
       }else if(saved?.strategy==='tdd'&&session.supportsTdd||saved?.strategy==='investigate'&&session.canInvestigate||saved?.strategy==='guided')session.setStrategy(saved.strategy);
+      else if(!saved&&session.runtime?.task==='custom')session.setStrategy(session.options.workflow||'guided');
       if(!notes)return;
       notes.clear();
       for(const [key,value] of (threads.current.notes||[]).slice(0,16)){
@@ -183,9 +184,10 @@ class Library{
     session.diskToken=()=>token;
     session.updateMetadata=changes=>{
       if(session.active||session.detached||session.saveError)throw Error('Project busy or not saved');
-      const previous={environment:session.environment,options:session.options,candidates:session.candidates};
+      const previous={environment:session.environment,options:session.options,candidates:session.candidates,runtime:session.runtime};
+      const checkpoint=threads.current.checkpoint;
       try{Object.assign(session,changes);persist.call(this)}
-      catch(e){Object.assign(session,previous);throw e}
+      catch(e){Object.assign(session,previous);threads.current.checkpoint=checkpoint;throw e}
       if(session.options.teach!=null)session.tools.teach=session.options.teach;
     };
     session.persist=()=>{

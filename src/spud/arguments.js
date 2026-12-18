@@ -172,7 +172,7 @@ function projectCalls(content,schemas,{expected=false,engine}={}){
       const {function:name,...fields}=item;
       if(typeof name!=='string')return;
       const allowed=engine&&expected?[engine,'submit','read_file','list_files']:
-        ['write_file','patch','run_tests','run_gate','read_file','list_files'];
+        ['write_file','patch','run_tests','run_gate','read_file','list_files','read_project_spec'];
       if(!allowed.includes(name))return;
       const schema=schemas.find(s=>s.function.name===name)?.function;
       if(!schema?.parameters)return;

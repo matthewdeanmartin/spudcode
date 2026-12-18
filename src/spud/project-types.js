@@ -70,6 +70,9 @@ async function prepare(mode,p,shell){
   const app=Applets.create(r.task,r.target,undefined,r.spec);
   const docker=env==='sandbox'&&r.target==='docker';
   const execute=docker?await require('../../bench/applets').docker():async()=>{throw Error('Execution requires the browser workspace')};
+  return bind(app,r,execute,env,docker);
+}
+function bind(app,r,execute,env,docker){
   const tools=Applets.toolbox(app,execute,['bash','probes'].includes(r.shell),r.shell==='probes',{inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision'});
   if(env==='workspace'){
     tools.schemas=tools.schemas.filter(s=>!['bash','run_tests'].includes(s.function.name));
@@ -80,7 +83,17 @@ async function prepare(mode,p,shell){
     };
     tools.brief=app.signature+' Edit only. No execution or checks available.';
   }
+  // The session, undo stack and autosave all share this file tree. Rebind
+  // only the prompt and test closures when a function's examples change.
+  if(r.task==='custom')tools.withSpec=spec=>{
+    const next=Applets.create('custom',r.target,undefined,spec);
+    return bind({...next,project:app.project},{...r,spec},execute,env,docker);
+  };
   return {...tools,runtime:r,docker,shell:r.shell};
+}
+function functionWorkflow(value='guided'){
+  if(!['guided','investigate'].includes(value))throw Error('Choose Guided checks or Investigate for a function project.');
+  return value;
 }
 function creation(input,mode){
   const t=list(mode).find(t=>t.id===input.id);
@@ -89,7 +102,8 @@ function creation(input,mode){
   const env=input.environment||(!t.available&&t.editable?'workspace':t.env);
   if(!(env===t.env&&t.available||env==='workspace'&&t.editable))throw Error('This project environment is unavailable');
   const p={template:t.id,environment:{workspace:'edit',sandbox:'docker',browser:'browser',conversation:'conversation'}[env],options:{editOnly:env==='workspace'}};
+  if(t.spec)p.options.workflow=functionWorkflow(input.workflow);
   if(t.target)p.runtime=runtime(t.target,t.task||input.task||'custom',t.task?undefined:input.spec||t.spec,input.shell||(t.target==='page'?'ui':'tools'));
   return p;
 }
-module.exports={extras,fullInstall,templateId,list,creation,prepare,execution,runtime};
+module.exports={functionWorkflow,extras,fullInstall,templateId,list,creation,prepare,execution,runtime};

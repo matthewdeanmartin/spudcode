@@ -1,13 +1,57 @@
 'use strict';
+// Keep JSON values typed. A string like "42" is different from the number 42.
+function functionDraft(spec,workflow='guided',json=false){
+  const rows=spec.examples.map(([input,output])=>[JSON.stringify(input),JSON.stringify(output)]);
+  return {prompt:spec.prompt,workflow,rows,json,raw:JSON.stringify(spec.examples),error:''};
+}
+function readFunction(d){
+  function parse(value,label){
+    try{return JSON.parse(value)}catch{throw Error(label+' must be valid JSON. Put quotes around strings.')}
+  }
+  const examples=d.json?parse(d.raw,'Examples'):d.rows.map(([input,output],i)=>[
+    parse(input,'Input '+(i+1)),parse(output,'Expected output '+(i+1))
+  ]);
+  if(!Array.isArray(examples)||!examples.length||examples.some(row=>!Array.isArray(row)||row.length!==2))
+    throw Error('Provide at least one pair of input and expected output, such as [[2,4]].');
+  return {prompt:d.prompt,examples};
+}
+function functionFields(d,target){
+  function toggle(){
+    try{
+      const {examples}=readFunction(d);
+      Object.assign(d,functionDraft({prompt:d.prompt,examples},d.workflow,!d.json));
+    }catch(e){d.error=e.message}
+  }
+  return h('div',{class:'functionFields'},[
+    h('label',['Function task',h('textarea',{rows:2,value:d.prompt,onInput:e=>d.prompt=e.target.value})]),
+    h('div',{class:'toolPanel'},[h('strong','Examples'),
+      button(d.json?'Edit as rows':'Edit as JSON',toggle,false,'usa-button--unstyled')]),
+    h('small',target==='wasm'?'Each input is an array of three 32-bit integers. The output is one 32-bit integer.':
+      'Use JSON values. Put quotes around text, such as "hello".'),
+    d.json?h('textarea',{'aria-label':'Examples · JSON pairs of input and expected result',rows:3,value:d.raw,onInput:e=>d.raw=e.target.value}):[
+      h('div',{class:'pairRow'},[h('strong','Input'),h('strong','Expected output')]),
+      ...d.rows.map((row,i)=>h('div',{class:'pairRow'},[
+        ...row.map((value,k)=>h('input',{'aria-label':(k?'Expected output ':'Input ')+(i+1),value,onInput:e=>row[k]=e.target.value})),
+        h('button',{type:'button','aria-label':'Remove example '+(i+1),disabled:d.rows.length===1,onClick:()=>d.rows.splice(i,1)},'Remove')
+      ])),
+      button('Add example',()=>d.rows.push(['','']),false,'usa-button--unstyled')
+    ],
+    d.error?h('p',{class:'error',role:'alert'},d.error):null,
+    h('label',['Workflow for new sessions',h('select',{value:d.workflow,onChange:e=>d.workflow=e.target.value},[
+      h('option',{value:'guided'},'Guided checks'),h('option',{value:'investigate'},'Investigate · no saved edits')
+    ])]),
+    h('small',d.workflow==='investigate'?'The agent can inspect the task and files without saving edits.':
+      'The agent can edit files and run the examples. Test first requires a Docker project with a test file.')
+  ]);
+}
 const NewProject={setup(){
   const all=ref([]),selected=ref(null),filter=ref(''),env=ref(destination.value.params.env==='browser'?'browser':'all'),language=ref(''),name=ref(''),shell=ref('tools');
-  const prompt=ref(''),examples=ref(''),error=ref(''),busy=ref(false),editing=ref(false);
+  const draft=ref(null),error=ref(''),busy=ref(false),editing=ref(false);
   const choose=t=>{
     selected.value=t;error.value='';
     editing.value=!!t?.editable&&(!t.available||env.value==='workspace');
     shell.value=t?.target==='page'?'ui':'tools';
-    prompt.value=t?.spec?.prompt||'';
-    examples.value=JSON.stringify(t?.spec?.examples);
+    draft.value=t?.spec?functionDraft(t.spec,'guided',true):null;
   };
   const visible=Vue.computed(()=>all.value.filter(t=>
     (env.value==='all'||env.value===t.env||env.value==='workspace'&&t.editable)&&
@@ -21,10 +65,10 @@ const NewProject={setup(){
     busy.value=true;error.value='';
     const t=selected.value;
     try{
-      const spec=t.spec?{prompt:prompt.value,examples:JSON.parse(examples.value)}:undefined;
-      await api('switch',{id:t.id,name:name.value.trim(),environment:editing.value?'workspace':t.env,spec,shell:shell.value});
+      const spec=t.spec?readFunction(draft.value):undefined;
+      await api('switch',{id:t.id,name:name.value.trim(),environment:editing.value?'workspace':t.env,spec,workflow:draft.value?.workflow,shell:shell.value});
       await refreshContext();go('workspace');
-    }catch(e){error.value=e instanceof SyntaxError?'Provide JSON pairs of input and expected output.':e.message}
+    }catch(e){error.value=e.message}
     finally{busy.value=false}
   }
   function detail(t){
@@ -40,10 +84,7 @@ const NewProject={setup(){
         ...t.target!=='docker'?[['probes','Bash with Python and JavaScript snippets']]:[],
         ...t.target==='page'?[['ui','Layout inspection'],['vision','Layout inspection with screenshots']]:[]]):null,
       shell.value==='vision'?h('p','Inspection sends screenshots to the selected model. Choose one that accepts images.'):null,
-      t.spec?[
-        h('label',['Function task',h('textarea',{rows:2,value:prompt.value,onInput:e=>prompt.value=e.target.value})]),
-        h('label',['Examples · JSON pairs of input and expected result',h('input',{value:examples.value,onInput:e=>examples.value=e.target.value})])
-      ]:null,
+      t.spec?functionFields(draft.value,t.target):null,
       h('label',{for:'new-name'},'Project name'),
       h('input',{id:'new-name',value:name.value,maxlength:60,onInput:e=>name.value=e.target.value}),
       button('Create project',create,busy.value||!name.value.trim()||!t.available&&!edit),

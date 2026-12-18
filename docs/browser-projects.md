@@ -11,6 +11,8 @@ Start `make web` and choose **In browser**, or open **Projects → New project**
 
 You can start directly with your own task. For a benchmark-first workflow, choose **Continue as project** on a recorded attempt with a submission. The [continuation guide](./projects.md#keep-a-benchmark-solution) explains which context can be restored.
 
+For a function project, [edit the task and examples](./projects.md#task-and-examples) from Workspace. Your next session receives them automatically.
+
 ## Choose a project type
 
 | Type | Editable files | What runs |

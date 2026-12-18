@@ -53,6 +53,7 @@ async function main(){
     await p.locator('#task').fill('Now include sales tax.');
     await click('Send task');
     await p.getByText(/All finished 4/).first().waitFor();
+    assert.ok(library.read('Followup').threads.items[0].history.some(m=>m.content==='Now include sales tax.'));
     assert.ok(requests[3].some(m=>m.role==='user'&&m.content==='Double the number.'));
     server.close();server=await launch();await p.goto(server.url);
     await p.locator('.recordRow').filter({hasText:'Followup'}).getByRole('button').click();
@@ -108,6 +109,54 @@ async function main(){
       await p.locator('.projectPicker select').selectOption('Website');
       await p.locator('.execution').filter({hasText:'In browser'}).waitFor();
     }
+    // A real browser turn after a process restart must see the saved spec,
+    // even in a fresh read-only session with no conversation history.
+    await p.getByRole('navigation',{name:'Main'}).getByText('Projects',{exact:true}).click();
+    await click('New project');
+    await p.locator('.typeList button').filter({hasText:'JavaScript function'}).click();
+    await p.getByLabel('Function task').fill('Compute a quote.');
+    await p.getByLabel('Examples · JSON').fill('[[17,34],[20,40]]');
+    await p.fill('#new-name','Quotes');
+    await click('Create project');
+    await p.getByText('17 → 34').waitFor();
+    await p.fill('#task','What examples are in the project?');
+    await click('Send task');
+    await p.getByText(/All finished 8/).first().waitFor();
+    assert.match(requests.at(-1)[0].content,/Input: 17 → Expected output: 34/);
+    const snapshot=library.read('Quotes');
+    await p.getByText('Task & examples (2)').click();
+    await p.getByLabel('Expected output 1').fill('invalid');
+    await click('Save task & examples');
+    await p.getByRole('alert').filter({hasText:'valid JSON'}).waitFor();
+    assert.equal(library.read('Quotes').token,snapshot.token);
+    await p.getByLabel('Function task').fill('Compute the updated quote.');
+    await p.getByLabel('Expected output 1').fill('51');
+    await p.getByLabel('Expected output 2').fill('60');
+    await click('Add example');
+    await p.getByLabel('Input 3').fill('7');
+    await p.getByLabel('Expected output 3').fill('21');
+    await p.getByLabel('Workflow for new sessions').selectOption('investigate');
+    await click('Save task & examples');
+    await p.getByText(/All sessions use the new examples/).waitFor();
+    const updated=library.read('Quotes');
+    assert.deepEqual(updated.files,snapshot.files);
+    assert.deepEqual(updated.threads.items[0].artifact,snapshot.threads.items[0].artifact);
+    await click('Open workspace');
+    assert.equal(await p.getByLabel('Workflow',{exact:true}).inputValue(),'guided');
+    await click('Run checks');
+    await p.getByText('Expected [51,60,21] got').first().waitFor();
+    server.close();server=await launch();await p.goto(server.url);
+    await p.locator('.recordRow').filter({hasText:'Quotes'}).getByRole('button').click();
+    p.once('dialog',d=>d.accept('Review'));
+    await click('New session');
+    await p.getByText('7 → 21').waitFor();
+    assert.equal(await p.getByLabel('Workflow',{exact:true}).inputValue(),'investigate');
+    await p.fill('#task','Do you see my input/output pairs?');
+    await click('Send task');
+    await p.getByText(/All finished 9/).first().waitFor();
+    assert.match(requests.at(-1)[0].content,/Compute the updated quote/);
+    assert.match(requests.at(-1)[0].content,/Input: 7 → Expected output: 21/);
+    assert.doesNotMatch(JSON.stringify(requests.at(-1)),/What examples are in the project/);
     assert.deepEqual(errors,[]);
     console.log('Catalog, browser-only session and checks, v2 continuation, restart, history and file editing passed.');
   }catch(e){console.error(errors,(await p.locator('body').innerText()).slice(-980));throw e}

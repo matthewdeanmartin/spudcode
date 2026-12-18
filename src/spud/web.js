@@ -292,11 +292,23 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
           return json(200,{});
         }finally{changing=false}
       }
-      if(['/project-settings','/project-prompt'].includes(req.url)&&library){
+      if(['/project-settings','/project-prompt','/project-spec'].includes(req.url)&&library){
         const saved=library.read(input.name);
         if(saved.name!==input.name||input.token!==saved.token)throw Error('Project changed. Reopen the project before editing settings.');
-        const options=records.options(input.options);
         const live=saved.name===session.name;
+        if(req.url==='/project-spec'){
+          if(saved.runtime?.task!=='custom')throw Error('Only custom function projects have editable examples.');
+          const {target,shell}=saved.runtime;
+          const spec={prompt:input.spec?.prompt,examples:input.spec?.examples};
+          const runtime=types.runtime(target,'custom',spec,shell);
+          const options={...saved.options,workflow:types.functionWorkflow(input.workflow)};
+          const next=live?tools.withSpec(spec):null;
+          records.update(library,session,saved,{runtime,options});
+          if(next)session.tools=tools=next;
+          return json(200,{});
+        }
+        const options=records.options(input.options);
+        if(saved.options?.workflow)options.workflow=saved.options.workflow;
         if(req.url==='/project-prompt'){
           const source=live?tools:await types.prepare('workspace',saved,selectedShell);
           if(!live)source.project.replace(saved.files);
@@ -372,7 +384,8 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
           const saved=input.open?library.read(input.name):null;
           const config=saved||types.creation(input,mode);
           const next=await types.prepare(mode,config,selectedShell);
-          const nextSession=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback,temporary:true});
+          const nextSession=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback,temporary:true,
+            strategy:config.options?.workflow});
           nextSession.environment=config.environment;
           nextSession.options=config.options||{};
           library.attach(nextSession,input.name,saved);

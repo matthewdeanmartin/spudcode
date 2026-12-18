@@ -57,6 +57,43 @@ test('candidate keeps benchmark evidence and never replaces active files, revisi
   assert.equal(library.read(name).candidates.length,2);
 });
 
+test('project examples follow every session while the workflow can differ per session',async t=>{
+  const {ok,post,library}=await fixture(t);
+  const project='Pricing';
+  await ok('switch',{id:'applet-web',name:project,workflow:'investigate'});
+  const before=library.read(project);
+  const spec={prompt:'Price an order',examples:[[{units:2},14],['free',0]]};
+  const input={name:project,token:before.token,spec,workflow:'guided'};
+  assert.equal((await ok('state')).strategy,'investigate');
+  assert.equal((await post('project-spec',{...input,workflow:'tdd'})).ok,false);
+  assert.equal((await post('project-spec',{...input,spec:{...spec,examples:[[1]]}})).ok,false);
+  assert.equal(library.read(project).token,before.token);
+  await ok('project-spec',input);
+  assert.equal((await post('project-spec',input)).ok,false);
+  const saved=library.read(project);
+  assert.deepEqual(saved.runtime.spec,spec);
+  assert.deepEqual(saved.files,before.files);
+  const {preview}=await ok('project-prompt',{name:project,token:saved.token,options:{}});
+  assert.match(preview,/Price an order/);
+  assert.match(preview,/Input: "free" → Expected output: 0/);
+  assert.equal((await ok('state')).strategy,'investigate');
+  await ok('thread',{op:'new',title:'Implement',name:project,active:1});
+  assert.equal((await ok('state')).strategy,'guided');
+  await ok('thread',{op:'open',id:1,name:project,active:2});
+  assert.equal((await ok('state')).strategy,'investigate');
+  const turn=await ok('browser-start',{name:project,active:1,provider:'local',selected:first,endpoint});
+  assert.deepEqual(turn.runtime.spec,spec);
+  assert.equal((await post('project-spec',{...input,token:library.read(project).token})).ok,false);
+  await ok('browser-abort',{id:turn.id});
+  await ok('switch',{name,open:true});
+  const revised={prompt:'Revised price',examples:[[3,42]]};
+  await ok('project-spec',{...input,token:library.read(project).token,spec:revised});
+  assert.equal((await ok('state')).name,name);
+  await ok('switch',{name:project,open:true});
+  assert.deepEqual((await ok('state')).runtime.spec,revised);
+  assert.equal((await post('project-spec',{...input,name,token:library.read(name).token})).ok,false);
+});
+
 test('interactive forms keep their starter identity through reopen and recovery',async t=>{
   const {library,ok}=await fixture(t);
   const {items}=await ok('project-types');

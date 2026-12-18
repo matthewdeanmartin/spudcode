@@ -49,7 +49,7 @@ async function browserTurn(s,task,controller,notify){
       return runner.execute({...job,target:r.target,snippets:r.shell==='probes'},abort);
     }
     const tools=Applets.toolbox(app,execute,['bash','probes'].includes(r.shell),r.shell==='probes',{inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision'});
-    tools.brief+=' Original task: '+app.prompt;
+    if(!tools.projectSpec)tools.brief+=' Original task: '+app.prompt;
     const model={id:s.model,provider:s.provider,graniteTps:start.graniteTps,connect:async()=>s.model,
       chat:(messages,tools,abort)=>request(prefix+'browser-chat',{id,messages,tools,events:events.splice(0)},null,abort)};
     const session=new SpudHarness.Session({model,tools,temporary:true,record:true,inspect:true,sink:event,

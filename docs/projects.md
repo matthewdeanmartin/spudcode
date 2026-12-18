@@ -27,6 +27,18 @@ Select a project name to open its overview. **Open workspace** continues its act
 - **Models** offers a preferred provider and model. The picker beside the prompt shows a saved session choice first, then the project preference, then the running model. Confirm a provider change with **Use model** or select **Keep current**. The running workspace is shared by tabs. The overview shows the last recorded model separately.
 - **Execution** shows the project's environment. Browser projects keep their browser runtime. On a Docker server, you can restrict a project to editing only. A server started in edit-only mode cannot enable Docker commands from this menu.
 
+## Task and examples
+
+Custom JavaScript, Python, WebAssembly and Docker Python functions keep a task and a set of input/output examples with the project. A benchmark is optional. The same examples guide the agent and supply the expected values for **Run checks**.
+
+1. Open **Task & examples** on the workspace toolbar or the project's overview. Edit individual rows or use **Edit as JSON** to paste multiple pairs. For a doubling function, try `[[2,4],[7,14]]`. For a function that takes an array, try `[[[1,2,3],6]]`. Strings need JSON quotes.
+2. Choose **Workflow for new sessions**. Guided checks lets the agent edit and test. Investigate lets it inspect the project without saving edits. Test first requires a compatible Docker template with a separate test file.
+3. Save and return to Workspace. **Workflow** in the toolbar changes just the current session. **Run checks** tests the current files against the new examples. Changing examples leaves the files and previous recordings intact.
+
+Each new session starts with the saved task and examples, even when the conversation is empty. The model receives them with each request and can call `read_project_spec`. If it overlooks a pair, open **X-ray** and inspect the model input, or ask it to read the project spec. Examples are visible to the selected provider, so avoid sensitive inputs.
+
+[Watch a change to the examples and workflow](./tour.md#examples).
+
 ## Keep a benchmark solution
 
 Choose **Continue as project** in Benchmarks or Session viewer. The new project opens in Workspace with the submission as working files. For example, follow a meeting calculator attempt with “Now include sales tax.” The original grade and recording stay unchanged. Review the offered model before sending a follow-up.

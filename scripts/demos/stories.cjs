@@ -57,6 +57,13 @@ story('python','Double a number with Python','Start a Python applet. Ask for a f
 story('wasm','Add three integers with WebAssembly','Start a WebAssembly function. Ask for an exported main function in WAT. Run it on [5,6,7] and check for 18. The three inputs and the output are 32-bit integers.',[
   project('applet-wasm','Add three'),ask('Add the three integers in app.wat.'),run('[5,6,7]','18')
 ]);
+story('examples','Change examples and start a new session','Open Task & examples in a JavaScript function project. Add 7 as input and 14 as expected output. Select Investigate for new sessions, save and return to Workspace. Start a new session. The examples appear before your first message and the workflow now allows inspection without edits.',[
+  project(web,'Double'),click('a:has-text("Task & examples")'),button('Add example'),
+  fill('[aria-label="Input 2"]','7'),fill('[aria-label="Expected output 2"]','14'),
+  select('.functionFields select','investigate'),button('Save task & examples'),wait('text=Saved. All sessions'),
+  button('Open workspace'),js("window.prompt=()=> 'Review examples'"),button('New session'),
+  wait('.taskSummary code:text-is("7 → 14")'),wait('select[aria-label="Workflow"] option[value="investigate"]:checked >> xpath=..')
+]);
 story('repair','Fix a failing JavaScript example','Start a JavaScript function with the default example. Run checks before editing. Ask for the missing implementation and rerun checks. The example 2 → 4 should now pass.',[
   project(web),button('Run checks'),wait('text=Expected'),pause(1),ask('Fix main so that 2 becomes 4 by doubling the input.'),button('Run checks'),wait('text=Public examples passed')
 ]);

@@ -2,7 +2,7 @@
 const fs=require('node:fs'),stories=require('./stories.cjs');
 const sections=[
   ['First steps',['practice','startup','template','ollama','tip']],
-  ['Build and test',['python','wasm','docker','repair','workflow','job']],
+  ['Build and test',['python','wasm','docker','examples','repair','workflow','job']],
   ['Work on a project',['edit','undo','sessions','instructions','switch','harness']],
   ['Develop from benchmarks',['challenge','compare','failure','xray','continue','candidates']],
   ['Preview and share',['phone','export','replay']]

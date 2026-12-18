@@ -658,7 +658,9 @@ pages.workspace={setup(){
     const input=attachment.value?'Focus file: '+attachment.value+'\n'+text.value:text.value;
     try{
       await browserTurn(state.value,check?null:input,controller,e=>{
-        if(['request','runtime','tool','error','answer'].includes(e.kind))
+        // Only display the final answer from the committed transcript after browser-save.
+        if(e.kind==='answer')browserStatus.value='Saving session…';
+        else if(['request','runtime','tool','error'].includes(e.kind))
           browserStatus.value=[e.name,e.text].filter(Boolean).join(' · ').slice(0,180);
       });
       if(!check){text.value='';attachment.value=''}
@@ -716,6 +718,7 @@ pages.workspace={setup(){
           conversations(s,busy),
           events.length?button('X-ray',()=>inspect(s.active),false,'usa-button--outline'):null,
           events.length?h('label',[h('input',{type:'checkbox',checked:follow.value,onChange:e=>{follow.value=e.target.checked;if(e.target.checked)latest()}}),' Follow']):null,
+          s.runtime?.task==='custom'?link('projects/'+encodeURIComponent(s.name)+'?tab=task','Task & examples ('+s.runtime.spec.examples.length+')'):null,
           (s.tdd||s.investigate)?h('label',['Workflow ',h('select',{'aria-label':'Workflow',value:s.strategy,disabled:busy,onChange:e=>{
             const strategy=e.target.value;
             action(async()=>{await api('strategy',{strategy,name:s.name,active:s.active});s.strategy=strategy});
@@ -737,7 +740,11 @@ pages.workspace={setup(){
             !s.name&&s.library?h(SaveWork,{state:s,disabled:busy}):null
           ]):null,
           inspection.value?h(Inspector,{data:inspection.value,source:inspection.value.source,onClose:()=>inspection.value=null}):null,
-          s.runtime&&!events.length?h('p',s.runtime.spec?.prompt||Applets.tasks[s.runtime.task]?.prompt||'Describe the website you want to build.'):s.chat?h('p','Session Project · Conversation only. No files, tools or automated checks.'):focused?null:chooser(s,busy),
+          s.runtime&&!events.length?h('div',{class:'taskSummary'},[
+            h('p',s.runtime.spec?.prompt||Applets.tasks[s.runtime.task]?.prompt||'Describe the website you want to build.'),
+            ...s.runtime.spec?.examples.slice(0,3).map(([input,output])=>h('code',JSON.stringify(input)+' → '+JSON.stringify(output)))||[],
+            s.runtime.spec?.examples.length>3?h('small','See Task & examples for all '+s.runtime.spec.examples.length+' pairs.'):null
+          ]):s.chat?h('p','Session Project · Conversation only. No files, tools or automated checks.'):focused?null:chooser(s,busy),
           h('div',{class:'log',ref:log,'aria-live':'polite'},[
             (s.active||s.tempId)&&events[0]?.seq>1?button('Load earlier messages',earlier,loadingHistory.value):null,
             ...transcriptRows(events,full.value),

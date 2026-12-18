@@ -1,7 +1,7 @@
 'use strict';
 const {lines}=require('./explore');
 const {engines,brief}=require('./shells');
-const readers=['list_files','read_file','search'];
+const readers=['list_files','read_file','search','read_project_spec'];
 function permitted(name){return readers.includes(name)||Object.hasOwn(engines,name)}
 function instructions(tools){
   const commands=tools.schemas.map(t=>t.function.name).filter(n=>Object.hasOwn(engines,n));

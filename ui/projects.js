@@ -47,11 +47,12 @@ const SaveWork={props:['state','disabled'],setup(props){
 const ProjectSummary={setup(){
   const entry=destination.value,name=entry.project,data=ref(null),error=ref(''),message=ref(''),preview=ref(null),working=ref(false);
   const path='projects/'+encodeURIComponent(name);
-  const tab=!demoSite&&['instructions','execution','models'].includes(entry.params.tab)?entry.params.tab:'overview';
-  const options=ref({}),usePreferred=ref(false);
+  const tab=!demoSite&&['task','instructions','execution','models'].includes(entry.params.tab)?entry.params.tab:'overview';
+  const draft=ref(null),options=ref({}),usePreferred=ref(false);
   const reload=async()=>{
     const item=await api('project',{name});
     data.value=item;
+    if(item.runtime?.task==='custom')draft.value=functionDraft(item.runtime.spec,item.options?.workflow);
     options.value={teach:!!item.options?.teach,instructions:item.options?.instructions||'',preferred:item.options?.preferred||null,editOnly:!!item.options?.editOnly};
     usePreferred.value=!!options.value.preferred;
   };
@@ -64,6 +65,12 @@ const ProjectSummary={setup(){
   onMounted(()=>act(async()=>{await reload();if(tab==='instructions')await inspect()}));
   async function save(){
     if(tab==='models'&&usePreferred.value&&!options.value.preferred)throw Error('Choose an available model first.');
+    if(tab==='task'){
+      await api('project-spec',{name,token:data.value.token,spec:readFunction(draft.value),workflow:draft.value.workflow});
+      await reload();await refreshContext();
+      message.value='Saved. All sessions use the new examples on their next turn. Run checks to verify the current files.';
+      return;
+    }
     await api('project-settings',payload());
     await reload();await refreshContext();
     if(tab==='instructions')await inspect();
@@ -77,8 +84,15 @@ const ProjectSummary={setup(){
   }
   function settings(d){
     const o=options.value;
+    if(tab==='task'&&!draft.value)return h('p','This project has no custom function task.');
+
     return h('section',{class:'projectOptions'},[
-      tab==='instructions'?[
+      tab==='task'?[
+        h('h2','Task & examples'),
+        h('p','The model receives these examples in every session. Run checks compares your function against the same pairs.'),
+        functionFields(draft.value,d.runtime.target),
+        h('p','Change the current session’s workflow in Workspace. Saved recordings keep their original examples.')
+      ]:tab==='instructions'?[
         h('h2','Project instructions'),
         preview.value?.guidance?h('label',[h('input',{type:'checkbox',checked:o.teach,onChange:e=>{o.teach=e.target.checked;preview.value.preview=''}}),' Include template guidance']):null,
         preview.value?.guidance?h('pre',preview.value.guidance):null,
@@ -98,7 +112,7 @@ const ProjectSummary={setup(){
           h('option',{value:'sandbox'},'Docker · Linux'),h('option',{value:'workspace'},'Edit only')
         ])]):h('p','This server allows editing only. Start a Docker workspace to use command tools.')
       ],
-      tab!=='execution'||context.value.serverMode==='sandbox'&&!d.runtime&&d.template!=='session'?button('Save settings',()=>act(save),working.value):null,
+      tab!=='execution'||context.value.serverMode==='sandbox'&&!d.runtime&&d.template!=='session'?button(tab==='task'?'Save task & examples':'Save settings',()=>act(save),working.value):null,
       message.value?h('p',{role:'status'},message.value):null,
       tab==='instructions'&&preview.value?.preview?h('section',[h('h3','Instruction preview'),
         !preview.value.live?h('p','Preview for edit-only tools. Open this workspace to include its active command tools.'):null,
@@ -110,7 +124,7 @@ const ProjectSummary={setup(){
     return panel(name,[
       h('div',{class:'toolPanel'},[
         link('projects','All projects'),
-        ...demoSite?[]:Object.entries({overview:'Overview',instructions:'Instructions',models:'Models',execution:'Execution'}).map(([id,title])=>
+        ...demoSite?[]:Object.entries({overview:'Overview',...(draft.value?{task:'Task & examples'}:{}),instructions:'Instructions',models:'Models',execution:'Execution'}).map(([id,title])=>
           h('a',{href:routes.format(path,{tab:id==='overview'?null:id}),'aria-current':tab===id?'page':undefined},title)),
         d?button('Open workspace',open,working.value):null,
         d&&Object.keys(d.files).length?link(routes.filePath(name),'Browse files'):null
@@ -118,6 +132,7 @@ const ProjectSummary={setup(){
       error.value?h('p',{role:'alert',class:'error'},error.value):null,
       !d?null:tab!=='overview'?settings(d):h('section',[
         h('p',[(d.template||d.stack||'Project'),demoSite?'':' · '+Artifact.environment(d.mode,d.template==='session')]),
+        draft.value?h('p',[d.runtime.spec.prompt,' · ',link(path+'?tab=task',d.runtime.spec.examples.length+' saved examples')]):null,
         d.lastModel?h('p',['Last model used · ',h('strong',d.lastModel.id),' · '+new Date(d.lastModel.at).toLocaleString()]):null,
         d.options?.preferred?h('p','Preferred model · '+d.options.preferred.id):null,
         d.candidates?.length?h('section',[

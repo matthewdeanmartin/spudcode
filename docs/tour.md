@@ -6,7 +6,7 @@ Start with [a practice review](#practice) in the [public demo](https://matthewde
 The calculator replays a real Granite file write. The installed examples use isolated practice data and simulated provider replies. The public benchmark comparisons use published recordings. Scores and timings in practice exercises are for learning the controls.
 
 - **First steps** · [Review a file with Eliza](#practice) · [Open a workspace before choosing a model](#startup) · [Choose a starter and its sandbox](#template) · [Connect to Ollama](#ollama) · [Build a tip calculator with Granite](#tip)
-- **Build and test** · [Double a number with Python](#python) · [Add three integers with WebAssembly](#wasm) · [Run a Python command line project](#docker) · [Fix a failing JavaScript example](#repair) · [Start with a failing test](#workflow) · [Return to a background job](#job)
+- **Build and test** · [Double a number with Python](#python) · [Add three integers with WebAssembly](#wasm) · [Run a Python command line project](#docker) · [Change examples and start a new session](#examples) · [Fix a failing JavaScript example](#repair) · [Start with a failing test](#workflow) · [Return to a background job](#job)
 - **Work on a project** · [Edit a project file yourself](#edit) · [Compare and undo a change](#undo) · [Keep two conversations in one project](#sessions) · [Give a project its own conventions](#instructions) · [Change models in a session](#switch) · [Limit command tools](#harness)
 - **Develop from benchmarks** · [Run a browser benchmark](#challenge) · [Compare two recorded attempts](#compare) · [Inspect a failed edit](#failure) · [Find a tool call in X-ray](#xray) · [Continue a benchmark as a project](#continue) · [Keep alternative solutions together](#candidates)
 - **Preview and share** · [Preview a form at phone width](#phone) · [Download a standalone website](#export) · [Save an interactive session replay](#replay)
@@ -111,6 +111,18 @@ The calculator replays a real Granite file write. The installed examples use iso
 <div class="film"><video controls playsinline preload="none" width="1280" height="800" aria-label="Run a Python command line project" poster="./public/media/docker.png" src="./public/media/docker.webm"></video></div>
 
 <a href="./public/media/docker.webm" download>Download WebM</a>
+
+</div>
+
+### Change examples and start a new session {#examples}
+
+<div class="lesson">
+
+**Installed · 10 seconds** · Open Task & examples in a JavaScript function project. Add 7 as input and 14 as expected output. Select Investigate for new sessions, save and return to Workspace. Start a new session. The examples appear before your first message and the workflow now allows inspection without edits.
+
+<div class="film"><video controls playsinline preload="none" width="1280" height="800" aria-label="Change examples and start a new session" poster="./public/media/examples.png" src="./public/media/examples.webm"></video></div>
+
+<a href="./public/media/examples.webm" download>Download WebM</a>
 
 </div>
 

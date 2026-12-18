@@ -585,3 +585,13 @@ main.wrap.demoHome {display:block;width:100%;padding-block:clamp(1rem,4vw,3.5rem
 .homeLessons>div a {text-decoration:none}
 .homeLessons strong {display:block;text-decoration:underline;font-size:1.15rem}
 @media(max-width:760px){.demoIntro,.homeLessons>div{grid-template-columns:1fr}}
+
+.functionFields{display:grid;gap:.5rem;min-width:0;margin:.75rem 0}
+.functionFields :is(input,textarea,select){display:block;width:100%;min-width:0;max-width:100%;margin:.25rem 0 0;padding:.4rem;font:inherit}
+.functionFields .pairRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 5rem;gap:.6rem;align-items:center}
+.functionFields .pairRow button{border:0;background:transparent;text-decoration:underline;color:#005ea2;cursor:pointer}
+.functionFields .pairRow button:disabled{color:#71767a;cursor:default;text-decoration:none}
+.functionFields>.usa-button{justify-self:start}
+.functionFields small{color:#455670}
+.taskSummary{overflow-wrap:anywhere;margin-block:.5rem}
+.taskSummary code{display:block;font-size:.95rem;overflow:auto;max-height:5rem}
