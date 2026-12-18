@@ -24,9 +24,15 @@ test('web refuses foreign controls, uses the same tools and supports cancellatio
   assert.match(await help.text(),/pages\.help=/);
   const css=await fetch(origin+'/components.css');
   assert.equal(css.status,200);
-  const assets=[...(await css.text()).matchAll(/url\(([^)]+)\)/g)].map(m=>m[1]);
-  assert.equal(assets.length,3);
+  const assets=[...(await css.text()).matchAll(/url\((?!""\))([^)]+)\)/g)].map(m=>m[1]);
+  assert.equal(new Set(assets).size,10);
   for(const name of assets){
+    if(name.endsWith('.svg')){
+      const icon=await fetch(origin+name);
+      assert.equal(icon.headers.get('content-type'),'image/svg+xml');
+      assert.match(await icon.text(),/<svg/);
+      continue;
+    }
     assert.match(name,/^\/[\w-]+\.woff2$/);
     const font=await fetch(origin+name);
     assert.equal(font.headers.get('content-type'),'font/woff2');

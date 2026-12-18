@@ -117,8 +117,9 @@ async function studio(){
     const [download]=await Promise.all([page.waitForEvent('download'),page.click('#download')]);
     await page.click('#undo');
     assert.match(await page.inputValue('#source'),/return null/);
-    page.on('dialog',d=>d.accept());
+    const replace=()=>page.getByRole('button',{name:'Replace draft'}).click();
     await page.setInputFiles('#open',await download.path());
+    await replace();
     await page.waitForFunction(()=>document.querySelector('#source').value.includes('Math.round'));
     assert.equal(await page.innerText('#checks'),'Unchecked');
     await page.fill('#source','function main(){while(true){}}');
@@ -127,6 +128,7 @@ async function studio(){
     await page.click('#stop');
     await page.waitForFunction(()=>document.querySelector('#status').textContent==='Stopped');
     await page.click('#new');
+    await replace();
     await page.selectOption('#task','custom');
     await page.click('#create button.primary');
     await page.fill('#source','function main([a,b,c]){return a+b+c}');
@@ -134,6 +136,7 @@ async function studio(){
     await page.waitForFunction(()=>document.querySelector('#checks').textContent.includes('passed'));
     const form={format:'spud-applet-v1',target:'page',task:'meeting',files:{...formFiles,'app.js':fixtures.web}};
     await page.setInputFiles('#open',{name:'form.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(form))});
+    await replace();
     await page.waitForFunction(()=>document.querySelector('#run').textContent.includes('interactive'));
     await page.click('#run');
     const frame=page.frameLocator('#formPreview iframe');

@@ -61,7 +61,7 @@ story('examples','Change examples and start a new session','Open Task & examples
   project(web,'Double'),click('a:has-text("Task & examples")'),button('Add example'),
   fill('[aria-label="Input 2"]','7'),fill('[aria-label="Expected output 2"]','14'),
   select('.functionFields select','investigate'),button('Save task & examples'),wait('text=Saved. All sessions'),
-  button('Open workspace'),js("window.prompt=()=> 'Review examples'"),button('New session'),
+  button('Open workspace'),button('New session'),type('dialog .usa-input','Review examples'),button('Create session'),
   wait('.taskSummary code:text-is("7 → 14")'),wait('select[aria-label="Workflow"] option[value="investigate"]:checked >> xpath=..')
 ]);
 story('repair','Fix a failing JavaScript example','Start a JavaScript function with the default example. Run checks before editing. Ask for the missing implementation and rerun checks. The example 2 → 4 should now pass.',[
@@ -71,7 +71,7 @@ story('edit','Edit a project file yourself','In Files and preview open app.js an
   project(web),files(),click('.tree :text-is("app.js")'),button('Edit file'),fill('textarea','function main(data) { return data * 2 }'),button('Save edit'),wait('text=Saved to project'),button('Run artifact'),wait('.artifactOutput:text-is("4")')
 ]);
 story('sessions','Keep two conversations in one project','Send a task, then start a new session called Testing. Open Manage sessions and transcripts and read the first conversation. Sessions share project files but have separate conversation histories.',[
-  project(web),ask('Review the starter.'),js("window.prompt=()=> 'Testing'"),button('New session'),wait('.conversations select'),button('Manage sessions and transcripts'),click('dialog a:text-is("View transcript")'),wait('.sessionViewer article >> nth=0')
+  project(web),ask('Review the starter.'),button('New session'),type('dialog .usa-input','Testing'),button('Create session'),wait('.conversations select'),button('Manage sessions and transcripts'),click('dialog a:text-is("View transcript")'),wait('.sessionViewer article >> nth=0')
 ]);
 story('instructions','Give a project its own conventions','Open the project name and choose Instructions. Save a rule for currency, then check its wording in the instruction preview. Other projects keep their own rules.',[
   project(site),click('.projectContext'),click('a:text-is("Instructions")'),type('.projectOptions textarea','Display prices with two decimal places.'),button('Save settings'),wait('text=Project settings saved.'),button('Preview instructions'),wait('pre:has-text("Display prices")'),{scroll:{to:'pre:has-text("Display prices")'}}
@@ -116,7 +116,7 @@ story('job','Return to a background job','In a named Docker project request a fi
   project(cli),type('#task','Read main.py and report its purpose.'),button('Run in background'),wait('text=Background jobs · 1'),nav('Projects'),pause(2),nav('Jobs'),wait('text=Stop reason'),click('a:text-is("View session")'),wait('text=I reviewed main.py. >> nth=0')
 ],{docker:true});
 story('undo','Compare and undo a change','Edit app.py in Files. Back in Workspace open Revision history, compare the previous revision, then undo the change. Reopen the file and verify the original function.',[
-  project(cli),files(),click('.tree :text-is("app.py")'),button('Edit file'),fill('textarea','def run(args):\n    print("Hello")'),button('Save edit'),wait('text=Saved to project'),nav('Workspace'),click('summary:text-is("Revision history")'),button('Compare'),wait('text=Changes since'),button('Close'),button('Undo last change'),files(),click('.tree :text-is("app.py")'),wait('pre:has-text("pass")')
+  project(cli),files(),click('.tree :text-is("app.py")'),button('Edit file'),fill('textarea','def run(args):\n    print("Hello")'),button('Save edit'),wait('text=Saved to project'),nav('Workspace'),button('Revision history'),button('Compare'),wait('text=Changes since'),button('Close'),button('Undo last change'),files(),click('.tree :text-is("app.py")'),wait('pre:has-text("pass")')
 ],{docker:true});
 story('export','Download a standalone website','In Files and preview open Export options and download standalone HTML. Review the code, then open the downloaded file offline. The form should work without the project server. Use the source ZIP for the editable files.',[
   project('applet-form'),preview(),button('Export options'),button('Download standalone HTML')

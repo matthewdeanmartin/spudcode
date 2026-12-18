@@ -24,9 +24,7 @@ const assets=new Map([
   ['/viewer.js',['viewer.js','text/javascript']],
   ['/replay.js',['replay.js','text/javascript']],
   ['/app.js',['app.js','text/javascript']],
-  ['/components.css',['vendor/uswds/components.css','text/css']],
-  ...['sourcesanspro-regular-webfont','sourcesanspro-bold-webfont','Latin-Merriweather-Bold']
-    .map(name=>['/'+name+'.woff2',['vendor/uswds/'+name+'.woff2','font/woff2']]),
+  ...require('./ui-assets'),
   ['/style.css',['style.css','text/css']],
   ['/vue.js',['vendor/vue.js','text/javascript']]
 ]);

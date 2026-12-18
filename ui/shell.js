@@ -19,8 +19,7 @@ const ReportTable={props:['caption','headers','rows','limit'],setup(props){
       h('table',{class:'sortable'},[
         caption?h('caption',caption):null,
         h('thead',h('tr',headers.map((title,i)=>h('th',{scope:'col','aria-sort':sorter.state(sort.value,i)},
-          h('button',{type:'button',title:'Sort by '+title+' · ascending, descending, original order',
-            onClick:()=>sort.value=sorter.next(sort.value,i)},title))))),
+          sortControl(h,title,()=>sort.value=sorter.next(sort.value,i)))))),
         h('tbody',indices.slice(0,limit).map(j=>h('tr',{key:j},rows[j].map((v,i)=>i?h('td',v):h('th',{scope:'row'},v)))))
       ])
     ]);
@@ -65,7 +64,7 @@ function reconnect(){
     h('p',{role:'status'},notice.value)
   ]);
 }
-const button=(title,onClick,disabled=false,cls='')=>h('button',{type:'button',onClick,disabled,class:['usa-button',cls]},title);
+const {formControl,toolPanel,actionButton,choice,dialogFrame,button,feedback,modal,disclosure,density}=SpudUI.components(Vue);
 async function api(name,data={}){
   if(demoSite)return window.SpudDemo(name,data);
   return request(prefix+name,data);
@@ -97,15 +96,11 @@ const infoTip=(label,text)=>h('span',{
   onVnodeMounted:v=>v.el.append(sessionTrace.infoTip(label,text)),
   onVnodeBeforeUnmount:v=>v.el.firstChild?.dismiss()
 });
-const panel=(title,children)=>h('main',{class:'wrap panel'},[h('h1',{class:['Projects','Session viewer','Background jobs','Project files'].includes(title)?'visuallyHidden':''},title),...children]);
-function modal(title,close,children){
-  return h('dialog',{'aria-label':title,onVnodeMounted:v=>v.el.showModal(),onClose:close},[
-    h('div',{class:'modalHeading'},[h('h2',title),button('Close',close,false,'usa-button--unstyled')]),...children
-  ]);
-}
+const panel=(title,children)=>h('main',{id:'main',tabindex:-1,class:'wrap panel'},[h('h1',{class:['Projects','Session viewer','Background jobs','Project files'].includes(title)?'visuallyHidden':''},title),...children]);
 const credits=[
  ['SmallCode · Doorman11991','SpudCode is a fork of SmallCode (MIT), imported at 51d0cf2. The agent still uses its tool-call extraction, exact text edits, quality monitor, progress tracking and short skill guides. The reference CLI, session helpers, benchmark history and tests remain for comparison. SpudCode adds its own project model, Docker workflow and Vue workspace.'],
  ['Vue · Evan You and contributors','The offline Vue 3 runtime renders this application. MIT license.'],
+ ['Material Icons','Google Material Design icons used in alerts and accordions. Apache License 2.0.'],
  ['U.S. Web Design System','USWDS provides the form styles, buttons and typography. The project is independent and has no agency affiliation.'],
  ['Source Sans Pro · Adobe Systems','Regular and bold web fonts, distributed under the SIL Open Font License 1.1.'],
  ['Merriweather · Sorkin Type Co','Bold heading font distributed under the SIL Open Font License 1.1.']
@@ -114,7 +109,7 @@ pages.credits=()=>panel('Credits',[
   h('p','SpudCode is developed by Matthew Martin. Thank you to the authors whose work ships with it.'),
   ...[...credits,...(demoSite?[]:[['smol-toml · Squirrel Chat and contributors','The installed app reads managed profiles with this BSD-3-Clause runtime library.']])].map(([name,text])=>h('section',{class:'credit'},[h('h2',name),h('p',text)])),
   link('licenses','Read the license notices')]);
-const terms={SpudCode:'MIT',SmallCode:'MIT',Vue:'MIT',USWDS:'Public domain / CC0-1.0 · see exceptions',
+const terms={'Material Icons':'Apache License 2.0',SpudCode:'MIT',SmallCode:'MIT',Vue:'MIT',USWDS:'Public domain / CC0-1.0 · see exceptions',
   'SIL Open Font License':'OFL-1.1 · Source Sans Pro and Merriweather','smol-toml':'BSD-3-Clause'};
 const context=ref({});
 const refreshContext=()=>api('state',{after:Number.MAX_SAFE_INTEGER}).then(s=>context.value=s).catch(()=>{});
@@ -124,9 +119,9 @@ pages.licenses={setup(){
     ...Object.keys(about.value.licenses).map(k=>h('div',{class:'credit'},[
       button(k,()=>selected.value=k,false,'usa-button--unstyled'),h('span',{class:'term'},terms[k])
     ])),
-    selected.value?h('dialog',{onVnodeMounted:v=>v.el.showModal(),onClose:()=>selected.value=''},[
+    selected.value?dialogFrame(selected.value,[
       button('Close license',e=>e.target.closest('dialog').close()),h('h2',selected.value),h('pre',about.value.licenses[selected.value])
-    ]):null
+    ],{close:()=>selected.value=''}):null
   ]);
 }};
 const displayDelay=ref(1500);
@@ -143,7 +138,7 @@ async function mount(){
       tab.value==='Providers'?h(provider):tab.value==='Model tuning'?panel('Model tuning',[
         h(ProfilePicker,{scope:'sampling',key:'sampling'})
       ]):tab.value==='Workflows'?panel('Workflows',[
-        h('label',['Current workspace workflow ',h('select',{value:context.value.strategy,disabled:context.value.busy,onChange:async e=>{
+        h('label',['Current workspace workflow ',formControl('select',{value:context.value.strategy,disabled:context.value.busy,onChange:async e=>{
           try{await api('strategy',{strategy:e.target.value,name:context.value.name,active:context.value.active});notice.value='Workflow updated.'}
           catch(err){notice.value=err.message}finally{await refreshContext()}
         }},[h('option',{value:'guided'},'Guided checks'),context.value.tdd?h('option',{value:'tdd'},'Test first'):null,
@@ -154,7 +149,7 @@ async function mount(){
         h('h2','Investigate'),h('p','Inspect files → collect evidence → report findings. The agent cannot save edits.'),
         link('help/checks','How checks and DAGs work')
       ]):['Guidance','Command tools','Harness'].includes(tab.value)?panel('Harness',[
-        context.value.mode==='sandbox'&&!context.value.chat?h('label',['Workspace command tools ',h('select',{
+        context.value.mode==='sandbox'&&!context.value.chat?h('label',['Workspace command tools ',formControl('select',{
           value:context.value.shell,disabled:context.value.busy,onChange:async e=>{
             try{await api('shell',{name:context.value.name,shell:e.target.value});notice.value='Command tools updated.'}
             catch(err){notice.value=err.message}finally{await refreshContext()}
@@ -166,12 +161,16 @@ async function mount(){
         h('p',['Project-specific instructions live in ',context.value.name?link('projects/'+encodeURIComponent(context.value.name)+'?tab=instructions',context.value.name):link('projects','Projects'),'.']),
         link('analytics/shells','Compare command benchmarks')
       ]):tab.value==='Playback'?panel('Playback',[
-        h('label',['Demo step delay ',h('select',{value:displayDelay.value,onChange:e=>displayDelay.value=Number(e.target.value)},
+        h('label',['Demo step delay ',formControl('select',{value:displayDelay.value,onChange:e=>displayDelay.value=Number(e.target.value)},
           [750,1500,3000,5000].map(ms=>h('option',{value:ms},ms/1000+' seconds')))]),
         h('p','Applies to benchmark playback and Eliza for this tab. Live inference runs at provider speed.')
       ]):panel('Privacy',[
         h('p',demoSite?'Named demo conversations and files stay in this browser. Use fictional examples.':'Named conversations and files are stored in your local project library.'),
-        demoSite?button('Reset demo projects',()=>{if(confirm('Remove all demo projects from this browser?'))api('reset').catch(e=>alert(e.message))},false,'usa-button--outline'):null,
+        demoSite?button('Reset demo projects',async()=>{
+          if(!await SpudUI.decide({title:'Reset demo projects?',message:'This removes all demo projects and their conversations from this browser.',action:'Reset projects'}))return;
+          try{await api('reset')}catch(e){notice.value=e.message}
+        },false,'usa-button--outline'):null,
+        feedback(notice.value),
         h('p','X-ray can include private prompts, code, tool arguments and command output. Review before sharing. OpenRouter is opt-in and sends conversation and tool data to external providers.')
       ])
     ]);
@@ -225,6 +224,12 @@ async function mount(){
   }
   createApp({setup(){return ()=>disconnected.value?reconnect():[
     h('header',h('div',{class:'wrap row'},[
+      h('a',{class:'skip',href:'#main',onClick:e=>{
+        e.preventDefault();
+        const target=document.querySelector('main #task')||document.querySelector('main');
+        if(!target)return;
+        target.focus();target.scrollIntoView({block:'nearest'});
+      }},'Skip to main content'),
       h('a',{class:'brand',href:'https://github.com/matthewdeanmartin/spudcode'},'🥔 SpudCode'),projectContext(),
       h('span',{class:'subtitle'},demoSite?'Interactive demo':'Local coding assistant')
     ])),

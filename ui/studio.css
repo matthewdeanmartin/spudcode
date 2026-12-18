@@ -1,33 +1,29 @@
 *{box-sizing:border-box}
-body{font:17px/1.45 system-ui,sans-serif;background:#f3f6fa;color:#162e51;margin:0}
-header{background:#162e51;color:white;border-bottom:5px solid #00bde3}
+body{font:1.0625rem/1.5 var(--font-ui);background:#f3f6fa;color:var(--navy);margin:0}
+header{background:var(--navy);color:var(--surface);border-bottom:5px solid var(--accent)}
 main,header div{width:min(75rem,94%);margin:auto;padding:1.3rem 0}
 header strong{font-size:1.5rem;margin-right:1.5rem}
-h1,h2{font-family:Georgia,serif;line-height:1.2;margin:.25rem 0 .7rem}
+h1,h2{font-family:var(--font-heading);line-height:1.2;margin:.25rem 0 .7rem}
 h1{font-size:2rem}h2{font-size:1.4rem}
 p{margin:.4rem 0 1rem;color:#454d5b;font-size:1rem}
 .columns{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:1.5rem;align-items:start}
-section,dialog,.choose{background:white;border:1px solid #c9d3dc;padding:1.35rem;margin-bottom:1.2rem;color:inherit}
+section,dialog,.choose{background:var(--surface);border:1px solid #c9d3dc;padding:1.35rem;margin-bottom:1.2rem;color:inherit}
 dialog,.choose{width:min(35rem,95%)}
 dialog::backdrop{background:#162e5170}
 .choose{margin:8vh auto}
 .choose h1{margin:1rem 0}
-.choose button{width:100%;text-align:left;line-height:1.45;margin:.45rem 0;font-weight:400;padding:1rem;border:1px solid #94adc4}
+.choose:not(.start) button{width:100%;text-align:left;line-height:1.45;margin:.45rem 0;font-weight:400;padding:1rem;border:1px solid #94adc4}
 .choose strong{font-size:1.15rem;display:block}
 .row,.line{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}
 .row{justify-content:space-between;background:transparent;padding:.5rem 0;border:0;margin:0 0 1rem}
 .row p{margin:0}
-button,select,textarea,input,.file{font:inherit;padding:.45rem .65rem;background:white;border:1px solid #6d7783;color:inherit}
-textarea,select,input[type=number]{display:block;width:100%;margin:.35rem 0 .8rem}
+.usa-select{appearance:auto;padding-right:.5rem}
+.line .usa-button{width:auto;margin:0}
+textarea,select,input[type=number]{max-width:none;display:block;width:100%;margin:.35rem 0 .8rem}
 input[type=number]{max-width:10rem}
-#editors textarea,pre{font:1rem/1.55 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#editors textarea,pre{height:auto;font:1rem/1.55 var(--font-code);white-space:pre-wrap;overflow-wrap:anywhere}
 label{display:block;margin-top:.75rem;font-weight:600}
 label select,label textarea{font-weight:400}
-button,.file{cursor:pointer;font-weight:600;color:#005ea2;border:1px solid #005ea2;border-radius:.2rem}
-button:enabled:hover,.file:hover{background:#e7f6f8}
-button.primary{background:#005ea2;color:white}
-button.primary:enabled:hover{background:#162e51}
-button:disabled,input:disabled{opacity:.55;cursor:default}
 .file{margin:0;position:relative}
 .file input{opacity:0;position:absolute;inset:0;width:100%;cursor:pointer}
 :focus-visible,.file:focus-within{outline:3px solid #00a6d2;outline-offset:2px}
@@ -41,9 +37,7 @@ iframe{border:0;width:100%;height:8rem}
 
 .start label {display:block;font-weight:600}
 .start select,.start input {width:100%;margin:.3rem 0 .6rem}
-.start #connect {text-align:center;background:#005ea2;color:white;font-weight:600;padding:.65rem}
-.start .alternatives {display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.start .alternatives {display:flex;justify-content:space-between;gap:var(--space-1);flex-wrap:wrap}
 .start .alternatives button {width:auto;border:0;padding:.4rem 0;text-decoration:underline}
-.start #failure {color:#b50909;overflow-wrap:anywhere}
-.start button:disabled {opacity:.65}
+.start #failure {color:var(--danger);overflow-wrap:anywhere}
 .start #description {overflow-wrap:anywhere}

@@ -118,7 +118,7 @@ The calculator replays a real Granite file write. The installed examples use iso
 
 <div class="lesson">
 
-**Installed · 10 seconds** · Open Task & examples in a JavaScript function project. Add 7 as input and 14 as expected output. Select Investigate for new sessions, save and return to Workspace. Start a new session. The examples appear before your first message and the workflow now allows inspection without edits.
+**Installed · 11 seconds** · Open Task & examples in a JavaScript function project. Add 7 as input and 14 as expected output. Select Investigate for new sessions, save and return to Workspace. Start a new session. The examples appear before your first message and the workflow now allows inspection without edits.
 
 <div class="film"><video controls playsinline preload="none" width="1280" height="800" aria-label="Change examples and start a new session" poster="./public/media/examples.png" src="./public/media/examples.webm"></video></div>
 
@@ -192,7 +192,7 @@ The calculator replays a real Granite file write. The installed examples use iso
 
 <div class="lesson">
 
-**Installed · 9 seconds** · Send a task, then start a new session called Testing. Open Manage sessions and transcripts and read the first conversation. Sessions share project files but have separate conversation histories.
+**Installed · 12 seconds** · Send a task, then start a new session called Testing. Open Manage sessions and transcripts and read the first conversation. Sessions share project files but have separate conversation histories.
 
 <div class="film"><video controls playsinline preload="none" width="1280" height="800" aria-label="Keep two conversations in one project" poster="./public/media/sessions.png" src="./public/media/sessions.webm"></video></div>
 

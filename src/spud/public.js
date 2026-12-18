@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'../..');
 function about(demo=false){
   const notices={SpudCode:'LICENSE',SmallCode:'LICENSE.smallcode',Vue:'ui/vendor/LICENSE.vue',
-    USWDS:'ui/vendor/uswds/LICENSE.md','SIL Open Font License':'ui/vendor/uswds/OFL.txt'};
+    'Material Icons':'ui/vendor/uswds/MATERIAL-LICENSE.txt',USWDS:'ui/vendor/uswds/LICENSE.md','SIL Open Font License':'ui/vendor/uswds/OFL.txt'};
   if(!demo)notices['smol-toml']='ui/vendor/LICENSE.smol-toml';
   let hash='unversioned';
   try{

@@ -1,4 +1,10 @@
-.PHONY: help start setup web cli workspace terminal demo docs site test docker media
+.PHONY: help start setup web cli workspace terminal demo docs site test docker media storybook storybook-check design-check
+storybook:
+	@npm run storybook
+design-check:
+	@npm run design-check
+storybook-check:
+	@npm run storybook:check
 help:
 	@npm run --silent help
 start:

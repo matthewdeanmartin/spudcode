@@ -13,7 +13,7 @@ function fileTree(names,active,visit,disabled=false){
 function sourceView(path,text,search){
   const find=search.value.toLowerCase();
   return [
-    h('input',{type:'search',placeholder:'Find in file','aria-label':'Find in file',value:search.value,onInput:e=>search.value=e.target.value}),
+    formControl('input',{type:'search',placeholder:'Find in file','aria-label':'Find in file',value:search.value,onInput:e=>search.value=e.target.value}),
     h('pre',{class:'code',key:path},text.split('\n').map((line,i)=>!find||line.toLowerCase().includes(find)?
       h('div',[h('small',i+1),...colorLine(line)]):null))
   ];
@@ -91,7 +91,7 @@ pages.files={setup(){
         h('div',{class:'source'},[
           h('div',{class:'tabs'},tabs.value.map(n=>button(n,()=>visit(n),editing.value,n===active.value?'':'usa-button--outline'))),
           !active.value?null:editing.value?h('div',[
-            h('textarea',{rows:17,'aria-label':'Source',spellcheck:false,value:draft.value,onInput:e=>draft.value=e.target.value}),
+            formControl('textarea',{rows:17,'aria-label':'Source',spellcheck:false,value:draft.value,onInput:e=>draft.value=e.target.value}),
             button('Save edit',()=>act(async()=>{
               const r=await api('edit',{name:data.value.name,version:data.value.version,path:active.value,content:draft.value});
               editing.value=false;await refresh();message.value=r.error||'Saved to project. Run checks again.';

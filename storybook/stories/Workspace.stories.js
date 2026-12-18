@@ -1,0 +1,12 @@
+import {component} from './production.js';
+export default {title:'Components/Workspace'};
+export const TemplatePicker=component('NewProject','Choose a template',"h(NewProject)");
+export const Summary=component('ProjectSummary','Project summary',"h(ProjectSummary)");
+export const SessionTools=component('SessionActions','Session actions',"h(SessionActions, {state})");
+export const SaveTemporary=component('SaveWork','Save temporary work',"h(SaveWork, {state})");
+export const SaveCandidate=component('SaveRecording','Save a recording',"h(SaveRecording, {record, onClose})");
+export const EventInspector=component('Inspector','Session X-ray',"h(Inspector, {data, onClose})");
+export const TaskLog=component('Transcript','Recorded messages',"transcriptRows(events, full.value)");
+export const Timing=component('Timing','Model timing',"timingStrip(stats, busy)");
+export const InfoTip=component('Tooltip','Information tooltip',"infoTip(label, description)");
+export const Reconnect=component('Reconnect','Reconnect','reconnect()');

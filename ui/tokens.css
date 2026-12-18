@@ -1,0 +1,26 @@
+:root{
+  /* USWDS blue, blue-warm, gray-cool, cyan, gold and red system colors. */
+  --primary:#005ea2;
+  --navy:#162e51;
+  --focus:#2491ff;
+  --accent:#00bde3;
+  --ink:#1b1b1b;
+  --muted:#565c65;
+  --border:#a9aeb1;
+  --line:#dfe1e2;
+  --surface:white;
+  --subtle:#f0f0f0;
+  --panel:#f0f5fa;
+  --info:#e7f6f8;
+  --danger:#b50909;
+  --danger-dark:#8b0a03;
+  --danger-light:#f4e3db;
+  --attention:#ffbe2e;
+  --attention-light:#faf3d1;
+  --font-ui:"Source Sans Pro Web",Arial,sans-serif;
+  --font-heading:"Merriweather Web",Georgia,serif;
+  --font-code:Consolas,monospace;
+  --space-1:.5rem;
+  --space-2:1rem;
+  --space-3:1.5rem;
+}

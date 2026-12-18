@@ -28,19 +28,19 @@ const SaveWork={props:['state','disabled'],setup(props){
     if(s.name||!s.library||s.canSave===false||s.mode==='draft')return null;
     return h('div',[
       button('Save to project',show,props.disabled||working.value),
-      h('dialog',{ref:dialog,'aria-label':'Save to project'},[
+      dialogFrame('Save to project',[
         h('h2','Save to project'),
         s.sessionLinks?h('p','Save this conversation and its files together. Saving a new project also preserves revision history.'):
-          h('p',{class:'warning'},'This older server can only save files. Saving also downloads the available conversation as X-ray JSON. Keep the download before restarting.'),
-        list.value.length&&s.sessionLinks?h('label',['Destination',h('select',{class:'usa-select',value:target.value,onChange:e=>target.value=e.target.value},[
+          feedback('This older server can only save files. Saving also downloads the available conversation as X-ray JSON. Keep the download before restarting.','warning'),
+        list.value.length&&s.sessionLinks?h('label',['Destination',formControl('select',{value:target.value,onChange:e=>target.value=e.target.value},[
           h('option',{value:''},'New project'),...list.value.map(p=>h('option',{value:p.name},p.name))
         ])]):null,
         target.value?h('p','Add a new session. Compatible files are added without replacing existing files. Conflicting names stop the save.'):null,
-        h('label',[target.value?'Session title':'New project name',h('input',{class:'usa-input',value:title.value,onInput:e=>title.value=e.target.value})]),
-        error.value?h('p',{class:'error',role:'alert'},error.value):null,
+        h('label',[target.value?'Session title':'New project name',formControl('input',{value:title.value,onInput:e=>title.value=e.target.value})]),
+        feedback(error.value),
         h('div',{class:'presets'},[button(target.value?'Attach session':'Save project',save,working.value||!title.value.trim()),
           button('Cancel',()=>dialog.value.close(),working.value,'usa-button--outline')])
-      ])
+      ],{element:dialog})
     ]);
   };
 }};
@@ -94,13 +94,13 @@ const ProjectSummary={setup(){
         h('p','Change the current session’s workflow in Workspace. Saved recordings keep their original examples.')
       ]:tab==='instructions'?[
         h('h2','Project instructions'),
-        preview.value?.guidance?h('label',[h('input',{type:'checkbox',checked:o.teach,onChange:e=>{o.teach=e.target.checked;preview.value.preview=''}}),' Include template guidance']):null,
+        preview.value?.guidance?h('label',[formControl('input',{type:'checkbox',checked:o.teach,onChange:e=>{o.teach=e.target.checked;preview.value.preview=''}}),' Include template guidance']):null,
         preview.value?.guidance?h('pre',preview.value.guidance):null,
-        h('label',['Additional instructions',h('textarea',{class:'usa-textarea',rows:5,value:o.instructions,onInput:e=>{o.instructions=e.target.value;if(preview.value)preview.value.preview=''}})]),
+        h('label',['Additional instructions',formControl('textarea',{rows:5,value:o.instructions,onInput:e=>{o.instructions=e.target.value;if(preview.value)preview.value.preview=''}})]),
         button('Preview instructions',()=>act(inspect),working.value,'usa-button--outline')
       ]:tab==='models'?[
         h('h2','Preferred model'),
-        h('label',[h('input',{type:'checkbox',checked:usePreferred.value,onChange:e=>{usePreferred.value=e.target.checked;if(!usePreferred.value)o.preferred=null}}),' Offer a preferred provider and model for new sessions']),
+        h('label',[formControl('input',{type:'checkbox',checked:usePreferred.value,onChange:e=>{usePreferred.value=e.target.checked;if(!usePreferred.value)o.preferred=null}}),' Offer a preferred provider and model for new sessions']),
         usePreferred.value?h(ProviderPicker,{mode:'project',state:context.value,value:o.preferred,onChoice:v=>o.preferred=v}):null,
         h('p','Session choices take precedence. You confirm a change of provider in the workspace.')
       ]:[
@@ -108,7 +108,7 @@ const ProjectSummary={setup(){
         h('p',[d.template||d.stack,' · ',Artifact.environment(d.mode,d.template==='session')]),
         d.runtime?h('p','This project keeps its runtime when reopened. Use Files to edit, preview and export the application.'):
         d.template==='session'?h('p','Conversation only. Open a saved candidate to continue its files in a new project.'):
-        context.value.serverMode==='sandbox'?h('label',['Execution environment ',h('select',{value:o.editOnly?'workspace':'sandbox',onChange:e=>o.editOnly=e.target.value==='workspace'},[
+        context.value.serverMode==='sandbox'?h('label',['Execution environment ',formControl('select',{value:o.editOnly?'workspace':'sandbox',onChange:e=>o.editOnly=e.target.value==='workspace'},[
           h('option',{value:'sandbox'},'Docker · Linux'),h('option',{value:'workspace'},'Edit only')
         ])]):h('p','This server allows editing only. Start a Docker workspace to use command tools.')
       ],
@@ -122,14 +122,14 @@ const ProjectSummary={setup(){
   return ()=>{
     const d=data.value;
     return panel(name,[
-      h('div',{class:'toolPanel'},[
+      toolPanel('',[
         link('projects','All projects'),
         ...demoSite?[]:Object.entries({overview:'Overview',...(draft.value?{task:'Task & examples'}:{}),instructions:'Instructions',models:'Models',execution:'Execution'}).map(([id,title])=>
           h('a',{href:routes.format(path,{tab:id==='overview'?null:id}),'aria-current':tab===id?'page':undefined},title)),
         d?button('Open workspace',open,working.value):null,
         d&&Object.keys(d.files).length?link(routes.filePath(name),'Browse files'):null
       ]),
-      error.value?h('p',{role:'alert',class:'error'},error.value):null,
+      feedback(error.value),
       !d?null:tab!=='overview'?settings(d):h('section',[
         h('p',[(d.template||d.stack||'Project'),demoSite?'':' · '+Artifact.environment(d.mode,d.template==='session')]),
         draft.value?h('p',[d.runtime.spec.prompt,' · ',link(path+'?tab=task',d.runtime.spec.examples.length+' saved examples')]):null,
@@ -184,16 +184,15 @@ pages.projects={setup(){
       go('workspace');
     }catch(e){error.value=e.message}finally{pending.value=false}
   }
-  const alert=()=>error.value?h('p',{class:'error',role:'alert'},error.value):null;
   return ()=>{
     const s=state.value,temp=!demoSite&&!s.name&&s.hasWork;
     return panel('Projects',[
-      ready.value?h('div',{class:'toolPanel'},[
+      ready.value?toolPanel('',[
         h('strong','Saved projects · '+list.value.length),
         button('New project',()=>{if(!demoSite)return go('projects',{create:1});error.value='';creating.value=true},pending.value||s.busy),
         !demoSite?button(temp?'Resume temporary workspace':'Start temporary workspace',()=>activate(null,false,true),pending.value||s.busy,'usa-button--unstyled'):null
       ]):null,
-      !creating.value?alert():null,
+      !creating.value?feedback(error.value):null,
       error.value&&!ready.value?button('Retry',load):null,
       temp?h('section',{class:'temporary'},[
         h('p','Save temporary work before switching projects.'),
@@ -209,10 +208,10 @@ pages.projects={setup(){
       ])),
       creating.value?modal('New project',()=>creating.value=false,[
         h('label',{for:'new-name'},'Project name'),
-        h('input',{id:'new-name',autofocus:true,value:name.value,placeholder:'Weekly reports',onInput:e=>name.value=e.target.value}),
+        formControl('input',{id:'new-name',autofocus:true,value:name.value,placeholder:'Weekly reports',onInput:e=>name.value=e.target.value}),
         h('label',{for:'new-type'},'Project type'),
-        h('select',{id:'new-type',value:id.value,onChange:e=>id.value=e.target.value},templates.value.map(t=>h('option',{value:t.id},t.title))),
-        h('p',templates.value.find(t=>t.id===id.value)?.guide),alert(),
+        formControl('select',{id:'new-type',value:id.value,onChange:e=>id.value=e.target.value},templates.value.map(t=>h('option',{value:t.id},t.title))),
+        h('p',templates.value.find(t=>t.id===id.value)?.guide),feedback(error.value),
         button('Create project',()=>activate(name.value),pending.value||!name.value.trim())
       ]):null
     ]);
@@ -244,21 +243,21 @@ const ProfilePicker={props:['scope'],setup(props){
     message.value=error.value='';
   }
   function editor(p){
-    const numeric=(label,key,min,max,step,source=p.sampling)=>h('label',[label,h('input',{class:'usa-input',type:'number',min,max,step,placeholder:'Server default',value:source[key]??'',
+    const numeric=(label,key,min,max,step,source=p.sampling)=>h('label',[label,formControl('input',{type:'number',min,max,step,placeholder:'Server default',value:source[key]??'',
       onInput:e=>{if(e.target.value==='')delete source[key];else source[key]=Number(e.target.value)}})]);
-    const toggle=(text,key)=>h('label',[h('input',{type:'checkbox',checked:p[key],onChange:e=>p[key]=e.target.checked}),' '+text]);
+    const toggle=(text,key)=>h('label',[formControl('input',{type:'checkbox',checked:p[key],onChange:e=>p[key]=e.target.checked}),' '+text]);
     const chosen=p.shell==='all'?options.map(o=>o[0]):['auto','tools'].includes(p.shell)?[]:p.shell.split(',');
     return h('form',{class:'tuneEditor',onSubmit:e=>{e.preventDefault();change('save',p.id,p)}},[
       h('h3',p.id?'Edit profile':'New profile'),
-      h('label',['Profile name',h('input',{class:'usa-input',required:true,maxlength:50,value:p.name,onInput:e=>p.name=e.target.value})]),
+      h('label',['Profile name',formControl('input',{required:true,maxlength:50,value:p.name,onInput:e=>p.name=e.target.value})]),
       ...sampling?[
       h('p','Leave a field empty for the provider default. Local servers may ignore unsupported options. OpenRouter receives only temperature and top p.'),
       h('div',{class:'tuneGrid'},[numeric('Temperature','temperature',0,2,0.01),numeric('Top p','top_p',0.001,1,0.001),
         numeric('Top k · local','top_k',0,1000,1),numeric('Min p · local','min_p',0,1,0.001),numeric('Seed · local','seed',0,2147483647,1)]),
       ]:[
       h('p','File tools and project checks stay available. Choose any combination of command tools or leave all unchecked for structured tools only.'),
-      h('label',[h('input',{type:'checkbox',checked:p.shell==='auto',onChange:e=>p.shell=e.target.checked?'auto':'tools'}),' Automatic · Bash, or PowerShell for PowerShell projects']),
-      h('div',{class:'tuneGrid'},options.map(([id,label])=>h('label',[h('input',{type:'checkbox',checked:chosen.includes(id),onChange:e=>{
+      h('label',[formControl('input',{type:'checkbox',checked:p.shell==='auto',onChange:e=>p.shell=e.target.checked?'auto':'tools'}),' Automatic · Bash, or PowerShell for PowerShell projects']),
+      h('div',{class:'tuneGrid'},options.map(([id,label])=>h('label',[formControl('input',{type:'checkbox',checked:chosen.includes(id),onChange:e=>{
         const next=options.map(o=>o[0]).filter(k=>k===id?e.target.checked:chosen.includes(k));
         p.shell=next.length===4?'all':next.join(',')||'tools';
       }}),' '+label]))),
@@ -283,19 +282,21 @@ const ProfilePicker={props:['scope'],setup(props){
       h('p',[h('strong',context.value.model),' · '+(d.group||'Unknown family or size · manual selection')]),
       h('p','Profiles are saved on this machine. Switching applies to future turns in all tabs on this server.'),
       draft.value?editor(draft.value):h('div',[
-        h('label',['Active profile',h('select',{class:'usa-select',disabled:locked,value:item?.id||'',onChange:ev=>change('use',ev.target.value)},[
+        h('label',['Active profile',formControl('select',{disabled:locked,value:item?.id||'',onChange:ev=>change('use',ev.target.value)},[
           h('option',{value:''},legacy&&!item?legacy.name+' · legacy combined':'Startup defaults'),...items.map(p=>h('option',{value:p.id},p.name))])]),
         !sampling&&d.modified?h('p','Temporary overrides are active. Edit this profile to save them.'):null,
         h('p',sampling?params||'Provider sampling defaults':[shellLabel(e.shell),e.repair?'Repair arguments':'Strict arguments',e.hints?'Hints on':'Hints off',e.adaptive?'Adaptive batches':'Full batches',e.every?'Check every '+e.every+' edits':'Periodic checks off'].join(' · ')),
         ...d.items.filter(p=>!p.scope).map(p=>h('p',[p.name+' · Legacy combined profile ',button('Copy '+(sampling?'sampling':'harness')+' settings',()=>edit({...p,id:undefined,name:p.name+(sampling?' sampling':' harness'),sampling:sampling?p.sampling:{}}),locked,'usa-button--unstyled')])),
         h('div',{class:'presets'},[button('New profile',()=>edit(),locked),item?button('Edit profile',()=>edit({...item,...e,name:item.name}),locked,'usa-button--outline'):null,
-          item?button('Delete profile',()=>{if(confirm('Delete '+item.name+' and its family preferences?'))change('delete',item.id)},locked,'usa-button--unstyled'):null]),
+          item?button('Delete profile',async()=>{
+            if(await SpudUI.decide({title:'Delete profile?',message:'This removes '+item.name+' and its family preferences.',action:'Delete profile'}))change('delete',item.id)
+          },locked,'usa-button--unstyled'):null]),
         d.group?h('div',[h('p','When selecting '+d.group+' · '+(preferred?.name||'No preferred profile')),
           item&&item.id!==preferredId(d)?button('Prefer for this family and size',()=>change('prefer',item.id),locked,'usa-button--outline'):null,
           preferred?button('Clear preference',()=>change('prefer',''),locked,'usa-button--unstyled'):null]):null
       ]),
       h('p',{role:'status'},message.value),
-      d.error||error.value?h('p',{role:'alert',class:'error'},d.error||error.value):null
+      feedback(d.error||error.value)
     ]);
   };
 }};

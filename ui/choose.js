@@ -15,6 +15,7 @@
       ['workspace','Edit only','Agents can edit files without running commands. You can preview browser projects and benchmark browser applets.']
     ]){
       const item=document.createElement('button');
+      item.type='button';item.className='usa-button usa-button--outline';
       const label=document.createElement('strong');
       label.textContent=title;
       item.append(label,text);

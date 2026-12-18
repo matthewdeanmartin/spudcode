@@ -45,4 +45,6 @@ The public demo includes recorded benchmark runs and Eliza, a rule-based practic
 
 [Projects and checks](docs/projects.md) · [CLI](docs/cli.md) · [Benchmarks](docs/benchmarks.md) · [Offline setup](docs/offline.md) · [Design](Design.md) · [Roadmap](spec/ROADMAP.md)
 
+For UI development, run `make storybook` and open [the local component gallery](http://127.0.0.1:6006/). Search Foundations → Inventory for an existing control. Run `make design-check` to verify coverage, visuals and accessibility. See [the component guide](spec/COMPONENT_COVERAGE.md) and [USWDS guidance](spec/USWDS.md).
+
 [Contributing](CONTRIBUTING.md) · [Provenance](NOTICE.md) · [MIT](LICENSE) · [SmallCode license](LICENSE.smallcode)

@@ -1,8 +1,5 @@
 'use strict';
-function dropdown(label,field,items){
-  return h('label',[label,h('select',{'aria-label':label,class:'usa-select',value:field.value,onChange:e=>field.value=e.target.value},
-    items.map(([id,title])=>h('option',{value:id},title)))]);
-}
+function dropdown(label,field,items){return choice(label,field.value,items,x=>field.value=x)}
 const shellOptions=[['auto','Automatic'],['tools','Structured tools only'],['bash','Bash only'],['powershell','PowerShell only'],['python_c','Python -c only'],['node_e','Node -e only'],['all','All four']];
 const commandOptions=shell=>shell?.includes(',')?[...shellOptions,[shell,shell.split(',').join(' + ')]]:shellOptions;
 const shellTitles={'shell-bash':'Bash','shell-powershell':'PowerShell','shell-python':'Python -c','shell-node':'Node -e'};
@@ -232,9 +229,9 @@ pages.bench={setup(){
   }
   function setupPage(){
     const missing=applet()&&applet().target!=='docker'&&context.value.extras?.bench===false;
-    return h('main',{class:'wrap panel benchSetup'},[
+    return h('main',{id:'main',tabindex:-1,class:'wrap panel benchSetup'},[
       h('div',{class:'benchHeading'},[h('h1','New benchmark'),link('bench','Benchmark history')]),
-      error.value?h('p',{class:'error',role:'alert'},error.value):null,
+      feedback(error.value),
       h('section',{class:'chooser'},[
         context.value.provider?h(ProviderPicker,{state:context.value,mode:'benchmark',onChoice:v=>connection.value=v}):null,
         h('p','Uses a fresh project in '+(applet()&&applet().target!=='docker'?'a local headless browser':'Docker')+'. Your open files are excluded. Run logs include code and tool arguments.'),
@@ -251,9 +248,9 @@ pages.bench={setup(){
         ]),
         !applet()&&profileId.value?h('p',snippet()?'The challenge fixes the command menu.':'The harness profile supplies the command tools.'):null,
         applet()?null:hunt()?link('analytics/hunt','Compare scavenger hunts'):snippet()?link('analytics/shells','Compare command benchmarks'):profileId.value?null:dropdown('Command tools',shell,commandOptions(shell.value)),
-        h('label',['Campaign (optional)',h('input',{type:'text',maxLength:80,value:campaign.value,onInput:e=>campaign.value=e.target.value,placeholder:'Group these runs in Analytics'})]),
-        h('label',['Session limit in seconds ',h('input',{type:'number',min:1,max:applet()?150:snippet()?480:766,value:seconds.value,onInput:e=>seconds.value=e.target.value})]),
-        missing?h('p',{class:'warning'},'Browser benchmarks require the full install. Stop SpudCode and run make web or npm run web.'):null,
+        h('label',['Campaign (optional)',formControl('input',{type:'text',maxLength:80,value:campaign.value,onInput:e=>campaign.value=e.target.value,placeholder:'Group these runs in Analytics'})]),
+        h('label',['Session limit in seconds ',formControl('input',{type:'number',min:1,max:applet()?150:snippet()?480:766,value:seconds.value,onInput:e=>seconds.value=e.target.value})]),
+        missing?feedback('Browser benchmarks require the full install. Stop SpudCode and run make web or npm run web.','warning'):null,
         context.value.benchmark?link('bench/'+context.value.benchmark,'View running benchmark'):button('Start benchmark',start,missing||!connection.value?.id||busy.value)
       ])
     ]);
@@ -264,16 +261,16 @@ pages.bench={setup(){
     const filters=Object.entries(history);
     const visible=runs.value.filter(item=>(evidence.value==='artifact'?item.hasArtifact&&!item.recording:!evidence.value||recordingType(item)===evidence.value)&&filters.every(([key,f])=>!f.value||item[key]===f.value)&&[item.app,challenge(item.app),item.model,item.mode,item.stopReason].join(' ').toLowerCase().includes(filter.value.toLowerCase()));
     const pair=r?.tag&&runs.value.find(item=>item.tag&&item.app===r.app&&item.model===r.model&&item.mode===(r.mode==='Neutral'?'Greeting':'Neutral'));
-    return h('main',{class:'wrap panel benchHistory'},[
+    return h('main',{id:'main',tabindex:-1,class:'wrap panel benchHistory'},[
       h('div',{class:'benchHeading'},[
         h('div',[h('h1','Benchmark history'),infoTip('About benchmark playback','These models come from recorded runs. Playback works even when no model is connected.')]),
         !demoSite?h('div',[
-          h('input',{id:'trace-import',type:'file',hidden:true,accept:'.json','aria-label':'Private trace',onChange:inspectFile}),
+          formControl('input',{id:'trace-import',type:'file',hidden:true,accept:'.json','aria-label':'Private trace',onChange:inspectFile}),
           button('Import trace…',()=>document.getElementById('trace-import').click(),false,'usa-button--unstyled'),
           h('a',{class:'newBenchmark',href:routes.format('bench/new',{app:history.app.value||r?.app})},'New benchmark')
         ]):null
       ]),
-      error.value?h('p',{class:'error',role:'alert'},error.value):null,
+      feedback(error.value),
       busy.value?h('div',{class:'activeBenchmark'},[
         link('bench/'+runs.value.find(item=>item.status==='running')?.id,'Benchmark in progress'),
         button('Stop benchmark',()=>act(()=>api('stop-bench')),false,'usa-button--secondary')
@@ -289,7 +286,7 @@ pages.bench={setup(){
       appletResults(visible,history.app.value),
       h('div',{class:'runGrid'},[
         h('section',{ref:runList},[h('div',{class:'filterRuns'},[h('h2','Runs · '+visible.length),
-          h('input',{type:'search','aria-label':'Filter runs',placeholder:'Model, challenge or strategy',value:filter.value,onInput:e=>filter.value=e.target.value})]),!visible.length?h('p',runs.value.length?'No matching runs.':'No runs yet.'):null,
+          formControl('input',{type:'search','aria-label':'Filter runs',placeholder:'Model, challenge or strategy',value:filter.value,onInput:e=>filter.value=e.target.value})]),!visible.length?h('p',runs.value.length?'No matching runs.':'No runs yet.'):null,
           evidence.value==='artifact'?h('p','One entry per local submission. Interrupted attempts can retain partial work.'):null,
           ...visible.map(runLink)]),
         r?h('section',{class:'inspect'},[
@@ -307,16 +304,16 @@ pages.bench={setup(){
           r.mode==='applet'?h('div',[
             h('p',r.target==='page'?'Nine cases submitted through the generated form.':'Nine behavior checks on the entry function.'),
             r.originalScore!=null?h('p','Rechecked saved files · Original score '+r.originalScore+'/9'):null,
-            r.details?.failure?h('pre',{class:'error'},r.details.failure):null,
+            r.details?.failure?feedback(r.details.failure):null,
             r.details?.checks?.length?h('ul',{class:'checkResults'},r.details.checks.map(c=>h('li',{class:c.passed?'gain':'loss'},(c.passed?'Pass · ':'Fail · ')+c.name))):null,
             r.files&&r.target!=='docker'?button('Download browser project',()=>act(()=>downloadApplet(r)),false,'usa-button--outline'):null
           ]):h('p',Object.hasOwn(huntTitles,r.app)?'Nine exact file and line checks. Inspect the session to compare references.':Object.hasOwn(shellTitles,r.app)?'Nine independent input files in fresh Docker containers. The score measures the submitted command.':r.app==='kiosk'?'Score measures store behavior. Browser UI unverified.':r.app==='password'?'Nine policy and output checks. No security certification.':r.app==='reader'?'Nine paging and bookmark checks.':'Nine terminal transcripts.'),
           r.checkNames&&r.passed?h('ol',{class:'checkResults'},r.checkNames.map((name,i)=>
             h('li',[h('strong',{class:r.passed[i]?'gain':'loss'},r.passed[i]?'Pass · ':'Fail · '),name]))):null,
           r.finding?h('p',r.finding):null,
-          r.providerError?h('p',{class:'error'},r.score==null?'Provider interrupted this session. Excluded from scoring.':'Provider error during this session. Any saved submission was still graded.'):null,
+          r.providerError?feedback(r.score==null?'Provider interrupted this session. Excluded from scoring.':'Provider error during this session. Any saved submission was still graded.'):null,
           pair?button('Compare '+pair.mode.toLowerCase()+' starter',()=>chooseRun(r.id,pair.id)):null,
-          h('label',['Compare with',h('select',{class:'usa-select',value:peer.value?.id||'',onChange:e=>chooseRun(r.id,e.target.value)},[
+          h('label',['Compare with',formControl('select',{value:peer.value?.id||'',onChange:e=>chooseRun(r.id,e.target.value)},[
             h('option',{value:''},'Choose another run'),...runs.value.filter(x=>x.app===r.app&&x.id!==r.id).map(x=>h('option',{value:x.id},x.model+' · '+runVariant(x)+' · '+scoreText(x)))
           ])]),
           window.replay?h(window.replay,{run:r,key:r.id,peer:peer.value}):h('pre',r.events.map(e=>[e.kind,e.name,e.target,e.text].filter(Boolean).join(' ')).join('\n'))

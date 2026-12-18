@@ -103,16 +103,15 @@ const ArtifactPanel={props:['artifact','filesView'],setup(props){
     }catch(e){if(e.name!=='AbortError')error.value=e.message}
   }
   function pick(label,state,values){
-    return h('label',[label+' ',h('select',{value:state.value,onChange:e=>{state.value=e.target.value;if(state===runtime)stop()}},
+    return h('label',[label+' ',formControl('select',{value:state.value,onChange:e=>{state.value=e.target.value;if(state===runtime)stop()}},
       values.map(([value,title])=>h('option',{value},title)))]);
   }
-  const field=(label,state,multi=false)=>h('label',[label,h(multi?'textarea':'input',{rows:3,value:state.value,onInput:e=>state.value=e.target.value})]);
-  const alert=()=>error.value?h('pre',{class:'error',role:'alert'},error.value):null;
+  const field=(label,state,multi=false)=>h('label',[label,formControl(multi?'textarea':'input',{rows:3,value:state.value,onInput:e=>state.value=e.target.value})]);
   return ()=>{
     const missing=runtime.value==='browser'&&context.value.extras?.[python?'python':a.target]===false;
     const available=!missing&&(runtime.value==='browser'||docker());
     return h('section',{class:['artifact',{fileView:props.filesView}],'aria-label':'Artifact'},[
-      h('div',{class:'toolPanel artifactTools'},[
+      toolPanel('artifactTools',[
       props.filesView?[h('strong',info.title),h('span',names.length+(names.length===1?' file':' files'))]:
       h('div',{class:'artifactRow'},[h('strong',info.title),h('span',[a.origin||'Current project',a.model,a.execution&&'Agent environment · '+a.execution,Number.isFinite(a.score)&&a.score+'/9',Number.isFinite(a.cost)&&'$'+a.cost.toFixed(4),
         a.at&&new Date(a.at).toLocaleString(),names.length+(names.length===1?' file':' files')].filter(Boolean).join(' · '))]),
@@ -138,19 +137,18 @@ const ArtifactPanel={props:['artifact','filesView'],setup(props){
         kind==='cli'&&!['powershell','sqlite'].includes(id)?field('Arguments as JSON',params):null,
         field(kind==='http'?'Request path':id==='powershell'?'Parameters as JSON':id==='sqlite'?'Seed SQL (defaults to project seed)':kind==='cli'?'Standard input':'Input as JSON',input,kind==='cli')
       ]):null,
-      !dialog.value?alert():null,
+      !dialog.value?feedback(error.value):null,
       h('div',{ref:mount,class:['previewMount',{intro:web}],style:{width:width.value}}),
       output.value?h('pre',{class:'artifactOutput'},output.value):null,
       message.value?h('p',{role:'status'},message.value):null,
-      dialog.value?h('dialog',{onVnodeMounted:v=>v.el.showModal(),onClose:()=>dialog.value=''},[
-        h('h2',dialog.value==='fork'?'Fork as project':'Export artifact'),
+      dialog.value?modal(dialog.value==='fork'?'Fork as project':'Export artifact',()=>dialog.value='',[
         dialog.value==='fork'?h('div',[h('p','Create an independent project from these files. The original and its conversations stay unchanged.'),
           field('New project name',name),button('Create copy',()=>save('fork'),!name.value.trim())]):
           h('div',[h('p','Only source files are included. Review generated code before running it outside the preview.'),
             button('Download source ZIP',()=>save('zip')),
             site||page||web?button('Download standalone HTML',()=>save('html')):null,
             window.showDirectoryPicker?button('Export to folder…',()=>save('folder')):null]),
-        alert(),button('Close',()=>dialog.value='',false,'usa-button--unstyled')
+        feedback(error.value)
       ]):null,
       props.filesView?null:h('div',{class:'explorer'},[
         fileTree(names,file.value,path=>{file.value=path;search.value=''}),

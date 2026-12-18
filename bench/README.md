@@ -1,5 +1,29 @@
 # SpudCode agent benchmark
 
+## Local lottery picker
+
+Run [lotto.js](lotto.js) against a local OpenAI-compatible server with
+tool support. Use the ID returned by `GET /v1/models` and a new output path.
+Install the browser dependencies described in [the setup guide](../docs/install.md).
+
+```powershell
+node bench/lotto.js http://127.0.0.1:8080/v1 my-model lotto.jsonl
+node --test test/spud-lotto.test.js
+```
+
+The [lottery trials](results/lotto.md) use a fresh JavaScript function
+project for each combination of three prompts and three sampling seeds.
+The two chat messages share one project and conversation. Every project
+includes the full task and the deterministic example `main(0) → []`.
+The browser worker grades the final saved app.js independently of the
+model's answer, public checks and stop reason. Each of 32 calls to main(6)
+must return six strictly increasing integers in 1–49. At least two draws
+must differ. This catches a fixed answer but cannot establish uniformity.
+
+Each JSONL row contains the model ID, seed, prompts, responses, tool
+events, usage, stop reasons, saved source and checks. Keep raw logs local.
+Inspect errors and deadlines separately from ordinary text replies.
+
 ## Browser projects
 
 The [paired trials](results/applet-trials.md) use the same Session class

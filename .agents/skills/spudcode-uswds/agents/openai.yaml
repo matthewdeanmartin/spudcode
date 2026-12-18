@@ -1,0 +1,4 @@
+interface:
+  display_name: "SpudCode USWDS"
+  short_description: "Build and review SpudCode controls with USWDS"
+  default_prompt: "Use $spudcode-uswds to review this screen and its Storybook stories."

@@ -15,20 +15,21 @@ function build(dest){
     'vue.js':read('vendor/vue.js'),
     'data.js':'window.datasetSpud='+JSON.stringify(data).replaceAll('<','\\u003c')+';\n',
     'viewer.css':read('viewer.css'),
-    'style.css':read('style.css'),
-    'components.css':read('vendor/uswds/components.css').toString().replaceAll('url(/','url(')
+    'style.css':read('style.css')
   };
-  for(const font of ['sourcesanspro-regular-webfont','sourcesanspro-bold-webfont','Latin-Merriweather-Bold'])
-    output[font+'.woff2']=read('vendor/uswds/'+font+'.woff2');
+  for(const [url,[file]] of require('../src/spud/ui-assets')){
+    const bytes=read(file);
+    output[url.slice(1)]=url==='/components.css'?bytes.toString().replaceAll('url(/','url('):bytes;
+  }
   output['session.js']=require('./browser-session.cjs')();
-  const scripts=['vue','data','demo','milestones','routes','shell','help','projects','files','bench','tool-report','milestone-report','analytics','replay','viewer','session','eliza','app','front'].map(n=>n+'.js');
+  const scripts=['vue','data','demo','milestones','routes','components','shell','help','projects','files','bench','tool-report','milestone-report','analytics','replay','viewer','session','eliza','app','front'].map(n=>n+'.js');
   for(const f of scripts)output[f]??=read(f);
   const csp="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
   output['index.html']=`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="referrer" content="no-referrer"><title>SpudCode · Interactive demo</title>
-${['components.css','style.css','viewer.css'].map(f=>'<link rel="stylesheet" href="./'+f+'" integrity="'+integrity(output[f])+'">').join('\n')}
+${['tokens.css','components.css','style.css','viewer.css'].map(f=>'<link rel="stylesheet" href="./'+f+'" integrity="'+integrity(output[f])+'">').join('\n')}
 ${scripts.map(f=>'<script defer src="./'+f+'" integrity="'+integrity(output[f])+'"></script>').join('\n')}
 </head><body><div id="app"></div></body></html>`;
   output['SHA256SUMS']=Object.entries(output).map(([name,b])=>crypto.createHash('sha256').update(b).digest('hex')+'  '+name).join('\n')+'\n';
@@ -54,7 +55,7 @@ function preview(port=4187){
       }
     }
     if(!req.url.startsWith('/spudcode/')||!Object.hasOwn(assets,name))return res.writeHead(404).end();
-    res.setHeader('Content-Type',({'.js':'text/javascript','.html':'text/html','.css':'text/css','.woff2':'font/woff2'})[path.extname(name)]||'text/plain');
+    res.setHeader('Content-Type',({'.js':'text/javascript','.html':'text/html','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml'})[path.extname(name)]||'text/plain');
     res.end(assets[name]);
   }).listen(port,'127.0.0.1',()=>console.log('http://127.0.0.1:'+port+'/spudcode/'));
 }

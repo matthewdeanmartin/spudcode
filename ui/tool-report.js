@@ -21,7 +21,7 @@ function summarizeTools(rows,tool,family){
 }
 if(typeof module!=='undefined')module.exports={summarizeTools};
 const ToolReport={props:['attempts'],setup(props){
-  const tool=ref('bash'),family=ref(''),app=ref(''),model=ref(''),issue=ref(''),limit=ref(15);
+  const tool=ref('bash'),family=ref(''),app=ref(''),model=ref(''),issue=ref(''),full=ref(false);
   rememberFilters({tool,family,toolApp:app,toolModel:model,issue});
   const runs=Vue.shallowRef([]),loading=ref(false),error=ref('');
   async function load(){
@@ -38,18 +38,18 @@ const ToolReport={props:['attempts'],setup(props){
   const unique=xs=>[...new Set(xs.filter(Boolean))].sort();
   function field(label,state,choices,all){
     const items=all?[['',all],...choices]:choices;
-    return h('label',[label,h('select',{class:'usa-select','aria-label':label,value:state.value,onChange:e=>{
-      state.value=e.target.value;limit.value=15;
+    return choice(label,state.value,items,value=>{
+      state.value=value;full.value=false;
       if(state===tool)family.value='';
       if(state!==issue)issue.value='';
-    }},items.map(([k,v])=>h('option',{value:k},v)))]);
+    });
   }
   const pairs=xs=>xs.map(k=>[k,k]);
   const table=reportTable;
   const note=s=>h('p',{class:'reportNote'},s);
   const short=m=>m.split('/').at(-1);
   return ()=>{
-    if(error.value)return h('p',{class:'error'},error.value);
+    if(error.value)return feedback(error.value);
     if(loading.value)return note('Reading recording summaries…');
     const all=runs.value,toolNames=unique(all.flatMap(r=>r.calls.map(c=>c.tool)));
     const rows=all.filter(r=>(!app.value||r.app===app.value)&&(!model.value||r.model===model.value));
@@ -100,8 +100,8 @@ const ToolReport={props:['attempts'],setup(props){
         field('Diagnostic',issue,[['all','All calls'],...issues.map(([k,n])=>[k,k+' ('+n+')'])],'Failures and warnings'),
         examples.length?table('Matching calls · '+examples.length,['Model','Challenge','Run score','Diagnostic','Recording'],
           examples.map(c=>[short(c.run.model),challenge(c.run.app),scoreText(c.run),c.issue||(c.ok?'OK':'Unspecified'),
-            h('a',{href:'#/viewer/'+(demoSite?'replay':'bench')+'/'+encodeURIComponent(c.run.id)+'/event/'+c.seq},'Event #'+c.seq)]),limit.value):note('No matches. Select All calls to see successful calls.'),
-        examples.length>15?button(limit.value===15?'Show all':'Compact',()=>limit.value=limit.value===15?Infinity:15,false,'usa-button--outline'):null
+            h('a',{href:'#/viewer/'+(demoSite?'replay':'bench')+'/'+encodeURIComponent(c.run.id)+'/event/'+c.seq},'Event #'+c.seq) ]),full.value?undefined:15):note('No matches. Select All calls to see successful calls.'),
+        examples.length>15?density(full):null
       ]):null
     ]);
   };

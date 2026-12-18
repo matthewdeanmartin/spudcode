@@ -147,8 +147,9 @@ async function main(){
     await p.getByText('Expected [51,60,21] got').first().waitFor();
     server.close();server=await launch();await p.goto(server.url);
     await p.locator('.recordRow').filter({hasText:'Quotes'}).getByRole('button').click();
-    p.once('dialog',d=>d.accept('Review'));
     await click('New session');
+    await p.getByLabel('Session title').fill('Review');
+    await click('Create session');
     await p.getByText('7 → 21').waitFor();
     assert.equal(await p.getByLabel('Workflow',{exact:true}).inputValue(),'investigate');
     await p.fill('#task','Do you see my input/output pairs?');

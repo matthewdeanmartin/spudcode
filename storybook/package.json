@@ -1,0 +1,27 @@
+{
+  "name": "spudcode-storybook",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "storybook dev --host 127.0.0.1 -p 6006",
+    "build": "storybook build --quiet",
+    "audit:app": "node audit-app.mjs",
+    "inventory": "node design.mjs",
+    "check": "node --test design.test.mjs && npm run build && node check.mjs"
+  },
+  "devDependencies": {
+    "@material-design-icons/svg": "0.14.15",
+    "@storybook/addon-a11y": "11.0.7",
+    "@storybook/html-vite": "11.0.7",
+    "acorn": "8.19.2",
+    "acorn-walk": "8.3.5",
+    "axe-core": "4.14.1",
+    "pixelmatch": "8.0.0",
+    "playwright-core": "1.66.1",
+    "pngjs": "7.0.0",
+    "postcss": "8.5.35",
+    "sass": "1.109.0",
+    "storybook": "11.0.7",
+    "vite": "8.4.4"
+  }
+}

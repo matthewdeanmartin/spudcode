@@ -1,0 +1,4 @@
+interface:
+  display_name: "Get Models"
+  short_description: "Find and verify model weights for SpudCode"
+  default_prompt: "Use $get-models to locate the requested SpudCode model and verify its weights."

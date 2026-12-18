@@ -105,7 +105,7 @@ const CapabilityCharts={props:['attempts','timing'],setup(props,{slots}){
       missing?h('p',{role:'status'},'Reading local fingerprints · '+missing+' remaining'):null,
       wins.length?h('div',{class:'timeKey'},[...(known.length?[h('span','Time to matching save'),h('span','Time after save')]:[]),
         known.length<wins.length?h('span',{class:'unmatched'},'Total only · no matched save'):null,
-        known.length||relative.value?h('label',{class:'analyticsCheck'},[h('input',{type:'checkbox',checked:relative.value,onChange:e=>relative.value=e.target.checked}),'Scale each session to 100%']):null]):null,
+        known.length||relative.value?h('label',{class:'analyticsCheck'},[formControl('input',{type:'checkbox',checked:relative.value,onChange:e=>relative.value=e.target.checked}),'Scale each session to 100%']):null]):null,
       wins.length?reportTable('Perfect submissions · '+wins.length,['Model and task','First green','Matching save','After save','Total','Session time','Stop'],bars):h('p','No 9/9 submissions in this selection.'),
       h('p','Time after save includes checks, explanations and other work. Only full local recordings with matching files contribute to the totals. Select a timestamp to inspect the event. Compact public replays omit file fingerprints.')];
   }
@@ -114,7 +114,7 @@ const CapabilityCharts={props:['attempts','timing'],setup(props,{slots}){
     return h('section',[
       h('p',filtered.value.length+' application attempts selected · '+usable.value.length+' with milestone evidence. Shell tasks and hunts are outside this report.'),
       h('div',{class:'analyticsFilters'},[slots.default(),field('Application',task,'app'),field('Coding model',bot,'model')]),
-      failure.value?h('p',{role:'alert'},failure.value):!data.value?h('p','Reading milestone evidence…'):
+      failure.value?feedback(failure.value):!data.value?h('p','Reading milestone evidence…'):
         !rows.length?h('p',{class:'noResults'},'No matching application recordings. Check the data source, build and model filters.'):
         h('div',[rows.length<filtered.value.length?h('p',(filtered.value.length-rows.length)+' attempts lack milestone recordings and are excluded.'):null,
           ...(props.timing?timing(rows):waterfall(rows))])
@@ -124,7 +124,7 @@ const CapabilityCharts={props:['attempts','timing'],setup(props,{slots}){
 
 const MilestoneReport={props:['attempts'],setup(props){
   const runs=Vue.shallowRef([]),error=ref(''),loading=ref(true);
-  const model=ref(''),app=ref(''),mode=ref(''),coverage=ref(''),limit=ref(30);
+  const model=ref(''),app=ref(''),mode=ref(''),coverage=ref(''),full=ref(false);
   rememberFilters({bot:model,challenge:app,strategy:mode,coverage});
   async function refresh(){
     loading.value=true;error.value='';
@@ -150,7 +150,7 @@ const MilestoneReport={props:['attempts'],setup(props){
       h('p','Each column records a first success. A model can skip a step. Follow a time to the event that earned it.'),
       h('div',{class:'analyticsFilters'},[field('Model',model,'model'),field('Challenge',app,'app'),field('Strategy',mode,'mode'),field('Recording',coverage,'coverage'),
         button('Refresh milestones',refresh,loading.value)]),
-      loading.value?h('p','Reading recordings…'):error.value?h('p',{role:'alert'},error.value):!rows.length?h('p','No matching recorded application attempts.'):h('div',[
+      loading.value?h('p','Reading recordings…'):error.value?feedback(error.value):!rows.length?h('p','No matching recorded application attempts.'):h('div',[
         table('Attempts reaching each milestone',['Model · provider · evidence','Runs',...Object.values(milestones.labels),'9/9','9/9 per hour','9/9 per USD'],
           [...groups].map(([name,rs])=>{
             const s=milestones.totals(rs);
@@ -169,8 +169,8 @@ const MilestoneReport={props:['attempts'],setup(props){
               (r.finish.after.input??'—')+' in / '+(r.finish.after.output??'—')+' out'].join(' · '):'—',
             r.finish?[r.finish.answered==null?'':r.finish.answered?'Answer delivered':'No answer',r.finish.reason,
               r.finish.perfectAtLimit?'9/9 at limit':''].filter(Boolean).join(' · '):'—',r.finish?.drops??'—'
-          ]),limit.value),
-        rows.length>30?button(limit.value===30?'Show all':'Compact',()=>limit.value=limit.value===30?Infinity:30):null
+          ]),full.value?undefined:30),
+        rows.length>30?density(full):null
       ]),
       h('p','After public pass includes later edits, verification and the final reply. Token totals include subsequent model calls. Test count drops require comparable runner summaries after test edits.'),
       h('p','Code in chat counts fenced blocks. Valid call requires tool success. Source edits exclude test files. Test passed requires changed tests and implementation. Source repair requires a failed syntax or test gate, a later source edit and success on the same gate. Test syntax fix records a syntax recovery after editing tests alone. Only the independent grader awards 9/9.')

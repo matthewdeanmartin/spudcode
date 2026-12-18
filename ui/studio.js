@@ -69,6 +69,7 @@
   function source(){
     $('editors').replaceChildren(...app.project.names.map(name=>{
       const label=document.createElement('label'),editor=document.createElement('textarea');
+      editor.className='usa-textarea';
       if(name===app.entry)editor.id='source';
       editor.spellcheck=false;
       editor.rows=name===app.entry?9:4;
@@ -111,7 +112,7 @@
     $('data').value=JSON.stringify(app.examples[0][0]);
     if(meeting)['People','Minutes','Hourly rate (¢)'].forEach((name,i)=>{
       const label=document.createElement('label'),input=document.createElement('input');
-      input.type='number';input.value=app.examples[0][0][i];
+      input.className='usa-input';input.type='number';input.value=app.examples[0][0][i];
       label.append(name,input);$('numbers').append(label);
     });
     invalidate();dirty=false;sizes();
@@ -190,12 +191,15 @@
   $('target').onchange=tasks;
   $('import').onclick=()=>$('open').click();
   $('task').onchange=describe;
-  $('new').onclick=()=>{$('cancel').hidden=false;$('picker').showModal()};
+  const replaceDraft=()=>SpudUI.decide({title:'Replace this draft?',message:'You have changes in this tab. Replacing this project will discard them.',action:'Replace draft'});
+  $('new').onclick=async()=>{
+    if(dirty&&!await replaceDraft())return;
+    $('cancel').hidden=false;$('picker').showModal();
+  };
   $('cancel').onclick=()=>$('picker').close();
   $('picker').oncancel=e=>{if(!app)e.preventDefault()};
   $('create').onsubmit=e=>{
     e.preventDefault();
-    if(dirty&&!confirm('Discard changes to this project?'))return;
     try{
       const spec=$('task').value==='custom'?{prompt:$('brief').value,examples:JSON.parse($('cases').value)}:undefined;
       start(Applets.create($('task').value,$('target').value,undefined,spec));$('picker').close();
@@ -223,7 +227,7 @@
       const data=JSON.parse(await file.text());
       if(!['spud-applet-v1','spud-applet-v2'].includes(data.format)||data.schemaVersion>2||!data.files||['site','docker'].includes(data.target))throw Error('Choose a browser project download.');
       const next=Applets.create(data.task,data.target,data.files,data.spec);
-      if(!busy&&(!dirty||confirm('Replace the current draft?'))){
+      if(!busy&&(!dirty||$('picker').open||await replaceDraft())){
         start(next);$('picker').close();
       }
     }catch(e){if($('picker').open)$('invalid').textContent=e.message;else showError(e)}

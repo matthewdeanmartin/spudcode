@@ -77,7 +77,7 @@ async function main(){
     await p.getByRole('button',{name:'Preview website'}).waitFor();
     await open({files:{'index.html':'<script>throw Error("broken preview")</script>'}});
     await click('Preview website');
-    await p.locator('.artifact .error').getByText(/broken preview/).waitFor();
+    await p.locator('.artifact [role=alert]').getByText(/broken preview/).waitFor();
     await open({files:{'main.py':'import sys\nprint("Hello",sys.stdin.read(),sys.argv[1])'}});
     await p.getByLabel('Arguments as JSON').fill('["world"]');
     await p.getByLabel('Standard input').fill('brave');

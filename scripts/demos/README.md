@@ -8,7 +8,7 @@ Run from the repository root. Use the locked app dependencies, Chrome and [shot-
 - `npm run demos:guide` measures the clips in an offline browser and writes durations.json and docs/tour.md from the catalog. Keep the grouped list in guide.cjs exhaustive. `npm run build:pages` assembles the site. Use `node scripts/site-check.cjs` to verify the deployed paths and playback locally.
 - `npm run media` also refreshes the CLI cast. Publication stays manual.
 
-Each story gets an isolated local app, library, benchmark directories and scripted provider, or the public Pages demo. Setup actions seed projects through the app API. Select controls dispatch change events. Session naming supplies a fixed response to the native prompt, which a tab recording cannot capture. The export and replay recordings reopen an offline copy verified in a separate run of the same journey. Never point a storyboard at a personal server or reuse browser credentials.
+Each story gets an isolated local app, library, benchmark directories and scripted provider, or the public Pages demo. Setup actions seed projects through the app API. Select controls dispatch change events. Session naming uses the visible title field and Create session button. The export and replay recordings reopen an offline copy verified in a separate run of the same journey. Never point a storyboard at a personal server or reuse browser credentials.
 
 ## Paid capture
 

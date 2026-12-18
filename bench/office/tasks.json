@@ -1,0 +1,302 @@
+[
+  {
+    "id": "raise", "level": 1, "title": "What will my new paycheck be?",
+    "prompt": "Given {payCents, raisePercent}, return the new gross paycheck in cents after the raise. Round to the nearest cent, half up. Percent is a whole number.",
+    "example": [{"payCents":200000,"raisePercent":3},206000],
+    "hidden": [
+      [{"payCents":80000,"raisePercent":5},84000],
+      [{"payCents":130050,"raisePercent":0},130050],
+      [{"payCents":101,"raisePercent":3},104],
+      [{"payCents":1050,"raisePercent":1},1061],
+      [{"payCents":98765,"raisePercent":10},108642]
+    ]
+  },
+  {
+    "id": "pto-left", "level": 1, "title": "Can I take Friday off?",
+    "prompt": "Given {availableHours, requestedDays}, subtract 8 hours for each requested PTO day. Return the remaining hours, even if negative. Half days are allowed.",
+    "example": [{"availableHours":20,"requestedDays":1},12],
+    "hidden": [
+      [{"availableHours":8,"requestedDays":1},0],
+      [{"availableHours":3,"requestedDays":1},-5],
+      [{"availableHours":24,"requestedDays":0.5},20],
+      [{"availableHours":15,"requestedDays":0},15],
+      [{"availableHours":30,"requestedDays":2.5},10]
+    ]
+  },
+  {
+    "id": "timecard", "level": 1, "title": "Hours on the clock",
+    "prompt": "Given {start, end, breakMinutes}, return minutes worked after the unpaid break. Start and end are minutes after midnight on the same day.",
+    "example": [{"start":540,"end":1020,"breakMinutes":30},450],
+    "hidden": [
+      [{"start":480,"end":1020,"breakMinutes":60},480],
+      [{"start":555,"end":645,"breakMinutes":0},90],
+      [{"start":0,"end":45,"breakMinutes":5},40],
+      [{"start":600,"end":600,"breakMinutes":0},0],
+      [{"start":510,"end":1035,"breakMinutes":45},480]
+    ]
+  },
+  {
+    "id": "paper", "level": 1, "title": "Order paper for a training day",
+    "prompt": "Given {copies, pages, sheetsPerPack}, return the fewest whole packs needed for single-sided printing. The pages field counts pages per copy. Pack size is positive.",
+    "example": [{"copies":12,"pages":10,"sheetsPerPack":100},2],
+    "hidden": [
+      [{"copies":10,"pages":50,"sheetsPerPack":500},1],
+      [{"copies":0,"pages":20,"sheetsPerPack":100},0],
+      [{"copies":1,"pages":1,"sheetsPerPack":500},1],
+      [{"copies":3,"pages":67,"sheetsPerPack":100},3],
+      [{"copies":25,"pages":20,"sheetsPerPack":125},4]
+    ]
+  },
+  {
+    "id": "mileage", "level": 1, "title": "Mileage reimbursement",
+    "prompt": "Given {roundTripMiles, commuteMiles, centsPerMile}, subtract the total commute miles once. Pay the rate on remaining miles only. Return whole cents, minimum zero. All inputs are integers.",
+    "example": [{"roundTripMiles":60,"commuteMiles":20,"centsPerMile":65},2600],
+    "hidden": [
+      [{"roundTripMiles":8,"commuteMiles":10,"centsPerMile":50},0],
+      [{"roundTripMiles":30,"commuteMiles":30,"centsPerMile":65},0],
+      [{"roundTripMiles":11,"commuteMiles":0,"centsPerMile":67},737],
+      [{"roundTripMiles":12,"commuteMiles":11,"centsPerMile":70},70],
+      [{"roundTripMiles":100,"commuteMiles":5,"centsPerMile":0},0]
+    ]
+  },
+  {
+    "id": "receipts", "level": 2, "title": "Total the expense report",
+    "prompt": "Input is an array of receipt amounts in cents. Refunds are negative. Return the net total in cents. An empty report totals zero.",
+    "example": [[1200,350,-100],1450],
+    "hidden": [
+      [[],0],
+      [[99],99],
+      [[-100,-200],-300],
+      [[500,0,-500],0],
+      [[25,25,25,25,10],110]
+    ]
+  },
+  {
+    "id": "quota", "level": 2, "title": "Days our team met quota",
+    "prompt": "Given {daily, target}, count the days where tickets closed met or exceeded target. The daily array contains counts or null for days off. Ignore days off.",
+    "example": [{"daily":[8,9,null,5],"target":8},2],
+    "hidden": [
+      [{"daily":[],"target":5},0],
+      [{"daily":[0,null,1],"target":0},2],
+      [{"daily":[4,4,4],"target":4},3],
+      [{"daily":[null,null],"target":1},0],
+      [{"daily":[2,6,3,10,1],"target":5},2]
+    ]
+  },
+  {
+    "id": "pto-accrual", "level": 2, "title": "PTO balance at year end",
+    "prompt": "Given {balance, perPeriod, periods, cap}, add perPeriod hours for each remaining pay period. Return final PTO hours capped at cap. No time is taken during these periods.",
+    "example": [{"balance":35,"perPeriod":4,"periods":3,"cap":80},47],
+    "hidden": [
+      [{"balance":75,"perPeriod":4,"periods":3,"cap":80},80],
+      [{"balance":10,"perPeriod":2.5,"periods":3,"cap":40},17.5],
+      [{"balance":24,"perPeriod":5,"periods":0,"cap":30},24],
+      [{"balance":0,"perPeriod":4,"periods":10,"cap":40},40],
+      [{"balance":6,"perPeriod":0,"periods":5,"cap":8},6]
+    ]
+  },
+  {
+    "id": "overtime", "level": 2, "title": "Weekly pay with overtime",
+    "prompt": "Given {hours, hourlyCents}, pay the first 40 hours at the regular rate and extra hours at 1.5 times that rate. Return total cents. Hours are whole and the rate is even.",
+    "example": [{"hours":42,"hourlyCents":2000},86000],
+    "hidden": [
+      [{"hours":0,"hourlyCents":1800},0],
+      [{"hours":40,"hourlyCents":1500},60000],
+      [{"hours":35,"hourlyCents":2400},84000],
+      [{"hours":41,"hourlyCents":1002},41583],
+      [{"hours":50,"hourlyCents":2200},121000]
+    ]
+  },
+  {
+    "id": "late-invoices", "level": 2, "title": "Which invoices need a reminder?",
+    "prompt": "Given {today, invoices}, each invoice is [id, dueDay, paid]. Days are integers and paid is boolean. Return unpaid IDs due strictly before today in input order.",
+    "example": [{"today":5,"invoices":[["A",3,false],["B",5,false],["C",2,true]]},["A"]],
+    "hidden": [
+      [{"today":10,"invoices":[]},[]],
+      [{"today":8,"invoices":[["F",9,false],["D",8,false]]},[]],
+      [{"today":5,"invoices":[["A",1,true]]},[]],
+      [{"today":7,"invoices":[["Z",6,false],["A",2,false]]},["Z","A"]],
+      [{"today":2,"invoices":[["T",1,false],["R",1,true],["S",3,false]]},["T"]]
+    ]
+  },
+  {
+    "id": "mailing-list", "level": 3, "title": "Clean a mailing list",
+    "prompt": "Input is an array of email strings. Trim outer whitespace, lowercase, drop blanks and remove duplicates. Return cleaned addresses in first-seen order.",
+    "example": [[" A@X.org ","a@x.org","b@y.org"],["a@x.org","b@y.org"]],
+    "hidden": [
+      [[],[]],
+      [["","   "],[]],
+      [["Z@X","a@X","z@x"],["z@x","a@x"]],
+      [[" A+B@C ","a@c"],["a+b@c","a@c"]],
+      [["a@b"," A@b","A@B "],["a@b"]]
+    ]
+  },
+  {
+    "id": "badges", "level": 3, "title": "Print visitor badges",
+    "prompt": "Input is an array of strings in the form Last, First. Trim both parts and return an array of First Last labels in input order. Use one space between the parts.",
+    "example": [["Chen, Mei","Jones, Sam"],["Mei Chen","Sam Jones"]],
+    "hidden": [
+      [[],[]],
+      [[" Patel ,  Jo "],["Jo Patel"]],
+      [["de la Cruz,Ana"],["Ana de la Cruz"]],
+      [["Smith, Mary Ann","Lee,Bo"],["Mary Ann Smith","Bo Lee"]],
+      [["Díaz, Zoë","Díaz, Zoë"],["Zoë Díaz","Zoë Díaz"]]
+    ]
+  },
+  {
+    "id": "survey", "level": 3, "title": "Average the lunch survey",
+    "prompt": "Input is an array of numeric ratings and nulls. Ignore nulls, include zeros and return the average rounded to one decimal as a number. Round halves up. Return null if nobody rated lunch.",
+    "example": [[4,null,5],4.5],
+    "hidden": [
+      [[],null],
+      [[null,null],null],
+      [[0,0,5],1.7],
+      [[1,1,1,2],1.3],
+      [[5,null,4,3,2],3.5]
+    ]
+  },
+  {
+    "id": "paste-column", "level": 3, "title": "Add a column pasted from a spreadsheet",
+    "prompt": "Input is a multiline string of whole dollar amounts, one per line. Ignore blank lines. Remove dollar signs, commas and outer spaces, then sum the signed values. Return a number. Empty input totals zero.",
+    "example": ["$1,200\n 35\n-10",1225],
+    "hidden": [
+      ["",0],
+      [" 10\r\n\r\n 25 ",35],
+      ["$2,000,000\n$1,000",2001000],
+      ["-$40\n$10",-30],
+      ["0\n   \n$7\n7\n",14]
+    ]
+  },
+  {
+    "id": "inventory", "level": 3, "title": "Restock the supply closet",
+    "prompt": "Input is a list of [item, onHand, target] rows. For each shortage return [item, quantityToBuy] to reach target. Skip fully stocked items. Keep input order.",
+    "example": [[["pens",3,10],["tape",4,4]],[["pens",7]]],
+    "hidden": [
+      [[],[]],
+      [[["labels",0,6]],[["labels",6]]],
+      [[["clips",5,2],["pads",0,0]],[]],
+      [[["toner",1,3],["ink",4,9]],[["toner",2],["ink",5]]],
+      [[["A",8,2],["B",1,2],["C",4,4]],[["B",1]]]
+    ]
+  },
+  {
+    "id": "department-spend", "level": 4, "title": "Spend by department",
+    "prompt": "Input is an array of [department, cents] rows. Return an object mapping each department to its net spend. Include refunds as negative amounts and keep departments totaling zero. Department names are uppercase codes.",
+    "example": [[["HR",500],["IT",100],["HR",-200]],{"HR":300,"IT":100}],
+    "hidden": [
+      [[],{}],
+      [[["IT",25],["IT",25]],{"IT":50}],
+      [[["HR",10],["HR",-10]],{"HR":0}],
+      [[["OPS",-40],["IT",0]],{"OPS":-40,"IT":0}],
+      [[["A",1],["B",2],["A",3],["B",4],["C",5]],{"A":4,"B":6,"C":5}]
+    ]
+  },
+  {
+    "id": "missing-timesheets", "level": 4, "title": "Who still owes a timesheet?",
+    "prompt": "Given {roster, submitted}, return roster names missing from submitted in roster order. Roster names are unique. Ignore duplicate submissions and outsiders. Compare names exactly.",
+    "example": [{"roster":["Jo","Lee","Bo"],"submitted":["Lee","Jo"]},["Bo"]],
+    "hidden": [
+      [{"roster":[],"submitted":["A"]},[]],
+      [{"roster":["Z","A"],"submitted":[]},["Z","A"]],
+      [{"roster":["A","B"],"submitted":["B","B","C"]},["A"]],
+      [{"roster":["Ed","Al"],"submitted":["Al","Ed"]},[]],
+      [{"roster":["Ann","Sam","Bo"],"submitted":["ann","Sam"]},["Ann","Bo"]]
+    ]
+  },
+  {
+    "id": "priority-inbox", "level": 4, "title": "Triage the help desk queue",
+    "prompt": "Input is a list of [ticketId, priority, ageHours]. Return just the IDs ordered by priority ascending, then age descending. Preserve input order on exact ties.",
+    "example": [[["A",2,8],["B",1,3],["C",1,6]],["C","B","A"]],
+    "hidden": [
+      [[],[]],
+      [[["K",2,4]],["K"]],
+      [[["Z",1,2],["A",1,2]],["Z","A"]],
+      [[["A",2,100],["B",1,0]],["B","A"]],
+      [[["A",3,2],["B",3,10],["C",1,1],["D",3,7]],["C","B","D","A"]]
+    ]
+  },
+  {
+    "id": "pto-calendar", "level": 4, "title": "Count PTO days around a holiday",
+    "prompt": "Given {startDay, days, holidays}, startDay is 0 for Monday through 6 for Sunday. Count weekdays in a leave of days calendar days starting that day. Exclude holidays listed as zero-based offsets from the start. Never deduct a weekend twice.",
+    "example": [{"startDay":4,"days":5,"holidays":[3]},2],
+    "hidden": [
+      [{"startDay":0,"days":7,"holidays":[]},5],
+      [{"startDay":5,"days":2,"holidays":[0]},0],
+      [{"startDay":3,"days":0,"holidays":[]},0],
+      [{"startDay":6,"days":9,"holidays":[1,7]},5],
+      [{"startDay":0,"days":14,"holidays":[0,4,5,11]},7]
+    ]
+  },
+  {
+    "id": "room-conflicts", "level": 4, "title": "Check the conference room",
+    "prompt": "Given {start, end, bookings}, each booking is [name, start, end] in minutes after midnight. Return booking names that overlap the requested interval, in input order. Touching endpoints are fine. All intervals have positive length.",
+    "example": [{"start":60,"end":90,"bookings":[["Sync",50,70],["Lunch",90,120]]},["Sync"]],
+    "hidden": [
+      [{"start":5,"end":10,"bookings":[]},[]],
+      [{"start":10,"end":20,"bookings":[["A",0,10],["B",20,30]]},[]],
+      [{"start":10,"end":20,"bookings":[["All day",0,60]]},["All day"]],
+      [{"start":10,"end":40,"bookings":[["B",20,25],["A",10,40]]},["B","A"]],
+      [{"start":15,"end":30,"bookings":[["X",1,5],["Y",25,35],["Z",10,16]]},["Y","Z"]]
+    ]
+  },
+  {
+    "id": "pto-ledger", "level": 5, "title": "Project PTO across several pay periods",
+    "prompt": "Given {balance, cap, periods}, each period is [earned, taken] in hours. Process in order. First add earned hours and cap the balance. Then subtract taken hours. Negative balances are allowed. Return the balance after each period as an array.",
+    "example": [{"balance":38,"cap":40,"periods":[[5,8],[4,0]]},[32,36]],
+    "hidden": [
+      [{"balance":10,"cap":20,"periods":[]},[]],
+      [{"balance":20,"cap":20,"periods":[[4,5]]},[15]],
+      [{"balance":0,"cap":30,"periods":[[2,8],[4,0],[4,0]]},[-6,-2,2]],
+      [{"balance":7.5,"cap":10,"periods":[[2,0],[2,0.5]]},[9.5,9.5]],
+      [{"balance":5,"cap":8,"periods":[[4,0],[4,0],[0,8],[1,0]]},[8,8,0,1]]
+    ]
+  },
+  {
+    "id": "meal-cap", "level": 5, "title": "Reimburse meals with a daily limit",
+    "prompt": "Given {dailyCap, receipts}, each receipt is [dayNumber, cents]. Group receipts by day, even if out of order. Reimburse up to dailyCap cents per day. Return one total in cents. All amounts are nonnegative.",
+    "example": [{"dailyCap":5000,"receipts":[[1,3000],[2,1000],[1,3000]]},6000],
+    "hidden": [
+      [{"dailyCap":500,"receipts":[]},0],
+      [{"dailyCap":0,"receipts":[[1,20]]},0],
+      [{"dailyCap":100,"receipts":[[3,90],[3,10],[3,20]]},100],
+      [{"dailyCap":100,"receipts":[[1,120],[2,150],[3,40]]},240],
+      [{"dailyCap":80,"receipts":[[2,15],[1,45],[2,25],[1,55]]},120]
+    ]
+  },
+  {
+    "id": "invoice-match", "level": 5, "title": "Reconcile invoices and partial payments",
+    "prompt": "Given {invoices, payments}, both lists contain [id, cents] pairs. Invoice IDs are unique. Subtract all payments matching each invoice. Return [id, stillOwed] pairs for positive balances only, in invoice order. Ignore unknown payments.",
+    "example": [{"invoices":[["A",100],["B",60]],"payments":[["A",30],["B",60],["A",10]]},[["A",60]]],
+    "hidden": [
+      [{"invoices":[],"payments":[["X",50]]},[]],
+      [{"invoices":[["X",40],["A",12]],"payments":[]},[["X",40],["A",12]]],
+      [{"invoices":[["A",10]],"payments":[["A",15]]},[]],
+      [{"invoices":[["A",100],["B",30]],"payments":[["A",50],["X",30],["A",50]]},[["B",30]]],
+      [{"invoices":[["Z",80],["A",90]],"payments":[["A",40],["Z",20],["A",20]]},[["Z",60],["A",30]]]
+    ]
+  },
+  {
+    "id": "coverage", "level": 5, "title": "Find gaps in front desk coverage",
+    "prompt": "Given {open, close, minimum, shifts}, each shift is [startHour, endHour]. Hours are whole. A shift covers startHour up to but excluding endHour. Return the hours from open through close minus one with fewer than minimum people, in ascending order.",
+    "example": [{"open":9,"close":13,"minimum":2,"shifts":[[9,12],[10,13]]},[9,12]],
+    "hidden": [
+      [{"open":8,"close":11,"minimum":1,"shifts":[]},[8,9,10]],
+      [{"open":9,"close":12,"minimum":1,"shifts":[[8,10],[10,13]]},[]],
+      [{"open":9,"close":13,"minimum":1,"shifts":[[9,10],[12,13]]},[10,11]],
+      [{"open":8,"close":10,"minimum":2,"shifts":[[8,10],[8,10]]},[]],
+      [{"open":8,"close":12,"minimum":3,"shifts":[[7,12],[8,11],[9,12],[10,12]]},[8]]
+    ]
+  },
+  {
+    "id": "budget-review", "level": 5, "title": "Flag departments over budget",
+    "prompt": "Given {budgets, expenses}, both lists contain [department, cents] pairs. Each department has one budget. Sum expenses by department including negative refunds. Return [department, amountOver] for positive overruns only. Sort largest overrun first, then department code A to Z. Codes are uppercase letters.",
+    "example": [{"budgets":[["IT",100],["HR",80]],"expenses":[["IT",70],["HR",100],["IT",40]]},[["HR",20],["IT",10]]],
+    "hidden": [
+      [{"budgets":[["A",50]],"expenses":[]},[]],
+      [{"budgets":[["A",100]],"expenses":[["A",120],["A",-20]]},[]],
+      [{"budgets":[["Z",10],["A",0]],"expenses":[["Z",14],["A",4]]},[["A",4],["Z",4]]],
+      [{"budgets":[["HR",10],["IT",20],["OPS",30]],"expenses":[["IT",15],["OPS",39],["IT",17],["HR",5]]},[["IT",12],["OPS",9]]],
+      [{"budgets":[["X",0],["Y",80]],"expenses":[["X",40],["Y",90],["X",-15],["Y",-30]]},[["X",25]]]
+    ]
+  }
+]

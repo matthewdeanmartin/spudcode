@@ -86,7 +86,7 @@ async function main(){
     await page.getByLabel('Event type').selectOption('execution');
     await page.locator('.xray .traceEvent').first().waitFor();
     await page.getByText('Close X-ray').click();
-    await page.locator('.meta').evaluate(e=>e.open=true);
+    await page.locator('.meta button.usa-accordion__button').evaluate(b=>{if(b.getAttribute('aria-expanded')==='false')b.click()});
     await page.locator('.filename').click();
     await page.locator('dialog pre').filter({hasText:'print('}).waitFor();
     assert.equal(await page.locator('dialog pre').innerText(),'print("Hello")');
@@ -122,7 +122,7 @@ async function main(){
       await page.waitForFunction(()=>context.value.strategy==='guided');
       await page.getByText('Run checks').click();
       await page.getByText('Scaffold ready',{exact:true}).waitFor();
-      await page.locator('.meta').evaluate(e=>e.open=true);
+      await page.locator('.meta button.usa-accordion__button').evaluate(b=>{if(b.getAttribute('aria-expanded')==='false')b.click()});
       assert.equal(await page.locator('.filename').count(),4);
       await page.locator('.filename').filter({hasText:'src/main.mjs'}).click();
       await page.locator('dialog pre').filter({hasText:'app.mjs'}).waitFor();

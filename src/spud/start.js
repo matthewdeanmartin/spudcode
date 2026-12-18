@@ -48,6 +48,8 @@ async function start({launch,endpoints=services(process.env),scan=probe,run=loca
   let busy=false,app,closed=false;
   const server=await authenticated(async(req,res,json,input)=>{
     if(req.method==='GET'){
+      const asset=require('./ui-assets').get(req.url);
+      if(asset)return res.writeHead(200,{'Content-Type':asset[1]}).end(fs.readFileSync(path.join(__dirname,'../../ui',asset[0])));
       const files={'/':['start.html','html'],'/start.js':['start.js','javascript'],'/studio.css':['studio.css','css']};
       if(!Object.hasOwn(files,req.url))return res.writeHead(404).end();
       const [name,type]=files[req.url];

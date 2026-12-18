@@ -15,7 +15,7 @@ pages.home={setup(){
       dialog.value.close();go(routes.filePath(name));
     }catch(e){error.value=e.message}finally{busy.value=false}
   }
-  return ()=>h('main',{class:'wrap demoHome'},[
+  return ()=>h('main',{id:'main',tabindex:-1,class:'wrap demoHome'},[
     h('section',{class:'demoIntro'},[
       h('div',[
         h('h1','Build small apps with small language models'),
@@ -40,13 +40,13 @@ pages.home={setup(){
       ]))),
       h('a',{href:'./docs/tour.html'},'Browse all walkthroughs')
     ]),
-    h('dialog',{ref:dialog,'aria-labelledby':'practiceTitle'},[
+    dialogFrame('Try a file review',[
       h('h2',{id:'practiceTitle'},'Review a sample Python file'),
       h('p','Eliza simulates a coding assistant with scripted replies. This demo stores a new sample in this browser and never executes project code.'),
       h('p','Choose Review beside the file, then Send task. Look for the file read in the conversation.'),
-      error.value?h('p',{role:'alert'},error.value):null,
+      feedback(error.value),
       button('Open sample',practice,busy.value),button('Cancel',()=>dialog.value.close(),busy.value,'usa-button--outline')
-    ])
+    ],{element:dialog})
   ]);
 }};
 pages.models=demoModels();

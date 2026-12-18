@@ -23,21 +23,21 @@ function functionFields(d,target){
     }catch(e){d.error=e.message}
   }
   return h('div',{class:'functionFields'},[
-    h('label',['Function task',h('textarea',{rows:2,value:d.prompt,onInput:e=>d.prompt=e.target.value})]),
-    h('div',{class:'toolPanel'},[h('strong','Examples'),
+    h('label',['Function task',formControl('textarea',{rows:2,value:d.prompt,onInput:e=>d.prompt=e.target.value})]),
+    toolPanel('',[h('strong','Examples'),
       button(d.json?'Edit as rows':'Edit as JSON',toggle,false,'usa-button--unstyled')]),
     h('small',target==='wasm'?'Each input is an array of three 32-bit integers. The output is one 32-bit integer.':
       'Use JSON values. Put quotes around text, such as "hello".'),
-    d.json?h('textarea',{'aria-label':'Examples · JSON pairs of input and expected result',rows:3,value:d.raw,onInput:e=>d.raw=e.target.value}):[
+    d.json?formControl('textarea',{'aria-label':'Examples · JSON pairs of input and expected result',rows:3,value:d.raw,onInput:e=>d.raw=e.target.value}):[
       h('div',{class:'pairRow'},[h('strong','Input'),h('strong','Expected output')]),
       ...d.rows.map((row,i)=>h('div',{class:'pairRow'},[
-        ...row.map((value,k)=>h('input',{'aria-label':(k?'Expected output ':'Input ')+(i+1),value,onInput:e=>row[k]=e.target.value})),
-        h('button',{type:'button','aria-label':'Remove example '+(i+1),disabled:d.rows.length===1,onClick:()=>d.rows.splice(i,1)},'Remove')
+        ...row.map((value,k)=>formControl('input',{'aria-label':(k?'Expected output ':'Input ')+(i+1),value,onInput:e=>row[k]=e.target.value})),
+        h('button',{type:'button',class:'usa-button usa-button--unstyled','aria-label':'Remove example '+(i+1),disabled:d.rows.length===1,onClick:()=>d.rows.splice(i,1)},'Remove')
       ])),
       button('Add example',()=>d.rows.push(['','']),false,'usa-button--unstyled')
     ],
-    d.error?h('p',{class:'error',role:'alert'},d.error):null,
-    h('label',['Workflow for new sessions',h('select',{value:d.workflow,onChange:e=>d.workflow=e.target.value},[
+    feedback(d.error),
+    h('label',['Workflow for new sessions',formControl('select',{value:d.workflow,onChange:e=>d.workflow=e.target.value},[
       h('option',{value:'guided'},'Guided checks'),h('option',{value:'investigate'},'Investigate · no saved edits')
     ])]),
     h('small',d.workflow==='investigate'?'The agent can inspect the task and files without saving edits.':
@@ -75,9 +75,9 @@ const NewProject={setup(){
     const edit=editing.value;
     return h('section',{class:'typeDetail','aria-label':'Template details'},[
       h('h2',t.title),h('p',t.guide||t.description),
-      t.editable&&t.available?h('label',['Agent environment ',h('select',{value:edit?'workspace':'sandbox',onChange:e=>editing.value=e.target.value==='workspace'},[
+      t.editable&&t.available?h('label',['Agent environment ',formControl('select',{value:edit?'workspace':'sandbox',onChange:e=>editing.value=e.target.value==='workspace'},[
         h('option',{value:'sandbox'},'Docker · Linux'),h('option',{value:'workspace'},'Edit only')])]):h('strong',edit?'Edit only':t.environment),
-      !t.available?h('p',{class:'warning'},t.install||'Docker execution is unavailable on this server. '+(edit?'You can still edit the source.':'Start a Docker workspace to create this project.')):null,
+      !t.available?feedback(t.install||'Docker execution is unavailable on this server. '+(edit?'You can still edit the source.':'Start a Docker workspace to create this project.'),'warning'):null,
       h('dl',Object.entries({'Starter files':Object.keys(t.files).join(', ')||'None',Tools:edit?'File editing':t.tools,
         Checks:edit?'Requires Docker':t.checks,Export:t.export}).flatMap(([k,v])=>[h('dt',k),h('dd',v)])),
       t.target&&!t.bash?h('p','Optional Bash tools are included with make web.'):t.target?dropdown('Agent tools',shell,[['tools','File tools and checks'],['bash','Include Bash'],
@@ -86,20 +86,20 @@ const NewProject={setup(){
       shell.value==='vision'?h('p','Inspection sends screenshots to the selected model. Choose one that accepts images.'):null,
       t.spec?functionFields(draft.value,t.target):null,
       h('label',{for:'new-name'},'Project name'),
-      h('input',{id:'new-name',value:name.value,maxlength:60,onInput:e=>name.value=e.target.value}),
+      formControl('input',{id:'new-name',value:name.value,maxlength:60,onInput:e=>name.value=e.target.value}),
       button('Create project',create,busy.value||!name.value.trim()||!t.available&&!edit),
-      error.value?h('p',{class:'error',role:'alert'},error.value):null,
-      Object.keys(t.files).length?h('details',{key:t.id},[h('summary','Review starter source'),...Object.entries(t.files).flatMap(([path,content])=>[h('strong',path),h('pre',content)])]):null
+      feedback(error.value),
+      Object.keys(t.files).length?disclosure('Review starter source',[...Object.entries(t.files).flatMap(([path,content])=>[h('strong',path),h('pre',content)])],{key:t.id,level:3}):null
     ]);
   }
   return ()=>panel('New project',[
-    h('div',{class:'toolPanel typeFilters'},[
+    toolPanel('typeFilters',[
       link('projects','All projects'),
-      h('input',{type:'search','aria-label':'Search templates',placeholder:'Search templates',value:filter.value,onInput:e=>filter.value=e.target.value}),
+      formControl('input',{type:'search','aria-label':'Search templates',placeholder:'Search templates',value:filter.value,onInput:e=>filter.value=e.target.value}),
       dropdown('Environment',env,[['all','All'],['browser','In browser'],['sandbox','Docker'],['workspace','Edit only'],['conversation','Conversation only']]),
       dropdown('Language',language,[['','All'],...[...new Set(all.value.map(t=>t.language))].map(l=>[l,l])])
     ]),
-    !selected.value?h('p',error.value||'No matching templates.'):h('div',{class:'typePicker'},[
+    !selected.value?feedback(error.value)||h('p','No matching templates.'):h('div',{class:'typePicker'},[
       h('section',{'aria-label':'Templates',class:'typeList'},visible.value.map(t=>h('button',{type:'button',key:t.id,
         'aria-pressed':selected.value===t,onClick:()=>choose(t)},[
         h('strong',t.title),h('span',t.environment+(t.available?'':' · unavailable')+(t.editable?' · Edit only available':'')),

@@ -82,8 +82,9 @@ async function check(){
     assert.match(await page.locator('#task').inputValue(),/^Review /);
     await page.getByText('Send task',{exact:true}).click();
     await page.getByText(/Turn ended · answered/).waitFor();
-    page.once('dialog',dialog=>dialog.accept('Tests'));
     await page.getByText('New session',{exact:true}).click();
+    await page.getByLabel('Session title').fill('Tests');
+    await page.getByText('Create session',{exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('.conversations select')?.selectedOptions[0].text==='Tests');
     await page.locator('.conversations select').selectOption('1');
     await page.getByText(/Turn ended · answered/).waitFor();
@@ -214,11 +215,14 @@ async function check(){
     await link('Credits');
     await page.getByText('SmallCode · Doorman11991').waitFor();
     await link('Licenses');
-    assert.equal(await page.locator('.credit').count(),5);
+    assert.equal(await page.locator('.credit').count(),6);
+    await page.getByRole('button',{name:'Material Icons'}).click();
+    await page.getByRole('dialog',{name:'Material Icons'}).getByText('Close license').click();
     await page.setViewportSize({width:390,height:800});
     for(const name of ['Home','Projects','Workspace','Files','Settings','Benchmarks','Analytics','Credits']){
       await link(name);await page.waitForTimeout(120);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,name);
+      assert.ok(await page.locator('details, .usa-accordion__button').count()<=3,name);
     }
     assert.deepEqual(errors,[]);
     console.log('Pages works at a project subpath. 138 runs, playback, comparison, browser storage, navigation and mobile checks passed.');

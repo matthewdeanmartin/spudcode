@@ -139,22 +139,22 @@ pages.help=(()=>{
     ['X-ray','A detailed view of events, including prompts, arguments and results when recorded. Review private data before sharing.']
   ];
   return {setup(){
-    const topic=destination.value.topic,query=ref(''),compact=ref(false);
+    const topic=destination.value.topic,query=ref(''),full=ref(true);
     function terms(){
       const text=query.value.trim().toLowerCase();
       const common=['Artifact','Benchmark','DAG','Job','Model','Project','Run','Sandbox','Session','Task','Tool call','Turn','Workspace'];
-      const matches=glossary.filter(row=>text?row.join(' ').toLowerCase().includes(text):!compact.value||common.includes(row[0]));
+      const matches=glossary.filter(row=>text?row.join(' ').toLowerCase().includes(text):full.value||common.includes(row[0]));
       return [
         h('label',{for:'helpFilter'},'Find a term or phrase'),
-        h('input',{type:'search',class:'usa-input',id:'helpFilter',value:query.value,onInput:e=>query.value=e.target.value}),
+        formControl('input',{type:'search',id:'helpFilter',value:query.value,onInput:e=>query.value=e.target.value}),
         h('div',{class:'helpCount'},[
           h('span',{role:'status'},matches.length?matches.length+' of '+glossary.length+' terms':'No matching terms. Try a shorter phrase.'),
-          text?null:button(compact.value?'Show all':'Compact',()=>compact.value=!compact.value,false,'usa-button--unstyled')
+          text?null:density(full)
         ]),
         definitions(matches)
       ];
     }
-    return ()=>h('main',{class:'wrap helpGuide'},[
+    return ()=>h('main',{id:'main',tabindex:-1,class:'wrap helpGuide'},[
       h('nav',{'aria-label':'Help topics'},[
         h('strong','Help'),
         ...Object.entries(routes.help).map(([id,title])=>h('a',{href:'#/help/'+id,'aria-current':topic===id?'page':undefined},title))

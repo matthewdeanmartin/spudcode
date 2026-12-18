@@ -80,15 +80,15 @@ const ProviderPicker={props:['state','disabled','value','mode'],emits:['choice',
       preference.provider===input().provider&&preference.endpoint===input().endpoint;
     const label=workspace?'Workspace model':'Model';
     return h('div',{class:['connection',{'inlineConnection':workspace}]},[
-      h('label',['Provider ',h('select',{'aria-label':'Provider',value:key.value,disabled:locked,onChange:e=>changeProvider(e.target.value)},
+      h('label',['Provider ',formControl('select',{'aria-label':'Provider',value:key.value,disabled:locked,onChange:e=>changeProvider(e.target.value)},
         providerChoices().map(([value,title])=>h('option',{value},title)))]),
-      configuration&&!cloud?h('label',['Endpoint ',h('input',{type:'url',value:input().endpoint,disabled:locked,onInput:e=>{
+      configuration&&!cloud?h('label',['Endpoint ',formControl('input',{type:'url',value:input().endpoint,disabled:locked,onInput:e=>{
         key.value='local';endpoint.value=e.target.value;tested.value=false;ids.value=[];model.value='';saved.value='';
       }})]):null,
       configuration&&cloud?h('p',s.router?.ready?'OpenRouter key detected in '+s.router.source+'.':'Set OPENROUTER_API_KEY in .env or ../.env and restart SpudCode.'):null,
-      configuration&&cloud?h('label',['Granite tokens per second for estimates ',h('input',{type:'number',min:0.01,step:0.01,value:granite.value,onInput:e=>granite.value=e.target.value})]):null,
-      ids.value.length>20?h('label',['Filter ',h('input',{type:'search',placeholder:'Search models',value:filter.value,onInput:e=>filter.value=e.target.value})]):null,
-      h('label',[label+' ',h('select',{id:workspace?'model':undefined,'aria-label':label,value:model.value,disabled:locked||!ids.value.length,onChange:e=>choose(e.target.value)},
+      configuration&&cloud?h('label',['Granite tokens per second for estimates ',formControl('input',{type:'number',min:0.01,step:0.01,value:granite.value,onInput:e=>granite.value=e.target.value})]):null,
+      ids.value.length>20?h('label',['Filter ',formControl('input',{type:'search',placeholder:'Search models',value:filter.value,onInput:e=>filter.value=e.target.value})]):null,
+      h('label',[label+' ',formControl('select',{id:workspace?'model':undefined,'aria-label':label,value:model.value,disabled:locked||!ids.value.length,onChange:e=>choose(e.target.value)},
         [...new Set([model.value,...choices])].filter(Boolean).map(id=>h('option',{value:id,title:id},id)).concat(!model.value?h('option',{value:''},loading.value?'Looking up models…':'Choose model'):[]))]),
       configuration||error.value?button(error.value?'Retry':'Refresh models',()=>discover(),locked,'usa-button--unstyled'):null,
       configuration||dirty?button(configuration?'Connect provider':'Use model',()=>apply(),locked||!tested.value,'usa-button--outline'):null,
@@ -100,7 +100,7 @@ const ProviderPicker={props:['state','disabled','value','mode'],emits:['choice',
       workspace?infoTip('How model selection works','Changing a model affects this running workspace. Named sessions remember their choice. A project preference is offered for new sessions.'):null,
       dirty&&offered?h('span',s.override?'Saved session choice':'Project preference'):null,
       cloud?h('span',{class:'cloudNotice'},'OpenRouter sends prompts and tool results to external providers. Charges may apply.'):null,
-      error.value?h('span',{role:'alert',class:'error'},[error.value,' ',configuration?null:link('settings/models','Provider settings')]):null,
+      error.value?feedback([error.value,' ',configuration?null:link('settings/models','Provider settings')]):null,
       saved.value?h('span',{role:'status'},saved.value):null
     ]);
   };

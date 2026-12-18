@@ -1,13 +1,15 @@
 'use strict';
 function demoModels(){
   return {setup(){
-    const confirm=ref(false);
-    return ()=>h('div',[
-      h('div',{class:'wrap'},[h('h2','Demo models'),h('p','Offline Pages demo. Use the installed app for OpenRouter, Ollama, llama.cpp and private recordings. Select Eliza to practice in a project. She can read files and attempt reversible comment edits. No code executes.'),button('Eliza · 0B',()=>confirm.value=true)]),
-      confirm.value?h('dialog',{'aria-labelledby':'disclosure',onVnodeMounted:v=>v.el.showModal(),onCancel:()=>confirm.value=false},[
-        h('p',{id:'disclosure'},'Eliza is 0B parameters, is not an LLM and exercises the harness with valid but random responses'),
-        button('Continue',async()=>{try{await api('select',{id:'Eliza · 0B'});refreshContext();confirm.value=false;go(context.value.name?'workspace':'projects')}catch(e){alert(e.message)}}),button('Cancel',()=>confirm.value=false,false,'usa-button--outline')
-      ]):null
+    const confirm=ref(false),error=ref('');
+    return ()=>panel('Demo models',[
+      h('p','Offline Pages demo. Use the installed app for OpenRouter, Ollama, llama.cpp and private recordings. Select Eliza to practice in a project. She can read files and attempt reversible comment edits. No code executes.'),button('Eliza · 0B',()=>{error.value='';confirm.value=true}),
+      confirm.value?dialogFrame('Use Eliza for practice?',[
+        h('h2',{id:'eliza-title'},'Use Eliza for practice?'),
+        h('p',{id:'eliza-description'},'Eliza is 0B parameters, is not an LLM and exercises the harness with valid but random responses'),
+        feedback(error.value),
+        button('Continue',async()=>{try{await api('select',{id:'Eliza · 0B'});refreshContext();confirm.value=false;go(context.value.name?'workspace':'projects')}catch(e){error.value=e.message}}),button('Cancel',()=>confirm.value=false,false,'usa-button--outline')
+      ],{close:()=>confirm.value=false}):null
     ]);
   }};
 }

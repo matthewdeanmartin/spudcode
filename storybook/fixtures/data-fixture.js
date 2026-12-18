@@ -1,0 +1,71 @@
+'use strict';
+// Installed only in gallery frames. No provider, filesystem or model calls.
+window.sample=(()=>{
+  const params=new URLSearchParams(location.search);
+  const model='garden/seed-3b',at=Date.UTC(2026,4,12,16);
+  const files={'index.html':'<h1>Trip budget</h1>','style.css':'h1 { color: navy }','src/total.js':'export const total = values => values.reduce((a,b)=>a+b,0)'};
+  const events=[
+    {kind:'task',text:'Add up the costs of a trip.'},
+    {kind:'tool',name:'read_file',target:'index.html',ok:true},
+    {kind:'tool',name:'patch',target:'index.html',ok:false,issue:'Missing patch anchor',text:'No matching text.'},
+    {kind:'tool',name:'write_file',target:'src/total.js',ok:true,changed:true,content:files['src/total.js']},
+    {kind:'answer',text:'Added a function to total the costs.'},
+    {kind:'usage',output:42,decodeTps:14,elapsedMs:3000},
+    {kind:'stop',reason:'answered'}
+  ].map((e,i)=>({...e,seq:i+1,at:at+1200*i}));
+  const rows=[model,'orchard/pear-7b','garden/leaf-1b'].flatMap((name,i)=>['kiosk','reader'].map((app,j)=>({
+    id:'example-'+i+j,recording:'example-'+i+j,source:'My runs',model:name,app,provider:'local',stage:'guided',mode:'guided',score:9-i-j,
+    elapsedMs:8000+i*900,order:at,revision:'a0123456',rubric:'v1',toolCalls:3,stopReason:'answered',
+    status:'finished',cost:.005*(3-i),started:at,events
+  })));
+  // Supply repeat runs and a second harness revision for paired reports.
+  const first=rows[0];
+  if(!params.has('single'))rows.push({...first,id:'repeat',recording:'repeat',score:8},{...first,id:'earlier',recording:'earlier',revision:'90123456',score:6,started:at-86400000,order:at-86400000});
+  if(location.hash.startsWith('#/analytics/shells'))rows.push({...first,id:'example-shell',recording:'example-shell',app:'shell-bash'});
+  const state={name:params.has('empty')?'':'Trip',active:1,threads:[{id:1,title:'Totals',count:events.length},{id:2,title:'Receipts',count:0}],
+    available:['read_file','write_file'],strategy:'guided',investigate:true,mode:'browser',environment:'browser',
+    library:true,model,provider:'local',endpoint:'http://127.0.0.1:11434/v1',localEndpoint:'http://127.0.0.1:11434/v1',
+    files:Object.keys(files),hasEvents:true,hasArtifact:true,sessionLinks:true,
+    profiles:{items:[{id:'small',name:'Short replies',scope:'sampling'}],sample:'small',startup:{shell:'tools'},effective:{sampling:{temperature:0.3},shell:'tools'}}};
+  const artifact={name:'Trip',files,template:'browser',model};
+  const record={title:'Travel budget',events,artifact};
+  const spec={prompt:'Double the input.',examples:[[2,4],[7,14]]};
+  const types=[{id:'applet-web',title:'JavaScript function',language:'JavaScript',environment:'In browser',env:'browser',
+    target:'web',available:true,description:'Transform JSON inputs into outputs.',files:{'app.js':'function main(input) { return input }'},spec,
+    tools:'File tools',checks:'Public examples',export:'Project files'},
+    {id:'python-cli',title:'Python command line',language:'Python',environment:'Docker',env:'sandbox',description:'Read arguments and print a result.',
+      available:false,editable:true,files:{'main.py':'print("Hello")'},tools:'Bash',checks:'pytest',export:'Source ZIP'}];
+  function respond(path,data){
+    switch(path){
+      case 'bootstrap':return {prefix:'/fixture/'};
+      case 'about':return {licenses:{SpudCode:'Sample license text.'}};
+      case 'state':return {...state,events:params.has('empty')?[]:events.filter(e=>e.seq>(data.after||0))};
+      case 'project':case 'snapshot':return {...state,...artifact,runtime:{task:'custom',spec}};
+      case 'read':return {content:files[data.path]};
+      case 'projects':return {items:[{...artifact,updated:at,environment:'browser'}]};
+      case 'project-types':case 'templates':return {items:types};
+      case 'jobs':return {items:[]};
+      case 'recover':return {level:'session',environment:'browser',model};
+      case 'transcript':return record;
+      case 'recent':return {sessions:[{...state,title:'Trip',count:7,at}],attempts:rows.map(r=>({...r,at}))};
+      case 'runs':case 'analytics':return {rows};
+      case 'benchmark':return rows.find(r=>r.id===data.id);
+      case 'milestones':return {rows:rows.map(r=>({...r,...milestones.measure(r)}))};
+      case 'tool-metrics':return {rows:rows.map(r=>({...r,calls:[{tool:'bash',family:'Python',ok:true}]}))};
+      case 'status':return {services:[{id:'ollama',endpoint:state.endpoint,count:1,model},{id:'llama',count:null}]};
+      case 'info':return {...state,local:true};
+      case 'models':case 'provider-models':return {ids:params.has('unavailable')?[]:[model,'orchard/pear-7b']};
+      case 'artifact':if(data.action==='preview')return {url:'/sample-site.html'};
+    }
+    throw Error('This example only previews the interface. Changes stay disabled.');
+  }
+  if(location.pathname.endsWith('/demo-fixture.html')){
+    window.datasetSpud={durations:window.tourDurations};
+    window.SpudDemo=async(path,data)=>respond(path,data);
+  }
+  window.fetch=async(path,init={})=>{
+    try{return Response.json(respond(String(path).split('/').at(-1),JSON.parse(init.body||'{}')))}
+    catch(e){return Response.json({error:e.message},{status:400})}
+  };
+  return {params,state,artifact,events,record,rows};
+})();

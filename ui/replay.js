@@ -509,20 +509,20 @@ if(typeof window!=='undefined')window.replay={props:['run','peer'],setup(props){
           button('Next',()=>jump(i+1),i+1>=len,'usa-button--outline'),
           button('Latest',()=>jump(-1),false,'usa-button--unstyled')
         ]),
-        h('input',{type:'range',min:0,max:len-1,value:i,'aria-label':'Event',onInput:event=>jump(Number(event.target.value))}),
+        formControl('input',{type:'range',min:0,max:len-1,value:i,'aria-label':'Event',onInput:event=>jump(Number(event.target.value))}),
         h('div',{class:'frame'},[
           h('b','Event '+(i+1)+' of '+len+' · '+elapsed(r,e)+'s'),
           h('p',[eventName(e),sessionTrace.stepHelp(e)?h('span',{key:i,onVnodeMounted:v=>v.el.append(sessionTrace.stepTip(e))}):null]),h('p',last?(elapsed(r,e)-elapsed(r,last))+'s since last edit':'No edits yet'),
           frame?[h('strong',frame.title),...frame.blocks.map(b=>h('div',[h('b',b.label),h('pre',b.text)]))]:e.text?h('pre',e.text):null,
-          last?.content!=null?h('details',[h('summary','Last edited file · '+last.target),h('pre',last.content)]):null
+          last?.content!=null?disclosure('Last edited file · '+last.target,[h('pre',last.content)],{level:3}):null
         ]),
         h('div',{class:'timeline'},all.map((x,j)=>h('button',{
-          class:[x.ok===false?'bad':x.changed?'good':'',i===j?'selected':''],
+          type:'button',class:[x.ok===false?'bad':x.changed?'good':'',i===j?'selected':''],
           onClick:()=>jump(j),'aria-current':i===j?'step':null,
           onVnodeUpdated:v=>{if(i===j&&playing.value)v.el.parentElement.scrollTop=v.el.offsetTop-64}
         },elapsed(r,x)+'s   '+eventName(x))))
       ]),
-      r.files?h('details',[h('summary','Final files'),...Object.entries(r.files).map(([name,src])=>h('section',[h('strong',name),h('pre',src)]))]):null
+      r.files?disclosure('Final files',Object.entries(r.files).map(([name,src])=>h('section',[h('strong',name),h('pre',src)])),{level:3}):null
     ]);
   };
 }};

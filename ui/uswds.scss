@@ -5,3 +5,27 @@
 @use "usa-textarea";
 @use "usa-select";
 @use "usa-tag";
+@use "usa-input";
+@use "usa-alert";
+@use "usa-accordion";
+@use "usa-modal";
+
+// Native dialog owns visibility, the top layer, Escape and focus containment.
+dialog.usa-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(94vw, 36rem);
+  max-height: 88vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 0;
+  border: none;
+
+  &:not([open]) { display: none; }
+  &::backdrop { background: rgb(0 0 0 / 70%); }
+  .usa-modal__main { width: 100%; min-width: 0; padding: 1.5rem; }
+  .usa-modal__heading { margin: 0 0 1rem; }
+  .usa-modal__footer { display: flex; gap: .75rem; flex-wrap: wrap; }
+  .usa-button { margin: 0; }
+}

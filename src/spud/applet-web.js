@@ -49,6 +49,7 @@ async function studio({model,launch}){
     services.set('llama',new LocalModel('http://127.0.0.1:8080/v1'));
   }
   const bundle=require('../../scripts/browser-session.cjs')();
+  const components=require('./ui-assets');
   const allowed=new Set(['studio.html','studio.js','studio.css','applets.js','applet-client.js']);
   const server=await authenticated(async(req,res,json,input)=>{
     const frame=assets.origin;
@@ -56,6 +57,10 @@ async function studio({model,launch}){
     if(req.method==='GET'){
       const file=req.url==='/'||req.url.startsWith('/?draft=')?'studio.html':req.url.slice(1);
       if(file==='session.js')return res.writeHead(200,{'Content-Type':'text/javascript'}).end(bundle);
+      if(components.has(req.url)){
+        const [asset,mime]=components.get(req.url);
+        return res.writeHead(200,{'Content-Type':mime}).end(fs.readFileSync(path.resolve(__dirname,'../../ui',asset)));
+      }
       if(!allowed.has(file))return res.writeHead(404).end();
       const type={'.js':'javascript','.html':'html','.css':'css'}[path.extname(file)];
       return res.writeHead(200,{'Content-Type':'text/'+type+'; charset=utf-8'}).end(fs.readFileSync(path.resolve(__dirname,'../../ui',file)));
@@ -101,7 +106,9 @@ async function chooser(options){
   const server=await authenticated(async(req,res,json,input)=>{
     if(req.method==='GET'){
       if(req.url==='/')return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(
-        '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Open SpudCode</title><link rel="stylesheet" href="/studio.css"><script defer src="/choose.js"></script><main class="choose"><b>🥔 SpudCode</b><h1>Where will you work?</h1><p id="notice" role="status"></p></main></html>');
+        fs.readFileSync(path.join(__dirname,'../../ui/choose.html')));
+      const asset=require('./ui-assets').get(req.url);
+      if(asset)return res.writeHead(200,{'Content-Type':asset[1]}).end(fs.readFileSync(path.join(__dirname,'../../ui',asset[0])));
       if(!['/choose.js','/studio.css'].includes(req.url))return res.writeHead(404).end();
       return res.writeHead(200,{'Content-Type':req.url.endsWith('.js')?'text/javascript':'text/css'}).end(fs.readFileSync(path.join(__dirname,'../../ui',req.url.slice(1))));
     }

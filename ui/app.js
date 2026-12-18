@@ -108,16 +108,16 @@ const SaveRecording={props:['record'],emits:['close'],setup(props,{emit}){
   }
   return ()=>modal('Save to project',()=>emit('close'),[
     h('p',props.record.title),
-    h('label',['Destination ',h('select',{value:target.value,disabled:busy.value,onChange:e=>target.value=e.target.value},[
+    h('label',['Destination ',formControl('select',{value:target.value,disabled:busy.value,onChange:e=>target.value=e.target.value},[
       h('option',{value:''},'New project'),...items.value.map(p=>h('option',{value:p.name},p.name))
     ])]),
-    !target.value&&recovery.value?.level!=='view'?h('label',['New project name',h('input',{autofocus:true,value:name.value,onInput:e=>name.value=e.target.value})]):null,
+    !target.value&&recovery.value?.level!=='view'?h('label',['New project name',formControl('input',{autofocus:true,value:name.value,onInput:e=>name.value=e.target.value})]):null,
     h('p',target.value?'Save a separate candidate with its recording and any final files. Working files and conversations stay unchanged.':
       !recovery.value?'Checking retained files…':recovery.value.level==='view'?recovery.value.reason:
       (recovery.value.level==='session'?'Restore files and saved conversation context.':'Restore retained files and reconstruct context from available dialogue.')+
       ' The original recording and score stay unchanged. '+(recovery.value.environment==='browser'?'Runs in browser.':recovery.value.environment==='edit'?'Edit only.':'Docker project.')),
     !target.value&&recovery.value?.model?h('p','Recorded model · '+recovery.value.model):null,
-    error.value?h('p',{class:'error',role:'alert'},error.value):null,
+    feedback(error.value),
     button(target.value?'Attach candidate':recovery.value?.level==='session'?'Continue session':'Continue from files',save,busy.value||!target.value&&(!name.value.trim()||!recovery.value||recovery.value.level==='view'))
   ]);
 }};
@@ -209,7 +209,7 @@ pages.viewer={setup(){
     return 'Artifact · '+(title||entry.target?.name||current.value.title);
   }
   return ()=>panel(heading(),[
-    h('div',{class:'toolPanel viewerTools'},[
+    toolPanel('viewerTools',[
       entry.returnRoute?h('a',{href:entry.returnRoute},'Return to '+({analytics:'Analytics',bench:'Benchmarks',projects:'Projects',jobs:'Jobs'})[routes.parse(entry.returnRoute,demoSite).page]):null,
       entry.target?.name?link('projects/'+encodeURIComponent(entry.target.name),entry.target.name+' · Session '+entry.target.active):null,
       entry.project?link('projects/'+encodeURIComponent(entry.project),entry.project):null,
@@ -227,14 +227,14 @@ pages.viewer={setup(){
     saving.value?h(SaveRecording,{record:current.value,onClose:()=>saving.value=false}):null,
     exporting.value?exportDialog(current.value,()=>exporting.value=false):null,
     loading.value?h('p','Loading recording…'):null,
-    error.value?h('p',{class:'error',role:'alert'},error.value):null,
+    feedback(error.value),
     linked&&!loading.value&&!current.value?link('viewer','Choose another session'):null,
     current.value&&!current.value.events.length?h('p',['Nothing recorded yet. Send a task to start this session. ',entry.target?.tempId?link('workspace','Open workspace'):null]):null,
     copied.value?h('p',{role:'status'},copied.value):null,
     !demoSite&&current.value?.events.length&&!current.value.artifact&&!current.value.benchmark?.compact?
       h('p',['No final files were retained with this recording. ',entry.target?.name?link(routes.filePath(entry.target.name),'Browse current project files'):null]):null,
     !current.value&&!loading.value?h('div',{class:'presets'},[
-      h('label',['Open session JSON ',h('input',{type:'file',accept:'.json',onChange:e=>{load(e.target.files[0]);e.target.value=''}})]),
+      h('label',['Open session JSON ',formControl('input',{type:'file',accept:'.json',onChange:e=>{load(e.target.files[0]);e.target.value=''}})]),
       (context.value.hasEvents??context.value.events?.length)?button('View current session',()=>readSession(context.value)):null
     ]):null,
     !current.value&&!linked?recentList():null,
@@ -328,10 +328,6 @@ function transcriptRows(events,full){
     return h('div',{class:'taskLog',key:t.rows[0].e.seq},output);
   });
 }
-function density(full){
-  return h('div',{class:'density',role:'group','aria-label':'Detail level'},[false,true].map(value=>
-    h('button',{type:'button','aria-pressed':full.value===value,onClick:()=>full.value=value},value?'Show all':'Compact')));
-}
 pages.session={setup(){
   const data=ref(null),error=ref(''),full=ref(false),inspect=ref(false);
   const target=destination.value.target;
@@ -345,7 +341,7 @@ pages.session={setup(){
     }catch(e){error.value=e.message}
   }
   return ()=>panel(data.value?.title||'Saved session',[
-    error.value?h('p',{class:'error'},error.value):null,
+    feedback(error.value),
     link('workspace','Return to active workspace'),
     data.value?h('section',[
       h('p','Read-only snapshot · '+(target.name||'Temporary session')+(demoSite?'':' · Resume in '+Artifact.environment(context.value.mode))),
@@ -365,12 +361,12 @@ const Inspector={props:['data','source'],emits:['close'],setup(props,{emit}){
     const summary=e=>[e.kind,e.name,e.stage,e.target,e.shell,e.from,e.to,e.reason,Number.isFinite(e.ms)?e.ms+'ms':'']
       .filter(v=>typeof v==='string'&&v).join(' ').slice(0,140);
     const rows=all.filter(e=>(!kind.value||e.kind===kind.value)&&(!search.value||JSON.stringify(e).toLowerCase().includes(search.value.toLowerCase())));
-    return h('dialog',{class:'xray','aria-label':'Session X-ray',onVnodeMounted:v=>v.el.showModal(),onClose:()=>emit('close')},[
+    return dialogFrame('Session X-ray',[
       h('div',{class:'row'},[h('h2','Session X-ray · '+props.data.title),button('Close X-ray',e=>e.currentTarget.closest('dialog').close())]),
       h('p','Snapshot of recorded events. Model inputs show new messages since the previous request, with offset zero for a fresh context. Private data may appear here.'),
       h('div',{class:'tracebar'},[
-        h('input',{type:'search',placeholder:'Find text in any field','aria-label':'Search events',value:search.value,onInput:e=>search.value=e.target.value}),
-        h('select',{'aria-label':'Event type',value:kind.value,onChange:e=>kind.value=e.target.value},[
+        formControl('input',{type:'search',placeholder:'Find text in any field','aria-label':'Search events',value:search.value,onInput:e=>search.value=e.target.value}),
+        formControl('select',{'aria-label':'Event type',value:kind.value,onChange:e=>kind.value=e.target.value},[
           h('option',{value:''},'All types'),...[...new Set(all.map(e=>e.kind))].map(k=>h('option',{value:k},k))]),
         density(expanded),
         button('Open viewer',()=>props.source?go(props.source,{view:'raw'}):openViewer(props.data),!all.length),
@@ -381,7 +377,7 @@ const Inspector={props:['data','source'],emits:['close'],setup(props,{emit}){
         h('strong','#'+e.seq+' · '+new Date(e.at).toLocaleTimeString()+' · '+summary(e)),
         expanded.value?h('pre',JSON.stringify(e,null,2)):null
       ]))
-    ]);
+    ],{cls:'xray',close:()=>emit('close')});
   };
 }};
 if(!demoSite)pages.jobs={setup(){
@@ -400,21 +396,21 @@ if(!demoSite)pages.jobs={setup(){
     try{await fn()}catch(e){error.value=e.message}
   }
   return ()=>panel('Background jobs',[
-    h('div',{class:'toolPanel'},[
+    toolPanel('',[
       h('strong','Background jobs · '+items.value.length),
       infoTip('About background jobs','Each running job owns its project. Keep the computer awake and leave Docker and any local model server running. You can close the browser and terminal and reopen Jobs for progress.')
     ]),
-    error.value?h('p',{class:'error'},error.value):null,
+    feedback(error.value),
     !items.value.length?h('p',loading.value?'Loading…':'No jobs yet. Open a saved project, enter a task and select Run in background.'):null,
     jobId?link('jobs','All jobs'):null,
-    jobId&&!loading.value&&!items.value.some(j=>j.id===jobId)?h('p',{role:'alert'},'Job unavailable.'):null,
+    jobId&&!loading.value&&!items.value.some(j=>j.id===jobId)?feedback('Job unavailable.'):null,
     ...items.value.filter(j=>!jobId||jobId===j.id).map(job=>{
       const busy=['starting','running'].includes(job.status);
       return h('section',{class:'credit',key:job.id},[
         h('h2',link('jobs/'+encodeURIComponent(job.id),job.name+' · Session '+job.thread+' · '+job.status)),
         h('p',new Date(job.started).toLocaleString()+' · '+duration((job.finished||Date.now())-job.started)+' · '+job.provider+' · '+job.model+' · '+job.mode),
         job.reason?h('p','Stop reason · '+job.reason+' · '+job.calls+' tool calls'):null,
-        job.error?h('p',{class:'error'},job.error):null,
+        feedback(job.error),
         job.granite?h('p',sessionTrace.projection(job.granite)):null,
         link('viewer/session/'+routes.identity({name:job.name,active:job.thread}),'View session'),
         jobId?h('p','This saved conversation can include later work on the same thread.'):null,
@@ -440,7 +436,7 @@ pages.workspace={setup(){
   async function switchProject(name){
     if(!name)return go('projects');
     if(name===state.value.name)return;
-    if(text.value.trim()&&!confirm('Discard the unsent message and switch projects?'))return;
+    if(text.value.trim()&&!await SpudUI.decide({title:'Switch projects?',message:'Switching to '+name+' discards your unsent message.',action:'Discard and switch'}))return;
     locked.value=true;
     try{
       generation++;clearTimeout(timer);
@@ -455,9 +451,19 @@ pages.workspace={setup(){
   async function change(op,id){
     if(locked.value)return;
     const draft=text.value,attached=attachment.value;
-    if(op!=='rename'&&draft.trim()&&!confirm('Discard the unsent message and change sessions?'))return;
-    const title=['new','rename'].includes(op)?prompt('Session title',op==='rename'?state.value.threads.find(t=>t.id===id).title:''):undefined;
-    if(title===null)return;
+    const discard=op!=='rename'&&!!draft.trim(),rename=op==='rename';
+    const managed=manage.value;
+    // Replace the manager while asking a question. Keep one dialog active.
+    if(managed&&(discard||rename)){manage.value=false;await nextTick()}
+    let title;
+    if(op==='new'||rename){
+      title=await SpudUI.sessionTitle({current:rename?state.value.threads.find(t=>t.id===id).title:undefined,discard});
+      if(managed)manage.value=true;
+      if(title===null)return;
+    }else if(discard&&!await SpudUI.decide({title:'Change sessions?',message:'Changing sessions discards your unsent message.',action:'Discard and continue'})){
+      manage.value=managed;return;
+    }
+    if(closed||moved.value)return;
     locked.value=true;
     try{
       generation++;clearTimeout(timer);
@@ -487,14 +493,14 @@ pages.workspace={setup(){
     if(!s.threads)return null;
     const active=s.threads.find(t=>t.id===s.active);
     return h('section',{class:'conversations'},[
-      h('label',['Session ',h('select',{disabled:busy,value:s.active,onChange:e=>action(()=>change('open',Number(e.target.value)))},
+      h('label',['Session ',formControl('select',{disabled:busy,value:s.active,onChange:e=>{const id=Number(e.target.value);e.target.value=s.active;action(()=>change('open',id))}},
         s.threads.filter(t=>!t.archived).map(t=>h('option',{value:t.id},t.title)))]),
       button('New session',()=>action(()=>change('new')),busy),
       button('Manage sessions and transcripts',()=>manage.value=true,false,'usa-button--unstyled'),
       manage.value?modal('Manage sessions and transcripts',()=>manage.value=false,[
-        error.value?h('p',{role:'alert',class:'error'},error.value):null,
+        feedback(error.value),
         !demoSite&&s.sessionLinks?h('div',{class:'importTrace'},[
-          h('label',['Import session JSON ',h('input',{type:'file',accept:'.json',disabled:busy,onChange:e=>action(()=>importSession(e,s))})]),
+          h('label',['Import session JSON ',formControl('input',{type:'file',accept:'.json',disabled:busy,onChange:e=>action(()=>importSession(e,s))})]),
           h('p','Adds a session with fresh model context. Project files stay unchanged.')
         ]):null,
         button('Rename',()=>action(()=>change('rename',active.id)),busy,'usa-button--outline'),
@@ -603,15 +609,14 @@ pages.workspace={setup(){
     if(!fresh&&!s.template)return null;
     return h('section',{class:'chooser'},[
       fresh?h('label',{class:'usa-label',for:'template'},s.library?'Optional starter':'New project'):h('h2',current?.title),
-      fresh?h('select',{class:'usa-select',id:'template',value:selection.value,disabled:busy,
+      fresh?formControl('select',{id:'template',value:selection.value,disabled:busy,
         onChange:e=>selection.value=e.target.value},[
         h('option',{value:''},'Empty project · '+s.stack),
         ...templates.value.map(t=>h('option',{value:t.id},t.title))
       ]):null,
-      fresh&&current&&s.library?h('label',['Project name',h('input',{class:'usa-select',value:projectName.value,onInput:e=>projectName.value=e.target.value})]):null,
+      fresh&&current&&s.library?h('label',['Project name',formControl('input',{value:projectName.value,onInput:e=>projectName.value=e.target.value})]):null,
       current?h('p',current.guide):null,
-      current?h('details',[
-        h('summary','Review starter files and checks'),
+      current?disclosure('Review starter files and checks',[
         ...Object.entries(current.files).map(([path,content])=>h('section',[h('strong',path),h('pre',content)])),
         h('b','Required paths'),h('pre',current.required.join('\n')),
         h('b','Build'),h('pre',current.syntax),
@@ -636,7 +641,7 @@ pages.workspace={setup(){
       await api('restore',{id});
       saving.value='';file.value='';
     });
-    return h('details',[h('summary','Revision history'),
+    return disclosure('Revision history',[
       button('Undo last change',()=>restore(s.undo),busy||!s.undo,'usa-button--outline'),
       ...s.revisions.slice(0,-1).reverse().map(r=>h('div',{class:'revision'},[
         h('b','#'+r.id+' '+r.label+(r.verified?' · checked':'')),
@@ -693,7 +698,7 @@ pages.workspace={setup(){
     const s=state.value,busy=s.busy||locked.value||waiting.value||starting.value;
     if(moved.value)return panel('Active workspace changed',[
       h('p','Another tab changed the active session. Sending is paused. Copy your draft before leaving.'),
-      text.value?h('textarea',{readonly:true,value:text.value,'aria-label':'Unsent draft'}):null,
+      text.value?formControl('textarea',{readonly:true,value:text.value,'aria-label':'Unsent draft'}):null,
       link('viewer/session/'+routes.identity(s),'View previous conversation'),
       button('Follow active workspace',()=>location.hash==='#/workspace'?location.reload():go('workspace'))
     ]);
@@ -704,22 +709,21 @@ pages.workspace={setup(){
     const active=events.findLast(e=>!['transition','usage','model'].includes(e.kind));
     const stats=s.timing||modelTiming(events);
     return h('div',{class:focused?'shell focused':'shell'},[
-      s.demo?null:h('a',{class:'skip',href:'#task',onClick:e=>{e.preventDefault();document.getElementById('task').focus()}},'Skip to task'),
-      h('main',{class:'wrap'},[
+      h('main',{id:'main',tabindex:-1,class:'wrap'},[
         h('div',{class:'work'},[
           h('div',{class:'sessionbar'},[
           h('h1',s.name||(s.library?'Temporary workspace':'Workspace')),
           !demoSite?h('strong',{class:'execution'},s.environment==='docker'&&s.mode==='workspace'?'Edit only · Docker unavailable':Artifact.environment(s.mode,s.chat)):null,
-          s.library&&s.name?h('label',{class:'projectPicker'},['Project ',h('select',{value:s.name,disabled:busy,
+          s.library&&s.name?h('label',{class:'projectPicker'},['Project ',formControl('select',{value:s.name,disabled:busy,
             onChange:e=>{const name=e.target.value;e.target.value=s.name;action(()=>switchProject(name))}},[
               ...new Set([s.name,...projects.value.map(p=>p.name)])
             ].map(n=>h('option',{value:n},n)).concat(h('option',{value:''},'Create or open…')))]) :null,
-          s.saveError?h('p',{class:'error'},'Unsaved · '+s.saveError):s.library?h('p',{class:'storage'},demoSite?(s.persistent?'Saved in this browser only.':'Temporary tab memory.'):s.name?'Autosaved in your project library':'Temporary session · Save through Projects before closing the server.'):null,
+          s.saveError?feedback('Unsaved · '+s.saveError):s.library?h('p',{class:'storage'},demoSite?(s.persistent?'Saved in this browser only.':'Temporary tab memory.'):s.name?'Autosaved in your project library':'Temporary session · Save through Projects before closing the server.'):null,
           conversations(s,busy),
           events.length?button('X-ray',()=>inspect(s.active),false,'usa-button--outline'):null,
-          events.length?h('label',[h('input',{type:'checkbox',checked:follow.value,onChange:e=>{follow.value=e.target.checked;if(e.target.checked)latest()}}),' Follow']):null,
+          events.length?h('label',[formControl('input',{type:'checkbox',checked:follow.value,onChange:e=>{follow.value=e.target.checked;if(e.target.checked)latest()}}),' Follow']):null,
           s.runtime?.task==='custom'?link('projects/'+encodeURIComponent(s.name)+'?tab=task','Task & examples ('+s.runtime.spec.examples.length+')'):null,
-          (s.tdd||s.investigate)?h('label',['Workflow ',h('select',{'aria-label':'Workflow',value:s.strategy,disabled:busy,onChange:e=>{
+          (s.tdd||s.investigate)?h('label',['Workflow ',formControl('select',{'aria-label':'Workflow',value:s.strategy,disabled:busy,onChange:e=>{
             const strategy=e.target.value;
             action(async()=>{await api('strategy',{strategy,name:s.name,active:s.active});s.strategy=strategy});
           }},[h('option',{value:'guided'},'Guided checks'),s.tdd?h('option',{value:'tdd'},'Test first (TDD)'):null,s.investigate?h('option',{value:'investigate'},'Investigate · no saved edits'):null])]):null,
@@ -750,7 +754,7 @@ pages.workspace={setup(){
             ...transcriptRows(events,full.value),
             browserStatus.value?h('div',{class:'progress',role:'status'},browserStatus.value):busy?h('div',{class:'progress'},active?.kind==='stage'?'Checking project…':starting.value?'Creating project…':active?.kind==='execution'?'Running inside Docker…':active?.kind==='request'?'Running '+active.name+' '+active.target:stats.waitingSince?'Awaiting reply · '+duration(Date.now()-stats.waitingSince):'Working…'):null
           ]),
-          error.value?h('p',{class:'error',role:'alert'},error.value):null,
+          !manage.value?feedback(error.value):null,
           demoSite&&!s.model?button('Choose a model',()=>go('models')):s.demo?h('section',{class:'progress'},[
             h('h2','Scripted walkthrough'),
             h('p','No model is running. Watch a changed test fail, then see the implementation catch up. Docker runs the checks.'),
@@ -768,7 +772,7 @@ pages.workspace={setup(){
             s.background&&!s.name&&s.canSave?h('p','Save to a project to enable background tasks.'):null,
             h('div',{class:'usa-hint',id:'hint'},s.mode==='draft'?'Ask a question or describe the plan you need.':'Include the result you want and any files the assistant should use.'),
             attachment.value?button('Attached · '+attachment.value+' ×',()=>attachment.value='',busy,'usa-button--outline'):null,
-            h('textarea',{id:'task',class:'usa-textarea','aria-describedby':'hint',value:text.value,rows:focused?3:6,onInput:e=>text.value=e.target.value,
+            formControl('textarea',{id:'task','aria-describedby':'hint',value:text.value,rows:focused?3:6,onInput:e=>text.value=e.target.value,
               onKeydown:e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}}}),
             h('div',{class:'actions'},[busy?
               button('Stop',()=>controller?controller.abort():action(()=>api('cancel')),false,'usa-button--secondary'):button('Send task',send,modelPending.value||!text.value.trim()||!!selection.value&&!s.template&&!events.length),
@@ -782,14 +786,14 @@ pages.workspace={setup(){
           ]):revisions(s,busy),
           !events.length&&!s.demo&&!focused?examples(s):null
         ]),
-        h('details',{class:'meta',open:!focused},[h('summary','Session details, files and history'),
+        disclosure('Session details, files and history',[
         h('aside',{'aria-label':'Workspace information'},[
           h('section',[
             h('div',{class:'row'},[h('h2','Session'),h('span',{class:'usa-tag'},busy?'Working':s.mode==='connecting'?'Connecting':'Ready')]),
             link('settings/models','Model provider settings'),
             h('p',{class:'endpoint'},s.endpoint),
             s.chat?null:h('dl',['Stack',s.stack,'Access',s.mode].map((v,i)=>h(i%2?'dd':'dt',v))),
-            h('p',demoSite?(s.chat?'Practice conversation only.':'Eliza can read a file and add a practice comment. No execution or grading.'):s.chat?'Conversation only.':s.mode==='sandbox'?'Programs run in disposable Docker containers.':s.mode==='workspace'?'Editing only. Execution is disabled.':'Text only. No file access.'),
+            h('p',demoSite?(s.chat?'Practice conversation only.':'Eliza can read a file and add a practice comment. No execution or grading.'):s.chat?'Conversation only.':s.mode==='sandbox'?'Programs run in disposable Docker containers.':s.mode==='browser'?'Programs run in a browser sandbox.':s.mode==='workspace'?'Editing only. Execution is disabled.':'Text only. No file access.'),
             s.pending?button('Resume handoff',()=>action(()=>api('resume',{provider:s.provider,selected:s.model,endpoint:s.endpoint})),busy||modelPending.value):null
           ]),
           !s.chat&&s.mode!=='draft'?h('section',[
@@ -799,10 +803,10 @@ pages.workspace={setup(){
             saving.value?h('p',saving.value):null
           ]):null,
           h('section',[h('h2','Available tools ('+s.available.length+')'),h('p',s.available.join(', '))])
-        ])])
+        ])],{cls:'meta',initial:!focused,key:'meta-'+focused})
       ]),
-      file.value?h('dialog',{'aria-label':file.value,onVnodeMounted:v=>v.el.showModal(),onClose:()=>file.value=''},[h('div',{class:'row'},[h('b',file.value),button('Close',e=>e.currentTarget.closest('dialog').close())]),h('pre',code.value)]):null
+      file.value?dialogFrame(file.value,[h('div',{class:'row'},[h('b',file.value),button('Close',e=>e.currentTarget.closest('dialog').close())]),h('pre',code.value)],{close:()=>file.value=''}):null
     ]);
   };
 }};
-if(!demoSite)mount();
+if(!demoSite&&document.getElementById('app'))mount();

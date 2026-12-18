@@ -166,3 +166,8 @@ __pycache__/
 .test-workspace/
 
 /spud-export-*/
+
+/storybook/storybook-static/
+/storybook/.assets/
+/storybook/coverage.json
+/storybook/visual-diffs/

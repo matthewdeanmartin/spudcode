@@ -1,4 +1,12 @@
 'use strict';
+// Portable controls accept Vue's h or the small DOM adapter in renderViewer.
+function detailSelector(h,full,change){
+  return h('div',{class:'density',role:'group','aria-label':'Detail level'},[false,true].map(value=>
+    h('button',{type:'button','aria-pressed':String(full===value),onClick:()=>change(value)},value?'Show all':'Compact')));
+}
+function sortControl(h,title,select){
+  return h('button',{type:'button',title:'Sort by '+title+' · ascending, descending, original order',onClick:select},title);
+}
 // Shared with the Vue reports and embedded in the offline session viewer.
 function makeTableSort(){
   const collator=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
@@ -55,6 +63,14 @@ function renderViewer(root,data,trace,initial={},navigate){
     node.onclick=fn;
     return node;
   }
+  function dom(tag,props,children){
+    const node=el(tag,'',...[children].flat());
+    for(const [name,value] of Object.entries(props)){
+      if(name==='onClick')node.onclick=value;
+      else node.setAttribute(name,value);
+    }
+    return node;
+  }
   const heading=label=>text('h3',label);
   function chart(value,max,caption,tone='blue'){
     const ns='http://www.w3.org/2000/svg';
@@ -77,15 +93,14 @@ function renderViewer(root,data,trace,initial={},navigate){
     const body=el('tbody');
     const cells=rows.map(row=>el('tr','',...row.map(x=>text('td',x))));
     labels.forEach((label,i)=>{
-      const button=text('button',label),th=el('th','',button);
+      const th=el('th');
       th.scope='col';
-      button.type='button';
-      button.onclick=()=>{
+      th.append(sortControl(dom,label,()=>{
         sort=sorter.next(sort,i);
         for(const col of head.children)col.removeAttribute('aria-sort');
         if(sort.direction)th.setAttribute('aria-sort',sorter.state(sort,i));
         body.replaceChildren(...sorter.order(rows,sort.column,sort.direction).map(j=>cells[j]));
-      };
+      }));
       head.append(th);
     });
     body.append(...cells);
@@ -228,6 +243,7 @@ function renderViewer(root,data,trace,initial={},navigate){
     const input=el('input');
     input.type='search';input.value=query;input.placeholder='Find a path, tool, message or error';
     const list=el('div'),count=el('strong');
+    body.append(heading(mode));
     const raw=mode==='Raw events';
     const show=()=>{
       const search=query.toLowerCase();
@@ -259,7 +275,10 @@ function renderViewer(root,data,trace,initial={},navigate){
       const prompt=data.benchmark?.blocks?.find(b=>b.label==='Specification');
       if(!hasInputs&&prompt)body.append(formatted('Benchmark task',prompt.text));
       if(data.benchmark&&!hasInputs)body.append(text('p','Partial recording. This run predates model-message capture. The tool history and any submitted files are still available.'));
-      body.append(action(compact?'Show all':'Compact',()=>{compact=!compact;draw()}));
+      body.append(detailSelector(dom,!compact,full=>{
+        compact=!full;draw();
+        root.querySelector('.density [aria-pressed=true]').focus({preventScroll:true});
+      }));
     }
     input.oninput=()=>{query=input.value;show()};
     if(mode==='Files')body.append(text('p','Saved changes, rejected edits, unchanged writes and restorations in order. The arguments show intent. Diffs show what was saved.'));
@@ -326,18 +345,19 @@ function sessionSite(data){
   const node=typeof module!=='undefined'&&module.exports;
   const analyse=node?require('./milestones').factory:makeMilestones;
   const factory=node?require('./replay').factory:makeSessionTrace;
-  const css=node?require('node:fs').readFileSync(require('node:path').join(__dirname,'viewer.css'),'utf8'):
-    Array.from([...document.styleSheets].find(s=>s.href&&new URL(s.href).pathname.endsWith('/viewer.css')).cssRules,r=>r.cssText).join('\n');
+  const sheet=file=>node?require('node:fs').readFileSync(require('node:path').join(__dirname,file),'utf8'):
+    Array.from([...document.styleSheets].find(s=>s.href&&new URL(s.href).pathname.endsWith('/'+file)).cssRules,r=>r.cssText).join('\n');
+  const css=sheet('tokens.css')+'\n'+sheet('viewer.css');
   const nonce=crypto.randomUUID().replaceAll('-','');
   const recording=JSON.stringify(data).replaceAll('<','\\u003c');
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; base-uri \'none\'; form-action \'none\'; script-src \'nonce-'+nonce+'\'; style-src \'nonce-'+nonce+'\'">'+
     '<title>SpudCode · Session viewer</title><style nonce="'+nonce+'">'+css+
-    'body{margin:0;font:1rem/1.5 system-ui,sans-serif}header{background:#162e51;color:white;padding:1rem;border-bottom:5px solid #00bde3}header div{max-width:74rem;margin:auto}main{padding:0 1rem}'+
-    '</style></head><body><header><div><strong>🥔 SpudCode</strong> · Offline session viewer<br>Private copy including raw events, code and prompts. Review before sharing.</div></header>'+
+    'body{margin:0;font:1rem/1.5 system-ui,sans-serif}header{background:var(--navy);color:var(--surface);padding:1rem;border-bottom:5px solid var(--accent)}header h1{font-size:1rem;margin:0}header div{max-width:74rem;margin:auto}main{padding:0 1rem}'+
+    '</style></head><body><header><div><h1>🥔 SpudCode · Offline session viewer</h1>Private copy including raw events, code and prompts. Review before sharing.</div></header>'+
     '<main><div id="viewer" class="sessionViewer"></div><noscript>Enable JavaScript to use the viewer or open the static HTML report.</noscript></main>'+
     '<script type="application/json" id="recording">'+recording+'</script>'+
-    '<script nonce="'+nonce+'">"use strict";\n'+analyse.toString()+'\nconst milestones=makeMilestones();\n'+factory.toString()+'\n'+makeTableSort.toString()+'\n'+renderViewer.toString()+
+    '<script nonce="'+nonce+'">"use strict";\n'+analyse.toString()+'\nconst milestones=makeMilestones();\n'+factory.toString()+'\n'+detailSelector.toString()+'\n'+sortControl.toString()+'\n'+makeTableSort.toString()+'\n'+renderViewer.toString()+
     '\nrenderViewer(document.getElementById("viewer"),JSON.parse(document.getElementById("recording").textContent),makeSessionTrace());</script></body></html>';
 }
 if(typeof module!=='undefined')module.exports={sessionSite};
