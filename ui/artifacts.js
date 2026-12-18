@@ -109,20 +109,21 @@ const ArtifactPanel={props:['artifact','filesView'],setup(props){
   const field=(label,state,multi=false)=>h('label',[label,h(multi?'textarea':'input',{rows:3,value:state.value,onInput:e=>state.value=e.target.value})]);
   const alert=()=>error.value?h('pre',{class:'error',role:'alert'},error.value):null;
   return ()=>{
-    const available=runtime.value==='browser'||docker();
+    const missing=runtime.value==='browser'&&context.value.extras?.[python?'python':a.target]===false;
+    const available=!missing&&(runtime.value==='browser'||docker());
     return h('section',{class:['artifact',{fileView:props.filesView}],'aria-label':'Artifact'},[
       h('div',{class:'toolPanel artifactTools'},[
       props.filesView?[h('strong',info.title),h('span',names.length+(names.length===1?' file':' files'))]:
       h('div',{class:'artifactRow'},[h('strong',info.title),h('span',[a.origin||'Current project',a.model,a.execution&&'Agent environment · '+a.execution,Number.isFinite(a.score)&&a.score+'/9',Number.isFinite(a.cost)&&'$'+a.cost.toFixed(4),
         a.at&&new Date(a.at).toLocaleString(),names.length+(names.length===1?' file':' files')].filter(Boolean).join(' · '))]),
-      a.starter?h('span',['Unchanged starter ',infoTip('About unchanged starter',site?'A blank page is expected until the app adds content.':'This run kept the original files.')]):null,
+      a.starter?h('span',['Unchanged starter ',infoTip('About unchanged starter',site&&a.task!=='form'?'A blank page is expected until the app adds content.':'This run kept the original files.')]):null,
       a.task==='meeting'?h('p','Meeting calculator · People, minutes and hourly rate in cents. The result is in cents.'):null,
       kind==='source'?h('p','No runner is registered for this layout. You can read or download the source.'):
         h('div',{class:'artifactRow'},[
           python&&docker()?pick('Run in',runtime,[['docker','Docker · Linux'],['browser','Browser · Pyodide']]):
             h('span','Runs in '+(runtime.value==='browser'?(python?'browser · Pyodide':'browser'):'Docker · Linux')),
           available?button(busy.value?'Running…':show.value&&(site||page)?'Restart preview':site||page?'Preview website':kind==='http'?'Send GET':'Run artifact',run,busy.value):
-            h('span','Execution disabled. Open a Docker workspace to run this project.'),
+            h('span',missing?'To run this artifact, restart with make web or npm run web.':'Execution disabled. Open a Docker workspace to run this project.'),
           running.value?button('Stop',stop,false,'usa-button--outline'):null,
           show.value?pick('Width',width,[['100%','Desktop'],['768px','Tablet'],['375px','Phone']]):null
         ]),

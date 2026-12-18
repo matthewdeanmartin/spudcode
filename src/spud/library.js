@@ -139,7 +139,7 @@ class Library{
     fs.mkdirSync(this.root,{recursive:true,mode:0o700});
     function persist(){
       remember();
-      const payload={version:2,environment:session.environment,runtime:session.runtime,templateVersion:session.templateVersion,baseline:contract?.baseline?.files,name:name.trim(),stack,threads,template:session.tools.chat?'session':session.runtime?'applet-'+session.runtime.target:contract?.id,options:session.options,candidates:session.candidates,
+      const payload={version:2,environment:session.environment,runtime:session.runtime,templateVersion:session.templateVersion,baseline:contract?.baseline?.files,name:name.trim(),stack,threads,template:session.tools.chat?'session':session.runtime?require('./project-types').templateId(session.runtime):contract?.id,options:session.options,candidates:session.candidates,
         files:project.snapshot(),undo:session.undoId,revisions:session.revisions.items};
       token=this.write(name,payload,token,session.jobId);
       session.saveError=null;

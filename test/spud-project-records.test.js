@@ -57,6 +57,26 @@ test('candidate keeps benchmark evidence and never replaces active files, revisi
   assert.equal(library.read(name).candidates.length,2);
 });
 
+test('interactive forms keep their starter identity through reopen and recovery',async t=>{
+  const {library,ok}=await fixture(t);
+  const {items}=await ok('project-types');
+  assert.equal(new Set(items.map(x=>x.id)).size,items.length);
+  assert.ok(items.every(x=>x.target!=='page'&&x.task!=='meeting'));
+  const form=items.find(x=>x.id==='applet-form');
+  assert.equal(form.target,'site');
+  assert.match(form.files['index.html'],/Order estimate/);
+  await ok('switch',{name:'Orders',id:form.id});
+  const saved=library.read('Orders');
+  assert.equal(saved.template,form.id);
+  assert.deepEqual(saved.files,form.files);
+  await ok('switch',{name,open:true});
+  await ok('switch',{name:'Orders',open:true});
+  assert.equal((await ok('state')).template,form.id);
+  const artifact={schemaVersion:2,...saved.runtime,files:saved.files};
+  await ok('save-recording',{name:'New orders',record:{title:'Quote',artifact,events:record.events}});
+  assert.equal(library.read('New orders').template,form.id);
+});
+
 test('browser commits require the original tab token and template files',async t=>{
   const {ok,post,library}=await fixture(t);
   const name='Browser';

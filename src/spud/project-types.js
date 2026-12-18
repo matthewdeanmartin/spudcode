@@ -1,13 +1,16 @@
 'use strict';
 const Applets=require('../../ui/applets');
 const catalog=require('./catalog');
+const present=name=>require('node:fs').existsSync(require('node:path').resolve(__dirname,'../../node_modules',name,'package.json'));
+const extras={python:present('pyodide'),wasm:present('wabt'),bash:present('just-bash'),bench:present('playwright-core')};
+const fullInstall='Stop SpudCode and run make web or npm run web for the full install. Docker is optional.';
 const titles={sandbox:'Docker · Linux',browser:'In browser',workspace:'Edit only',conversation:'Conversation only'};
 const applets=[
   ['site','Interactive website','HTML, CSS, JavaScript','Build a complete website with DOM events and styling. Preview it at desktop and phone widths.','Page load and script errors','website'],
   ['web','JavaScript function','JavaScript','Turn JSON input into a result in a browser worker. Includes a simple input page.','Input and expected result pairs'],
   ['python','Python applet','Python','Run a Python function with Pyodide. Accept JSON input and return a JSON value.','Input and expected result pairs'],
   ['wasm','WebAssembly function','WebAssembly','Write WAT that receives three 32-bit integers and returns one integer.','Integer examples'],
-  ['page','Meeting calculator form','HTML, CSS, JavaScript','Design a form for people, duration and hourly rate. The browser connects the form to your calculation.','Examples and layout inspection','meeting'],
+  ['site','Interactive form','HTML, CSS, JavaScript','Start with labeled inputs and a live result. Change fields, calculations and styling.','Page load and script errors','form'],
   ['docker','Python function','Python','Build a Python function with JSON input and output in a disposable Linux container.','Input and expected result pairs']
 ];
 const descriptions={
@@ -20,6 +23,9 @@ const descriptions={
   powershell:'Build PowerShell functions and test their behavior with Pester.',
   sqlite:'Write SQL queries and compare report rows with expected results.'
 };
+function templateId({target,task}){
+  return target==='site'&&task==='form'?'applet-form':'applet-'+target;
+}
 function list(mode){
   const docker=mode==='sandbox';
   const available=env=>env!=='sandbox'||docker;
@@ -28,25 +34,25 @@ function list(mode){
     const examples=target==='wasm'?[[[1,2,3],6]]:[[2,4]];
     const spec=task?undefined:{prompt:target==='wasm'?'Add three integers.':'Double the supplied number.',examples};
     const app=Applets.create(task||'custom',target,undefined,spec);
-    return {id:'applet-'+target,title,language,description,checks,env,target,task,spec,
+    return {id:templateId({target,task}),title,language,description,checks,env,target,task,spec,
       guide:({
+        form:'Adapt a working quantity and price example into a quote, order form or calculator. Edit the HTML fields and JavaScript together.',
         site:'Create interactive pages, dashboards or games. Write your own interface and event handlers. Preview the website at multiple screen widths.',
         web:'Give the app JSON input and display a computed result. Choose Interactive website for direct access to page elements.',
         python:'Use Python for calculations or to transform data. The first run loads Pyodide. Standard library modules are available.',
         wasm:'Try low-level numeric functions. The browser compiles WebAssembly text locally and runs your examples.',
-        page:'Build and style the calculator. SpudCode connects the form to your calculation and can check its layout.',
         docker:'Test Python calculations in a clean Linux container. Choose Python applet to run a similar task without Docker.'
-      })[target],files:app.project.snapshot(),export:['web','page','site'].includes(target)?'Standalone HTML or source ZIP':'Source ZIP',
-      tools:(target==='site'?'File editing, startup checks':'File editing, example checks')+(target==='page'?', UI inspection':'')+', optional Bash'};
+      })[task==='form'?'form':target],files:app.project.snapshot(),export:['web','site'].includes(target)?'Standalone HTML or source ZIP':'Source ZIP',
+      bash:extras.bash,tools:(target==='site'?'File editing, startup checks':'File editing, example checks')+(extras.bash?', optional Bash':'')};
   });
   for(const t of catalog.catalog)items.push({...t,title:t.id==='browser'?'Website with ES modules':t.title,language:({javascript:'JavaScript',python:'Python',ruby:'Ruby',powershell:'PowerShell',sqlite:'SQL',bash:'Bash'})[t.stack]||t.stack,
     description:descriptions[t.id],env:'sandbox',editable:true,checks:t.command||'Compare SQL rows',files:catalog.filesFor(t.id),
     tools:'File editing, command tools and test gates',export:t.id==='browser'?'Standalone HTML or source ZIP':'Source ZIP'});
   items.push({id:'session',title:'Session Project',env:'conversation',language:'Text',description:'Discuss ideas or plan work without file or command tools.',files:{},checks:'None',tools:'Conversation only',export:'Session report'});
-  return items.map(t=>({...t,available:available(t.env),environment:titles[t.env]}));
+  return items.map(t=>({...t,available:available(t.env)&&extras[t.target]!==false,install:extras[t.target]===false?fullInstall:undefined,environment:titles[t.env]}));
 }
 function runtime(target,task,spec,shell='tools'){
-  if(!applets.some(a=>a[0]===target)||!['tools','bash','probes','ui','vision'].includes(shell)||
+  if(!Object.hasOwn(Applets.templates,target)||!['tools','bash','probes','ui','vision'].includes(shell)||
     target==='docker'&&shell==='probes'||['ui','vision'].includes(shell)&&target!=='page')throw Error('Unsupported browser or function tool selection');
   Applets.create(task,target,undefined,spec);
   return {target,task,spec,shell};
@@ -60,6 +66,7 @@ async function prepare(mode,p,shell){
   const env=execution(mode,p);
   if(!p.runtime)return require('./tools').toolbox({mode:env,template:p.template,stack:p.stack,shell});
   const r=runtime(p.runtime.target,p.runtime.task,p.runtime.spec,p.runtime.shell);
+  if(extras[r.target]===false||!extras.bash&&['bash','probes'].includes(r.shell))throw Error(fullInstall);
   const app=Applets.create(r.task,r.target,undefined,r.spec);
   const docker=env==='sandbox'&&r.target==='docker';
   const execute=docker?await require('../../bench/applets').docker():async()=>{throw Error('Execution requires the browser workspace')};
@@ -78,10 +85,11 @@ async function prepare(mode,p,shell){
 function creation(input,mode){
   const t=list(mode).find(t=>t.id===input.id);
   if(!t)throw Error('Choose a project template');
+  if(t.install)throw Error(t.install);
   const env=input.environment||(!t.available&&t.editable?'workspace':t.env);
   if(!(env===t.env&&t.available||env==='workspace'&&t.editable))throw Error('This project environment is unavailable');
   const p={template:t.id,environment:{workspace:'edit',sandbox:'docker',browser:'browser',conversation:'conversation'}[env],options:{editOnly:env==='workspace'}};
   if(t.target)p.runtime=runtime(t.target,t.task||input.task||'custom',t.task?undefined:input.spec||t.spec,input.shell||(t.target==='page'?'ui':'tools'));
   return p;
 }
-module.exports={list,creation,prepare,execution,runtime};
+module.exports={extras,fullInstall,templateId,list,creation,prepare,execution,runtime};

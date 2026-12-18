@@ -4,15 +4,23 @@
 
 Pick a template and describe one change. For a Flask app, the model starts with an app factory, a test client and a known pytest command. It chooses how to inspect, edit and test. SpudCode checks the result, feeds failures back and keeps a revision you can restore.
 
-[Try the browser demo](https://matthewdeanmartin.github.io/spudcode/) · [Watch the web and terminal tours](https://matthewdeanmartin.github.io/spudcode/docs/tour.html) · [Read the guide](docs/index.md)
+[Try the browser demo](https://matthewdeanmartin.github.io/spudcode/) · [Watch the web and terminal tours](https://matthewdeanmartin.github.io/spudcode/docs/tour.html) · [Installation](docs/install.md) · [Read the guide](docs/index.md)
 
-[![Creating a project, inspecting a failed benchmark edit and trying Eliza](docs/public/media/tour.gif)](https://matthewdeanmartin.github.io/spudcode/docs/tour.html)
+[![A tip calculator built by Granite in SpudCode](docs/public/media/tip.png)](https://matthewdeanmartin.github.io/spudcode/docs/tour.html)
 
 ## Start here
 
-From a checkout with Node.js 22.13 or newer, run `npm run web:workspace` or `npm run cli:workspace`. You can create a project and inspect files immediately. To ask for changes, connect a [local model with tool calling](docs/index.md#connect-a-model) or [opt into OpenRouter](docs/fast-feedback.md). Named projects support background tasks that continue after closing the terminal.
+Install Node.js 22.13+ with npm. For a first browser project run
 
-Run `npm ci --ignore-scripts` once, then `make web` or `npm run web` to choose **Docker**, **In browser** or **Edit only**. Browser projects run JavaScript, WebAssembly text and Python in your tab. Pick a configured local server, Ollama or llama.cpp. Named projects autosave after completed turns. Use **Projects → New project** to choose an execution environment, or **Continue as project** from a benchmark submission. See [browser projects and paired trials](docs/browser-projects.md).
+```sh
+git clone https://github.com/matthewdeanmartin/spudcode.git
+cd spudcode
+make start
+```
+
+Without Make, use `npm run start:web`. The launcher installs the minimal packages, opens your browser and looks for a local model. You can start Ollama, start llama.cpp with an existing GGUF file, opt into OpenRouter or choose later. [See the walkthrough](docs/install.md). No Docker or model download is required to try the interactive form.
+
+Use `make web` or `npm run web` for the full installation and the environment chooser. This adds browser Python, WebAssembly, virtual Bash and browser benchmarks. Named projects autosave after completed turns. Named Docker and edit-only projects support background tasks. Keep the tab open for browser execution.
 
 For the full Docker project library and Linux workers, start Docker with Linux containers and run the following commands.
 

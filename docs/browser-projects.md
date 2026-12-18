@@ -17,13 +17,13 @@ You can start directly with your own task. For a benchmark-first workflow, choos
 | --- | --- | --- |
 | Interactive website | index.html, style.css, app.js | HTML, styling and DOM event handlers run together in the isolated website preview. |
 | JavaScript function | index.html, style.css, app.js | Static text and styles above trusted controls. The worker calls a synchronous main(data) with a JSON value. |
-| Meeting form | index.html, style.css, app.js | A generated form with labeled number inputs named people, minutes and rate, submit control and output. SpudCode binds submission to main and displays cents. |
+| Interactive form | index.html, style.css, app.js | A working price and quantity example with live updates. Edit the fields, styles and handler together. |
 | WebAssembly | app.wat | WABT compiles a text module locally. Export main with three signed 32-bit integers and one signed 32-bit result. No imports. |
 | Browser Python | app.py | Pyodide runs main(data) with JSON-compatible arguments and results. Use the bundled standard library. |
 
-For Meeting form, describe the calculator and let the agent build all three
-files. It can submit the public example and inspect the rendered controls
-at phone and desktop widths. Choose layout inspection or the screenshot option under **Agent tools**. Screenshots require a model that accepts images. The optional temporary studio also offers a separate reviewer.
+[Watch the working form](./tour.md#template) or [build a tip calculator with Granite](./tour.md#tip).
+
+The **Meeting calculator → Meeting form** challenge in Benchmarks keeps a dedicated layout with people, minutes and hourly rate inputs. Its agent tools include layout inspection and an optional screenshot mode for models that accept images. Existing meeting projects retain those bindings.
 
 The specialized meeting form preview accepts a limited set of elements and attributes.
 Scripts in HTML, external assets, arbitrary DOM access from app.js, Node

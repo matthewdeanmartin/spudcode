@@ -23,7 +23,7 @@ const Applets=(()=>{
     docker:{...python,title:'Docker Python'}
   };
   function create(task,target,initial,spec){
-    const site=target==='site'&&task==='website';
+    const site=target==='site'&&['website','form'].includes(task);
     const custom=task==='custom'&&['web','python','wasm','docker'].includes(target);
     if(!site&&!custom&&(!Object.hasOwn(tasks,task)||!Object.hasOwn(templates,target)||['page','wasm'].includes(target)&&task!=='meeting'))throw Error('Unsupported project');
     if(custom&&(!spec||typeof spec.prompt!=='string'||!spec.prompt.trim()||!Array.isArray(spec.examples)||!spec.examples.length||
@@ -31,9 +31,34 @@ const Applets=(()=>{
         (!Array.isArray(pair[0])||pair[0].length!==3||![...pair[0],pair[1]].every(n=>Number.isInteger(n)&&n===(n|0))))||
       new TextEncoder().encode(JSON.stringify(spec)).length>16384))
       throw Error('Provide a brief and JSON pairs of input and expected result (up to 16 KiB). WAT takes three i32 integers and returns one.');
-    const t=templates[target],challenge=site?{title:'Interactive website',prompt:'Build the requested website.',examples:[]}:custom?{title:'Custom app',prompt:spec.prompt,examples:spec.examples}:tasks[task];
+    const t=templates[target],challenge=site?{title:task==='form'?'Interactive form':'Interactive website',prompt:'Build the requested website.',examples:[]}:custom?{title:'Custom app',prompt:spec.prompt,examples:spec.examples}:tasks[task];
     const defaults={[t.entry]:t.starter};
     if(site)Object.assign(defaults,{'style.css':'body {font: 1rem system-ui; margin: 2rem;}','app.js':''});
+    if(site&&task==='form')Object.assign(defaults,{
+      'index.html':t.starter.replace('<main id="app"></main>',`<main>
+  <h1>Order estimate</h1>
+  <form>
+    <label>Quantity <input id="quantity" type="number" min="0" value="2"></label>
+    <label>Unit price <input id="price" type="number" min="0" step="0.01" value="12"></label>
+    <p>Total <output for="quantity price"></output></p>
+  </form>
+</main>`),
+      'style.css':`body {font: 1.1rem system-ui; margin: 2rem; color: #16394b}
+main {max-width: 22rem; margin: auto}
+label {display: grid; gap: .25rem; margin-bottom: 1rem}
+input {font: inherit; padding: .5rem}
+output {font-weight: bold}`,
+      'app.js':`const form = document.querySelector('form');
+function update() {
+  const quantity = form.elements.quantity.valueAsNumber;
+  const price = form.elements.price.valueAsNumber;
+  form.querySelector('output').value = form.checkValidity() && Number.isFinite(quantity * price)
+    ? '$' + (quantity * price).toFixed(2) : 'Check both fields';
+}
+form.addEventListener('input', update);
+form.addEventListener('submit', event => event.preventDefault());
+update();`
+    });
     if(target==='page')Object.assign(defaults,{'index.html':'<form></form>','style.css':''});
     if(target==='web')Object.assign(defaults,{'index.html':'<h1>'+challenge.title+'</h1>\n<p>Enter input and run the app.</p>',
       'style.css':'body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }'});

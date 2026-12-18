@@ -50,7 +50,8 @@ In the installed workspace, **Files and preview** opens the current project. Fro
 | Project | Try it |
 | --- | --- |
 | Website | Choose **Preview website** to open `index.html` with local styles, scripts and relative ES module imports. Use Desktop, Tablet or Phone to check layout. Restart resets the preview. |
-| Meeting form | Fill in the generated form. The browser worker calls the submitted JavaScript and displays cents. |
+| Interactive form | Change the quantity and check the live total. Edit the HTML and script to use your own fields. |
+| Meeting form (benchmark) | Fill in the generated form. The browser worker calls the submitted JavaScript and displays cents. |
 | Browser JavaScript, Python or WAT | Edit the sample JSON input and run the entry function in a browser worker. |
 | Python CLI | Supply arguments as a JSON array of strings and paste standard input. A Docker workspace also lets you choose browser Python with Pyodide. Packages and platform behavior can differ. |
 | Flask, Hono or Sinatra | Send a GET to a local route using a fresh Docker test client. Inspect the status, body and HTML preview. No listening port or persistent service is created. |

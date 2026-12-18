@@ -22,6 +22,19 @@ test('public artifact excludes private data and supplies working integrity attri
   assert.throws(()=>build(dir),/Unexpected/);
 });
 
+test('the walkthrough catalog, written guide and playable media ship together',()=>{
+  const stories=require('../scripts/demos/stories.cjs');
+  const guide=require('../scripts/demos/guide.cjs');
+  assert.equal(fs.readFileSync('docs/tour.md','utf8').replaceAll('\r\n','\n'),guide);
+  for(const story of stories){
+    assert.ok(story.steps.length&&story.guide.length);
+    for(const ext of ['png','webm'])assert.ok(fs.statSync('docs/public/media/'+story.id+'.'+ext).size>1000);
+  }
+  for(const id of ['practice','template','ollama','tip','python','wasm','docker','job','compare','challenge','continue','export','replay']){
+    assert.ok(stories.some(s=>s.id===id),id);
+  }
+});
+
 test('Eliza uses the bundled session with a project file',async()=>{
   const vm=require('node:vm'),sandbox={AbortController,AbortSignal,TextEncoder,structuredClone,crypto:globalThis.crypto,performance,
     displayDelay:{value:0},setTimeout:callback=>callback()};

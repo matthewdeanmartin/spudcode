@@ -30,6 +30,8 @@ Different models can use different tokenizers, thinking budgets, tools and numbe
 
 ## Run in the background
 
+Use a named Docker or edit-only project. Browser projects currently run in the active page, so keep that page open through completion. [Watch a Docker job](./tour.md#job).
+
 1. Open a named project and choose a session. For a temporary workspace, use **Save to project** first.
 2. Select a provider and enter a task. Select **Run in background** and wait for the Jobs page.
 3. Close the browser and terminal. Keep the computer awake and keep Docker or your local model server running if the task uses them.

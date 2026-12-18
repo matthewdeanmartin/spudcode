@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Connect a model · SpudCode</title>
+  <link rel="stylesheet" href="/studio.css">
+  <script defer src="/start.js"></script>
+</head>
+<body>
+  <header><div><strong>🥔 SpudCode</strong> Browser workspace</div></header>
+  <main class="choose start">
+    <h1>Choose a model provider</h1>
+    <p id="status" role="status">Checking local servers…</p>
+    <label for="service">Provider</label>
+    <select id="service" disabled></select>
+    <p id="description"></p>
+    <div id="modelPath" hidden>
+      <label for="gguf">Local GGUF model path</label>
+      <input id="gguf" type="text" placeholder="Full path to an existing .gguf file" autocomplete="off">
+    </div>
+    <p id="failure" role="alert"></p>
+    <button id="connect" disabled>Connect</button>
+    <div class="alternatives">
+      <button id="refresh" disabled>Check again</button>
+      <button id="later" disabled>Choose later</button>
+    </div>
+    <p>You can edit and preview projects without a model. Change providers anytime in Workspace.</p>
+  </main>
+</body>
+</html>

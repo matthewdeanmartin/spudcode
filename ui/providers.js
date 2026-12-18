@@ -30,7 +30,7 @@ const ProviderPicker={props:['state','disabled','value','mode'],emits:['choice',
     loading.value=true;error.value=saved.value=filter.value='';ids.value=[];tested.value=false;
     model.value=preferred||'';update();
     try{
-      const auto=workspace&&preferred==='Auto'&&active();
+      const auto=workspace&&key.value!=='openrouter'&&preferred==='Auto'&&active();
       const r=auto?await api('models'):await api('provider-models',providerInput(key.value,endpoint.value));
       if(token!==ticket)return;
       ids.value=r.ids;

@@ -15,7 +15,13 @@ async function check(){
     page.on('request',req=>{if(!req.url().startsWith(origin+'/spudcode/')||req.method()!=='GET')errors.push(req.url())});
     page.on('response',r=>{if(!r.ok())errors.push(r.url())});
     await page.goto(origin+'/spudcode/');
-    await page.getByText('39 / 90').waitFor();
+    await page.getByRole('heading',{name:'Build small apps with small language models'}).waitFor();
+    assert.equal(await page.locator('.demoHome video[preload=none]').count(),1);
+    assert.equal(await page.locator('.demoHome details').count(),0);
+    assert.equal(await page.getByText('Install SpudCode').getAttribute('href'),'./docs/install.html');
+    await page.getByText('Try a file review').click();
+    await page.getByRole('dialog').getByText('Cancel').click();
+    assert.equal(await page.evaluate(()=>localStorage.getItem('spudcode.pages.v1')),null);
     await page.evaluate(()=>document.fonts.ready);
     if(process.env.SCREEN)await page.screenshot({path:process.env.SCREEN});
     const link=name=>page.getByRole('link',{name,exact:true}).click();

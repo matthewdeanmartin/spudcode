@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'..');
 const read=name=>fs.readFileSync(path.join(root,'ui',name));
 const integrity=b=>'sha384-'+crypto.createHash('sha384').update(b).digest('base64');
 function build(dest){
-  const data={about:about(true),templates:catalog.map(t=>({...t,files:filesFor(t.id)})),runs:require('../ui/runs.json').concat(require('../ui/template-runs.json'),require('../ui/skill-runs.json'),require('../ui/tdd-runs.json'),require('../ui/suite-runs.json'),require('../ui/bonsai-runs.json'))};
+  const data={about:about(true),durations:require('./demos/durations.json'),templates:catalog.map(t=>({...t,files:filesFor(t.id)})),runs:require('../ui/runs.json').concat(require('../ui/template-runs.json'),require('../ui/skill-runs.json'),require('../ui/tdd-runs.json'),require('../ui/suite-runs.json'),require('../ui/bonsai-runs.json'))};
   data.hunt=[...require('../bench/results/spud-s58-hunt.json').map(r=>({...r,studyTag:'Sprint 58',order:58})),
     ...require('../bench/results/spud-s53-hunt.json').map(r=>({...r,studyTag:'Sprint 53',order:53}))];
   data.shells=require('../bench/results/spud-s51-shells.json');
@@ -46,6 +46,13 @@ function preview(port=4187){
   const assets=build(path.join(root,'dist/pages'));
   return require('node:http').createServer((req,res)=>{
     const name=req.url==='/spudcode/'?'index.html':req.url.slice('/spudcode/'.length);
+    if(/^\/spudcode\/docs\/media\/[a-z0-9-]+\.(png|webm)$/.test(req.url)){
+      const file=path.join(root,'docs/public/media',path.basename(name));
+      if(fs.existsSync(file)){
+        res.setHeader('Content-Type',name.endsWith('.png')?'image/png':'video/webm');
+        return fs.createReadStream(file).pipe(res);
+      }
+    }
     if(!req.url.startsWith('/spudcode/')||!Object.hasOwn(assets,name))return res.writeHead(404).end();
     res.setHeader('Content-Type',({'.js':'text/javascript','.html':'text/html','.css':'text/css','.woff2':'font/woff2'})[path.extname(name)]||'text/plain');
     res.end(assets[name]);

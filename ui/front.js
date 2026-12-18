@@ -1,47 +1,53 @@
 'use strict';
-const records=window.datasetSpud.runs;
-const groups=[
-  ['baseline','Kiosk blog','Baseline','Agent with tools'],
-  ['kiosk','Kiosk blog','Guided','Public checks and recovery'],
-  ['dating','Second Date','Guided','Python terminal game']
-];
-pages.home=()=>panel('Small projects on local hardware',[
-  h('div',{class:'lead'},[
-    h('section',[
-      h('h2','Watch a coding agent at work'),
-      h('p','Follow a real run, inspect failed edits and compare tool choices across ten models. Or create a sample project and edit its files in this browser.'),
-      button('Try Eliza',()=>go('models')),button('Explore benchmark runs',()=>go('bench')),button('Create a project',()=>go('projects'),false,'usa-button--outline')
+pages.home={setup(){
+  const {durations}=window.datasetSpud;
+  const dialog=ref(null),busy=ref(false),error=ref('');
+  async function practice(){
+    busy.value=true;error.value='';
+    try{
+      const {items}=await api('projects');
+      const names=new Set(items.map(p=>p.name.toLowerCase()));
+      let name='Practice review';
+      for(let i=2;names.has(name.toLowerCase());i++)name='Practice review '+i;
+      await api('switch',{name,id:'python-cli'});
+      await api('select',{id:'Eliza · 0B'});
+      await refreshContext();
+      dialog.value.close();go(routes.filePath(name));
+    }catch(e){error.value=e.message}finally{busy.value=false}
+  }
+  return ()=>h('main',{class:'wrap demoHome'},[
+    h('section',{class:'demoIntro'},[
+      h('div',[
+        h('h1','Build small apps with small language models'),
+        h('p','SpudCode gives a coding model files to edit and a sandbox to test in. Try several models on the same task, then keep working on the result you like.'),
+        button('Try a file review',()=>dialog.value.showModal()),
+        h('p',{class:'practiceNote'},'Practice here with a simulated assistant. No account or installation required.'),
+        h('a',{href:'./docs/install.html'},'Install SpudCode')
+      ]),
+      h('figure',[
+        h('video',{controls:true,playsinline:true,preload:'none',poster:'./docs/media/tip.png',src:'./docs/media/tip.webm','aria-label':'Build and try a tip calculator'}),
+        h('figcaption',['Granite tip calculator · '+durations.tip+' seconds · model response replayed · ',h('a',{href:'./docs/tour.html#tip'},'Follow the steps')])
+      ])
     ]),
-    h('aside',[h('h2','About this demo'),h('p','No account or server required. The recorded runs used OpenRouter. Your samples stay in this browser. Live Docker checks and hardware benchmarks require the installed app.'),
-      h('p',[h('a',{href:'./docs/'},'Read the guide')]),h('a',{href:'https://github.com/matthewdeanmartin/spudcode'},'Installation and source')])
-  ]),
-  h('p',h('a',{href:'#/analytics/bonsai'},'Investigate Bonsai’s eight benchmark sessions')),
-  h('h2','Two new Python challenges · ten models'),
-  h('p','We asked each model to build two command line tools. See Challenge scores in Analytics to compare these with earlier Second Date and Kiosk results.'),
-  h('div',{class:'templateGrid'},['password','reader'].map(app=>{
-    const rows=records.filter(r=>r.app===app&&r.mode==='Adaptive');
-    return h('section',[h('b',challenge(app)),h('p',rows.reduce((n,r)=>n+(r.score||0),0)+' / 90 checks passed · '+rows.filter(r=>r.score===9).length+' perfect scores')]);
-  })),
-  button('Compare models in Analytics',()=>go('analytics')),
-  h('h2','Earlier experiments'),
-  h('p','Each of 10 models gets one attempt at 9 acceptance checks. Missing submissions count as zero. A turn limit can end a run even when all checks pass.'),
-  h('div',{class:'scores'},groups.map(([group,task,mode,note])=>{
-    const rows=records.filter(r=>r.id.startsWith(group+'-'));
-    return h('section',[h('b',task+' · '+mode),h('strong',rows.reduce((sum,r)=>sum+(r.score||0),0)+' / 90'),h('b','Acceptance checks passed'),h('p',note),
-      h('p',rows.filter(r=>r.score===9).length+' perfect scores'),
-      h('p',rows.filter(r=>r.score!=null).length+' submissions · '+rows.filter(r=>r.stopReason==='turn_budget').length+' turn limits')]);
-  })),
-  h('p','One attempt per model and condition. Missing submissions earn no points. The blog score measures the store only.'),
-  h('h2','Starter comparison'),
-  h('p','Greeting and Neutral compare starter layouts. Skills adds a short guide to the neutral starter in a later experiment. TDD asks for a failing test before implementation. Use the recorded strategy filter in Benchmarks to compare runs.'),
-  h('div',{class:'templateGrid'},['dating','kiosk'].map(app=>h('section',[
-    h('b',challenge(app)),...['Greeting','Neutral','Skills','TDD'].map(mode=>{
-      const rows=records.filter(r=>r.app===app&&r.mode===mode);
-      return h('p',mode+' · '+rows.reduce((n,r)=>n+(r.score||0),0)+' / 90 · '+rows.filter(r=>r.stopReason==='deadline'||r.providerError).length+' deadlines or provider errors');
-    })
-  ]))),
-  h('p',h('a',{href:'./docs/kiosk-review.html'},'Why a kiosk run fell from 9 to 1')),
-  h('details',{class:'credit'},[h('summary','Demo data and privacy'),h('p','Use fictional examples. Reset removes only SpudCode demo projects on this browser.'),button('Reset demo projects',()=>{if(confirm('Remove all demo projects from this browser?'))api('reset')})])
-]);
+    h('section',{class:'homeLessons'},[
+      h('h2','Learn by doing'),
+      h('div',[
+        ['python','Run a Python applet','Check a result in your browser.'],
+        ['compare','Compare two solutions','See how two attempts handled the same task.'],
+        ['continue','Keep a benchmark solution','Turn the recorded files into a project you can edit.']
+      ].map(([id,label,note])=>h('a',{href:'./docs/tour.html#'+id},[
+        h('img',{alt:'',src:'./docs/media/'+id+'.png',loading:'lazy'}),h('strong',label),h('span',note+' · '+durations[id]+' seconds')
+      ]))),
+      h('a',{href:'./docs/tour.html'},'Browse all walkthroughs')
+    ]),
+    h('dialog',{ref:dialog,'aria-labelledby':'practiceTitle'},[
+      h('h2',{id:'practiceTitle'},'Review a sample Python file'),
+      h('p','Eliza simulates a coding assistant with scripted replies. This demo stores a new sample in this browser and never executes project code.'),
+      h('p','Choose Review beside the file, then Send task. Look for the file read in the conversation.'),
+      error.value?h('p',{role:'alert'},error.value):null,
+      button('Open sample',practice,busy.value),button('Cancel',()=>dialog.value.close(),busy.value,'usa-button--outline')
+    ])
+  ]);
+}};
 pages.models=demoModels();
 mount();

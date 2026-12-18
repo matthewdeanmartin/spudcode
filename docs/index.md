@@ -1,6 +1,8 @@
 # Getting started
 
-[Open the public demo](https://matthewdeanmartin.github.io/spudcode/) for a practice run with no account, model or Docker. Choose **Settings → Models → Eliza · 0B**, then create or open a project. Try a file review or a reversible practice comment. No project code executes. The demo runs entirely in the browser using bundled data and Eliza.
+[Open the public demo](https://matthewdeanmartin.github.io/spudcode/) for a practice run with no account, model or Docker. Choose **Try a file review → Open sample** to practice with Eliza. Try a file review or a reversible practice comment. No project code executes. The demo runs entirely in the browser using bundled data and Eliza.
+
+[Install SpudCode and try your first project](./install.md) · [Browse the video walkthroughs](./tour.md)
 
 ## Run from a checkout
 
@@ -8,15 +10,16 @@ Use Node.js 22.13+ with npm. Run commands in the SpudCode directory. If you have
 
 | Goal | Command | What happens |
 | --- | --- | --- |
+| Start with a small browser workspace | `make start` or `npm run start:web` | Install minimal packages and find or start a provider |
 | Draft advice | `npm run draft` | Text only |
 | Browse and edit | `npm run web:workspace` | Browser and in-memory tools |
 | Edit in a terminal | `npm run cli:workspace` | Interactive project chooser |
-| [Run browser projects](browser-projects.md) | `npm ci --ignore-scripts`, then `npm run web:browser` | JS, HTML forms, WebAssembly and Python in a browser tab |
+| [Run browser projects](browser-projects.md) | `npm run web:browser` | JS, HTML forms, WebAssembly and Python in a browser tab |
 | Choose an environment | `npm run web` or `make web` | Choose In browser, Docker or Edit only |
 | Prepare Docker execution | `npm run setup` | Install locked packages and build Linux amd64 Docker images |
 | Run Docker checks | `npm run web:docker` or `npm run cli` | Sandbox mode |
 
-The first three work without npm install or Docker. The web command opens your browser. Keep the printed fallback link private and stop the process with Ctrl+C when finished. Docker Desktop should be running in Linux container mode before setup. On Windows, make sure the Docker CLI is on PATH.
+The start and web commands prepare their npm packages automatically. Docker is optional for browser projects. The web command opens your browser. Keep the printed fallback link private and stop the process with Ctrl+C when finished. Docker Desktop should be running in Linux container mode before setup. On Windows, make sure the Docker CLI is on PATH.
 
 ## Connect a model
 

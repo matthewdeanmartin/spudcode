@@ -8,13 +8,13 @@ export default defineConfig({
   vite:{plugins:[{
     name:'spud-tour-paths',enforce:'pre',
     transform(source,id){
-      if(id.endsWith('/tour.md'))return source.replace('href="./public/media/', 'href="/spudcode/docs/media/').replaceAll('./public/media/','/media/')
+      if(id.endsWith('/tour.md'))return source.replaceAll('href="./public/media/', 'href="/spudcode/docs/media/').replaceAll('./public/media/','/media/')
     }
   }]},
   themeConfig:{
     nav:[{text:'Interactive demo',link:'https://matthewdeanmartin.github.io/spudcode/'},
       {text:'GitHub',link:'https://github.com/matthewdeanmartin/spudcode'}],
-    sidebar:[{text:'Getting started',link:'/'},{text:'Watch a run',link:'/tour'},
+    sidebar:[{text:'Getting started',link:'/'},{text:'Installation',link:'/install'},{text:'Walkthroughs',link:'/tour'},
       {text:'Browser projects',link:'/browser-projects'},
       {text:'OpenRouter and jobs',link:'/fast-feedback'},{text:'Session viewer',link:'/sessions'},{text:'Projects and checks',link:'/projects'},{text:'Terminal commands',link:'/cli'},
       {text:'Benchmarks',link:'/benchmarks'},{text:'Kiosk investigation',link:'/kiosk-review'},{text:'Offline installation',link:'/offline'}],

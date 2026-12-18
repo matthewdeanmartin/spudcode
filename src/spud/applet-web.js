@@ -123,4 +123,4 @@ async function chooser(options){
   })(options.launch);
   return {...server,close(){for(const s of servers.values())s.close();server.close()}};
 }
-module.exports={studio,chooser,browserRouter,browserLibrary};
+module.exports={authenticated,studio,chooser,browserRouter,browserLibrary};

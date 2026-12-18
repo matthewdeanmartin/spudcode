@@ -58,7 +58,7 @@ function recover(record){
   if(!runtime&&!info.stack)return {level:'view',reason:'This file layout has no compatible project template. Download the source or attach it as evidence.'};
   const environment=runtime?runtime.target==='docker'?'docker':'browser':
     c?.environment==='edit'||a.execution==='Edit only'?'edit':'docker';
-  const p={environment,runtime,template:runtime?'applet-'+target:info.id,stack:info.stack};
+  const p={environment,runtime,template:runtime?types.templateId(runtime):info.id,stack:info.stack};
   let history=exact?schema.messages(c.history):[];
   const prompt=typeof b?.prompt==='string'?b.prompt:b?.blocks?.find(x=>x.label==='Specification')?.text;
   const dialogue=events.filter(e=>['task','answer'].includes(e.kind)&&typeof e.text==='string')

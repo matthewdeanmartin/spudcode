@@ -16,6 +16,8 @@
     "demo:pages": "npm run docs:setup && npm run build:pages && npm run preview:site",
     "local:setup": "pwsh -NoProfile -File scripts/local-https.ps1",
     "local": "node scripts/local.cjs",
+    "start:web": "node scripts/start.cjs",
+    "preweb": "node scripts/web-deps.cjs",
     "web": "node bin/spud.js --web",
     "bench:kiosk": "node bench/router.js --kiosk --all",
     "bench:hunt:pair": "node bench/router.js --hunt --pair --all",
@@ -47,19 +49,26 @@
     "docs": "npm run docs:setup && npm --prefix docs run dev",
     "preview:site": "node scripts/site.cjs --serve",
     "record:cli": "node scripts/record-cli.cjs",
-    "media": "npm run record:cli && node scripts/media.cjs && node scripts/preview-gif.cjs"
+    "demos:list": "node scripts/demos/run.cjs list",
+    "demos:check": "node scripts/demos/run.cjs check",
+    "demos:record": "node scripts/demos/run.cjs record",
+    "demos:capture": "node scripts/demos/capture.cjs",
+    "demos:guide": "node scripts/demos/guide.cjs",
+    "media": "npm run record:cli && npm run demos:record && npm run demos:guide"
   },
   "dependencies": {
     "esbuild": "0.28.2",
     "fflate": "0.8.2",
-    "just-bash": "3.6.5",
     "parse5": "7.3.0",
-    "playwright-core": "1.66.1",
-    "pyodide": "0.28.3",
-    "smol-toml": "1.9.1",
-    "wabt": "1.0.39"
+    "smol-toml": "1.9.1"
   },
   "bin": {
     "spud": "bin/spud.js"
+  },
+  "devDependencies": {
+    "just-bash": "3.6.5",
+    "playwright-core": "1.66.1",
+    "pyodide": "0.28.3",
+    "wabt": "1.0.39"
   }
 }

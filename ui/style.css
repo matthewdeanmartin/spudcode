@@ -165,14 +165,7 @@ table{width:100%;border-collapse:collapse;text-align:left}
 td,th{border-bottom:1px solid #a9aeb1;padding:.4rem}
 .storageNote{color:#454b55;font-size:1rem;padding-bottom:1rem}
 
-.lead{display:grid;grid-template-columns:1.6fr 1fr;gap:2rem;margin-bottom:2.2rem}
-.lead section{padding-block:.3rem}.lead p{font-size:1.25rem;margin-bottom:1rem}
-.lead aside{padding:0 1.5rem 1.4rem}.lead aside p{font-size:1.08rem}
-.scores{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin:1rem 0}
-.scores section{padding:1.2rem;background:#e7f6f8;border-top:5px solid #005ea2}
-.scores strong{display:block;font:700 2rem "Merriweather Web",Georgia,serif;color:#162e51;margin:.5rem 0}
-.scores p{font-size:1.04rem}
-@media(max-width:48rem){.lead,.scores{grid-template-columns:1fr;gap:1rem}.panel .usa-button{white-space:normal;overflow-wrap:anywhere}.panel h1{font-size:1.65rem}}
+@media(max-width:48rem){.panel .usa-button{white-space:normal;overflow-wrap:anywhere}.panel h1{font-size:1.65rem}}
 
 .projectContext{color:white;overflow-wrap:anywhere;font-size:1.06rem}
 header .row{flex-wrap:wrap;padding-block:.7rem;min-height:4.25rem}
@@ -577,3 +570,18 @@ main.wrap.panel,.preferences{padding-block:1rem}
 .typeDetail :is(select,input,textarea){display:block;width:100%;margin:.3rem 0 0}
 .typeDetail details pre{background:white;padding:.5rem}
 @media(max-width:48rem){.typePicker{grid-template-columns:minmax(0,1fr);gap:.75rem}.typeList{min-height:0;max-height:31vh}.typeFilters label{max-width:100%}.typeFilters select{min-width:0}}
+
+main.wrap.demoHome {display:block;width:100%;padding-block:clamp(1rem,4vw,3.5rem);color:#172e46}
+.demoIntro,.homeLessons>div {display:grid;gap:clamp(1rem,3vw,3rem)}
+.demoIntro {grid-template-columns:minmax(0,4fr) minmax(0,6fr);align-items:center}
+.demoIntro h1 {font:700 clamp(1.9rem,3.5vw,3rem)/1.12 Georgia,serif;letter-spacing:-.03em;margin:0}
+.demoIntro p {font-size:1.15rem;line-height:1.5;margin:1rem 0}
+.demoIntro .practiceNote {margin-bottom:.4rem}
+.demoIntro .practiceNote,.demoIntro figcaption,.homeLessons span {font-size:1rem;color:#4c6173}
+.demoIntro figure {margin:0;min-width:0}
+.demoIntro video,.homeLessons img {display:block;width:100%;aspect-ratio:8/5;border:1px solid #c3d0db;border-radius:.45rem;margin-bottom:.7rem;background:#eef4f8}
+.homeLessons {margin-top:2.4rem;padding-top:1.3rem;border-top:1px solid #c3d0db}
+.homeLessons>div {grid-template-columns:repeat(3,minmax(0,1fr));margin:1rem 0 1.5rem}
+.homeLessons>div a {text-decoration:none}
+.homeLessons strong {display:block;text-decoration:underline;font-size:1.15rem}
+@media(max-width:760px){.demoIntro,.homeLessons>div{grid-template-columns:1fr}}

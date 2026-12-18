@@ -231,6 +231,7 @@ pages.bench={setup(){
     }).finally(()=>busy.value=false);
   }
   function setupPage(){
+    const missing=applet()&&applet().target!=='docker'&&context.value.extras?.bench===false;
     return h('main',{class:'wrap panel benchSetup'},[
       h('div',{class:'benchHeading'},[h('h1','New benchmark'),link('bench','Benchmark history')]),
       error.value?h('p',{class:'error',role:'alert'},error.value):null,
@@ -252,7 +253,8 @@ pages.bench={setup(){
         applet()?null:hunt()?link('analytics/hunt','Compare scavenger hunts'):snippet()?link('analytics/shells','Compare command benchmarks'):profileId.value?null:dropdown('Command tools',shell,commandOptions(shell.value)),
         h('label',['Campaign (optional)',h('input',{type:'text',maxLength:80,value:campaign.value,onInput:e=>campaign.value=e.target.value,placeholder:'Group these runs in Analytics'})]),
         h('label',['Session limit in seconds ',h('input',{type:'number',min:1,max:applet()?150:snippet()?480:766,value:seconds.value,onInput:e=>seconds.value=e.target.value})]),
-        context.value.benchmark?link('bench/'+context.value.benchmark,'View running benchmark'):button('Start benchmark',start,!connection.value?.id||busy.value)
+        missing?h('p',{class:'warning'},'Browser benchmarks require the full install. Stop SpudCode and run make web or npm run web.'):null,
+        context.value.benchmark?link('bench/'+context.value.benchmark,'View running benchmark'):button('Start benchmark',start,missing||!connection.value?.id||busy.value)
       ])
     ]);
   }

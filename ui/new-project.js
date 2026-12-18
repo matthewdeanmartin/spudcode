@@ -33,10 +33,10 @@ const NewProject={setup(){
       h('h2',t.title),h('p',t.guide||t.description),
       t.editable&&t.available?h('label',['Agent environment ',h('select',{value:edit?'workspace':'sandbox',onChange:e=>editing.value=e.target.value==='workspace'},[
         h('option',{value:'sandbox'},'Docker · Linux'),h('option',{value:'workspace'},'Edit only')])]):h('strong',edit?'Edit only':t.environment),
-      !t.available?h('p',{class:'warning'},'Docker execution is unavailable on this server. '+(edit?'You can still edit the source.':'Start a Docker workspace to create this project.')):null,
+      !t.available?h('p',{class:'warning'},t.install||'Docker execution is unavailable on this server. '+(edit?'You can still edit the source.':'Start a Docker workspace to create this project.')):null,
       h('dl',Object.entries({'Starter files':Object.keys(t.files).join(', ')||'None',Tools:edit?'File editing':t.tools,
         Checks:edit?'Requires Docker':t.checks,Export:t.export}).flatMap(([k,v])=>[h('dt',k),h('dd',v)])),
-      t.target?dropdown('Agent tools',shell,[['tools','File tools and checks'],['bash','Include Bash'],
+      t.target&&!t.bash?h('p','Optional Bash tools are included with make web.'):t.target?dropdown('Agent tools',shell,[['tools','File tools and checks'],['bash','Include Bash'],
         ...t.target!=='docker'?[['probes','Bash with Python and JavaScript snippets']]:[],
         ...t.target==='page'?[['ui','Layout inspection'],['vision','Layout inspection with screenshots']]:[]]):null,
       shell.value==='vision'?h('p','Inspection sends screenshots to the selected model. Choose one that accepts images.'):null,

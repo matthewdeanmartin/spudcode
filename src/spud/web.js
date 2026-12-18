@@ -31,18 +31,18 @@ const assets=new Map([
   ['/vue.js',['vendor/vue.js','text/javascript']]
 ]);
 
-function workspace({browserStart=false,tuningFile,router=new (require('./router').Router)(),strategy,library,prior,name,tools,model,fallback,mode,stack='python'},auth,previous){
+function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/benchmarks'),runsRoot,browserStart=false,tuningFile,router=new (require('./router').Router)(),strategy,library,prior,name,tools,model,fallback,mode,stack='python'},auth,previous){
   // A live reload replaces the workspace only when both sessions and benchmarks are idle.
   if(previous)for(const name of ['spud','hunt','shells'])delete require.cache[require.resolve('../../bench/'+name)];
   const info=require('./public').about();
   const recorded=require('../../ui/runs.json').concat(require('../../ui/template-runs.json'),require('../../ui/skill-runs.json'),require('../../ui/tdd-runs.json'),require('../../ui/suite-runs.json'),require('../../ui/bonsai-runs.json'));
   const artifacts=require('./artifacts').serviceFor(()=>auth.origin,previous?.artifacts?.resources);
   const metrics=require('./metrics');
-  const archive=require('./archive').archive(path.resolve(__dirname,'../../.smallcode/benchmarks'));
+  const archive=require('./archive').archive(benchmarkRoot);
   const published=metrics.published(recorded);
-  const batches=new (require('./benchmarks').Benchmarks)(path.resolve(__dirname,'../../.smallcode/benchmarks/analytics'));
+  const batches=new (require('./benchmarks').Benchmarks)(path.join(benchmarkRoot,'analytics'));
   const jobs=library&&new (require('./jobs').Jobs)(library);
-  const bench=new (require('./benchmarks').Benchmarks)();
+  const bench=new (require('./benchmarks').Benchmarks)(runsRoot);
   const catalog=require('./catalog');
   const records=require('./project-records');
   const remembered=previous?.remembered||new Map();
@@ -192,14 +192,14 @@ function workspace({browserStart=false,tuningFile,router=new (require('./router'
         return json(200,{title:source===session.temporary?'Temporary session':t.title,events:t.events,artifact:t.artifact,checkpoint:t.checkpoint,schemaVersion:2});
       }
       if(req.url==='/state')return json(200,{
-        benchmark:bench.active?bench.current?.id:undefined,serverMode:mode,browserStart,
+        benchmark:bench.active?bench.current?.id:undefined,serverMode:mode,browserStart,extras:types.extras,
         projectPreference:session.options?.preferred,override:threads?.current.connection,
         detached:session.detached,environment:session.environment,runtime:session.runtime,background:!!jobs&&!session.model.demo&&!session.runtime,
         provider:session.model.provider||'local',router:router.status(),localEndpoint,
         tempId:session.name?undefined:session.tempId,hasEvents:!!events.length,hasArtifact:!!(threads||session.temporary)?.current.artifact,hasWork:!!events.length||!!tools.project?.names.length,
         timing:Threads.timing(events,session.active),sessionLinks:true,canSave:!!(library&&tools.project),
         profiles:tuningState(),shell:tools.shell||selectedShell,adaptive:session.adaptive,strategy:session.strategy,tdd:session.supportsTdd,investigate:session.canInvestigate,guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
-        mode:projectMode(session),library:!!library,name:session.name,saveError:session.saveError,demo:!!session.model.demo,stack:tools.stack||stack,template:session.runtime?'applet-'+session.runtime.target:tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
+        mode:projectMode(session),library:!!library,name:session.name,saveError:session.saveError,demo:!!session.model.demo,stack:tools.stack||stack,template:session.runtime?types.templateId(session.runtime):tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
         busy:changing||!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name).filter(n=>session.strategy!=='investigate'||require('./investigation').permitted(n)),
         events:Threads.page(events,input),files:tools.project?.names||[]
       });
@@ -248,6 +248,7 @@ function workspace({browserStart=false,tuningFile,router=new (require('./router'
         throw Error('Workspace model changed. Refresh before sending.');
       if(req.url==='/start-bench'){
         const browserApp=require('../../ui/applets').catalog.some(a=>a.id===input.app&&a.target!=='docker');
+        if(browserApp&&!types.extras.bench)throw Error(types.fullInstall);
         if(mode!=='sandbox'&&!browserApp||session.model.demo||process.env.CI||process.env.GITHUB_ACTIONS)throw Error('Requires an installed sandbox outside CI');
         if(changing||session.active)throw Error('Session busy');
         const profile=input.profileId?presets.find(input.profileId):undefined;

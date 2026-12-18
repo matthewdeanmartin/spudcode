@@ -53,7 +53,7 @@ class Router{
   }
   ensure(){
     if(this.#settings.disabled)throw Error('OpenRouter is disabled in CI.');
-    if(!this.#settings.key)throw Error('Set OPENROUTER_API_KEY in .env or ../.env, then restart SpudCode.');
+    if(!this.#settings.key)throw Error('Set OPENROUTER_API_KEY in .env or ../.env, then retry setup or restart SpudCode.');
   }
   async models(signal){
     this.ensure();

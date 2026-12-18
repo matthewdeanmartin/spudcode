@@ -171,6 +171,7 @@ async function mount(){
         h('p','Applies to benchmark playback and Eliza for this tab. Live inference runs at provider speed.')
       ]):panel('Privacy',[
         h('p',demoSite?'Named demo conversations and files stay in this browser. Use fictional examples.':'Named conversations and files are stored in your local project library.'),
+        demoSite?button('Reset demo projects',()=>{if(confirm('Remove all demo projects from this browser?'))api('reset').catch(e=>alert(e.message))},false,'usa-button--outline'):null,
         h('p','X-ray can include private prompts, code, tool arguments and command output. Review before sharing. OpenRouter is opt-in and sends conversation and tool data to external providers.')
       ])
     ]);

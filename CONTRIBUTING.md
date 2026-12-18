@@ -20,6 +20,6 @@ The scripted Docker walkthrough is `npm run demo:projects`. With Edge and playwr
 
 Edit [Markdown in docs](docs/index.md). `npm run docs` installs the separate locked VitePress toolchain and starts live reload. `npm run demo:pages` installs that toolchain, builds the demo and guide and serves the combined site under /spudcode/. For repeat builds run `npm run build:pages` then `npm run preview:site`.
 
-For recordings install [shot-scraper](https://shot-scraper.datasette.io/en/stable/video.html) with pipx, run `shot-scraper install` and install FFmpeg on PATH or set FFMPEG to the executable. Run `npm run media` from the checkout. The [storyboard](scripts/tour.yml) uses the public demo on loopback port 4193. Inspect the screenshots, WebM and GIF before committing.
+See the [customer journey recorder](scripts/demos/README.md). Use `npm run demos:list`, then `npm run demos:check -- template` and `npm run demos:record -- template` to refresh one lesson. Regenerate the guide with `npm run demos:guide`. Inspect the video and poster before committing.
 
 `npm run record:cli` regenerates [the terminal recording](docs/public/media/cli.cast) from scripted workspace commands. The Node recorder emits [asciicast v2](https://docs.asciinema.org/manual/asciicast/v2/) without a Unix terminal or external hosting.
