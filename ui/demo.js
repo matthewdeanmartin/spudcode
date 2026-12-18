@@ -67,7 +67,11 @@
       case 'milestones':return {rows:runs.map(r=>({id:r.id,app:r.app||'dating',model:r.model,mode:r.mode,provider:'Replay',...milestones.measure(r)}))};
       case 'tool-metrics':return {rows:runs.map(({id,app,model,score,events})=>({id,app,model,score,
         calls:events.flatMap((e,index)=>e.kind==='tool'?[{tool:e.name,ok:e.ok,seq:index+1,issue:e.issue}]:[])}))};
-      case 'analytics':return {rows:window.datasetSpud.analytics};
+      case 'analytics':{
+        const {analytics,shells,hunt}=window.datasetSpud;
+        const scores=[...shells,...hunt].map(r=>({...r,source:'Published commands',study:'Published commands',stage:r.studyTag||'Sprint 51',provider:'openrouter',order:r.order||51}));
+        return {rows:[...analytics,...scores]};
+      }
       case 'runs':return {rows:runs,busy:false};
       case 'benchmark':return runs.find(r=>r.id===x.id);
       case 'templates':return {items:templates};

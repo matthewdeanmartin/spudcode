@@ -20,13 +20,17 @@ function summarizeTools(rows,tool,family){
   return {models,calls};
 }
 if(typeof module!=='undefined')module.exports={summarizeTools};
-const ToolReport={setup(){
+const ToolReport={props:['attempts'],setup(props){
   const tool=ref('bash'),family=ref(''),app=ref(''),model=ref(''),issue=ref(''),limit=ref(15);
   rememberFilters({tool,family,toolApp:app,toolModel:model,issue});
   const runs=Vue.shallowRef([]),loading=ref(false),error=ref('');
   async function load(){
     loading.value=true;error.value='';
-    try{runs.value=(await api('tool-metrics')).rows}
+    try{
+      const ids=new Set(props.attempts.map(r=>r.recording||r.id));
+      runs.value=(await api('tool-metrics')).rows.filter(r=>ids.has(r.id));
+      if(!runs.value.some(r=>r.calls.some(c=>c.tool===tool.value)))tool.value=runs.value.find(r=>r.calls.length)?.calls[0].tool||'';
+    }
     catch(e){error.value=e.message}
     finally{loading.value=false}
   }
@@ -66,7 +70,7 @@ const ToolReport={setup(){
     return h('section',[
       h('div',{class:'reportHead'},[h('h2','Tool outcomes'),!demoSite?button('Refresh',load,false,'usa-button--outline'):null]),
       note(demoSite?'Public replays retain tool status only. The installed app can also analyze commands and diagnostics.':
-        'All completed benchmark recordings on this machine, across harness versions. Public copies and score summaries are excluded.'),
+        all.length+' of '+props.attempts.length+' selected attempts have tool records. Counts include runs that never called the selected tool. Public copies and score summaries are excluded.'),
       h('div',{class:'analyticsFilters'},[
         field('Tool',tool,pairs(toolNames)),shell&&!demoSite?field('Command family',family,pairs(families),'All Bash calls'):null,
         field('Challenge',app,unique(all.map(r=>r.app)).map(k=>[k,challenge(k)]),'All challenges'),
@@ -97,7 +101,7 @@ const ToolReport={setup(){
         examples.length?table('Matching calls · '+examples.length,['Model','Challenge','Run score','Diagnostic','Recording'],
           examples.map(c=>[short(c.run.model),challenge(c.run.app),scoreText(c.run),c.issue||(c.ok?'OK':'Unspecified'),
             h('a',{href:'#/viewer/'+(demoSite?'replay':'bench')+'/'+encodeURIComponent(c.run.id)+'/event/'+c.seq},'Event #'+c.seq)]),limit.value):note('No matches. Select All calls to see successful calls.'),
-        examples.length>limit.value?button('Show more',()=>limit.value+=30,false,'usa-button--outline'):null
+        examples.length>15?button(limit.value===15?'Show all':'Compact',()=>limit.value=limit.value===15?Infinity:15,false,'usa-button--outline'):null
       ]):null
     ]);
   };

@@ -20,7 +20,12 @@ function options(args) {
     opt[key.slice(2)]=args[++i];
   }
   if(opt.provider&&!['openrouter','local'].includes(opt.provider))throw Error('Choose local or openrouter');
-  if(!['draft','workspace','sandbox'].includes(opt.mode))throw Error('Unsupported mode');
+  if(!['draft','workspace','sandbox','browser'].includes(opt.mode))throw Error('Unsupported mode');
+  if(opt.mode==='browser'){
+    if(!opt.web||Object.keys(opt).some(k=>!['mode','endpoint','provider','web','noBrowser','model','include'].includes(k))||opt.include.length)
+      throw Error('Browser projects use --web with optional --provider, --endpoint, --model and --no-browser');
+    return opt;
+  }
   if(opt.template&&opt.template!=='session'){
     const t=require('../src/spud/catalog').get(opt.template);
     if(opt.stack&&opt.stack!==t.stack)throw Error('Template and stack disagree');
@@ -39,7 +44,18 @@ async function main(){
     }finally{rl.close()}
   }
   const opt=options(args);
-  if(opt.help)return console.log('spud [--classic|--web] [--no-browser] [--strategy guided|tdd] [--shell auto|all|bash|powershell|python_c|node_e] [--mode sandbox|workspace|draft] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--name NAME | --open NAME] [--starter | --template ID | --templates] [--provider local|openrouter] [--endpoint URL] [--model ID] [--fallback ID] [--secondary URL] [--task TEXT] [--background | --jobs]');
+  if(opt.mode==='browser'||opt.web&&args.every(a=>['--web','--no-browser'].includes(a))){
+    const router=new (require('../src/spud/router').Router)();
+    const model=opt.provider==='openrouter'?require('../src/spud/applet-web').browserRouter(router,opt.model):new LocalModel(opt.endpoint,opt.model);
+    const launch=opt.noBrowser||process.env.CI?undefined:require('../src/spud/browser').openBrowser;
+    const {chooser,browserLibrary}=require('../src/spud/applet-web');
+    const app=await (opt.mode==='browser'?browserLibrary:chooser)({model,router,launch});
+    console.log('Open '+app.url);
+    launch?.(app.url).catch(()=>console.warn('Open the launch link above within two minutes.'));
+    process.on('SIGINT',()=>app.close());
+    return;
+  }
+  if(opt.help)return console.log('spud [--classic|--web] [--no-browser] [--strategy guided|tdd] [--shell auto|all|bash|powershell|python_c|node_e] [--mode sandbox|workspace|draft|browser] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--name NAME | --open NAME] [--starter | --template ID | --templates] [--provider local|openrouter] [--endpoint URL] [--model ID] [--fallback ID] [--secondary URL] [--task TEXT] [--background | --jobs]');
   const catalog=[...require('../src/spud/catalog').catalog,{id:'session',title:'Session Project',guide:'Conversation only, no files or checks'}];
   const menu=()=>catalog.forEach((t,i)=>console.log(i+1,t.id,'·',t.title,'·',t.guide));
   if(opt.templates)return menu();
@@ -73,7 +89,10 @@ async function main(){
   const model=opt.provider==='openrouter'?router.client(opt.model):new LocalModel(opt.endpoint,opt.model);
   if(opt.provider==='openrouter'&&(opt.fallback||opt.secondary))throw Error('Configure fallback with a local provider.');
 
-  const tools=await require('../src/spud/tools').toolbox(opt);
+  const launchMode=opt.mode==='sandbox'&&prior?.options?.editOnly?'workspace':opt.mode;
+  if(prior?.runtime&&!opt.web)throw Error('Open this project in the installed web workspace.');
+  const tools=prior?.runtime?await require('../src/spud/project-types').prepare(launchMode,prior,opt.shell):
+    await require('../src/spud/tools').toolbox({...opt,mode:launchMode});
   const fallback=opt.fallback||opt.secondary?new LocalModel(opt.secondary||opt.endpoint,opt.fallback):null;
   if(opt.web){
     if(opt.task)throw Error('Use the web prompt or --task separately');
@@ -89,7 +108,7 @@ async function main(){
   if(opt.strategy)session.setStrategy(opt.strategy);
   if(opt.name)library.attach(session,opt.name,prior);
   if(opt.background){
-    const job=await new (require('../src/spud/jobs').Jobs)(library).start(session,opt.mode,opt.task);
+    const job=await new (require('../src/spud/jobs').Jobs)(library).start(session,launchMode,opt.task);
     console.log('Started '+job.name+' · '+job.id+' · view with --jobs');
     return;
   }

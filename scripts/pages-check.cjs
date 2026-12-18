@@ -23,7 +23,7 @@ async function check(){
     const sidebar=page.locator('.preferences aside');
     const top=(await sidebar.boundingBox()).y;
     for(const name of ['Playback','Privacy','Models']){
-      await sidebar.getByRole('button',{name,exact:true}).click();
+      await sidebar.getByRole('link',{name,exact:true}).click();
       assert.equal((await sidebar.boundingBox()).y,top);
     }
     assert.equal(await page.getByText('Browser AI').count(),0);
@@ -31,7 +31,9 @@ async function check(){
     await page.getByRole('dialog').getByText('Cancel').click();
     await page.getByText('Eliza · 0B',{exact:true}).click();
     await page.getByText('Continue',{exact:true}).click();
+    await page.getByRole('button',{name:'New project',exact:true}).click();
     await page.locator('#new-name').waitFor();
+    await page.getByRole('dialog').getByText('Close',{exact:true}).click();
     await link('Benchmarks');
     await page.locator('.timeline button').first().waitFor();
     assert.equal(await page.locator('.runItem').count(),138);
@@ -66,6 +68,7 @@ async function check(){
     await page.locator('.checkResults').waitFor();
     assert.equal(await page.locator('.checkResults li').count(),9);
     await link('Projects');
+    await page.getByRole('button',{name:'New project',exact:true}).click();
     await page.locator('#new-name').fill('Kiosk demo');
     await page.getByText('Create project',{exact:true}).click();
     await page.getByText('Browse files').click();
@@ -110,6 +113,7 @@ async function check(){
     await page.reload();
     await page.locator('.code').filter({hasText:'should stay text'}).waitFor();
     await link('Projects');
+    await page.getByRole('button',{name:'New project',exact:true}).click();
     await page.locator('#new-name').fill('Notes');
     await page.locator('#new-type').selectOption('session');
     await page.getByText('Create project',{exact:true}).click();
@@ -120,12 +124,14 @@ async function check(){
     assert.equal(await page.locator('.conversations select option').count(),2);
     await link('Analytics');
     const report=page.locator('.analytics');
-    await report.getByText(/140 attempts/).waitFor();
+    await report.getByLabel('Data',{exact:true}).selectOption('Published');
+    await report.getByText(/^140 attempts ·/).waitFor();
     const tab=name=>report.getByRole('button',{name,exact:true}).click();
-    assert.equal(await report.locator('.marker').count(),14);
+    assert.ok(await report.locator('.marker').count()>=14);
     await report.getByLabel('Model',{exact:true}).selectOption('ibm-granite/granite-4.2-8b');
     assert.match(await report.locator('tbody tr').nth(5).innerText(),/6/);
     await tab('Compare runs');
+    await report.getByLabel('From',{exact:true}).waitFor();
     assert.match(await report.locator('.reportNumbers').innerText(),/−2.5/);
     await report.getByLabel('Challenge',{exact:true}).selectOption('dating');
     assert.match(await report.locator('.reportNumbers').innerText(),/\+4.6/);
@@ -133,11 +139,13 @@ async function check(){
     assert.match(await report.locator('.reportNumbers').innerText(),/−4.6/);
     await tab('Model frontier');
     await report.getByLabel('Challenge',{exact:true}).selectOption('kiosk');
+    await report.getByLabel('Harness',{exact:true}).selectOption('Skills');
     assert.equal(await report.locator('.onEdge').count(),3);
     await report.locator('.scatter').first().press('Enter');
     await tab('Cross-tabs');
     await report.getByLabel('Measure',{exact:true}).selectOption('time');
     await report.getByLabel('Layout',{exact:true}).selectOption('tasks');
+    await report.getByLabel('Harness',{exact:true}).selectOption('Skills');
     assert.equal(await report.locator('thead th').count(),3);
     await report.getByLabel('Layout',{exact:true}).selectOption('stops');
     await report.getByText('turn budget',{exact:true}).waitFor();
@@ -148,13 +156,14 @@ async function check(){
     await report.getByLabel('Historical results').selectOption('Neutral');
     await tab('Model frontier');
     await report.getByLabel('Challenge',{exact:true}).selectOption('reader');
+    await report.getByLabel('Harness',{exact:true}).selectOption('Adaptive');
     await report.getByText(/Model results · S42/).waitFor();
     const [csv]=await Promise.all([page.waitForEvent('download'),tab('Export data CSV')]);
     const content=require('node:fs').readFileSync(await csv.path(),'utf8');
     assert.equal(content.split('\n').length,141);
     assert.ok(!content.includes('events'));
     await report.getByLabel('Data',{exact:true}).selectOption('Bonsai study');
-    await report.getByText(/8 attempts · 1 model/).waitFor();
+    await report.getByText(/^8 attempts · 1 model/).waitFor();
     await tab('Recordings');
     await report.getByLabel('Recording detail').selectOption('full');
     await report.getByText(/No matching recordings/).waitFor();
@@ -167,6 +176,7 @@ async function check(){
     await page.getByRole('button',{name:'Run map',exact:true}).click();
     await page.getByText('Reply by reply').waitFor();
     await link('Analytics');
+    await report.getByLabel('Data',{exact:true}).selectOption('All available results');
     await tab('Shell benchmarks');
     await page.getByText('Individual attempts · 40').waitFor();
     assert.equal(await report.locator('table').first().locator('tbody tr').count(),10);

@@ -10,9 +10,9 @@ SPUD_OPENROUTER_MODEL=mistralai/ministral-3b-2512
 SPUD_GRANITE_TPS=5.07
 ```
 
-Only the key is required for browser use. The model and calibration are optional. **Settings → Models → List OpenRouter models** shows models advertising tool support. Search by name and select **Use OpenRouter**. The selected model applies to this process, including new sessions and single benchmarks. Use **Connect and list models** under Local server to switch back. The public demo never connects to a cloud model.
+Only the key is required for browser use. The model and calibration are optional. In **Settings → Providers** choose OpenRouter, filter the tool-capable models, select one and choose **Connect provider**. You can also select the provider beside a task or in the new benchmark form. Confirm a change in Workspace before sending a prompt. Benchmarks use a separate selection. The public demo never connects to a cloud model.
 
-OpenRouter requests can incur charges. The server sends prompts, recent conversation history, file content requested by tools and tool output to external providers. Only use projects approved for that boundary. Code execution and grading stay in local Docker. The app sends the key only with authenticated requests to the fixed OpenRouter endpoint. Automatic configuration never starts cloud inference by itself. Real cloud requests are disabled in CI.
+OpenRouter requests can incur charges. The server sends prompts, recent conversation history, file content requested by tools and tool output to external providers. Only use projects approved for that boundary. Code execution and grading stay in the local sandbox for the selected project type. The app sends the key only with authenticated requests to the fixed OpenRouter endpoint. Automatic configuration never starts cloud inference by itself. Real cloud requests are disabled in CI.
 
 For an explicit CLI selection, use a model ID from the catalog or set the model in your environment.
 

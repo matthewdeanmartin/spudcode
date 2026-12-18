@@ -257,12 +257,15 @@ function makeSessionTrace(){
   }
   let dismissTip,tipId=0;
   function stepTip(e){
+    return infoTip('About '+(e.to||e.stage||'workflow')+' step',stepHelp(e));
+  }
+  function infoTip(label,text){
     const wrap=document.createElement('span'),button=document.createElement('button'),tip=document.createElement('span');
     wrap.className='stepHelp';
     button.type='button';button.textContent='i';
-    button.setAttribute('aria-label','About '+(e.to||e.stage||'workflow')+' step');
+    button.setAttribute('aria-label',label);
     tip.id='step-'+(++tipId);tip.hidden=true;
-    tip.setAttribute('role','tooltip');tip.textContent=stepHelp(e);
+    tip.setAttribute('role','tooltip');tip.textContent=text;
     button.setAttribute('aria-describedby',tip.id);
     wrap.append(button,tip);
     function hide(){
@@ -280,6 +283,7 @@ function makeSessionTrace(){
       if(box.bottom>innerHeight-12&&box.top>box.height+36)tip.style.top=-box.height+'px';
       document.addEventListener('keydown',escape);
     }
+    wrap.dismiss=hide;
     wrap.onpointerenter=show;
     wrap.onpointerleave=()=>{if(!button.matches(':focus-visible'))hide()};
     button.onfocus=show;button.onblur=hide;
@@ -450,7 +454,7 @@ function makeSessionTrace(){
     }
     return lines.join('\n')+'\n';
   }
-  return {analyse,stats,ms,outcome,describe,report,argsText,callArgs,coverage,projection,stepHelp,stepTip};
+  return {analyse,stats,ms,outcome,describe,report,argsText,callArgs,coverage,projection,stepHelp,stepTip,infoTip};
 }
 const sessionTrace=makeSessionTrace();
 if(typeof module!=='undefined')module.exports={...sessionTrace,factory:makeSessionTrace};

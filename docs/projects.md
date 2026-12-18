@@ -1,6 +1,6 @@
 # Projects and checks
 
-Use **Projects** or the terminal chooser. Run `npm run templates` for the template IDs. Each template has a small file layout and a fixed check command. The simpler `--starter --stack python` option seeds files without the full template workflow.
+A fresh installed workspace opens **Projects**. Choose **New project**, open a saved project, or select **Start temporary workspace** to begin without naming anything. The **Workspace** tab also takes you directly to the current session. You can also use the terminal chooser. Run `npm run templates` for the template IDs. Each template has a small file layout and a fixed check command. The simpler `--starter --stack python` option seeds files without the full template workflow.
 
 | Project | Verification |
 | --- | --- |
@@ -17,9 +17,49 @@ Use **Projects** or the terminal chooser. Run `npm run templates` for the templa
 
 A temporary project lives in memory until the server closes. Choose **Save to project** in Workspace, Projects or Files, or use `/name` in the terminal. The installed app autosaves named projects in `~/.spudcode/projects` with up to 12 revisions. The Pages demo saves only in browser storage. Use fictional examples there.
 
+In a named workspace, the project name opens its summary. **Autosave folder** links to the library directory. If the browser blocks local folder links, use **Copy path** and paste into your file manager.
+
+## Project settings
+
+Select a project name to open its overview. **Open workspace** continues its active conversation. **Browse files** opens a read-only snapshot if another project is active.
+
+- **Instructions** lets you include template guidance and write extra instructions for this project. Preview the system prompt before saving. These instructions apply on subsequent turns.
+- **Models** offers a preferred provider and model. The picker beside the prompt shows a saved session choice first, then the project preference, then the running model. Confirm a provider change with **Use model** or select **Keep current**. The running workspace is shared by tabs. The overview shows the last recorded model separately.
+- **Execution** shows the project's environment. Browser projects keep their browser runtime. On a Docker server, you can restrict a project to editing only. A server started in edit-only mode cannot enable Docker commands from this menu.
+
+## Keep a benchmark solution
+
+Choose **Continue as project** in Benchmarks or Session viewer. The new project opens in Workspace with the submission as working files. For example, follow a meeting calculator attempt with “Now include sales tax.” The original grade and recording stay unchanged. Review the offered model before sending a follow-up.
+
+| Recovery option | What you can do |
+| --- | --- |
+| Continue session | Resume a matching checkpoint with the files and recent conversation. The transcript keeps earlier events. |
+| Continue from files | Edit a legacy submission. SpudCode reconstructs available dialogue from the task, recorded answers and specification. |
+| Recording only | No compatible files were retained. Keep the recording as evidence in an existing project. |
+
+Choose an existing destination and **Attach candidate** to keep a submission alongside your working files. Compare candidates on the project overview. If an older save created a conversation-only project, open its saved candidate and select **Continue as project**. You can recover any retained submission this way.
+
+Project format v2 keeps the environment, template version, sessions and original evidence. A file digest ties recent model context to the version of the files it describes. SpudCode reads earlier projects in memory and writes the current format on save. A session export can contain private prompts, files, answers, notes and tool output. Review it before sharing. A project and its candidates share a 32 MiB storage limit.
+
 **Files** supports browsing, search and manual edits. A project can hold 32 text files in its root and approved template directories, 64 KiB each and 512 KiB serialized. Use `--include NAME` once per current-directory input. Include only files the model may read.
 
-**Export to folder** in supported browsers or `/save DIRECTORY` writes a fresh subfolder. Exports are independent copies. No Git installation is required.
+## Try and keep an artifact
+
+In the installed workspace, **Files and preview** opens the current project. From a conversation or a benchmark, **Open artifact** opens the saved result. Check the model, date and agent environment above the files. A separate label tells you where the preview runs. Opening a file or a recording never starts its code.
+
+| Project | Try it |
+| --- | --- |
+| Website | Choose **Preview website** to open `index.html` with local styles, scripts and relative ES module imports. Use Desktop, Tablet or Phone to check layout. Restart resets the preview. |
+| Meeting form | Fill in the generated form. The browser worker calls the submitted JavaScript and displays cents. |
+| Browser JavaScript, Python or WAT | Edit the sample JSON input and run the entry function in a browser worker. |
+| Python CLI | Supply arguments as a JSON array of strings and paste standard input. A Docker workspace also lets you choose browser Python with Pyodide. Packages and platform behavior can differ. |
+| Flask, Hono or Sinatra | Send a GET to a local route using a fresh Docker test client. Inspect the status, body and HTML preview. No listening port or persistent service is created. |
+| Bash, PowerShell, SQLite or Docker Python | Use the displayed input fields in a Docker workspace. Runs use disposable workers. |
+| Unknown layout | Read or download source. |
+
+**Download source ZIP** uses browser downloads and includes only files. Under **Export options**, select a destination folder in supported browsers or download standalone HTML for supported sites and JavaScript applets. Standalone sites expect local text resources. Remote libraries, backend requests and arbitrary asset trees may require additional setup. Review generated code before running it outside the preview. The CLI still supports `/save DIRECTORY`.
+
+**Fork as project** creates a fresh named project with an independent file tree. **Open copy in browser studio** creates a tab-local draft for a browser applet. Download the draft before closing the tab.
 
 ## What the harness does
 

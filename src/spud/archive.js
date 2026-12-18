@@ -10,7 +10,7 @@ function archive(root){
     const rows=[];
     if(!fs.existsSync(root)||fs.lstatSync(root).isSymbolicLink())return rows;
     for(const dir of fs.readdirSync(root,{withFileTypes:true})){
-      if(!dir.isDirectory()||!/^spud-(?:router|hunt(?:-(?:tools|all|bash|powershell|python|node))?|suite|cli-pair|shells|shell-(?:bash|powershell|python|node)|dating|kiosk|password|reader)-[\w-]+$/.test(dir.name))continue;
+      if(!dir.isDirectory()||!/^spud-(?:applets|router|hunt(?:-(?:tools|all|bash|powershell|python|node))?|suite|cli-pair|shells|shell-(?:bash|powershell|python|node)|dating|kiosk|password|reader)-[\w-]+$/.test(dir.name))continue;
       const parent=path.join(root,dir.name);
       for(const entry of fs.readdirSync(parent,{withFileTypes:true})){
         if(!entry.isFile()||!entry.name.endsWith('.json'))continue;
@@ -20,13 +20,14 @@ function archive(root){
           if(!stat.isFile()||stat.nlink!==1||stat.size>32*1024*1024)continue;
           const id='batch-'+crypto.createHash('sha256').update(dir.name+'/'+entry.name).digest('hex').slice(0,24);
           let item=cache.get(id);
-          if(!item||item.mtime!==stat.mtimeMs){
-            const r=require('../../bench/hunt').corrected(JSON.parse(fs.readFileSync(file,'utf8')));
+          const review=dir.name.startsWith('spud-applets-')&&fs.existsSync(file+'.review');
+          if(!item||item.mtime!==stat.mtimeMs||item.review!==review){
+            const r=require('../../bench/hunt').corrected(require('../../bench/applet-review').read(file));
             if(!r.model||!r.events?.length||!Array.isArray(r.details?.checks))continue;
             const app=r.app||(dir.name.startsWith('spud-router-')?'dating':null);
             if(!app)continue;
-            const row=summary({...r,app,id,status:'finished',started:r.events[0].at});
-            item={file,row,mtime:stat.mtimeMs,metrics:dispatchFailed(r)?null:require('./tool-metrics').report({...r,app,id})};
+            const row=summary({...r,app,id,campaign:require('./inventory').campaignOf(dir.name,r),status:'finished',started:r.events[0].at});
+            item={file,row,review,mtime:stat.mtimeMs,metrics:dispatchFailed(r)?null:require('./tool-metrics').report({...r,app,id})};
             cache.set(id,item);
           }
           rows.push(item.row);
@@ -38,15 +39,17 @@ function archive(root){
   function read(id){
     const row=list().find(r=>r.id===id);
     if(!row)throw Error('Recording unavailable');
-    return {...require('../../bench/hunt').corrected(JSON.parse(fs.readFileSync(cache.get(id).file,'utf8'))),...row};
+    return {...require('../../bench/hunt').corrected(require('../../bench/applet-review').read(cache.get(id).file)),...row};
   }
   function link(rows){
-    const ids=new Map(list().map(r=>[key(r),r]));
+    const rowsById=list();
+    const ids=new Map(rowsById.map(r=>[key(r),r]));
+    const failed=new Map(rowsById.filter(dispatchFailed).map(r=>[key({...r,score:r.partialScore??r.score}),r]));
     return rows.map(r=>{
-      const own=r.source==='My runs'&&!!r.evidence;
-      const match=!own&&ids.get(key(r));
+      const own=!!r.evidence&&(r.source==='My runs'||!r.source);
+      const match=!own&&(ids.get(key(r))||(dispatchFailed(r)&&failed.get(key(r))));
       const correction=match?.originalScore!==undefined?{originalScore:match.originalScore,score:match.score,hunt:match.hunt}:{};
-      return {...r,hunt:r.hunt??match?.hunt,...correction,recording:match?.id||(own?r.id:undefined),
+      return {...r,hasArtifact:match?.hasArtifact??r.hasArtifact,campaign:r.campaign||match?.campaign,hunt:r.hunt??match?.hunt,...correction,recording:match?.id||(own?r.id:undefined),
         evidence:match?.evidence||(own?r.evidence:r.id&&r.source!=='My runs'?'public':undefined)};
     });
   }

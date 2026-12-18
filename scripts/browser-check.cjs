@@ -28,7 +28,11 @@ async function main(){
     await other.goto(origin+'/#/projects');
     await other.getByText(/preview has no project library/).waitFor();
     await other.getByRole('link',{name:'Benchmarks',exact:true}).click();
-    await other.getByText('Inspect a private benchmark trace').click();
+    await other.getByRole('button',{name:'Import trace…'}).waitFor();
+    await other.getByRole('button',{name:'About benchmark playback'}).focus();
+    await other.getByRole('tooltip').getByText(/Playback works/).waitFor();
+    await other.keyboard.press('Escape');
+    assert.equal(await other.getByRole('tooltip').count(),0);
     const trace=other.getByLabel('Private trace',{exact:true});
     await trace.setInputFiles(process.env.SPUD_TRACE||{name:'fixture.json',mimeType:'application/json',
       buffer:Buffer.from(JSON.stringify({events:[{kind:'tool',seq:28,at:1,text:'beforeEach is not defined'}]}))});
@@ -50,11 +54,15 @@ async function main(){
     assert.equal(await other.getByText('Provider fixture offline',{exact:true}).count(),0);
     assert.equal((await settings.boundingBox()).y,top);
     await other.getByRole('link',{name:'Benchmarks',exact:true}).click();
-    await other.getByText('Provider settings',{exact:true}).waitFor();
+    await other.locator('.runItem').first().waitFor();
     assert.ok(await other.getByLabel('Recorded model').locator('option').count()>1);
+    assert.equal(await other.getByText('Start benchmark').count(),0);
+    await other.getByRole('link',{name:'New benchmark'}).click();
+    await other.getByText('Provider settings',{exact:true}).waitFor();
+    assert.equal(await other.getByLabel('Recorded model').count(),0);
     model.models=previousModels;
     await other.getByText('Retry',{exact:true}).click();
-    await other.waitForFunction(()=>document.querySelector('.chooser select')?.value==='demo');
+    await other.waitForFunction(()=>document.querySelector('.chooser [aria-label=Model]')?.value==='demo');
     await other.close();
     const guest=await browser.newPage();
     await guest.goto(origin+'/#/bench');

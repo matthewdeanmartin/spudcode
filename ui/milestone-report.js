@@ -24,10 +24,14 @@ const CapabilityCharts={props:['attempts','timing'],setup(props,{slots}){
   const usable=Vue.computed(()=>filtered.value.filter(r=>data.value?.has(identity(r))));
   const targets=Vue.computed(()=>usable.value.filter(r=>r.score===9&&r.evidence==='full'&&r.recording));
   onMounted(async()=>{
-    try{data.value=new Map((await api('milestones')).rows.map(r=>[r.id,r]))}
+    try{
+      const rows=(await api('milestones')).rows;
+      for(const row of rows)if(Object.hasOwn(row,'matchingSave'))matches.set(row.id,row.matchingSave);
+      data.value=new Map(rows.map(r=>[r.id,r]));
+    }
     catch(e){failure.value=e.message}
   });
-  // Only ask for private recordings on the timing page, at most two in flight.
+  // Legacy summaries lack the precomputed match. Only ask for private recordings on the timing page, at most two in flight.
   // Retain the timing and event number, never the source code or prompts.
   Vue.watch(targets,(runs,_,cleanup)=>{
     if(!props.timing||demoSite)return;
@@ -54,7 +58,7 @@ const CapabilityCharts={props:['attempts','timing'],setup(props,{slots}){
   const field=(label,filter,key)=>dropdown(label,filter,[['','All'],...[...new Set(props.attempts.map(r=>r[key]))].sort()
     .map(x=>[x,key==='app'?challenge(x):x])]);
   function waterfall(rows){
-    const steps={reply:'Replied',call:'Valid tool call',edit:'Edited source',syntax:'Passed syntax',test:'Passed a test',perfect:'Scored 9/9'};
+    const steps={reply:'Replied',call:'Valid tool call',edit:'Edited source',...(rows.some(r=>r.stage==='applet')?{examples:'Passed public examples',inspection:'Passed UI inspection'}:{}),syntax:'Passed syntax',test:'Passed a test',perfect:'Scored 9/9'};
     const hit=(r,k)=>k==='perfect'?r.score===9:!!first(r)[k];
     const chosen=Object.hasOwn(steps,miss.value)?miss.value:'';
     const subset=chosen?rows.filter(r=>!hit(r,chosen)):rows;
@@ -70,7 +74,7 @@ const CapabilityCharts={props:['attempts','timing'],setup(props,{slots}){
       h('p','Select a row to inspect attempts missing that evidence. Select it again to show all attempts. Counts are independent because models can skip steps.'),
       rows.some(r=>data.value.get(identity(r)).coverage!=='detailed')?h('p',{class:'noResults'},'Some recordings omit model replies, edits or checks. A missing event means the evidence is unavailable or the model skipped that step.'):null,
       h('div',{class:'capBars'},bars),
-      h('p','Passing a test refers to a model-written test. The independent grader awards 9/9. Missing evidence in a partial recording may reflect gaps in the log.'),
+      h('p','Public examples and UI inspection apply to applets offering those tools. Passing a test refers to a model-written test. The independent grader awards 9/9. Missing evidence in a partial recording may reflect gaps in the log.'),
       subset.length?reportTable((chosen?'Missing “'+steps[chosen]+'”':'All attempts')+' · '+subset.length,
         ['Model and task','Valid call','Source edit','Syntax','Test passed','Grade','Stop'],
         subset.map(r=>[attempt(r),...['call','edit','syntax','test'].map(k=>time(r,first(r)[k])),
@@ -108,6 +112,7 @@ const CapabilityCharts={props:['attempts','timing'],setup(props,{slots}){
   return ()=>{
     const rows=usable.value;
     return h('section',[
+      h('p',filtered.value.length+' application attempts selected · '+usable.value.length+' with milestone evidence. Shell tasks and hunts are outside this report.'),
       h('div',{class:'analyticsFilters'},[slots.default(),field('Application',task,'app'),field('Coding model',bot,'model')]),
       failure.value?h('p',{role:'alert'},failure.value):!data.value?h('p','Reading milestone evidence…'):
         !rows.length?h('p',{class:'noResults'},'No matching application recordings. Check the data source, build and model filters.'):
@@ -117,13 +122,16 @@ const CapabilityCharts={props:['attempts','timing'],setup(props,{slots}){
   };
 }};
 
-const MilestoneReport={setup(){
+const MilestoneReport={props:['attempts'],setup(props){
   const runs=Vue.shallowRef([]),error=ref(''),loading=ref(true);
   const model=ref(''),app=ref(''),mode=ref(''),coverage=ref(''),limit=ref(30);
   rememberFilters({bot:model,challenge:app,strategy:mode,coverage});
   async function refresh(){
     loading.value=true;error.value='';
-    try{runs.value=(await api('milestones')).rows}
+    try{
+      const ids=new Set(props.attempts.map(r=>r.recording||r.id));
+      runs.value=(await api('milestones')).rows.filter(r=>ids.has(r.id));
+    }
     catch(e){error.value=e.message}finally{loading.value=false}
   }
   onMounted(refresh);
@@ -138,6 +146,7 @@ const MilestoneReport={setup(){
     const groups=Map.groupBy(rows,r=>r.model+' · '+r.provider+' · '+r.coverage);
     return h('section',[
       h('h2','Coding milestones'),
+      loading.value?null:h('p',rows.length+' shown · '+runs.value.length+' recorded out of '+props.attempts.length+' application attempts. Shell tasks and hunts are outside this report.'),
       h('p','Each column records a first success. A model can skip a step. Follow a time to the event that earned it.'),
       h('div',{class:'analyticsFilters'},[field('Model',model,'model'),field('Challenge',app,'app'),field('Strategy',mode,'mode'),field('Recording',coverage,'coverage'),
         button('Refresh milestones',refresh,loading.value)]),
@@ -161,7 +170,7 @@ const MilestoneReport={setup(){
             r.finish?[r.finish.answered==null?'':r.finish.answered?'Answer delivered':'No answer',r.finish.reason,
               r.finish.perfectAtLimit?'9/9 at limit':''].filter(Boolean).join(' · '):'—',r.finish?.drops??'—'
           ]),limit.value),
-        limit.value<rows.length?button('Show more attempts',()=>limit.value+=30):null
+        rows.length>30?button(limit.value===30?'Show all':'Compact',()=>limit.value=limit.value===30?Infinity:30):null
       ]),
       h('p','After public pass includes later edits, verification and the final reply. Token totals include subsequent model calls. Test count drops require comparable runner summaries after test edits.'),
       h('p','Code in chat counts fenced blocks. Valid call requires tool success. Source edits exclude test files. Test passed requires changed tests and implementation. Source repair requires a failed syntax or test gate, a later source edit and success on the same gate. Test syntax fix records a syntax recovery after editing tests alone. Only the independent grader awards 9/9.')

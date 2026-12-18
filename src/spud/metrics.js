@@ -31,10 +31,17 @@ function evidence(r){
   return code?'code':'partial';
 }
 const {account,interrupted}=require('../../bench/provider');
+function matchingSave(r){
+  if(r.score!==9||!r.files||!r.events?.length)return null;
+  const hash=require('./revisions').version(r.files);
+  const event=r.events.find(e=>['change','edit','restore'].includes(e.kind)&&e.after===hash);
+  const ms=event?.at-r.events[0].at;
+  return Number.isFinite(ms)&&ms>=0&&ms<=r.elapsedMs?{seq:event.seq,ms,after:r.elapsedMs-ms}:null;
+}
 function summary(r){
   r=account(r);
   const {id,model,app,mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching}=r;
-  return {id,model,app,milestones:r.events?.length&&!['hunt','shell'].includes(r.mode)?require('../../ui/milestones').measure(r):r.milestones,originalScore:r.originalScore,hunt:r.hunt??require('./hunt-metrics').evidence(r),shell:r.shell,wallMs:r.wallMs,evidence:evidence(r),tuning:r.tuning,rubric:r.rubric||'v1',mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching,
+  return {id,model,app,hasArtifact:r.hasArtifact??!!require('../../ui/artifact').benchmark(r),campaign:r.campaign,milestones:r.events?.length&&!['hunt','shell'].includes(r.mode)?{...require('../../ui/milestones').measure(r),matchingSave:matchingSave(r)}:r.milestones,originalScore:r.originalScore,hunt:r.hunt??require('./hunt-metrics').evidence(r),shell:r.shell,wallMs:r.wallMs,evidence:evidence(r),tuning:r.tuning,rubric:r.rubric||'v1',mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching,
     providerError:r.providerError,partialScore:r.partialScore,
     cost:r.cost??costOf(r.trace),graniteMs:r.graniteMs??r.events?.at(-1)?.granite?.ms};
 }
@@ -44,7 +51,7 @@ function dispatchFailed(r){
 function personal(rows){
   return rows.filter(r=>r.status==='finished'&&!dispatchFailed(r)).map(r=>{
     const {app,model,score,elapsedMs,toolCalls,cost,stopReason,provider,revision,adaptive,teaching,seconds,mode,started,graniteMs}=r;
-    return {id:r.id,app,originalScore:r.originalScore,hunt:r.hunt,shell:r.shell,wallMs:r.wallMs,evidence:r.evidence,tuning:r.tuning,rubric:r.rubric||'v1',model,score,elapsedMs,toolCalls,cost,stopReason,provider:provider||'unknown',source:'My runs',
+    return {id:r.id,app,hasArtifact:r.hasArtifact,campaign:r.campaign,originalScore:r.originalScore,hunt:r.hunt,shell:r.shell,wallMs:r.wallMs,evidence:r.evidence,tuning:r.tuning,rubric:r.rubric||'v1',model,score,elapsedMs,toolCalls,cost,stopReason,provider:provider||'unknown',source:'My runs',
       revision:revision||'unknown',adaptive,teaching,seconds,stage:mode,order:started,graniteMs};
   });
 }

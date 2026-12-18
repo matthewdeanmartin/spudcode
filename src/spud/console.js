@@ -47,7 +47,7 @@ async function start(session,mode,library){
   const models=()=>session.model.models(new AbortController().signal);
   const saved=()=>library.list().filter(r=>!r.invalid).map(r=>r.name);
   const libraryRuns=()=>bench??=new (require('./benchmarks').Benchmarks)();
-  console.log('SpudCode · '+mode+' · '+session.model.endpoint+' · /help');
+  console.log('SpudCode · '+(session.options?.editOnly?'workspace':mode)+' · '+session.model.endpoint+' · /help');
   if(session.name)console.log('Project · '+session.name);
   try{
     while(true){
@@ -72,7 +72,7 @@ async function start(session,mode,library){
             session.model.id=await choose('Model',ids,arg);
             console.log('Using '+clean(session.model.id));break;
           }
-          case '/stats':console.log(mode,session.name||'temporary',clean(session.model.id||'auto'),session.history.length,'messages');break;
+          case '/stats':console.log(session.options?.editOnly?'workspace':mode,session.name||'temporary',clean(session.model.id||'auto'),session.history.length,'messages');break;
           case '/resume':{
             if(!session.pending)throw Error('No pending handoff');
             const next=session.fallback||session.model;
@@ -81,7 +81,7 @@ async function start(session,mode,library){
             await session.run(session.pending);break;
           }
           case '/shell':{
-            if(mode!=='sandbox')throw Error('Command tools require Docker sandbox mode');
+            if(mode!=='sandbox'||session.options?.editOnly)throw Error('Command tools require Docker sandbox mode');
             const value=arg?.includes(',')?arg:await choose('Command tools',require('./shells').choices,arg);
             require('./shells').select(value,session.tools.stack);
             session.tools.setShell?.(value);
@@ -121,9 +121,10 @@ async function start(session,mode,library){
           case '/open':{
             if(session.saveError||(!session.name&&(p.names.length||session.temporary?.current.events.length)))throw Error('Save temporary work with /name or export with /save and restart before switching.');
             const prior=cmd==='/open'?library.read(arg||await choose('Project',saved())):null;
+            if(prior?.runtime)throw Error('Open this project in the installed web workspace.');
             const template=prior?prior.template:await choose('Template',[...catalog.map(t=>t.id),'session'],arg);
             const name=prior?.name||(await ask('Project name')).trim();
-            const tools=await require('./tools').toolbox({mode,template,shell,stack:prior?.stack});
+            const tools=await require('./tools').toolbox({mode:mode==='sandbox'&&prior?.options?.editOnly?'workspace':mode,template,shell,stack:prior?.stack});
             const next=create(session.model,tools,session.fallback);
             library.attach(next,name,prior);
             session=next;

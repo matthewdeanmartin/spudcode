@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Browser projects · SpudCode</title><link rel="stylesheet" href="/studio.css">
+<script src="/session.js" defer></script><script src="/applets.js" defer></script>
+<script src="/applet-client.js" defer></script><script src="/studio.js" defer></script></head>
+<body>
+<header><div><strong>🥔 SpudCode</strong> Browser projects</div></header>
+<main>
+<section class="row">
+  <div><h1 id="title">New project</h1><p id="kind"></p></div>
+  <div class="line"><button id="new">New project</button><button id="download">Download project</button>
+  <label class="file">Open project<input type="file" id="open" accept=".json"></label></div>
+</section>
+<p id="error" role="alert"></p>
+<dialog id="picker"><form id="create">
+  <h2>Start a browser project</h2>
+  <label>Project type<select id="target"></select></label>
+  <label>Example task<select id="task"></select></label>
+  <div id="custom" hidden>
+    <label>What should the app do?<textarea id="brief" rows="3">Return the sum of three integers.</textarea></label>
+    <label>JSON examples · [input, expected result]<textarea id="cases" rows="3">[[[1,2,3],6],[[0,-2,2],0]]</textarea></label>
+    <p>Examples are shared with the model. Use fictional data.</p>
+  </div>
+  <p id="description"></p>
+  <p id="invalid" role="alert"></p>
+  <p>Files live only in this tab. Download a copy before closing or replacing a project.</p>
+  <div class="line"><button class="primary">Create project</button><button type="button" id="import">Open a download</button><button type="button" id="cancel">Cancel</button></div>
+</form></dialog>
+<div class="columns">
+<section>
+  <h2>Ask the agent</h2>
+  <p id="provider"></p>
+  <label id="services" hidden>Local server<select id="service">
+    <option value="default">Configured endpoint</option>
+    <option value="ollama">Ollama · 11434</option>
+    <option value="llama">llama.cpp · 8080</option>
+  </select></label>
+  <label>Model<select id="model"></select></label>
+  <p id="modelStatus"></p>
+  <div id="reviewPanel" hidden>
+    <label>UI reviewer<select id="reviewer"></select></label>
+    <p>Form inspection checks public examples and layout. Optionally let the agent ask a second model for one critique. This shares the form report with that model and may cost extra.</p>
+  </div>
+  <button id="refresh">Refresh models</button>
+  <label>Task<textarea id="prompt" rows="6"></textarea></label>
+  <label><input type="checkbox" id="shell"> Offer Bash with a scratch filesystem</label>
+  <p>File tools save edits. Shell files and the current directory last for one task. Try node -e or python3 -c on browser copies. No host commands.</p>
+  <div class="line"><button class="primary" id="send">Send task</button><button id="stop" disabled>Stop</button><button id="undo" disabled>Undo task</button></div>
+  <p id="status" role="status"></p>
+  <div id="events" aria-label="Agent activity"></div>
+</section>
+<div>
+  <section>
+    <h2>Use the app</h2>
+    <iframe title="HTML and CSS preview" sandbox="" id="preview"></iframe>
+    <div id="numbers" class="line"></div>
+    <label id="dataLabel">Input JSON<textarea id="data" rows="3"></textarea></label>
+    <div class="line"><button class="primary" id="run">Run app</button><button id="check">Run examples</button><span id="checks"></span></div>
+    <div id="formPreview"></div>
+    <pre id="output" aria-live="polite"></pre>
+    <p id="metrics"></p>
+  </section>
+  <section>
+    <h2>Files</h2>
+    <p id="sizes"></p>
+    <div id="editors"></div>
+  </section>
+</div>
+</div>
+</main></body></html>

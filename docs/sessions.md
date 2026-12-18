@@ -1,6 +1,8 @@
 # Read a session
 
-In a workspace, choose **Open viewer**. To inspect an old run, choose **Session viewer → Open session JSON**. It reads a private recording in this tab. It leaves the project, files and model context alone. Choose **View current session** to refresh a snapshot during a long task.
+In a workspace, choose **Open viewer**. To inspect an old run, choose **Session viewer → Open session JSON**. It reads a private recording in this tab. It leaves the project, files and model context alone. The viewer lists recent saved conversations with activity and recent benchmark recordings. **View current session** appears after recording starts. Temporary links expire when the session closes.
+
+**Open artifact** shows the final files captured at the end of the latest task in that conversation. A later task in the same conversation replaces its snapshot. Other conversations and manual file edits leave it intact. Older recordings may lack files. **Browse current project files** always opens today's shared files. [Try or export the result](./projects.md#try-and-keep-an-artifact).
 
 ## Where to look
 
@@ -20,16 +22,16 @@ A model can request many tools in one reply. The harness executes those requests
 
 ## Keep a private copy
 
-**Export session** provides four formats. The viewer also offers the same downloads.
+In Workspace or Session viewer, **Export session** opens one dialog with four formats. In the installed viewer, **Continue as project** opens an editable continuation or saves an independent candidate. A recording without files can be attached with **Save to project**. [Start a project or attach a candidate](./projects.md#keep-a-benchmark-solution) without replaying its tools.
 
 | Format | Use |
 | --- | --- |
-| Miniwebsite | One self-contained HTML file. Open it in a browser without a server or connection. Includes all seven views and the raw recording. |
+| Interactive replay | One self-contained HTML file. Open it in a browser without a server or connection. Includes all seven views and the raw recording. |
 | HTML report | A static, printable summary with links to failed calls and a full timeline. Works with scripts disabled. |
 | Markdown | Plain text report with arguments, outputs and file changes. |
 | X-ray JSON | Reopen or reanalyze the recorded events. |
 
-All four can contain private code, prompts, model names, paths and command output. The miniwebsite and JSON include raw events. Review before sharing. A session snapshot describes past activity. Export the actual project separately from **Files**.
+All four can contain private code, prompts, model names, paths and command output. The interactive replay and X-ray JSON include raw events and any retained artifact. Review before sharing. Choose **Download source ZIP** in the artifact for files alone.
 
 Generate a report from an existing JSON export with Node.js. Each command creates a new file and refuses to overwrite one.
 

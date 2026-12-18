@@ -1,0 +1,160 @@
+'use strict';
+function downloadArtifact(name,content,type){
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([content],{type}));
+  link.download=name;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+const ArtifactPanel={props:['artifact','filesView'],setup(props){
+  // Files uses a reactive project. Worker messages require plain snapshot data.
+  const a=Vue.toRaw(props.artifact),info=Artifact.describe(a),{kind,entry,id,stack}=info;
+  const names=Object.keys(a.files).sort(),file=ref(entry),search=ref('');
+  const site=kind==='browser',page=kind==='applet'&&a.target==='page',web=kind==='applet'&&a.target==='web';
+  const python=kind==='cli'&&stack==='python',local=site||kind==='applet';
+  const docker=()=>context.value.mode==='sandbox';
+  const runtime=ref(local||python&&!docker()?'browser':'docker');
+  const title=[a.name||a.app||a.task||id||'artifact',a.model,typeof a.id==='string'&&a.id.slice(-8)].filter(Boolean).join('-').replace(/[^\w-]+/g,'-');
+  const dialog=ref(''),name=ref(''),error=ref(''),message=ref(''),output=ref(''),busy=ref(false);
+  const mount=ref(),width=ref('100%'),show=ref(false),running=ref(false);
+  const params=ref('[]'),input=ref(kind==='http'?'/':id==='powershell'?'{}':'');
+  if(kind==='function'||kind==='applet'){
+    try{input.value=JSON.stringify(Applets.create(a.task,a.target,a.files,a.spec).examples[0][0])}
+    catch(e){error.value=e.message}
+  }
+  const data={files:a.files,template:a.template,target:a.target,task:a.task,spec:a.spec,shell:a.shell};
+  let runner,operation;
+  function stop(){
+    operation?.abort();operation=null;
+    runner?.close();runner=null;
+    mount.value?.replaceChildren();
+    running.value=show.value=busy.value=false;
+    output.value=message.value='';
+  }
+  function diagnostic(e){
+    const frame=mount.value?.firstElementChild;
+    if(frame&&e.source===frame.contentWindow&&typeof e.data?.previewError==='string')
+      error.value=e.data.previewError.slice(0,500);
+  }
+  onMounted(()=>window.addEventListener('message',diagnostic));
+  onUnmounted(()=>{window.removeEventListener('message',diagnostic);stop()});
+  function frame(url){
+    const el=document.createElement('iframe');
+    el.title='Website preview';
+    el.setAttribute('sandbox','allow-scripts');
+    el.referrerPolicy='no-referrer';
+    el.src=url;
+    mount.value.append(el);
+    show.value=true;
+  }
+  async function run(){
+    stop();
+    const controller=operation=new AbortController(),signal=controller.signal;
+    error.value='';
+    busy.value=running.value=true;
+    try{
+      const argv=kind==='cli'&&!['powershell','sqlite'].includes(id)?JSON.parse(params.value):[];
+      if(!Array.isArray(argv)||argv.some(v=>typeof v!=='string'))throw Error('Arguments must be a JSON array of strings.');
+      if(site){
+        const {url}=await request(prefix+'artifact',{...data,action:'preview'},null,signal);
+        signal.throwIfAborted();
+        frame(url);
+      }else if(runtime.value==='browser'){
+        const {origin}=await api('artifact',{action:'runtime'});
+        signal.throwIfAborted();
+        const client=await appletRunner(origin,m=>{
+          message.value=m.ms+' ms · '+Math.round(m.transfer/1024)+' KiB transferred';
+        },mount.value);
+        if(signal.aborted){client.close();return}
+        runner=client;
+        if(page||web){client.frame.title=page?'Meeting form':'App introduction';client.frame.hidden=false;show.value=true}
+        const job=python?{target:'python-cli',entry,files:a.files,argv,stdin:input.value}:
+          {target:a.target,display:web,source:a.files[entry],files:a.files,inputs:page?[]:[JSON.parse(input.value)]};
+        const result=await runner.execute(job,signal);
+        if(!page)output.value=python?result||'No output':JSON.stringify(result[0],null,2)??'No return value';
+      }else{
+        const r=await request(prefix+'artifact',{...data,action:'run',stdin:input.value,argv},null,signal);
+        signal.throwIfAborted();
+        if(r.url)frame(r.url);
+        output.value=r.stdout||'No output';
+        message.value='Exit '+r.status;
+        error.value=[r.error,r.stderr].filter(Boolean).join('\n');
+      }
+    }catch(e){if(!signal.aborted)error.value=e.message}
+    finally{
+      if(!signal.aborted){
+        busy.value=false;
+        if(!show.value){runner?.close();runner=null;running.value=false}
+      }
+    }
+  }
+  async function save(action){
+    error.value=message.value='';
+    try{
+      if(action==='folder')message.value='Exported to '+await exportTree(a);
+      else{
+        const r=await api('artifact',{...data,action,name:dialog.value==='fork'?name.value.trim():undefined});
+        if(action==='zip')downloadArtifact(title+'.zip',Uint8Array.from(atob(r.zip),c=>c.charCodeAt(0)),'application/zip');
+        if(action==='html')downloadArtifact(title+'.html',r.html,'text/html;charset=utf-8');
+        if(r.project)go('projects/'+encodeURIComponent(r.project));
+        if(r.url)location.assign(r.url);
+      }
+      dialog.value='';
+    }catch(e){if(e.name!=='AbortError')error.value=e.message}
+  }
+  function pick(label,state,values){
+    return h('label',[label+' ',h('select',{value:state.value,onChange:e=>{state.value=e.target.value;if(state===runtime)stop()}},
+      values.map(([value,title])=>h('option',{value},title)))]);
+  }
+  const field=(label,state,multi=false)=>h('label',[label,h(multi?'textarea':'input',{rows:3,value:state.value,onInput:e=>state.value=e.target.value})]);
+  const alert=()=>error.value?h('pre',{class:'error',role:'alert'},error.value):null;
+  return ()=>{
+    const available=runtime.value==='browser'||docker();
+    return h('section',{class:['artifact',{fileView:props.filesView}],'aria-label':'Artifact'},[
+      h('div',{class:'toolPanel artifactTools'},[
+      props.filesView?[h('strong',info.title),h('span',names.length+(names.length===1?' file':' files'))]:
+      h('div',{class:'artifactRow'},[h('strong',info.title),h('span',[a.origin||'Current project',a.model,a.execution&&'Agent environment · '+a.execution,Number.isFinite(a.score)&&a.score+'/9',Number.isFinite(a.cost)&&'$'+a.cost.toFixed(4),
+        a.at&&new Date(a.at).toLocaleString(),names.length+(names.length===1?' file':' files')].filter(Boolean).join(' · '))]),
+      a.starter?h('span',['Unchanged starter ',infoTip('About unchanged starter',site?'A blank page is expected until the app adds content.':'This run kept the original files.')]):null,
+      a.task==='meeting'?h('p','Meeting calculator · People, minutes and hourly rate in cents. The result is in cents.'):null,
+      kind==='source'?h('p','No runner is registered for this layout. You can read or download the source.'):
+        h('div',{class:'artifactRow'},[
+          python&&docker()?pick('Run in',runtime,[['docker','Docker · Linux'],['browser','Browser · Pyodide']]):
+            h('span','Runs in '+(runtime.value==='browser'?(python?'browser · Pyodide':'browser'):'Docker · Linux')),
+          available?button(busy.value?'Running…':show.value&&(site||page)?'Restart preview':site||page?'Preview website':kind==='http'?'Send GET':'Run artifact',run,busy.value):
+            h('span','Execution disabled. Open a Docker workspace to run this project.'),
+          running.value?button('Stop',stop,false,'usa-button--outline'):null,
+          show.value?pick('Width',width,[['100%','Desktop'],['768px','Tablet'],['375px','Phone']]):null
+        ]),
+      h('div',{class:'artifactRow'},[
+        button('Download source ZIP',()=>save('zip'),false,'usa-button--outline'),
+        site||page||web||window.showDirectoryPicker?button('Export options',()=>dialog.value='export',false,'usa-button--unstyled'):null,
+        kind!=='source'&&context.value.library?button('Fork as project',()=>dialog.value='fork',false,'usa-button--unstyled'):null,
+        kind==='applet'?button('Open copy in browser studio',()=>save('fork'),false,'usa-button--unstyled'):null
+      ]),
+      ]),
+      available&&!site&&!page&&kind!=='source'?h('div',{class:'artifactInput'},[
+        kind==='cli'&&!['powershell','sqlite'].includes(id)?field('Arguments as JSON',params):null,
+        field(kind==='http'?'Request path':id==='powershell'?'Parameters as JSON':id==='sqlite'?'Seed SQL (defaults to project seed)':kind==='cli'?'Standard input':'Input as JSON',input,kind==='cli')
+      ]):null,
+      !dialog.value?alert():null,
+      h('div',{ref:mount,class:['previewMount',{intro:web}],style:{width:width.value}}),
+      output.value?h('pre',{class:'artifactOutput'},output.value):null,
+      message.value?h('p',{role:'status'},message.value):null,
+      dialog.value?h('dialog',{onVnodeMounted:v=>v.el.showModal(),onClose:()=>dialog.value=''},[
+        h('h2',dialog.value==='fork'?'Fork as project':'Export artifact'),
+        dialog.value==='fork'?h('div',[h('p','Create an independent project from these files. The original and its conversations stay unchanged.'),
+          field('New project name',name),button('Create copy',()=>save('fork'),!name.value.trim())]):
+          h('div',[h('p','Only source files are included. Review generated code before running it outside the preview.'),
+            button('Download source ZIP',()=>save('zip')),
+            site||page||web?button('Download standalone HTML',()=>save('html')):null,
+            window.showDirectoryPicker?button('Export to folder…',()=>save('folder')):null]),
+        alert(),button('Close',()=>dialog.value='',false,'usa-button--unstyled')
+      ]):null,
+      props.filesView?null:h('div',{class:'explorer'},[
+        fileTree(names,file.value,path=>{file.value=path;search.value=''}),
+        h('div',{class:'source'},[h('strong',file.value),...sourceView(file.value,a.files[file.value],search)])
+      ])
+    ]);
+  };
+}};

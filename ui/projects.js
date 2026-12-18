@@ -45,79 +45,168 @@ const SaveWork={props:['state','disabled'],setup(props){
   };
 }};
 const ProjectSummary={setup(){
-  const name=destination.value.project,data=ref(null),error=ref('');
-  onMounted(async()=>{try{data.value=await api('project',{name})}catch(e){error.value=e.message}});
-  return ()=>panel(name,[
-    link('projects','All projects'),
-    error.value?h('p',{role:'alert'},error.value):null,
-    data.value?h('section',[
-      h('p',data.value.template||'Project'),
-      button('Open workspace',async()=>{
-        try{if((await api('state')).name!==name)await api('switch',{name,open:true});go('workspace')}catch(e){error.value=e.message}
-      }),
-      Object.keys(data.value.files).length?link(routes.filePath(name),'Browse files'):null,
-      h('h2','Conversations'),
-      ...data.value.threads.map(t=>h('p',[
-        link('viewer/session/'+routes.identity({name,active:t.id}),t.title),
-        ' · '+t.count+' events'+(t.archived?' · Archived':'')
-      ]))
-    ]):null
-  ]);
+  const entry=destination.value,name=entry.project,data=ref(null),error=ref(''),message=ref(''),preview=ref(null),working=ref(false);
+  const path='projects/'+encodeURIComponent(name);
+  const tab=!demoSite&&['instructions','execution','models'].includes(entry.params.tab)?entry.params.tab:'overview';
+  const options=ref({}),usePreferred=ref(false);
+  const reload=async()=>{
+    const item=await api('project',{name});
+    data.value=item;
+    options.value={teach:!!item.options?.teach,instructions:item.options?.instructions||'',preferred:item.options?.preferred||null,editOnly:!!item.options?.editOnly};
+    usePreferred.value=!!options.value.preferred;
+  };
+  async function act(fn){
+    working.value=true;error.value=message.value='';
+    try{await fn()}catch(e){error.value=e.message}finally{working.value=false}
+  }
+  const payload=()=>({name,token:data.value.token,options:options.value});
+  async function inspect(){preview.value=await api('project-prompt',payload())}
+  onMounted(()=>act(async()=>{await reload();if(tab==='instructions')await inspect()}));
+  async function save(){
+    if(tab==='models'&&usePreferred.value&&!options.value.preferred)throw Error('Choose an available model first.');
+    await api('project-settings',payload());
+    await reload();await refreshContext();
+    if(tab==='instructions')await inspect();
+    message.value='Project settings saved.';
+  }
+  function open(){
+    act(async()=>{
+      if((await api('state')).name!==name)await api('switch',{name,open:true});
+      go('workspace');
+    });
+  }
+  function settings(d){
+    const o=options.value;
+    return h('section',{class:'projectOptions'},[
+      tab==='instructions'?[
+        h('h2','Project instructions'),
+        preview.value?.guidance?h('label',[h('input',{type:'checkbox',checked:o.teach,onChange:e=>{o.teach=e.target.checked;preview.value.preview=''}}),' Include template guidance']):null,
+        preview.value?.guidance?h('pre',preview.value.guidance):null,
+        h('label',['Additional instructions',h('textarea',{class:'usa-textarea',rows:5,value:o.instructions,onInput:e=>{o.instructions=e.target.value;if(preview.value)preview.value.preview=''}})]),
+        button('Preview instructions',()=>act(inspect),working.value,'usa-button--outline')
+      ]:tab==='models'?[
+        h('h2','Preferred model'),
+        h('label',[h('input',{type:'checkbox',checked:usePreferred.value,onChange:e=>{usePreferred.value=e.target.checked;if(!usePreferred.value)o.preferred=null}}),' Offer a preferred provider and model for new sessions']),
+        usePreferred.value?h(ProviderPicker,{mode:'project',state:context.value,value:o.preferred,onChoice:v=>o.preferred=v}):null,
+        h('p','Session choices take precedence. You confirm a change of provider in the workspace.')
+      ]:[
+        h('h2','Agent execution'),
+        h('p',[d.template||d.stack,' · ',Artifact.environment(d.mode,d.template==='session')]),
+        d.runtime?h('p','This project keeps its runtime when reopened. Use Files to edit, preview and export the application.'):
+        d.template==='session'?h('p','Conversation only. Open a saved candidate to continue its files in a new project.'):
+        context.value.serverMode==='sandbox'?h('label',['Execution environment ',h('select',{value:o.editOnly?'workspace':'sandbox',onChange:e=>o.editOnly=e.target.value==='workspace'},[
+          h('option',{value:'sandbox'},'Docker · Linux'),h('option',{value:'workspace'},'Edit only')
+        ])]):h('p','This server allows editing only. Start a Docker workspace to use command tools.')
+      ],
+      tab!=='execution'||context.value.serverMode==='sandbox'&&!d.runtime&&d.template!=='session'?button('Save settings',()=>act(save),working.value):null,
+      message.value?h('p',{role:'status'},message.value):null,
+      tab==='instructions'&&preview.value?.preview?h('section',[h('h3','Instruction preview'),
+        !preview.value.live?h('p','Preview for edit-only tools. Open this workspace to include its active command tools.'):null,
+        h('pre',preview.value.preview)]):null
+    ]);
+  }
+  return ()=>{
+    const d=data.value;
+    return panel(name,[
+      h('div',{class:'toolPanel'},[
+        link('projects','All projects'),
+        ...demoSite?[]:Object.entries({overview:'Overview',instructions:'Instructions',models:'Models',execution:'Execution'}).map(([id,title])=>
+          h('a',{href:routes.format(path,{tab:id==='overview'?null:id}),'aria-current':tab===id?'page':undefined},title)),
+        d?button('Open workspace',open,working.value):null,
+        d&&Object.keys(d.files).length?link(routes.filePath(name),'Browse files'):null
+      ]),
+      error.value?h('p',{role:'alert',class:'error'},error.value):null,
+      !d?null:tab!=='overview'?settings(d):h('section',[
+        h('p',[(d.template||d.stack||'Project'),demoSite?'':' · '+Artifact.environment(d.mode,d.template==='session')]),
+        d.lastModel?h('p',['Last model used · ',h('strong',d.lastModel.id),' · '+new Date(d.lastModel.at).toLocaleString()]):null,
+        d.options?.preferred?h('p','Preferred model · '+d.options.preferred.id):null,
+        d.candidates?.length?h('section',[
+          h('h2','Saved candidates'),
+          h('p','Open a recording to continue a separate working copy. The original grade stays with the candidate.'),
+          ...d.candidates.map(c=>{
+            const base='viewer/candidate/'+encodeURIComponent(name)+'/'+c.id;
+            return h('div',{class:'recordRow'},[
+              h('div',[link(base,c.title),h('small',[new Date(c.at).toLocaleString(),c.title.includes(c.model)?null:c.model,c.execution,c.shell,Number.isFinite(c.cost)&&('$'+c.cost.toFixed(4))].filter(Boolean).join(' · '))]),
+              c.source&&/^[a-zA-Z0-9_.-]+$/.test(c.source)?link('viewer/'+(c.compact?'replay':'bench')+'/'+encodeURIComponent(c.source),'Source benchmark'):null,
+              c.artifact?[link(base+'?view=artifact','Open artifact'),link(base+'?continue=1','Continue as project')]:null
+            ]);
+          })
+        ]):null,
+        h('h2','Conversations'),
+        ...d.threads.map(t=>h('div',{class:'recordRow'},[
+          link((t.count?'viewer/session/':'workspace/')+routes.identity({name,active:t.id}),t.title),
+          (t.count?t.count+' events':'Start a task')+(t.archived?' · Archived':'')
+        ]))
+      ])
+    ]);
+  };
 }};
 pages.projects={setup(){
   if(destination.value.project)return ()=>h(ProjectSummary);
-  const list=ref([]),root=ref(''),templates=ref([]),name=ref(''),id=ref('browser'),error=ref(''),pending=ref(false),state=ref({});
+  if(!demoSite&&destination.value.params.create==='1')return ()=>h(NewProject);
+  const list=ref([]),templates=ref([]),name=ref(''),id=ref('browser'),error=ref(''),pending=ref(false),state=ref({});
+  const creating=ref(false),ready=ref(false);
   async function load(){
     error.value='';
     try{
       state.value=await api('state');
-      templates.value=[...(await api('templates')).items,{id:'session',title:'Session Project',guide:'A standalone conversation. No project files, tools or automated checks. Expect less guidance for coding tasks.'}];
-      const data=await api('projects');
-      list.value=data.items;root.value=data.root;
+      templates.value=demoSite?[...(await api('templates')).items,{id:'session',title:'Session Project',guide:'A conversation with no file tools or automated checks.'}]:(await api('project-types')).items;
+      list.value=(await api('projects')).items;
+      ready.value=true;
     }catch(e){error.value=e.message}
   }
   onMounted(load);
   const timer=setInterval(async()=>{
-    if(!state.value.busy)return;
-    try{state.value=await api('state')}catch(e){error.value=e.message}
+    if(state.value.busy)try{state.value=await api('state')}catch(e){error.value=e.message}
   },1000);
   onUnmounted(()=>clearInterval(timer));
-  async function activate(title,open=false){
+  async function activate(title,open=false,temporary=false){
     pending.value=true;
     try{
-      await api('switch',{name:title,open,id:id.value});
+      if(temporary){
+        if(state.value.name)await api('temporary',{name:state.value.name});
+      }else await api('switch',{name:title,open,id:id.value});
       go('workspace');
     }catch(e){error.value=e.message}finally{pending.value=false}
   }
-  return ()=>panel('Projects',[
-    h('p',root.value?'Named projects autosave here · '+root.value:'Choose a project type to start.'),
-    error.value?h('p',{class:'error',role:'alert'},error.value):null,
-    error.value&&!root.value?button('Retry',load):null,
-    !demoSite&&!state.value.name&&(state.value.hasWork||state.value.files?.length||state.value.events?.length)?h('section',{class:'temporary'},[
-      h('h2','Temporary session'),
-      h('p','Save before switching projects. Exporting a session downloads a copy of the conversation.'),
-      h('div',{class:'sessionTools'},[h(SaveWork,{state:state.value,disabled:state.value.busy}),h(SessionActions,{state:state.value}),state.value.files.length?link('files','Browse and export files'):null]),
-      state.value.busy?h('p',['Work in progress. ',link('workspace','Return to session'),' to stop or wait for completion, then save.']):null
-    ]):null,
-    root.value?h('div',{class:'columns'},[
-      h('section',[
-        h('h2','New project'),
+  const alert=()=>error.value?h('p',{class:'error',role:'alert'},error.value):null;
+  return ()=>{
+    const s=state.value,temp=!demoSite&&!s.name&&s.hasWork;
+    return panel('Projects',[
+      ready.value?h('div',{class:'toolPanel'},[
+        h('strong','Saved projects · '+list.value.length),
+        button('New project',()=>{if(!demoSite)return go('projects',{create:1});error.value='';creating.value=true},pending.value||s.busy),
+        !demoSite?button(temp?'Resume temporary workspace':'Start temporary workspace',()=>activate(null,false,true),pending.value||s.busy,'usa-button--unstyled'):null
+      ]):null,
+      !creating.value?alert():null,
+      error.value&&!ready.value?button('Retry',load):null,
+      temp?h('section',{class:'temporary'},[
+        h('p','Save temporary work before switching projects.'),
+        h('div',{class:'sessionTools'},[h(SaveWork,{state:s,disabled:s.busy}),h(SessionActions,{state:s}),s.files.length?link('files','Browse files'):null]),
+        s.busy?link('workspace','Return to session'):null
+      ]):null,
+      ready.value&&!list.value.length?h('p','No saved projects yet.'):null,
+      ...list.value.map(p=>h('div',{class:'recordRow'},[
+        h('div',[h('strong',p.invalid?p.name:link('projects/'+encodeURIComponent(p.name),p.name)),
+          h('small',p.invalid?'Unreadable project':[templates.value.find(t=>t.id===p.template)?.title||p.template||p.stack||'Project',
+            ({browser:'In browser',docker:'Docker',edit:'Edit only'})[p.environment],new Date(p.updated).toLocaleString()].filter(Boolean).join(' · '))]),
+        button('Open workspace',()=>activate(p.name,true),pending.value||p.invalid||s.busy,'usa-button--outline')
+      ])),
+      creating.value?modal('New project',()=>creating.value=false,[
         h('label',{for:'new-name'},'Project name'),
-        h('input',{id:'new-name',value:name.value,placeholder:'Weekly reports',onInput:e=>name.value=e.target.value}),
+        h('input',{id:'new-name',autofocus:true,value:name.value,placeholder:'Weekly reports',onInput:e=>name.value=e.target.value}),
         h('label',{for:'new-type'},'Project type'),
         h('select',{id:'new-type',value:id.value,onChange:e=>id.value=e.target.value},templates.value.map(t=>h('option',{value:t.id},t.title))),
-        h('p',templates.value.find(t=>t.id===id.value)?.guide),
+        h('p',templates.value.find(t=>t.id===id.value)?.guide),alert(),
         button('Create project',()=>activate(name.value),pending.value||!name.value.trim())
-      ]),
-      h('section',[h('h2','Saved projects'),!list.value.length?h('p','No saved projects yet.'):null,
-        ...list.value.map(p=>h('div',{class:'credit'},[
-          h('strong',p.invalid?p.name:link('projects/'+encodeURIComponent(p.name),p.name)),h('p',p.invalid?'Unreadable project':(p.template==='session'?'Session Project':p.template||p.stack)+' · '+new Date(p.updated).toLocaleString()),
-          button('Open',()=>activate(p.name,true),pending.value||p.invalid,'usa-button--outline')
-        ]))])
-    ]):null
-  ]);
+      ]):null
+    ]);
+  };
 }};
-const ProfilePicker={setup(){
+const ProfilePicker={props:['scope'],setup(props){
+  const sampling=props.scope==='sampling';
+  const active=d=>sampling?d.sample:d.active;
+  const preferredId=d=>sampling?d.samplingPreference:d.harnessPreference;
   const draft=ref(null),pending=ref(false),message=ref(''),error=ref('');
   const options=[['bash','Bash'],['powershell','PowerShell'],['python_c','Python -c'],['node_e','Node -e']];
   const shellLabel=s=>s==='tools'?'Structured tools only':s==='auto'?'Automatic commands':s==='all'?'All four interpreters':
@@ -126,15 +215,17 @@ const ProfilePicker={setup(){
   async function change(action,id,profile){
     pending.value=true;error.value='';message.value='';
     try{
-      const result=await api('tuning',{action,id,profile,model:context.value.model});
+      const result=await api('tuning',{action,id,profile,scope:props.scope,model:context.value.model});
       draft.value=null;
       await refreshContext();
       message.value=action==='prefer'?(id?'Preference saved.':'Preference cleared.'):action==='delete'?'Profile deleted.':
-        'Active for future turns · '+(result.items.find(i=>i.id===result.active)?.name||'Startup defaults');
+        'Active for future turns · '+(result.items.find(i=>i.id===active(result))?.name||'Startup defaults');
     }catch(e){error.value=e.message}finally{pending.value=false}
   }
   function edit(item){
-    draft.value=JSON.parse(JSON.stringify(item||{...data().effective,name:''}));
+    draft.value=JSON.parse(JSON.stringify({...data().startup,...item,
+      ...(item?{}:sampling?{sampling:data().effective.sampling}:{...data().effective,sampling:{}}),
+      scope:props.scope,name:item?.name||'',teach:false}));
     message.value=error.value='';
   }
   function editor(p){
@@ -145,11 +236,11 @@ const ProfilePicker={setup(){
     return h('form',{class:'tuneEditor',onSubmit:e=>{e.preventDefault();change('save',p.id,p)}},[
       h('h3',p.id?'Edit profile':'New profile'),
       h('label',['Profile name',h('input',{class:'usa-input',required:true,maxlength:50,value:p.name,onInput:e=>p.name=e.target.value})]),
-      h('h3','Model sampling'),
+      ...sampling?[
       h('p','Leave a field empty for the provider default. Local servers may ignore unsupported options. OpenRouter receives only temperature and top p.'),
       h('div',{class:'tuneGrid'},[numeric('Temperature','temperature',0,2,0.01),numeric('Top p','top_p',0.001,1,0.001),
         numeric('Top k · local','top_k',0,1000,1),numeric('Min p · local','min_p',0,1,0.001),numeric('Seed · local','seed',0,2147483647,1)]),
-      h('h3','Harness'),
+      ]:[
       h('p','File tools and project checks stay available. Choose any combination of command tools or leave all unchecked for structured tools only.'),
       h('label',[h('input',{type:'checkbox',checked:p.shell==='auto',onChange:e=>p.shell=e.target.checked?'auto':'tools'}),' Automatic · Bash, or PowerShell for PowerShell projects']),
       h('div',{class:'tuneGrid'},options.map(([id,label])=>h('label',[h('input',{type:'checkbox',checked:chosen.includes(id),onChange:e=>{
@@ -157,8 +248,8 @@ const ProfilePicker={setup(){
         p.shell=next.length===4?'all':next.join(',')||'tools';
       }}),' '+label]))),
       h('p',[h('strong',shellLabel(p.shell)),'. Each Docker call starts at /tmp/project. Directory changes and shell writes vanish when the call ends. Test gates still execute project code in Docker.']),
-      h('div',{class:'tuneGrid'},[toggle('Repair malformed tool arguments','repair'),toggle('Runtime error hints','hints'),toggle('Adaptive tool batching','adaptive'),toggle('Include template guidance','teach')]),
-      numeric('Check every N edits · 0 disables periodic checks','every',0,48,1,p),
+      h('div',{class:'tuneGrid'},[toggle('Repair malformed tool arguments','repair'),toggle('Runtime error hints','hints'),toggle('Adaptive tool batching','adaptive')]),
+      numeric('Check every N edits · 0 disables periodic checks','every',0,48,1,p)],
       h('div',{class:'presets'},[h('button',{type:'submit',class:'usa-button',disabled:pending.value},'Save and use profile'),
         button('Cancel',()=>draft.value=null,pending.value,'usa-button--outline')])
     ]);
@@ -166,101 +257,30 @@ const ProfilePicker={setup(){
   return ()=>{
     const d=data();
     if(!d)return null;
-    const item=d.items.find(p=>p.id===d.active),e=d.effective;
+    const items=d.items.filter(p=>p.scope===props.scope);
+    const item=items.find(p=>p.id===active(d)),e=d.effective;
+    const legacy=d.items.find(p=>!p.scope&&p.id===d.active);
     const locked=pending.value||context.value.busy||!!d.error;
     const params=Object.entries(e.sampling||{}).map(([k,v])=>k+' '+v).join(' · ');
-    const preferred=d.items.find(p=>p.id===d.preferred);
+    const preferred=items.find(p=>p.id===preferredId(d));
     return h('section',{class:'tuneBox'},[
-      h('h2','Tuning profiles'),
+      h('h2',sampling?'Sampling profiles':'Harness profiles'),
       h('p',[h('strong',context.value.model),' · '+(d.group||'Unknown family or size · manual selection')]),
       h('p','Profiles are saved on this machine. Switching applies to future turns in all tabs on this server.'),
       draft.value?editor(draft.value):h('div',[
-        h('label',['Active profile',h('select',{class:'usa-select',disabled:locked,value:d.active||'',onChange:ev=>change('use',ev.target.value)},[
-          h('option',{value:''},'Startup defaults'),...d.items.map(p=>h('option',{value:p.id},p.name))])]),
-        d.modified?h('p','Temporary overrides are active. Edit this profile to save them.'):null,
-        h('p',[h('strong',shellLabel(e.shell)),' · '+(params||'Provider sampling defaults')+' · '+(e.repair?'Repair arguments':'Strict arguments')+' · '+(e.hints?'Hints on':'Hints off')+' · '+(e.adaptive?'Adaptive batches':'Full batches')+' · '+(e.teach?'Guidance on':'Guidance off')+' · '+(e.every?'Check every '+e.every+' edits':'Periodic checks off')]),
+        h('label',['Active profile',h('select',{class:'usa-select',disabled:locked,value:item?.id||'',onChange:ev=>change('use',ev.target.value)},[
+          h('option',{value:''},legacy&&!item?legacy.name+' · legacy combined':'Startup defaults'),...items.map(p=>h('option',{value:p.id},p.name))])]),
+        !sampling&&d.modified?h('p','Temporary overrides are active. Edit this profile to save them.'):null,
+        h('p',sampling?params||'Provider sampling defaults':[shellLabel(e.shell),e.repair?'Repair arguments':'Strict arguments',e.hints?'Hints on':'Hints off',e.adaptive?'Adaptive batches':'Full batches',e.every?'Check every '+e.every+' edits':'Periodic checks off'].join(' · ')),
+        ...d.items.filter(p=>!p.scope).map(p=>h('p',[p.name+' · Legacy combined profile ',button('Copy '+(sampling?'sampling':'harness')+' settings',()=>edit({...p,id:undefined,name:p.name+(sampling?' sampling':' harness'),sampling:sampling?p.sampling:{}}),locked,'usa-button--unstyled')])),
         h('div',{class:'presets'},[button('New profile',()=>edit(),locked),item?button('Edit profile',()=>edit({...item,...e,name:item.name}),locked,'usa-button--outline'):null,
           item?button('Delete profile',()=>{if(confirm('Delete '+item.name+' and its family preferences?'))change('delete',item.id)},locked,'usa-button--unstyled'):null]),
         d.group?h('div',[h('p','When selecting '+d.group+' · '+(preferred?.name||'No preferred profile')),
-          item&&item.id!==d.preferred?button('Prefer for this family and size',()=>change('prefer',item.id),locked,'usa-button--outline'):null,
+          item&&item.id!==preferredId(d)?button('Prefer for this family and size',()=>change('prefer',item.id),locked,'usa-button--outline'):null,
           preferred?button('Clear preference',()=>change('prefer',''),locked,'usa-button--unstyled'):null]):null
       ]),
       h('p',{role:'status'},message.value),
       d.error||error.value?h('p',{role:'alert',class:'error'},d.error||error.value):null
     ]);
   };
-}};
-
-pages.models={setup(){
-  const state=ref({}),ids=ref([]),error=ref('');
-  const endpoint=ref(''),pending=ref(false);
-  const granite=ref('');
-  const cloudIds=ref([]),filter=ref(''),selection=ref(''),listing=ref(false),cloudError=ref('');
-  async function catalog(){
-    listing.value=true;cloudError.value='';
-    try{
-      cloudIds.value=(await api('router-models')).ids;
-      const s=state.value;
-      const preferred=[s.provider==='openrouter'?s.model:null,s.router.model,'mistralai/ministral-3b-2512'];
-      selection.value=preferred.find(id=>cloudIds.value.includes(id))||'';
-    }catch(e){cloudError.value=e.message}finally{listing.value=false}
-  }
-  async function activate(){
-    listing.value=true;
-    try{
-      await api('provider',{provider:'openrouter',id:selection.value,graniteTps:granite.value?Number(granite.value):undefined});
-      await refreshContext();state.value=context.value;document.querySelector('.tuneBox')?.scrollIntoView({block:'start'});
-    }catch(e){cloudError.value=e.message}finally{listing.value=false}
-  }
-  function cloud(){
-    const r=state.value.router;
-    if(!r||demoSite)return null;
-    const choices=cloudIds.value.filter(id=>id.toLowerCase().includes(filter.value.toLowerCase()));
-    return h('section',{class:'credit'},[
-      h('h2','OpenRouter'),
-      h('p',r.disabled?'Disabled in CI.':r.ready?'Key detected · '+r.source:'Set OPENROUTER_API_KEY in .env or ../.env and restart SpudCode.'),
-      h('p','Cloud use sends conversation history, project context and tool results to OpenRouter and its providers. Charges may apply. The selection affects all tabs in this process.'),
-      r.ready?button('List OpenRouter models',catalog,listing.value,'usa-button--outline'):null,
-      cloudIds.value.length?h('div',[
-        h('label',['Filter cloud models',h('input',{type:'search',class:'usa-input',placeholder:'Granite, Ministral, Haiku…',value:filter.value,onInput:e=>{
-          filter.value=e.target.value;selection.value=cloudIds.value.find(id=>id.toLowerCase().includes(filter.value.toLowerCase()))||'';
-        }})]),
-        h('label',['Tool-capable models · '+choices.length,h('select',{class:'usa-select',value:selection.value,onChange:e=>selection.value=e.target.value},[
-          h('option',{value:''},'Choose a model'),...choices.map(id=>h('option',{value:id},id))
-        ])]),
-        h('label',['Granite effective output tokens/s for estimates',h('input',{class:'usa-input',type:'number',min:0.01,step:0.01,value:granite.value,placeholder:String(r.graniteTps.toFixed(2)),onInput:e=>granite.value=e.target.value})]),
-        h('p','Leave blank to keep '+r.graniteTps.toFixed(2)+' tokens/s. Estimate assumes the same output volume and tool time.'),
-        button('Use OpenRouter',activate,!selection.value||listing.value||state.value.busy)
-      ]):null,
-      cloudError.value?h('p',{class:'error'},cloudError.value):null
-    ]);
-  }
-  async function connect(change=false){
-    pending.value=true;error.value='';ids.value=[];
-    try{
-      if(!change){
-        state.value=await api('state');
-        endpoint.value=state.value.localEndpoint||state.value.endpoint||'';
-        if(state.value.provider==='openrouter'){await catalog();return}
-      }
-      const result=change?await api('provider',{endpoint:endpoint.value.trim()}):await api('models');
-      state.value=await api('state');
-      ids.value=result.ids;await refreshContext();
-    }catch(e){error.value=e.message}finally{pending.value=false}
-  }
-  onMounted(()=>connect());
-  return ()=>panel('Model provider',[
-    h('p',['Configured server · '+(state.value.endpoint||'No address')+' · ',link('workspace','Return to workspace')]),
-    !demoSite?h(ProfilePicker,{key:context.value.model}):null,
-    cloud(),h('h2','Local server'),
-    h('p','SpudCode contacts a local OpenAI-compatible server for you. No browser CORS settings are required. Changing servers affects all tabs.'),
-    h('label',['Endpoint',h('input',{class:'usa-input',placeholder:'http://127.0.0.1:18800/v1',value:endpoint.value,onInput:e=>endpoint.value=e.target.value})]),
-    h('div',{class:'presets'},[button('Ollama preset',()=>endpoint.value='http://127.0.0.1:11434/v1',pending.value,'usa-button--outline'),
-    button('llama.cpp preset',()=>endpoint.value='http://127.0.0.1:18800/v1',pending.value,'usa-button--outline'),
-    button('Connect and list models',()=>connect(true),pending.value||!endpoint.value.trim())]),
-    state.value.provider==='openrouter'&&!error.value?null:h('p',{role:'status'},pending.value?'Checking local server…':error.value||(ids.value.length?'Connected · '+ids.value.length+' available':'Connected. Load a model in your server, then retry.')),
-    state.value.provider!=='openrouter'&&!ids.value.length&&!pending.value?button('Retry configured server',()=>connect(),false,'usa-button--outline'):null,
-    ...ids.value.map(id=>h('div',{class:'credit'},[h('strong',id),h('br'),button('Select model',async()=>{
-      try{await api('select',{id});await refreshContext();state.value=context.value;document.querySelector('.tuneBox')?.scrollIntoView({block:'start'})}catch(e){error.value=e.message}
-    },!!state.value.busy)]))]);
 }};

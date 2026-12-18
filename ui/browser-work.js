@@ -1,0 +1,75 @@
+'use strict';
+// Each turn gets its own execution frame and scratch shell. Only inference and
+// the project commit cross the authenticated workspace boundary.
+async function checkWebsite(files,signal){
+  const {url}=await request(prefix+'artifact',{action:'preview',files},null,signal);
+  const frame=document.createElement('iframe');
+  frame.setAttribute('sandbox','allow-scripts');
+  frame.hidden=true;
+  return new Promise(resolve=>{
+    function finish(result){
+      clearTimeout(timer);
+      window.removeEventListener('message',message);
+      signal.removeEventListener('abort',cancel);
+      frame.remove();resolve(result);
+    }
+    const cancel=()=>finish({ok:false,text:'Cancelled'});
+    const timer=setTimeout(()=>finish({ok:false,text:'Page load timed out'}),15000);
+    function message(e){
+      if(e.source!==frame.contentWindow)return;
+      if(e.data?.previewError)finish({ok:false,text:String(e.data.previewError).slice(0,500)});
+      else if(typeof e.data?.previewReady==='string'){
+        const text=e.data.previewReady.slice(0,500);
+        finish({ok:!!text,text:text?'Rendered page · '+text:'No visible content yet.'});
+      }
+    }
+    window.addEventListener('message',message);
+    signal.addEventListener('abort',cancel,{once:true});
+    frame.src=url;document.body.append(frame);
+  });
+}
+async function browserTurn(s,task,controller,notify){
+  const check=task===null,signal=controller.signal;
+  const start=await api('browser-start',{name:s.name,active:s.active,provider:s.provider,selected:s.model,endpoint:s.endpoint,check});
+  const {id,runtime:r}=start;
+  let runner,committed=false;
+  const abandon=()=>fetch(prefix+'browser-abort',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id}),keepalive:true}).catch(()=>{});
+  window.addEventListener('pagehide',abandon,{once:true});
+  const events=[];
+  function event(e){events.push(e);notify(e)}
+  try{
+    signal.throwIfAborted();
+    const app=Applets.create(r.task,r.target,start.files,r.spec);
+    async function execute(job,abort){
+      if(job.preview)return checkWebsite(job.files,abort);
+      if(!runner){
+        const {origin}=await api('artifact',{action:'runtime'});
+        runner=await appletRunner(origin,m=>notify({kind:'runtime',text:m.ms+' ms · '+Math.round(m.transfer/1024)+' KiB transferred'}));
+      }
+      return runner.execute({...job,target:r.target,snippets:r.shell==='probes'},abort);
+    }
+    const tools=Applets.toolbox(app,execute,['bash','probes'].includes(r.shell),r.shell==='probes',{inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision'});
+    tools.brief+=' Original task: '+app.prompt;
+    const model={id:s.model,provider:s.provider,graniteTps:start.graniteTps,connect:async()=>s.model,
+      chat:(messages,tools,abort)=>request(prefix+'browser-chat',{id,messages,tools,events:events.splice(0)},null,abort)};
+    const session=new SpudHarness.Session({model,tools,temporary:true,record:true,inspect:true,sink:event,
+      strategy:start.strategy,tuning:start.tuning,adaptive:start.adaptive});
+    session.options=start.options;
+    session.history=start.history;
+    signal.addEventListener('abort',()=>session.cancel(),{once:true});
+    if(check){
+      const now=Date.now();
+      event({kind:'task',at:now,text:'Run project checks'});
+      let result;
+      try{result=await tools.execute('run_tests',{},signal)}catch(e){result={ok:false,text:e.message}}
+      event({kind:result.ok?'answer':'error',at:Date.now(),text:result.text});
+      event({kind:'stop',at:Date.now(),reason:result.ok?'verified':'failed_check'});
+    }else await session.run(task);
+    await api('browser-save',{id,files:app.project.snapshot(),history:session.history,events});
+    committed=true;
+  }finally{
+    window.removeEventListener('pagehide',abandon);
+    runner?.close();
+    if(!committed)await api('browser-abort',{id}).catch(()=>{});
+  }
+}

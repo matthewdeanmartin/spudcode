@@ -18,6 +18,10 @@ test('web refuses foreign controls, uses the same tools and supports cancellatio
   const {origin,post,exchange,response}=await require('./helpers/spud-web-client')(app.url);
   assert.match(response.headers.get('set-cookie'),/HttpOnly; SameSite=Strict/);
   assert.equal((await exchange()).status,403);
+  assert.match(await (await fetch(origin+'/')).text(),/src="\/help\.js"/);
+  const help=await fetch(origin+'/help.js');
+  assert.equal(help.status,200);
+  assert.match(await help.text(),/pages\.help=/);
   const css=await fetch(origin+'/components.css');
   assert.equal(css.status,200);
   const assets=[...(await css.text()).matchAll(/url\(([^)]+)\)/g)].map(m=>m[1]);

@@ -3,6 +3,21 @@ function colorLine(line){
   const parts=line.split(/("[^"]*"|'[^']*'|#.*|\/\/.*|\b(?:const|let|return|export|from|import|function|if|else|def|class|async|await|test|SELECT|WHERE|FROM|end)\b)/g);
   return parts.map((p,i)=>i%2?h('span',{class:/^['"]/.test(p)?'literal':/^[#/]/.test(p)?'comment':'keyword'},p):p);
 }
+function fileTree(names,active,visit,disabled=false){
+  const groups=[...new Set(names.map(n=>n.includes('/')?n.split('/')[0]:''))];
+  const item=n=>button(n.split('/').at(-1),()=>visit(n),disabled,'usa-button--unstyled '+(n===active?'selected':''));
+  return h('div',{class:'tree'},groups.map(dir=>h('section',[
+    h('strong',dir||'Project root'),...names.filter(n=>dir?n.startsWith(dir+'/'):!n.includes('/')).map(item)
+  ])));
+}
+function sourceView(path,text,search){
+  const find=search.value.toLowerCase();
+  return [
+    h('input',{type:'search',placeholder:'Find in file','aria-label':'Find in file',value:search.value,onInput:e=>search.value=e.target.value}),
+    h('pre',{class:'code',key:path},text.split('\n').map((line,i)=>!find||line.toLowerCase().includes(find)?
+      h('div',[h('small',i+1),...colorLine(line)]):null))
+  ];
+}
 async function exportTree(data){
   const root=await window.showDirectoryPicker({mode:'readwrite'});
   const folder=(data.name||'SpudCode').replace(/[^\p{L}\p{N}_-]+/gu,'-')+'-'+crypto.randomUUID().slice(0,8);
@@ -63,20 +78,16 @@ pages.files={setup(){
   onUnmounted(()=>clearInterval(timer));
   return ()=>{
     const files=data.value.files,names=Object.keys(files).sort();
-    const groups=[...new Set(names.map(n=>n.includes('/')?n.split('/')[0]:''))];
-    const src=files[active.value]||'',find=search.value.toLowerCase();
-    const btn=n=>button(n.split('/').at(-1),()=>visit(n),editing.value,'usa-button--unstyled '+(n===active.value?'selected':''));
-    return panel(data.value.name||'Project files',[
-      project?link('projects/'+encodeURIComponent(project),'Project conversations'):null,
-      h('p',data.value.readOnly?'Read-only snapshot. Open this project in the workspace to edit.':data.value.name?'Edits update your named project. Export creates an independent copy.':'Temporary work. Save the session with its files or download a copy before closing.'),
+    const src=files[active.value]||'';
+    return panel('Project files',[
+      data.value.readOnly?h('p',{class:'fileContext'},'Read-only snapshot. Open this project in the workspace to edit.'):null,
       !data.value.name&&status.value.library?h('div',{class:'sessionTools'},[
         h(SaveWork,{state:status.value,disabled:editing.value||status.value.busy}),h(SessionActions,{state:status.value})
       ]):null,
       !names.length?h('p',['No files available. ',link('projects','Open a project')]):null,
+      !demoSite&&names.length&&!editing.value?h(ArtifactPanel,{artifact:data.value,filesView:true,key:data.value.version}):null,
       names.length?h('div',{class:'explorer'},[
-        h('div',{class:'tree'},groups.map(dir=>h('section',[
-          h('strong',dir||'Project root'),...names.filter(n=>dir?n.startsWith(dir+'/'):!n.includes('/')).map(btn)
-        ]))),
+        fileTree(names,active.value,visit,editing.value),
         h('div',{class:'source'},[
           h('div',{class:'tabs'},tabs.value.map(n=>button(n,()=>visit(n),editing.value,n===active.value?'':'usa-button--outline'))),
           !active.value?null:editing.value?h('div',[
@@ -86,9 +97,7 @@ pages.files={setup(){
               editing.value=false;await refresh();message.value=r.error||'Saved to project. Run checks again.';
             })),button('Cancel edit',()=>editing.value=false,false,'usa-button--outline')
           ]):h('div',[
-            h('input',{type:'search',placeholder:'Find in file','aria-label':'Find in file',value:search.value,onInput:e=>search.value=e.target.value}),
-            h('pre',{class:'code'},src.split('\n').map((line,i)=>!find||line.toLowerCase().includes(find)?
-              h('div',[h('small',i+1),...colorLine(line)]):null)),
+            ...sourceView(active.value,src,search),
             data.value.readOnly?null:h('div',{class:'file-actions'},['Ask about','Change','Write tests for','Review'].map(intent=>
               button(intent,()=>{fileRequest={name:data.value.name,path:active.value,text:intent+' '+active.value+' '};go('workspace')},false,'usa-button--outline'))),
             !data.value.readOnly&&button('Edit file',()=>{draft.value=src;editing.value=true}),
@@ -96,13 +105,9 @@ pages.files={setup(){
           ])
         ])
       ]):null,
-      names.length&&window.showDirectoryPicker?button('Export to folder…',()=>act(async()=>{
+      demoSite&&names.length&&window.showDirectoryPicker?button('Export to folder…',()=>act(async()=>{
         const result=await exportTree(data.value);message.value='Exported this snapshot to '+result;
       }),editing.value):null,
-      !demoSite&&names.length&&!data.value.readOnly?button('Export beside launcher',()=>act(async()=>{
-        message.value='Exported to '+(await api('save',{name:data.value.name})).path;
-      }),editing.value,'usa-button--outline'):null,
-      names.length&&!window.showDirectoryPicker?h('p','Use Edge or Chrome for the folder picker, or /save DIRECTORY in the CLI.'):null,
       h('p',{role:'status'},message.value)
     ]);
   };

@@ -86,7 +86,7 @@ class Jobs{
     if(!model.endpoint)throw Error('Select a model provider first.');
     const id=randomUUID(),name=session.name;
     fs.mkdirSync(this.root,{recursive:true,mode:0o700});
-    const job={id,name,thread:session.threads.active,mode,model:model.id||'Auto',provider:model.provider||'local',
+    const job={schemaVersion:2,id,name,thread:session.threads.active,mode,model:model.id||'Auto',provider:model.provider||'local',
       strategy:session.strategy,started:Date.now(),status:'starting'};
     // Serialize lease creation with the same short lock used for every snapshot.
     const lock=this.library.file(name)+'.lock';

@@ -2,9 +2,9 @@
 // Pure trace reduction shared by the desktop, offline demo and CLI.
 // No prompts, filenames, arguments or model-generated text leave this function.
 function makeMilestones(){
-  const labels={reply:'Reply',code:'Code in chat',call:'Valid call',read:'Read file',edit:'Source edit',syntax:'Syntax',test:'Test passed',testRepair:'Test syntax fix',repair:'Source repair',green:'Tests green'};
+  const labels={reply:'Reply',code:'Code in chat',call:'Valid call',read:'Read file',edit:'Source edit',examples:'Public examples',inspection:'UI checked',syntax:'Syntax',test:'Test passed',testRepair:'Test syntax fix',repair:'Source repair',green:'Tests green'};
   const isTest=path=>/(^|\/)(tests?|spec)\/|(^|\/)test_|[._](test|spec)\./i.test(path);
-  const isSource=path=>!isTest(path)&&/\.(?:py|[cm]?js|html|css|rb|sh|ps1|sql)$/i.test(path);
+  const isSource=path=>!isTest(path)&&/\.(?:py|[cm]?js|html|css|wat|rb|sh|ps1|sql)$/i.test(path);
   function measure(r){
     const events=r.events||[],first={},failures=new Map();
     const start=events[0]?.at;
@@ -62,6 +62,8 @@ function makeMilestones(){
           successfulCalls++;
           if(request&&request.event.id===e.id&&request.event.name===e.name)hit('call',request.event,request.index);
           else hit('call',e,i);
+          if(r.mode==='applet'&&e.name==='run_tests')hit('examples',e,i);
+          if(r.mode==='applet'&&e.name==='inspect_ui')hit('inspection',e,i);
           if(e.name==='read_file')hit('read',e,i);
           if(e.changed&&(!pendingChange||pendingChange!==e.id)){
             if(isTest(e.target))testsChanged++;

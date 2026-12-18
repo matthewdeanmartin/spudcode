@@ -54,7 +54,7 @@ async function main(args){
   const base=path.resolve(__dirname,'../.smallcode/benchmarks');
   fs.mkdirSync(base,{recursive:true});
   const {metadata,summary}=require('../src/spud/metrics');
-  const build=metadata();
+  const build={...metadata(),campaign:args.includes('--double-potato')?'Double Potato':undefined};
   const stats=path.join(base,'analytics');
   fs.mkdirSync(stats,{recursive:true,mode:0o700});
   const {queue,suite}=schedule(selection,ids);
@@ -76,6 +76,7 @@ async function main(args){
         const seconds=hunts.includes(app)||shellApps.includes(app)?480:766;
         const client=adapter(id,key);
         const r=await run(client,undefined,app,{mode,variant:layout,record:true,shell,budgetMs:seconds*1000});
+        Object.assign(r,build,{seconds,started:start});
         const json=JSON.stringify(r,null,2);
         if(json.includes(key))throw Error('Unexpected credential in output');
         fs.writeFileSync(path.join(layout==='b'?other:dir,(suite?app+'-':'')+id.replace('/','-')+'.json'),json+'\n',{flag:'wx',mode:0o600});

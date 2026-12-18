@@ -16,8 +16,8 @@ class Benchmarks{
       try{
         const data=JSON.parse(fs.readFileSync(path.join(this.root,file),'utf8'));
         if(data.id!==file.split('.')[0])continue;
-        if(!fs.existsSync(path.join(this.root,data.id+'.json')))delete data.evidence;
-        else if(data.mode==='hunt')Object.assign(data,summary(this.read(data.id)));
+        if(!fs.existsSync(path.join(this.root,data.id+'.json'))){delete data.evidence;data.hasArtifact=false}
+        else if(data.mode==='hunt'||data.hasArtifact==null)Object.assign(data,summary(this.read(data.id)));
         else if(!data.evidence)data.evidence=summary(this.read(data.id)).evidence;
         rows.push(summary(data));
       }catch{}
@@ -29,25 +29,29 @@ class Benchmarks{
     if(this.current?.id===id)return this.current;
     return require('../../bench/provider').account(require('../../bench/hunt').corrected(JSON.parse(fs.readFileSync(path.join(this.root,id+'.json'),'utf8'))));
   }
-  start(endpoint,{model,app,mode,seconds,profile,variant='a',shell=process.env.SPUD_SHELL||'auto'},selected){
+  start(endpoint,{model,app,mode,seconds,profile,campaign='',variant='a',shell=process.env.SPUD_SHELL||'auto'},selected){
     if(this.active)throw Error('Benchmark busy');
+    if(typeof campaign!=='string'||campaign.length>80||/[\x00-\x1f]/.test(campaign))throw Error('Use a campaign name up to 80 characters');
+    campaign=campaign.trim()||undefined;
     const defs=require('../../bench/shells').definitions;
     const hunts=require('../../bench/hunt').definitions;
     const hunt=Object.hasOwn(hunts,app),snippet=hunt||Object.hasOwn(defs,app);
+    const applet=require('../../ui/applets').catalog.find(a=>a.id===app);
+    if(applet&&(profile||!['tools','bash','probes','ui','vision'].includes(shell)||['ui','vision'].includes(shell)&&applet.target!=='page'||shell==='probes'&&applet.target==='docker'||mode!=='applet'||seconds>150))throw Error('Choose a supported applet tool menu and up to 150 seconds');
     if(profile&&!snippet)shell=profile.shell;
     if(hunt){
       if(!['a','b'].includes(variant))throw Error('Choose hunt layout A or B');
       mode='hunt';shell=hunts[app];
     }
     else if(snippet){mode='shell';shell=defs[app][0]}
-    require('./shells').select(shell,'python');
-    if(!snippet&&(!['dating','kiosk','password','reader'].includes(app)||!['agent','guided','template','tdd'].includes(mode))||
+    if(!applet)require('./shells').select(shell,'python');
+    if(!applet&&!snippet&&(!['dating','kiosk','password','reader'].includes(app)||!['agent','guided','template','tdd'].includes(mode))||
        !Number.isInteger(seconds)||seconds<1||seconds>(snippet?480:766)||!model||typeof model!=='string')throw Error('Invalid benchmark selection');
     const client=selected?.provider==='openrouter'?selected.forModel(model):new LocalModel(endpoint,model);
     fs.mkdirSync(this.root,{recursive:true,mode:0o700});
     const id=randomUUID(),controller=new AbortController();
     this.active=controller;
-    const r=this.current={...metadata(),provider:client.provider||'local',id,model,app,mode,shell,seconds,started:Date.now(),status:'running',events:[]};
+    const r=this.current={...metadata(),schemaVersion:2,campaign,provider:client.provider||'local',id,model,app,mode,shell,seconds,started:Date.now(),status:'running',events:[]};
     this.done=this.runner(client,e=>r.events.push(e),app,{provider:client.provider||'local',record:true,mode,shell,profile,variant,budgetMs:seconds*1000,signal:controller.signal})
       .then(out=>{
         if(controller.signal.aborted)throw Error('Cancelled');

@@ -1,7 +1,9 @@
 console.log(`SpudCode · run make TARGET or use npm directly
 
   setup       npm run setup          Install locked app packages and build Docker images
-  web         npm run web            Start the sandbox web app
+  web         npm run web            Choose Docker, browser execution or edit only
+              npm run web:browser    Run browser projects without Docker
+              npm run web:docker     Open the installed Docker workspace directly
   cli         npm run cli            Start the sandbox terminal
   workspace   npm run web:workspace  Edit in your browser without Docker
   terminal    npm run cli:workspace  Edit in your terminal without Docker

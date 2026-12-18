@@ -33,10 +33,13 @@ function sampling(values={},cloud=false){
 function validate(p){
   const {name,shell,every,repair,hints,adaptive,teach}=p;
   if(typeof name!=='string'||!/^[^\x00-\x1f]{1,50}$/.test(name)||!name.trim()||name.trim()==='Startup defaults')throw Error('Give the profile a distinct name (1–50 characters).');
+  if(p.scope==='sampling')return {scope:p.scope,name:name.trim(),sampling:sampling(p.sampling)};
   select(shell,'python');
   if(![repair,hints,adaptive,teach].every(v=>typeof v==='boolean')||!Number.isInteger(every)||every<0||every>48)
     throw Error('Check harness settings and the interval (0–48).');
-  return {name:name.trim(),shell,every,repair,hints,adaptive,teach,sampling:sampling(p.sampling)};
+  if(p.scope&&p.scope!=='harness')throw Error('Invalid profile type');
+  const harness={name:name.trim(),shell,every,repair,hints,adaptive};
+  return p.scope?{...harness,scope:p.scope,teach:false,sampling:{}}:{...harness,teach,sampling:sampling(p.sampling)};
 }
 class Presets{
   constructor(file=path.join(os.homedir(),'.spudcode','tuning.json')){
@@ -48,14 +51,18 @@ class Presets{
     }catch(e){if(e.code!=='ENOENT')this.error='Cannot read tuning profiles. Check '+file;}
   }
   find(id){return this.items.find(p=>p.id===id)}
-  match(model){const key=group(model);return key?this.find(this.rules[key]):undefined}
+  match(model,scope=''){
+    const key=group(model);
+    return key?this.find(this.rules[scope?scope+'/'+key:key]):undefined;
+  }
   change(action,input,model){
     if(this.error)throw Error(this.error);
-    const key=group(model),rules={...this.rules};
+    const family=group(model),key=family&&(input.scope?input.scope+'/'+family:family),rules={...this.rules};
     let items=this.items.slice(),id=input.id;
     if(id&&!this.find(id))throw Error('Unknown profile');
     if(action==='save'){
       const p=validate(input.profile);
+      if(id&&this.find(id).scope!==p.scope)throw Error('Profile type changed');
       if(items.some(item=>item.id!==id&&item.name.toLowerCase()===p.name.toLowerCase()))throw Error('Profile name already exists');
       id||=randomUUID();
       items=items.filter(i=>i.id!==id).concat({...p,id});
@@ -63,6 +70,7 @@ class Presets{
       items=items.filter(i=>i.id!==id);
       for(const k of Object.keys(rules))if(rules[k]===id)delete rules[k];
     }else if(action==='prefer'&&key){
+      if(id&&this.find(id).scope!==input.scope)throw Error('Choose a matching profile');
       if(id)rules[key]=id;else delete rules[key];
     }else throw Error('Choose a profile and recognized model group');
     fs.mkdirSync(path.dirname(this.file),{recursive:true,mode:0o700});
@@ -76,7 +84,7 @@ class Presets{
 function apply(session,p){
   const {repair,hints,every,adaptive,teach,shell}=p;
   session.tools.setShell?.(shell);
-  if(session.tools.worker)session.tools.teach=teach;
+  if(session.tools.worker)session.tools.teach=session.options?.teach??teach;
   session.adaptive=adaptive;
   session.tuning={repair,hints,every,sampling:p.sampling,profile:p.name,...(session.tuning?.outputDiff?{outputDiff:true}:{})};
 }

@@ -11,8 +11,10 @@ Use Node.js 22.13+ with npm. Run commands in the SpudCode directory. If you have
 | Draft advice | `npm run draft` | Text only |
 | Browse and edit | `npm run web:workspace` | Browser and in-memory tools |
 | Edit in a terminal | `npm run cli:workspace` | Interactive project chooser |
-| Prepare execution | `npm run setup` | Install locked packages and build Linux amd64 Docker images |
-| Run checks | `npm run web` or `npm run cli` | Sandbox mode |
+| [Run browser projects](browser-projects.md) | `npm ci --ignore-scripts`, then `npm run web:browser` | JS, HTML forms, WebAssembly and Python in a browser tab |
+| Choose an environment | `npm run web` or `make web` | Choose In browser, Docker or Edit only |
+| Prepare Docker execution | `npm run setup` | Install locked packages and build Linux amd64 Docker images |
+| Run Docker checks | `npm run web:docker` or `npm run cli` | Sandbox mode |
 
 The first three work without npm install or Docker. The web command opens your browser. Keep the printed fallback link private and stop the process with Ctrl+C when finished. Docker Desktop should be running in Linux container mode before setup. On Windows, make sure the Docker CLI is on PATH.
 
@@ -24,9 +26,9 @@ Start a local OpenAI-compatible server with tool calling. SpudCode expects a num
 npm run cli -- --endpoint http://127.0.0.1:8080/v1
 ```
 
-Use **Settings → Models** to change the endpoint for this process. Choose the Ollama or llama.cpp preset and edit the port if necessary. Local endpoints use http://127.0.0.1:PORT/v1. For cloud inference, see [OpenRouter, Granite estimates and unattended jobs](./fast-feedback.md).
+Use **Settings → Providers** to change the endpoint for this process. Choose the Ollama or llama.cpp preset and edit the port if necessary. Local endpoints use http://127.0.0.1:PORT/v1. For cloud inference, see [OpenRouter, Granite estimates and unattended jobs](./fast-feedback.md).
 
-If the server lists one model, it is selected automatically. Otherwise use **Settings → Models** or `/model`. SpudCode does not load weights. For one local handoff, pass `--fallback ID` and optionally `--secondary http://127.0.0.1:PORT/v1`. On one GPU you can swap models yourself and use `/resume`.
+If the server lists one model, it is selected automatically. Otherwise use **Settings → Providers** or `/model`. SpudCode does not load weights. For one local handoff, pass `--fallback ID` and optionally `--secondary http://127.0.0.1:PORT/v1`. On one GPU you can swap models yourself and use `/resume`.
 
 ## First change
 
@@ -42,6 +44,6 @@ The web command opens your default browser. The launch link works once for two m
 
 ## Local models and benchmark history
 
-Open **Settings → Models**, choose a preset or enter a local OpenAI-compatible address, then connect. The installed Node process handles model requests at a fixed loopback address. No browser extension or CORS proxy is needed. Only HTTP on 127.0.0.1 with an explicit port and /v1 is accepted. The server must allow access without an API key.
+Open **Settings → Providers**, choose a preset or enter a local OpenAI-compatible address, then connect. The installed Node process handles model requests at a fixed loopback address. No browser extension or CORS proxy is needed. Only HTTP on 127.0.0.1 with an explicit port and /v1 is accepted. The server must allow access without an API key.
 
-**Benchmarks → Run on this machine** uses the selected provider. The filters under **Run history** use recorded model names even if those models have never been installed here. The public demo has only recorded runs.
+**Benchmarks → New benchmark** has its own provider and model choices. Changing them leaves the workspace selection alone. The filters under **Benchmark history** use recorded model names even if those models have never been installed here. The public demo has only recorded runs.

@@ -32,6 +32,11 @@
     "cli": "node bin/spud.js",
     "cli:workspace": "npm run cli -- --mode workspace",
     "web:workspace": "npm run web -- --mode workspace",
+    "web:browser": "npm run web -- --mode browser",
+    "web:docker": "npm run web -- --mode sandbox",
+    "bench:applets": "node bench/applets.js",
+    "test:continuation": "node test/continuation-browser.cjs",
+    "test:applets": "node test/applet-browser.cjs",
     "draft": "node bin/spud.js --mode draft",
     "templates": "node bin/spud.js --templates",
     "setup": "npm ci --ignore-scripts --no-audit --no-fund && npm run images",
@@ -45,7 +50,14 @@
     "media": "npm run record:cli && node scripts/media.cjs && node scripts/preview-gif.cjs"
   },
   "dependencies": {
-    "smol-toml": "1.9.1"
+    "esbuild": "0.28.2",
+    "fflate": "0.8.2",
+    "just-bash": "3.6.5",
+    "parse5": "7.3.0",
+    "playwright-core": "1.66.1",
+    "pyodide": "0.28.3",
+    "smol-toml": "1.9.1",
+    "wabt": "1.0.39"
   },
   "bin": {
     "spud": "bin/spud.js"

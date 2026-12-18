@@ -8,7 +8,7 @@ The skills condition included a short project guide in the system message. Neith
 
 The neutral run took **27.1 seconds**. Eight tool calls produced four changed files, two successful checks, a file listing and a read. The submitted tests caught a deliberately broken store. In the skills run the same model made **24 tool calls in 69.6 seconds**. Five full writes, four patches, five test runs, nine shell calls and one read consumed all 24 turns. All four patches changed the file. The trouble here was deciding what to fix.
 
-These event numbers refer to the original private trace. In the installed app use **Benchmarks → Inspect a private benchmark trace** to open a run JSON. The public replay removes private fields and renumbers events.
+These event numbers refer to the original private trace. In the installed app use **Benchmarks → Import trace** to open a run JSON. The public replay removes private fields and renumbers events.
 
 | Events | Recorded evidence | Consequence |
 | --- | --- | --- |

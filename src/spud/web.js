@@ -11,7 +11,10 @@ const assets=new Map([
   ['/milestones.js',['milestones.js','text/javascript']],
   ['/routes.js',['routes.js','text/javascript']],
   ['/shell.js',['shell.js','text/javascript']],
+  ['/help.js',['help.js','text/javascript']],
+  ['/applets.js',['applets.js','text/javascript']],
   ['/projects.js',['projects.js','text/javascript']],
+  ...['artifact','artifacts','applet-client','providers','browser-work','new-project'].map(file=>['/'+file+'.js',[file+'.js','text/javascript']]),
   ['/files.js',['files.js','text/javascript']],
   ['/tool-report.js',['tool-report.js','text/javascript']],
   ['/milestone-report.js',['milestone-report.js','text/javascript']],
@@ -28,11 +31,12 @@ const assets=new Map([
   ['/vue.js',['vendor/vue.js','text/javascript']]
 ]);
 
-function workspace({tuningFile,router=new (require('./router').Router)(),strategy,library,prior,name,tools,model,fallback,mode,stack='python'},auth,previous){
+function workspace({browserStart=false,tuningFile,router=new (require('./router').Router)(),strategy,library,prior,name,tools,model,fallback,mode,stack='python'},auth,previous){
   // A live reload replaces the workspace only when both sessions and benchmarks are idle.
   if(previous)for(const name of ['spud','hunt','shells'])delete require.cache[require.resolve('../../bench/'+name)];
   const info=require('./public').about();
   const recorded=require('../../ui/runs.json').concat(require('../../ui/template-runs.json'),require('../../ui/skill-runs.json'),require('../../ui/tdd-runs.json'),require('../../ui/suite-runs.json'),require('../../ui/bonsai-runs.json'));
+  const artifacts=require('./artifacts').serviceFor(()=>auth.origin,previous?.artifacts?.resources);
   const metrics=require('./metrics');
   const archive=require('./archive').archive(path.resolve(__dirname,'../../.smallcode/benchmarks'));
   const published=metrics.published(recorded);
@@ -40,29 +44,52 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
   const jobs=library&&new (require('./jobs').Jobs)(library);
   const bench=new (require('./benchmarks').Benchmarks)();
   const catalog=require('./catalog');
+  const records=require('./project-records');
+  const remembered=previous?.remembered||new Map();
+  const keyFor=m=>m.provider==='openrouter'?'openrouter':m.endpoint||'local';
+  function remember(m){if(m.id)remembered.set(keyFor(m),m.id)}
+  function localClient(endpoint){
+    if(session.model.provider!=='openrouter'&&(!endpoint||endpoint===session.model.endpoint))return session.model;
+    return new (require('./model').LocalModel)(endpoint||localEndpoint);
+  }
+  const types=require('./project-types'),turns=require('./browser-turn').turns();
+  const bundle=require('../../scripts/browser-session.cjs')();
+  const projectMode=p=>types.execution(mode,p);
   let session=previous?.session??new Session({strategy,temporary:true,inspect:true,tools,model,fallback});
   if(previous)tools=session.tools;
   if(!previous&&library&&name)library.attach(session,name,prior);
   let localEndpoint=previous?.localEndpoint??(model.provider==='openrouter'?'http://127.0.0.1:18800/v1':model.endpoint);
-  let selectedShell=previous?.selectedShell??tools.shell??process.env.SPUD_SHELL??'auto';
+  let selectedShell=previous?.selectedShell??(tools.runtime?undefined:tools.shell)??process.env.SPUD_SHELL??'auto';
   let changing=false;
   const tuning=require('./tuning');
   const presets=new tuning.Presets(tuningFile);
   const startup=previous?.startup??tuning.defaults(selectedShell);
   let current=previous?.current||null;
+  let sample=previous?.sample||null;
+  function applyEffective(){
+    const harness=current||startup;
+    tuning.apply(session,{...harness,shell:selectedShell,sampling:sample?.sampling||(!harness.scope?harness.sampling:{})});
+    if(sample)session.tuning.samplingProfile=sample.name;
+  }
   function applyProfile(p){
     current=p||null;
     selectedShell=(p||startup).shell;
-    tuning.apply(session,p||startup);
+    applyEffective();
   }
   function chooseProfile(){
-    const p=presets.match(session.model.id);
+    const id=session.model.id;
+    const p=presets.match(id,'harness')||presets.match(id);
+    const previousSample=sample;
+    sample=presets.match(id,'sampling')||null;
     if(p||current)applyProfile(p);
+    else if(previousSample||sample)applyEffective();
   }
   if(!previous)chooseProfile();
   // Live development reloads retain the active project, transcript and model.
   if(previous&&session.constructor.name==='Session'){
     Object.setPrototypeOf(session,Session.prototype);
+    if(library&&session.name&&!session.updateMetadata)
+      library.attach(session,session.name,{token:session.diskToken()});
     if(session.model.constructor.name==='LocalModel')Object.setPrototypeOf(session.model,require('./model').LocalModel.prototype);
     if(session.model.provider==='openrouter'&&session.model.forModel&&router.status().ready){
       router.graniteTps=session.model.graniteTps;
@@ -81,19 +108,20 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
   }
   function tuningState(){
     const id=session.model.id;
-    return {items:presets.items,active:current?.id,modified:!!current&&JSON.stringify(current)!==JSON.stringify(presets.find(current.id)),group:tuning.group(id),preferred:presets.match(id)?.id,
+    return {items:presets.items,active:current?.id,sample:sample?.id,samplingPreference:presets.match(id,'sampling')?.id,harnessPreference:presets.match(id,'harness')?.id,modified:!!current&&JSON.stringify(current)!==JSON.stringify(presets.find(current.id)),group:tuning.group(id),preferred:presets.match(id)?.id,
       effective:{...startup,...session.tuning,shell:selectedShell,adaptive:session.adaptive,teach:!!(tools.teach??current?.teach)},
       startup,error:presets.error};
   }
   async function handle(req,res){
     const {origin,browser}=auth;
-    res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
+    res.setHeader('Content-Security-Policy',"default-src 'self'; frame-src 'self' http://127.0.0.1:*; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Cache-Control','no-store');
     res.setHeader('Referrer-Policy','no-referrer');
     const json=(status,body)=>res.writeHead(status,{'Content-Type':'application/json'}).end(JSON.stringify(body));
     try{
       if(req.headers.host!==new URL(origin).host || (req.headers.origin && req.headers.origin!==origin))return json(403,{error:'Invalid origin'});
+      if(req.method==='GET'&&req.url==='/session.js')return res.writeHead(200,{'Content-Type':'text/javascript'}).end(bundle);
       if(req.method==='GET'&&assets.has(req.url)){
         const [file,type]=assets.get(req.url);
         const body=fs.readFileSync(path.join(__dirname,'../../ui',file));
@@ -103,7 +131,7 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
       const chunks=[];
       let size=0;
       for await(const part of req){
-        if((size+=part.length)>(req.url==='/import-thread'?32*1024*1024:524288))return json(413,{error:'Request too large'});
+        if((size+=part.length)>(['/import-thread','/save-recording','/recover','/browser-chat','/browser-save'].includes(req.url)?32*1024*1024:req.url==='/artifact'?2*1024*1024:524288))return json(413,{error:'Request too large'});
         chunks.push(part);
       }
       const input=JSON.parse(Buffer.concat(chunks).toString());
@@ -113,19 +141,43 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
       if(jobs&&req.url==='/job-session'){
         const job=jobs.get(input.id);
         const t=new Threads(library.read(job.name).threads).get(job.thread);
-        return json(200,{title:job.name+' · '+t.title,events:t.events});
+        return json(200,{title:job.name+' · '+t.title,events:t.events,artifact:t.artifact,checkpoint:t.checkpoint,schemaVersion:2});
       }
       const reserved=session.name&&jobs?.active(session.name);
       if(reserved)session.detached=reserved;
       const threads=session.threads;
       const events=(threads||session.temporary).current.events;
+      if(['/browser-chat','/browser-save','/browser-abort'].includes(req.url))return json(200,await turns.handle(session,req.url,input));
+      if(req.url==='/recover'&&library)return json(200,records.recover(require('./schema').recording(input.record)));
+      if(req.url==='/project-types')return json(200,{items:types.list(mode)});
+      if(req.url==='/artifact'){
+        const controller=new AbortController();
+        res.on('close',()=>controller.abort());
+        return json(200,await artifacts.handle(input,{library,model:session.model,mode,signal:controller.signal}));
+      }
+      if(req.url==='/recent'){
+        const sessions=library?.recent()||[];
+        const attempts=[...bench.list(),...archive.list()].filter(r=>r.evidence&&r.status==='finished')
+          .sort((a,b)=>b.started-a.started).slice(0,6).map(({id,model,app,started})=>({id,model,app,at:started}));
+        return json(200,{sessions,attempts});
+      }
+      if(req.url==='/candidate'&&library){
+        const item=library.read(input.name).candidates?.find(c=>c.id===input.id);
+        if(!item)throw Error('Saved candidate unavailable');
+        return json(200,item.record);
+      }
       if(req.url==='/project'&&library){
         const saved=library.read(input.name);
         if(saved.name!==input.name)throw Error('Unknown project');
         const live=session.name===saved.name&&!session.detached;
         const conversations=live?session.threads:new Threads(saved.threads);
         const files=live?tools.project.snapshot():saved.files;
-        return json(200,{name:saved.name,template:saved.template,threads:conversations.list,
+        const lastModel=conversations.items.map(t=>t.events.findLast(e=>e.kind==='model'&&e.id))
+          .filter(Boolean).sort((a,b)=>b.at-a.at)[0];
+        return json(200,{name:saved.name,stack:saved.stack,template:saved.template,threads:conversations.list,environment:saved.environment,runtime:saved.runtime,...saved.runtime,
+          token:saved.token,options:{teach:live?!!tools.teach:startup.teach,...saved.options},candidates:records.list(saved),mode:projectMode(saved),
+          lastModel:lastModel&&{id:lastModel.id,provider:lastModel.provider,at:lastModel.at},
+          starter:!!saved.baseline&&require('./revisions').digest(files)===require('./revisions').digest(saved.baseline),
           files,version:require('./revisions').digest(files),readOnly:!live});
       }
       if(req.url==='/transcript'){
@@ -137,15 +189,17 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
         }
         if(input.tempId&&(session.name||input.tempId!==session.tempId))throw Error('This temporary session is no longer open.');
         const t=source.get(input.id??source.active);
-        return json(200,{title:source===session.temporary?'Temporary session':t.title,events:t.events});
+        return json(200,{title:source===session.temporary?'Temporary session':t.title,events:t.events,artifact:t.artifact,checkpoint:t.checkpoint,schemaVersion:2});
       }
       if(req.url==='/state')return json(200,{
-        detached:session.detached,background:!!jobs&&!session.model.demo,
+        benchmark:bench.active?bench.current?.id:undefined,serverMode:mode,browserStart,
+        projectPreference:session.options?.preferred,override:threads?.current.connection,
+        detached:session.detached,environment:session.environment,runtime:session.runtime,background:!!jobs&&!session.model.demo&&!session.runtime,
         provider:session.model.provider||'local',router:router.status(),localEndpoint,
-        tempId:session.name?undefined:session.tempId,hasWork:!!events.length||!!tools.project?.names.length,
+        tempId:session.name?undefined:session.tempId,hasEvents:!!events.length,hasArtifact:!!(threads||session.temporary)?.current.artifact,hasWork:!!events.length||!!tools.project?.names.length,
         timing:Threads.timing(events,session.active),sessionLinks:true,canSave:!!(library&&tools.project),
-        profiles:tuningState(),shell:selectedShell,adaptive:session.adaptive,strategy:session.strategy,tdd:session.supportsTdd,investigate:session.canInvestigate,guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
-        mode,library:!!library,name:session.name,saveError:session.saveError,demo:!!session.model.demo,stack:tools.stack||stack,template:tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
+        profiles:tuningState(),shell:tools.shell||selectedShell,adaptive:session.adaptive,strategy:session.strategy,tdd:session.supportsTdd,investigate:session.canInvestigate,guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
+        mode:projectMode(session),library:!!library,name:session.name,saveError:session.saveError,demo:!!session.model.demo,stack:tools.stack||stack,template:session.runtime?'applet-'+session.runtime.target:tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
         busy:changing||!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name).filter(n=>session.strategy!=='investigate'||require('./investigation').permitted(n)),
         events:Threads.page(events,input),files:tools.project?.names||[]
       });
@@ -153,7 +207,7 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
       if(req.url==='/milestones'){
         const rows=[];
         for(const r of [...bench.list(),...archive.list()]){
-          if(r.status!=='finished'||r.providerError||!r.evidence||!['reader','password','kiosk','dating'].includes(r.app))continue;
+          if(r.status!=='finished'||r.providerError||!r.evidence||['shell','hunt'].includes(r.mode)||metrics.dispatchFailed(r))continue;
           const {id,app,model,provider,mode,started}=r;
           const measures=r.milestones||require('../../ui/milestones').measure(bench.read(id));
           rows.push({id,app,model,provider,mode,started,...measures});
@@ -169,9 +223,7 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
         return json(200,{rows});
       }
       if(req.url==='/analytics'){
-        const rows=[...bench.list(),...batches.list()];
-        const personal=metrics.personal(rows);
-        return json(200,{rows:archive.link([...published,...personal]),excluded:rows.length-personal.length});
+        return json(200,require('./inventory').inventory(archive,published,bench.list(),batches.list()));
       }
       if(req.url==='/runs')return json(200,{rows:[...bench.list(),...archive.list(),...archive.link(recorded).map(({events,...row})=>row)],busy:!!bench.active});
       if(req.url==='/benchmark'){
@@ -181,22 +233,91 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
         return json(200,row?archive.link([row])[0]:bench.read(input.id));
       }
       if(req.url==='/stop-bench'){bench.cancel();return json(200,{})}
-      if(['/start-bench','/run','/resume','/background'].includes(req.url)&&session.model.provider==='openrouter'&&
+      if(req.url==='/provider-models'){
+        const cloud=input.provider==='openrouter';
+        const client=cloud?router:localClient(input.endpoint);
+        const ids=await client.models(new AbortController().signal);
+        const key=cloud?'openrouter':keyFor(client);
+        const preferred=session.model&&keyFor(session.model)===key?session.model.id:remembered.get(key);
+        return json(200,{ids,preferred:preferred||(cloud?router.status().model:undefined),endpoint:client.endpoint});
+      }
+      if(['/run','/resume','/background'].includes(req.url)&&session.model.provider==='openrouter'&&
           (input.provider!=='openrouter'||input.selected!==session.model.id))throw Error('Cloud model changed. Refresh before sending.');
+      if(['/run','/resume','/background'].includes(req.url)&&input.provider&&session.model.provider!=='openrouter'&&
+          (input.provider!=='local'||input.selected!==(session.model.id||'Auto')||input.endpoint&&input.endpoint!==session.model.endpoint))
+        throw Error('Workspace model changed. Refresh before sending.');
       if(req.url==='/start-bench'){
-        if(mode!=='sandbox'||session.model.demo||process.env.CI||process.env.GITHUB_ACTIONS)throw Error('Requires an installed sandbox outside CI');
+        const browserApp=require('../../ui/applets').catalog.some(a=>a.id===input.app&&a.target!=='docker');
+        if(mode!=='sandbox'&&!browserApp||session.model.demo||process.env.CI||process.env.GITHUB_ACTIONS)throw Error('Requires an installed sandbox outside CI');
         if(changing||session.active)throw Error('Session busy');
         const profile=input.profileId?presets.find(input.profileId):undefined;
         if(input.profileId&&!profile)throw Error('Unknown profile');
-        return json(202,bench.start(session.model.endpoint,{...input,profile},session.model));
+        const sampler=input.sampleId?presets.find(input.sampleId):null;
+        if(input.sampleId&&sampler?.scope!=='sampling'||profile?.scope==='sampling')throw Error('Check benchmark profiles.');
+        const combined=sampler?{...(profile||tuning.defaults(input.shell)),sampling:sampler.sampling,name:[profile?.name,sampler.name].filter(Boolean).join(' + ')}:profile;
+        const cloud=input.provider==='openrouter';
+        if(cloud&&input.selected!==input.model)throw Error('Confirm the OpenRouter benchmark model.');
+        if(!cloud&&!input.provider&&session.model.provider==='openrouter')throw Error('Choose a benchmark provider.');
+        const client=cloud?router.client(input.model):localClient(input.endpoint);
+        if(cloud)await client.connect(new AbortController().signal);
+        if(changing||session.active||bench.active)throw Error('Workspace busy');
+        return json(202,bench.start(client.endpoint,{...input,profile:combined},client));
       }
       if(changing)return json(409,{error:'Loading project'});
       if(req.url==='/cancel'){session.cancel();return json(200,{})}
       if(req.url==='/read'&&tools.project)return json(200,{content:tools.project.read(input.path)});
-      if(req.url==='/projects')return library?json(200,{items:library.list(),root:library.root}):json(409,{error:'This preview has no project library. Start SpudCode with make web to save projects.'});
+      if(req.url==='/projects')return library?json(200,{items:library.list(),root:library.root,folder:require('node:url').pathToFileURL(library.root+path.sep).href}):json(409,{error:'This preview has no project library. Start SpudCode with make web to save projects.'});
       if(session.detached&&!['/switch','/models','/provider','/router-models','/select'].includes(req.url))
         return json(409,{error:'Reopen the project from Jobs after the background task ends.'});
       if(session.active)return json(409,{error:'Task already running'});
+      if(req.url==='/browser-start'&&library){
+        if(bench.active||changing||projectMode(session)!=='browser')throw Error('Choose an idle browser project.');
+        return json(200,turns.start(session,input));
+      }
+      if(projectMode(session)==='browser'&&['/run','/check','/resume','/background'].includes(req.url))
+        throw Error('Browser turns must run in the open tab.');
+      if(req.url==='/background'&&session.runtime)throw Error('This template requires an open workspace.');
+      if(req.url==='/save-recording'&&library){
+        changing=true;
+        try{return json(200,await records.save(library,session,input))}finally{changing=false}
+      }
+      if(req.url==='/temporary'&&library){
+        if(session.saveError||!session.name||input.name!==session.name)throw Error('Check the open project before switching.');
+        changing=true;
+        try{
+          const next=await require('./tools').toolbox({mode,shell:selectedShell});
+          session=new Session({inspect:true,temporary:true,model:session.model,tools:next,fallback:session.fallback});
+          tools=next;if(current||sample)applyEffective();
+          return json(200,{});
+        }finally{changing=false}
+      }
+      if(['/project-settings','/project-prompt'].includes(req.url)&&library){
+        const saved=library.read(input.name);
+        if(saved.name!==input.name||input.token!==saved.token)throw Error('Project changed. Reopen the project before editing settings.');
+        const options=records.options(input.options);
+        const live=saved.name===session.name;
+        if(req.url==='/project-prompt'){
+          const source=live?tools:await types.prepare('workspace',saved,selectedShell);
+          if(!live)source.project.replace(saved.files);
+          const target=live?session:new Session({tools:source,model:session.model});
+          return json(200,{guidance:source.guidance,preview:target.systemPrompt(options),live});
+        }
+        if(saved.runtime&&options.editOnly!==!!saved.options?.editOnly)throw Error('This runtime is fixed for the project.');
+        const environment=saved.runtime||saved.template==='session'?saved.environment:options.editOnly?'edit':'docker';
+        const config={...saved,environment,options};
+        if(live&&projectMode(config)!==projectMode(saved)){
+          changing=true;
+          try{
+            const next=await types.prepare(mode,config,selectedShell);
+            if(session.saveError||session.diskToken()!==saved.token)throw Error('Project changed.');
+            const updated=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback});
+            library.attach(updated,saved.name,saved);
+            updated.updateMetadata({options,environment});
+            tools=next;session=updated;applyEffective();
+          }finally{changing=false}
+        }else records.update(library,session,saved,{options,environment});
+        return json(200,{});
+      }
       if(req.url==='/import-thread'&&threads){
         if(session.name!==input.name||threads.active!==input.active)throw Error('Session changed. Refresh first.');
         session.importTranscript(input.data);
@@ -213,7 +334,8 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
         changing=true;
         try{
           const saved=library.read(input.name);
-          const next=await require('./tools').toolbox({mode,shell:selectedShell,stack:saved.stack,template:saved.template});
+          if(saved.runtime)throw Error('Use Save to project in the session viewer to attach a separate candidate.');
+          const next=await types.prepare(mode,saved,selectedShell);
           const target=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback});
           library.attach(target,saved.name,saved);
           const files=tools.project.snapshot();
@@ -231,13 +353,14 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
           target.history=[];
           next.notes?.clear();
           for(const e of events)target.threads.append(e);
+          target.threads.current.artifact=session.temporary?.current?.artifact;
           if(Object.keys(original).every(k=>original[k]===files[k])){
             target.history=session.history;
             for(const [k,v] of tools.notes||[])next.notes?.set(k,v);
           }else target.emit('warning',{text:'Attached to a different file set. Previous messages are visible. Model context starts fresh.'});
           target.persist();
           if(target.saveError)throw Error(target.saveError);
-          session=target;tools=next;if(current)tuning.apply(session,current);
+          session=target;tools=next;if(current||sample)applyEffective();
           return json(200,{});
         }finally{changing=false}
       }
@@ -246,12 +369,15 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
         changing=true;
         try{
           const saved=input.open?library.read(input.name):null;
-          const next=await require('./tools').toolbox({mode,shell:selectedShell,stack:saved?.stack||'python',template:saved?saved.template:input.id});
+          const config=saved||types.creation(input,mode);
+          const next=await types.prepare(mode,config,selectedShell);
           const nextSession=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback,temporary:true});
+          nextSession.environment=config.environment;
+          nextSession.options=config.options||{};
           library.attach(nextSession,input.name,saved);
           if(input.open&&input.thread!=null&&input.thread!==nextSession.threads.active)
             nextSession.changeThread({op:'open',id:input.thread});
-          tools=next;session=nextSession;if(current)tuning.apply(session,current);
+          tools=next;session=nextSession;if(current||sample)applyEffective();
           return json(200,{});
         }finally{changing=false}
       }
@@ -268,31 +394,42 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
           const next=await require('./tools').toolbox({mode,shell:selectedShell,template:catalog.get(input.id).id});
           const created=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback,temporary:true});
           if(library)library.attach(created,input.name);
-          session=created;if(current)tuning.apply(session,current);
+          session=created;if(current||sample)applyEffective();
           tools=next;
           return json(200,{});
         }finally{changing=false}
       }
-      if(req.url==='/snapshot'&&tools.project)return json(200,{files:tools.project.snapshot(),name:session.name,version:require('./revisions').digest(tools.project.snapshot())});
+      if(req.url==='/snapshot'&&tools.project)return json(200,{files:tools.project.snapshot(),template:tools.contract?.id,stack:tools.stack,name:session.name,version:require('./revisions').digest(tools.project.snapshot())});
       if(req.url==='/edit'&&tools.project&&!tools.chat){
         if(input.name&&input.name!==session.name)throw Error('Project changed. Refresh first.');
         if(input.version!==require('./revisions').digest(tools.project.snapshot()))throw Error('Project changed. Reopen before editing.');
         session.manualEdit(input.path,()=>tools.project.write(input.path,input.content));
         return json(200,{error:session.saveError});
       }
+      if(req.url==='/check'&&tools.docker)return json(200,await tools.execute('run_tests',{},AbortSignal.timeout(60000)));
       if(req.url==='/check')return json(200,await session.verify());
       if(req.url==='/diff'&&session.revisions)return json(200,{content:session.revisions.diff(input.id)});
       if(req.url==='/restore'&&session.revisions){
         session.restore(input.id);
         return json(200,{});
       }
-      if(req.url==='/save'&&tools.project&&!tools.chat){
-        if(input.name!=null&&session.name!==input.name)throw Error('Project changed. Reopen before exporting.');
-        return json(200,{path:tools.project.save()});
-      }
       if(req.url==='/tuning'){
         if(bench.active||session.model.demo||input.model!==(session.model.id||'Auto'))throw Error('Refresh the model selection first.');
         await refreshTools();
+        if(input.scope){
+          if(!['sampling','harness'].includes(input.scope))throw Error('Unknown profile type.');
+          const sampling=input.scope==='sampling';
+          if(input.id&&presets.find(input.id)?.scope!==input.scope)throw Error('Choose a matching profile.');
+          if(input.action==='save'&&input.profile?.scope!==input.scope)throw Error('Profile type mismatch.');
+          const id=input.action==='use'?input.id:presets.change(input.action,input,session.model.id);
+          const active=sampling?sample:current;
+          if(['save','use'].includes(input.action)||input.action==='prefer'&&id||input.action==='delete'&&active?.id===id){
+            const next=presets.find(id);
+            if(sampling){sample=next||null;applyEffective()}else applyProfile(next);
+          }
+          return json(200,tuningState());
+        }
+        if(input.profile?.scope||input.id&&presets.find(input.id)?.scope)throw Error('Specify a matching profile type.');
         if(input.action==='use'){
           if(input.id&&!presets.find(input.id))throw Error('Unknown profile');
           applyProfile(presets.find(input.id));
@@ -305,11 +442,12 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
         return json(200,tuningState());
       }
       if(req.url==='/shell'){
-        if(input.name!==session.name||mode!=='sandbox'||bench.active)throw Error('Choose an idle sandbox workspace');
+        if(input.name!==session.name||session.runtime||projectMode(session)!=='sandbox'||bench.active)throw Error('Choose an idle sandbox workspace');
         require('./shells').select(input.shell,tools.stack);
         await refreshTools();
         tools.setShell?.(input.shell);
         selectedShell=input.shell;
+        if(threads?.current.parent){threads.current.commandMenu=input.shell;session.persist()}
         if(current)current={...current,shell:selectedShell};
         return json(200,{});
       }
@@ -322,27 +460,35 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
       if(req.url==='/strategy'){
         if(session.name!==input.name||threads?.active!==input.active)throw Error('Session changed. Refresh first.');
         session.setStrategy(input.strategy);
+        if(threads)session.persist();
         return json(200,{});
       }
       if(req.url==='/guidance'&&tools.guidance){
         if(typeof input.enabled!=='boolean'||session.name!==input.name)throw Error('Refresh project');
+        if(threads)session.updateMetadata({options:{...session.options,teach:input.enabled}});
         tools.teach=input.enabled;
-        if(current)current={...current,teach:input.enabled};
         return json(200,{});
       }
       if(req.url==='/router-models')return json(200,{ids:await router.models(new AbortController().signal)});
       if(req.url==='/provider'){
         if(session.model.demo||bench.active)throw Error('Provider is busy or locked');
         const cloud=input.provider==='openrouter';
-        const client=cloud?router.client(input.id):new (require('./model').LocalModel)(input.endpoint);
-        const previous=session.model;
+        const client=cloud?router.client(input.id):localClient(input.endpoint);
+        const previous=session.model,owner=session,thread=threads?.current;
         const ids=await client.models(new AbortController().signal);
         if(session.model!==previous||session.active||changing||bench.active)throw Error('Session changed');
-        if(cloud&&!ids.includes(client.id))throw Error('Choose a listed OpenRouter model.');
-        if(!cloud)localEndpoint=client.endpoint;
+        if(owner!==session||thread!==session.threads?.current||input.tempId&&input.tempId!==session.tempId||input.active&&(threads?.active!==input.active||session.name!==input.name))throw Error('Session changed.');
+        if((cloud||input.id)&&!ids.includes(cloud?client.id:input.id))throw Error('Choose an available model.');
+        remember(previous);
+        if(!cloud&&!input.active&&!input.tempId)localEndpoint=client.endpoint;
         if(cloud&&input.graniteTps!=null)router.graniteTps=require('./projection').rate(input.graniteTps);
         await refreshTools();
-        if(!cloud&&ids.length===1)client.id=ids[0];
+        if(!cloud)client.id=input.id||(ids.length===1?ids[0]:undefined);
+        if(thread&&input.active){
+          thread.connection=input.reset?undefined:{provider:cloud?'openrouter':'local',endpoint:cloud?undefined:client.endpoint,id:client.id};
+          session.persist();
+        }
+        remember(client);
         session.model=client;
         chooseProfile();
         session.fallback=cloud?null:fallback;
@@ -361,7 +507,7 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
         const ids=await previous.models(new AbortController().signal);
         if(changing||session.model!==previous||session.active||!ids.includes(input.id))throw Error('Model unavailable');
         await refreshTools();
-        session.model.id=input.id;
+        session.model.id=input.id;remember(session.model);
         chooseProfile();
         return json(200,{});
       }
@@ -383,7 +529,7 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
         if(req.url==='/background'){
           if(!jobs||!threads||input.name!==session.name||input.active!==threads.active)throw Error('Choose a saved session.');
           changing=true;
-          try{return json(202,await jobs.start(session,mode,task))}finally{changing=false}
+          try{return json(202,await jobs.start(session,projectMode(session),task))}finally{changing=false}
         }
         if(resume&&session.fallback){
           await fallback.connect(new AbortController().signal);
@@ -396,9 +542,9 @@ function workspace({tuningFile,router=new (require('./router').Router)(),strateg
       return json(404,{error:'Unknown request'});
     }catch(e){return json(400,{error:clean(e.message)})}
   }
-  return {handle,close(){bench.cancel();session.cancel()},
+  return {handle,close(){artifacts.close();bench.cancel();session.cancel()},
     idle:()=>!changing&&!bench.active&&!session.active,
-    snapshot:()=>({session,localEndpoint,selectedShell,startup,current})};
+    snapshot:()=>({session,artifacts,localEndpoint,selectedShell,startup,current,sample,remembered})};
 }
 
 async function listen(options){
@@ -409,6 +555,6 @@ async function listen(options){
   await new Promise((ok,fail)=>server.once('error',fail).listen(port,'127.0.0.1',ok));
   auth.origin='http://127.0.0.1:'+server.address().port;
   auth.browser=access(auth.origin,launch);
-  return {url:auth.browser.issue(),close(){app.close();server.close();server.closeAllConnections()}};
+  return {url:auth.browser.issue(),issue:auth.browser.issue,close(){app.close();server.close();server.closeAllConnections()}};
 }
 module.exports={listen,workspace};

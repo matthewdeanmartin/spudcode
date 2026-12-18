@@ -1,5 +1,37 @@
 # SpudCode agent benchmark
 
+## Browser projects
+
+The [paired trials](results/applet-trials.md) use the same Session class
+as regular projects. The [catalog](../ui/applets.js) defines thirteen
+task and target combinations. Every model gets one attempt with file
+tools and public checks and one offering Bash as well, with order reversed
+for alternate models. Each command below starts a **paid** OpenRouter
+campaign for the 20 non-control candidates in [double-potato.json](double-potato.json).
+
+| Command | Attempts |
+| --- | ---: |
+| `npm run bench:applets -- web` | 200 JS function projects |
+| `npm run bench:applets -- python` | 200 Pyodide projects |
+| `npm run bench:applets -- page` | 40 HTML forms |
+| `npm run bench:applets -- wasm` | 40 WAT modules |
+| `npm run bench:applets -- docker` | 40 Docker Python calculators |
+
+Use `npm run test:applets` for a local scripted browser test without
+OpenRouter. Chrome or Edge must be installed. Docker uses the same pinned
+core image as other Python tasks. These runs are independent of the
+existing Docker suite, CLI probes and shell ledger challenges.
+
+Each campaign prints a directory under `.smallcode/benchmarks`. Keep raw
+files private. Pass the five directory **names** as arguments to
+`node bench/applet-review.js` to retry grading interrupted browser workers
+and review old form contracts locally. It adds hash-bound review files.
+`node bench/applet-report.js` accepts the same names and regenerates the
+Markdown and JSON summary from a complete matrix. Neither command contacts
+a provider. Do not publish the raw captures.
+
+## Original suite
+
 Reader v3 keeps nine checks and strengthens bookmark reload. The grader saves
 a page, then loads it from a different file with a different page size.
 Pass `'v2'` or `'v1'` as the sixth argument to `bench/cli.grade` to replay

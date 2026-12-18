@@ -48,7 +48,7 @@ class Threads{
     return value.trim();
   }
   create(title){
-    const item={id:this.items.length+1,title:this.title(title),events:[],history:[],archived:false};
+    const item={schemaVersion:2,id:this.items.length+1,title:this.title(title),events:[],history:[],archived:false};
     this.items.push(item);
     this.active=item.id;
   }
@@ -86,6 +86,7 @@ class Threads{
   resume(version){
     const t=this.current;
     if(t.version!==version&&(t.history.length||t.notes?.length)){
+      delete t.checkpoint;
       t.history=[];t.notes=[];
       this.append({kind:'warning',at:Date.now(),text:'Project files changed. Starting with fresh model context. Earlier messages remain in the transcript.'});
     }

@@ -32,11 +32,11 @@ function reportTable(caption,headers,rows,limit){
 const demoSite=!!window.SpudDemo;
 const disconnected=ref(''),notice=ref('');
 let prefix,canLaunch=false;
-async function request(path,data,token){
+async function request(path,data,token,signal){
   const headers={'Content-Type':'application/json'};
   if(token)headers.Authorization='Bearer '+token;
   let res;
-  try{res=await fetch(path,{method:'POST',headers,body:JSON.stringify(data)})}
+  try{res=await fetch(path,{method:'POST',headers,signal,body:JSON.stringify(data)})}
   catch{throw Error('The local server is unreachable. Restart SpudCode if it stopped.')}
   const value=await res.json();
   if(!res.ok){
@@ -92,8 +92,17 @@ function rememberFilters(fields,keep=[]){
   });
 }
 pages.missing=()=>panel('Destination unavailable',[h('p','Check the link or open it in the installation that recorded it.'),link('projects','All projects')]);
-const link=(id,title)=>h('a',{href:'#/'+id,'aria-current':location.hash==='#/'+id||route.value===id?'page':undefined},title);
-const panel=(title,children)=>h('main',{class:'wrap panel'},[h('h1',title),...children]);
+const link=(id,title,current=location.hash==='#/'+id)=>h('a',{href:'#/'+id,'aria-current':current?'page':undefined},title);
+const infoTip=(label,text)=>h('span',{
+  onVnodeMounted:v=>v.el.append(sessionTrace.infoTip(label,text)),
+  onVnodeBeforeUnmount:v=>v.el.firstChild?.dismiss()
+});
+const panel=(title,children)=>h('main',{class:'wrap panel'},[h('h1',{class:['Projects','Session viewer','Background jobs','Project files'].includes(title)?'visuallyHidden':''},title),...children]);
+function modal(title,close,children){
+  return h('dialog',{'aria-label':title,onVnodeMounted:v=>v.el.showModal(),onClose:close},[
+    h('div',{class:'modalHeading'},[h('h2',title),button('Close',close,false,'usa-button--unstyled')]),...children
+  ]);
+}
 const credits=[
  ['SmallCode · Doorman11991','SpudCode is a fork of SmallCode (MIT), imported at 51d0cf2. The agent still uses its tool-call extraction, exact text edits, quality monitor, progress tracking and short skill guides. The reference CLI, session helpers, benchmark history and tests remain for comparison. SpudCode adds its own project model, Docker workflow and Vue workspace.'],
  ['Vue · Evan You and contributors','The offline Vue 3 runtime renders this application. MIT license.'],
@@ -126,34 +135,36 @@ async function mount(){
   const provider=pages.models;
   pages.models={setup(){
     const tab=Vue.computed(()=>routes.settings[destination.value.tab]),notice=ref('');
+    Vue.watch(tab,()=>notice.value='');
     return ()=>h('div',{class:'wrap preferences'},[
-      h('aside',[h('h1','Settings'),...['Models',...(demoSite?[]:['Command tools','Guidance']),'Playback','Privacy'].map(name=>button(name,()=>go('settings/'+Object.keys(routes.settings).find(key=>routes.settings[key]===name)),false,tab.value===name?'':'usa-button--unstyled'))]),
-      tab.value==='Models'?h(provider):tab.value==='Guidance'?panel('Template guidance',[
-        h('label',[h('input',{type:'checkbox',checked:!!context.value.adaptive,disabled:context.value.busy,onChange:async e=>{
-          try{await api('batching',{enabled:e.target.checked,name:context.value.name})}catch(err){alert(err.message)}finally{refreshContext()}
-        }}),' Adaptive tool batching for this workspace']),
-        h('p','After a failure, keep read-only probes and return the results before more edits or execution. A profile can save this choice across projects.'),
-        context.value.guidance?h('div',[
-          h('label',[h('input',{type:'checkbox',checked:!!context.value.teach,disabled:context.value.busy,onChange:async e=>{
-            try{await api('guidance',{enabled:e.target.checked,name:context.value.name})}catch(err){alert(err.message)}finally{refreshContext()}
-          }}),' Add these instructions to model requests for this open project']),
-          h('pre',context.value.guidance),
-          h('p','Save this choice in Models → Tuning profiles to reuse it.')
-        ]):h('p','Open a template project first. Standalone conversations have no coding instructions.')
-      ]):tab.value==='Command tools'?panel('Command tools',[
-        h('p','Choose the command interpreters offered to the model in Docker. File tools and test gates stay available. Structured tools only also hides the direct file runner. Save a combination in Models → Tuning profiles.'),
-        context.value.mode==='sandbox'?h('div',[
-          h('label',['Command tools ',h('select',{'aria-label':'Command tools',class:'usa-select',disabled:context.value.busy,value:context.value.shell||'auto',
-            onChange:async e=>{
-              try{await api('shell',{name:context.value.name,shell:e.target.value});notice.value='Updated for future turns and new projects on this server.'}
-              catch(err){notice.value=err.message}
-              finally{await refreshContext();e.target.value=context.value.shell||'auto'}
-            }},commandOptions(context.value.shell).map(([id,title])=>h('option',{value:id},title)))]),
-          h('p',{role:'status'},notice.value),
-          h('p','Automatic chooses PowerShell for PowerShell projects and Bash elsewhere. The selection lasts until this server restarts. Set SPUD_SHELL to change the startup choice.'),
-          h('p','Every command starts in a fresh Linux copy at /tmp/project. Even cd lasts only one call. PowerShell runs in the automation container. This selection guides the bot. Programs can still start other processes inside Docker.'),
-          link('analytics/shells','Compare command benchmarks')
-        ]):h('p','Start the installed app in sandbox mode to run command tools. No commands run on the host.')
+      h('aside',[h('h1','Settings'),h('nav',{'aria-label':'Settings'},Object.entries(routes.settings)
+        .filter(([id])=>demoSite?['models','playback','privacy'].includes(id):!['commands','guidance'].includes(id))
+        .map(([id,name])=>h('a',{href:'#/settings/'+id,'aria-current':(destination.value.tab===id||['commands','guidance'].includes(destination.value.tab)&&id==='harness')?'page':undefined},demoSite&&id==='models'?'Models':name))) ]),
+      tab.value==='Providers'?h(provider):tab.value==='Model tuning'?panel('Model tuning',[
+        h(ProfilePicker,{scope:'sampling',key:'sampling'})
+      ]):tab.value==='Workflows'?panel('Workflows',[
+        h('label',['Current workspace workflow ',h('select',{value:context.value.strategy,disabled:context.value.busy,onChange:async e=>{
+          try{await api('strategy',{strategy:e.target.value,name:context.value.name,active:context.value.active});notice.value='Workflow updated.'}
+          catch(err){notice.value=err.message}finally{await refreshContext()}
+        }},[h('option',{value:'guided'},'Guided checks'),context.value.tdd?h('option',{value:'tdd'},'Test first'):null,
+          context.value.investigate?h('option',{value:'investigate'},'Investigate'):null])]),
+        h('p',{role:'status'},notice.value),
+        h('h2','Guided checks'),h('p','Implement → check layout → check syntax → run tests. Automated gates depend on the template and sandbox.'),
+        h('h2','Test first'),h('p','Write a failing test → implement → pass → refactor. Available for Python and JavaScript templates in Docker.'),
+        h('h2','Investigate'),h('p','Inspect files → collect evidence → report findings. The agent cannot save edits.'),
+        link('help/checks','How checks and DAGs work')
+      ]):['Guidance','Command tools','Harness'].includes(tab.value)?panel('Harness',[
+        context.value.mode==='sandbox'&&!context.value.chat?h('label',['Workspace command tools ',h('select',{
+          value:context.value.shell,disabled:context.value.busy,onChange:async e=>{
+            try{await api('shell',{name:context.value.name,shell:e.target.value});notice.value='Command tools updated.'}
+            catch(err){notice.value=err.message}finally{await refreshContext()}
+          }
+        },commandOptions(context.value.shell).map(([id,title])=>h('option',{value:id},title)))]):
+          h('p','Command tools are unavailable in this workspace. You can still prepare profiles for Docker.'),
+        h('p',{role:'status'},notice.value),
+        h(ProfilePicker,{scope:'harness',key:'harness'}),
+        h('p',['Project-specific instructions live in ',context.value.name?link('projects/'+encodeURIComponent(context.value.name)+'?tab=instructions',context.value.name):link('projects','Projects'),'.']),
+        link('analytics/shells','Compare command benchmarks')
       ]):tab.value==='Playback'?panel('Playback',[
         h('label',['Demo step delay ',h('select',{value:displayDelay.value,onChange:e=>displayDelay.value=Number(e.target.value)},
           [750,1500,3000,5000].map(ms=>h('option',{value:ms},ms/1000+' seconds')))]),
@@ -193,25 +204,36 @@ async function mount(){
     routeKey.value=key;
     if(changed)window.scrollTo(0,0);
   }
+  if(!location.hash&&!demoSite&&!disconnected.value){
+    await refreshContext();
+    const s=context.value;
+    if(!location.hash&&s.library&&!s.name&&!s.hasWork&&!s.demo&&s.mode!=='draft')
+      history.replaceState(null,'',s.browserStart?'#/projects?create=1&env=browser':'#/projects');
+  }
   await sync();
   addEventListener('hashchange',sync);
   if(demoSite)api('about').then(v=>about.value=v).catch(e=>about.value={hash:e.message,licenses:{}});
+  function projectContext(){
+    const d=destination.value;
+    // A historical session or file tree can belong to a different project
+    // from the one currently receiving prompts on this server.
+    const name=d.page==='files'?d.project||context.value.name:
+      d.page==='workspace'?d.target?.name||(!d.target&&context.value.name):
+      d.page==='viewer'?d.target?.name||d.project:undefined;
+    return name?h('a',{class:'projectContext',href:'#/projects/'+encodeURIComponent(name)},'Project · '+name):null;
+  }
   createApp({setup(){return ()=>disconnected.value?reconnect():[
     h('header',h('div',{class:'wrap row'},[
-      h('strong',{class:'brand'},'🥔 SpudCode'),h('div',{class:'identity'},[
-        h('a',{href:'#/projects'},'Project · '+(context.value.name||'Choose project')),
-        h('a',{href:'#/models'},'Model · '+(context.value.model||(demoSite?'Choose model':'Auto')))
-      ]),h('span',{class:'subtitle'},demoSite?'Interactive demo':'Local coding assistant')
+      h('a',{class:'brand',href:'https://github.com/matthewdeanmartin/spudcode'},'🥔 SpudCode'),projectContext(),
+      h('span',{class:'subtitle'},demoSite?'Interactive demo':'Local coding assistant')
     ])),
     h('nav',{'aria-label':'Main'},h('div',{class:'wrap'},Object.entries({
-      home:'Home',workspace:'Workspace',projects:'Projects',files:'Files',viewer:'Session viewer',jobs:'Jobs',bench:'Benchmarks',analytics:'Analytics',models:'Settings'
-    }).filter(([id])=>pages[id]).map(([id,title])=>link(id==='files'&&context.value.name?routes.filePath(context.value.name):id,title)))),
-    ['workspace','files'].includes(route.value)?h('div',{class:'wrap crumbs','aria-label':'Breadcrumb'},[
-        link(demoSite?'home':'projects',demoSite?'Demo home':'All projects'),demoSite?[' › ',link('projects','All projects')]:null,' › ',route.value==='files'?'Files':'Workspace'
-      ]):null,
+      home:'Home',projects:'Projects',workspace:'Workspace',files:'Files',viewer:'Session viewer',jobs:'Jobs',bench:'Benchmarks',analytics:'Analytics',models:'Settings',help:'Help'
+    }).filter(([id])=>pages[id]).map(([id,title])=>link(id==='files'&&(destination.value.project||context.value.name)?routes.filePath(destination.value.project||context.value.name):id,title,route.value===id)))),
     h(pages[route.value],{key:routeKey.value}),
     h('footer',h('div',{class:'wrap'},[
-      h('span',{title:about.value.hash},'SpudCode · '+(about.value.hash||'…').slice(0,10)),
+      h('span',[h('a',{href:'https://github.com/matthewdeanmartin/spudcode'},'SpudCode'),' · ',
+        /^[a-f0-9]{40}$/.test(about.value.hash)?h('a',{href:'https://github.com/matthewdeanmartin/spudcode/commit/'+about.value.hash,title:about.value.hash},about.value.hash.slice(0,10)):about.value.hash||'…']),
       link('credits','Credits'),link('licenses','Licenses')
     ]))
   ]}}).mount('#app');

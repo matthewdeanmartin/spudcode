@@ -195,14 +195,14 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
     setShell(value){offered=shells.select(value,stack);shell=value;schemas.splice(0,schemas.length,...available())},
     guidance:guidance(false),teach:!!contract&&process.env.SPUD_TEACH==='1',
     get brief(){return this.instructions()},
-    instructions(phase){
+    instructions(phase,teach=this.teach){
       const order=phase?phase+' Imports may need a stub. Test edits run automatically. Use run_tests to confirm green, then refactor or start another cycle. ':
         'Update implementation and tests together. ';
       const layout=contract?contract.guide+'. Preserve these paths: '+contract.required.join(', ')+'. '+order+
         (worker?'run_tests checks the full project. run_gate can isolate a failure. ':''):p.description+'. Flat project. ';
       const execution=worker?'Test before claiming success. '+shells.brief(offered):
         'No execution. Report unverified work.';
-      return (this.teach?guidance(phase):'')+layout+'Files: '+(project.names.join(', ')||'empty')+'. Save via write_file(path, content) or patch. '+execution;
+      return (teach?guidance(phase):'')+layout+'Files: '+(project.names.join(', ')||'empty')+'. Save via write_file(path, content) or patch. '+execution;
     },
     schemas,
     alternate:tools.get('apply_diff').schema,

@@ -1,0 +1,53 @@
+'use strict';
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const assets=new Map([
+  ['/worker.js','ui/applet-worker.js'],['/frame.js','ui/applet-frame.js'],['/render.js','ui/applet-render.js'],
+  ['/snippets.js','ui/applet-snippets.js'],
+  ['/bash.js','node_modules/just-bash/dist/bundle/browser.js'],['/wabt.js','node_modules/wabt/index.js'],
+  ...['pyodide.js','pyodide.asm.js','pyodide.asm.wasm','python_stdlib.zip','pyodide-lock.json'].map(f=>['/'+f,'node_modules/pyodide/'+f])
+]);
+async function listen(handle){
+  const server=http.createServer(handle);
+  await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve));
+  return {origin:'http://127.0.0.1:'+server.address().port,close(){server.close();server.closeAllConnections()}};
+}
+async function runner(parent){
+  let bash;
+  const sites=new Map();
+  const server=await listen((req,res)=>{
+    if(req.headers.host!==new URL(server.origin).host||req.method!=='GET')return res.writeHead(403).end();
+    res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; script-src 'self' 'unsafe-eval'; connect-src 'self'; worker-src "+(req.url==='/'?"'self'":"'none'")+"; frame-ancestors "+parent);
+    res.setHeader('X-Content-Type-Options','nosniff');
+    if(req.url.startsWith('/site/')){
+      const item=sites.get(req.url);
+      if(!item||item.until<Date.now())return res.writeHead(404).end();
+      sites.delete(req.url);
+      res.setHeader('Content-Security-Policy',"sandbox allow-scripts; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors "+parent);
+      return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer'}).end(item.html);
+    }
+    if(req.url==='/')return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end('<!doctype html><body><script src="/render.js"></script><script src="/frame.js"></script>');
+    const asset=assets.get(req.url);
+    if(!asset)return res.writeHead(404).end();
+    const type={'.wasm':'application/wasm','.js':'text/javascript','.zip':'application/zip','.json':'application/json'}[path.extname(asset)];
+    res.setHeader('Content-Type',type);
+    if(req.url==='/bash.js'){
+      // The published browser entry still imports npm packages by bare name.
+      try{
+        bash??=require('esbuild').buildSync({entryPoints:[path.resolve(__dirname,'../..',asset)],
+          bundle:true,write:false,alias:{'node:zlib':path.resolve(__dirname,'../../ui/no-zlib.js')},
+          format:'iife',globalName:'SpudShell',minify:true}).outputFiles[0].contents;
+        return res.end(bash);
+      }catch{return res.writeHead(500).end()}
+    }
+    fs.createReadStream(path.resolve(__dirname,'../..',asset)).on('error',()=>res.writeHead(500).end()).pipe(res);
+  });
+  server.publish=html=>{
+    const key='/site/'+require('node:crypto').randomUUID();
+    for(const [id,item] of sites)if(item.until<Date.now())sites.delete(id);
+    if(sites.size>=32)throw Error('Too many pending previews');
+    sites.set(key,{html,until:Date.now()+60000});
+    return server.origin+key;
+  };
+  return server;
+}
+module.exports={listen,runner};

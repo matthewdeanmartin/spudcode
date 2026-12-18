@@ -1,6 +1,18 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const routes=require('../ui/routes');
+test('Help chapters have stable links in the installed app and offline demo',()=>{
+  for(const demo of [true,false]){
+    assert.equal(routes.parse('#/help',demo).topic,'projects');
+    for(const topic of Object.keys(routes.help)){
+      const page=routes.parse(routes.format('help/'+topic),demo);
+      assert.equal(page.page,'help');
+      assert.equal(page.topic,topic);
+    }
+    for(const path of ['constructor','unknown','projects/files'])
+      assert.equal(routes.parse('#/help/'+path,demo).page,'missing');
+  }
+});
 test('session, project and file addresses preserve exact names and identity',()=>{
   const target={name:'Pomme de terre 日本',active:2};
   const id=routes.identity(target);
@@ -34,6 +46,9 @@ test('report filters, settings aliases and deployment defaults',()=>{
   assert.equal(routes.parse('').page,'workspace');
   assert.equal(routes.parse('',true).page,'home');
   assert.equal(routes.parse('#/analytics/bonsai').report,'recordings');
+  assert.equal(routes.parse('#/bench/new?app=meeting-page').setup,true);
+  assert.equal(routes.parse('#/bench/new',true).page,'missing');
+  assert.equal(routes.parse('#/bench/batch-hello').run,'batch-hello');
   assert.equal(routes.parse('#/models').tab,'models');
   for(const key of Object.keys(routes.settings))assert.equal(routes.parse('#/settings/'+key).tab,key);
   for(const key of Object.keys(routes.reports)){

@@ -1,6 +1,69 @@
 # Benchmarks
 
+## Pick a model for a browser project
+
+Open **Benchmarks → New benchmark** from the installed Docker or Edit only workspace.
+Choose a challenge, then its project type. The four original challenges
+retain their Docker contracts and strategies. Browser equivalents use
+the same Session loop with template-specific file tools and public examples.
+The meeting calculator also offers a Docker Python function, a complete
+HTML form and a WebAssembly text module.
+
+1. Start a fresh attempt with **File tools and checks**. Repeat with
+   **File tools, checks and Bash**. Keep the model, project type and time
+   limit fixed. Each trial has eight model turns and sixteen tool calls.
+   Browser projects also offer **Bash with browser Python and JS probes**.
+   This adds the editor's limited interpreter commands to the second
+   menu. It has a separate score column when used.
+2. Filter **Benchmark history** by recorded challenge. Compare the columns
+   for each model. A score links to a best attempt. Check the recording to
+   see whether the model actually called Bash.
+3. Download one or more browser projects, then open each JSON file in
+   [the browser editor](browser-projects.md). Downloads are independent
+   copies. Changes do not alter the original grade.
+
+Browser benchmark automation requires installed Chrome or Edge. Use
+`SPUD_CHROMIUM=msedge` to select Edge. The installed harness coordinates
+attempts and grades their outputs. Generated commands and code run inside
+the browser. The interactive browser editor instead runs its whole agent
+loop in the tab. Run `npm run test:applets` for a scripted local test with
+no paid requests.
+
+The private grader evaluates behavior on nine unseen cases. Browser reader
+bookmarks and kiosk posts are explicit state exchanged as data. Second Date
+uses input and output strings. The password generator checks character
+policy and variation. Passing does not establish cryptographic strength.
+Compare within one contract. A browser logic score and a CLI score cover
+different interfaces.
+
+## Inspecting generated forms
+
+Choose **Meeting calculator → Meeting form**. Compare file tools alone,
+layout inspection, and layout inspection with screenshots. The last option
+requires a model supporting both tools and images. Each inspection sends
+two pictures of the generated form to the selected provider. Image charges
+may apply. The recording retains text feedback and the attachment count.
+The functional score still covers nine private cases.
+
 ## Analytics
+
+Choose **Data** or a dataset name in the catalog before exploring reports.
+Each row summarizes coverage, provider, dates, conditions and recording
+availability. Sources and campaigns overlap. **All available results**
+deduplicates linked copies. **Published** is the historical benchmark series.
+New campaigns appear independently of that frozen series.
+
+Use **Condition** to hold the build and settings fixed. **Attempts** offers
+all observations, latest, or best by model, provider, task and grader.
+Choose **Model frontier → Plot** for individual attempts or model means.
+In **Combined frontier**, compare the number of complete models for each
+challenge set. An incomplete entry remains in the table. Zoom can move
+points outside the visible range. Across-condition comparisons may mix tool
+menus, budgets and grading versions.
+
+Enter a **Campaign** name on the benchmark form to group future attempts.
+Reusing a name groups the results. Archived browser trials have an unknown
+revision because the original files did not record it.
 
 Open **Analytics** in the main navigation. The page uses benchmark summaries, separate from project sessions. The published data contains the 130 replays plus ten [earlier Second Date grades](https://github.com/matthewdeanmartin/spudcode/blob/main/bench/results/spud-s6.md). The baseline pairs sprint 6 for Second Date with sprint 7 for Kiosk. The sprint 22 greeting and neutral variants used the same harness with different starter files.
 
@@ -14,7 +77,7 @@ Open **Analytics** in the main navigation. The page uses benchmark summaries, se
 
 ### Open a benchmark session
 
-Choose **Analytics → Recordings** and filter by challenge and model, or select an attempt under **Benchmarks**. Choose **Open in Session Viewer**. The installed app also finds local batches in the managed benchmark directory. A private recording can include the task, tool arguments, full replies, failed checks, starter files and final code. The Benchmark tab keeps the independent grade separate from the agent's stop reason. Use Timeline, Files and Failures to investigate, then download the offline miniwebsite or report. You can also open a raw batch JSON from Session Viewer. Public replays omit private data. Earlier runs with no recording show scores only.
+Choose a dataset in **Analytics**, then **Recordings**, and filter by challenge and model, or select an attempt under **Benchmarks**. Choose **View recording**. The installed app also finds local batches in the managed benchmark directory. A private recording can include the task, tool arguments, full replies, failed checks, starter files and final code. The Benchmark tab keeps the independent grade separate from the agent's stop reason. Use Timeline, Files and Failures to investigate, then download the interactive replay or report. For runnable submissions, filter **Recording detail** to **With final artifacts**. Choose **Open artifact** to try or export the saved submission without rerunning the model. You can also open a raw batch JSON from Session Viewer. Public replays omit private data. Earlier runs with no recording show scores only.
 
 ### Bonsai study
 
@@ -24,7 +87,7 @@ The total went from 10/36 to 9/36. Kiosk went from zero to nine and Password did
 
 ### Adding your runs
 
-In the installed app, run a benchmark and choose **Analytics → Refresh**. Use **Data** to switch between published results and your own results by provider. Once you have OpenRouter runs you can also compare those with the published series. Only summaries ever feed the charts. **Export data CSV** saves the entire selected data source, including attempts outside the current report filters. Local model identifiers may include machine paths. Review before sharing.
+In the installed app, run a benchmark and choose **Analytics → Refresh**. Use **Data** to switch between published results and your own results by provider. Once you have OpenRouter runs you can also compare those with the published series. Only summaries ever feed the charts. **Export data CSV** saves the selection after Condition and Attempts, including attempts outside the current chart filters. Local model identifiers may include machine paths. Review before sharing.
 
 New single benchmarks record a Git revision when available, UTC start time, provider, strategy, time limit, guidance and batching settings. The OpenRouter cohort script also writes summary files under the ignored `.smallcode/benchmarks/analytics/` directory. Historical replay data is bundled separately. Earlier personal summaries without build or provider metadata are labeled unknown. A Git revision identifies the committed checkout and cannot distinguish uncommitted edits.
 
@@ -70,7 +133,7 @@ Private traces, proposed edits, resulting files and scores stay under `~/.spudco
 
 [Model scores and timing](https://github.com/matthewdeanmartin/spudcode/blob/main/bench/results/spud-s23.md)
 
-In an installed template project, open **Settings → Guidance** to inspect and enable the short project instructions for subsequent turns. Switching projects resets this to the startup setting. Set `SPUD_TEACH=1` before launch to opt in by default. Session Projects have no project skill. Debugging and test-driven development guides load on demand via `use_skill`.
+In an installed template project, open the project name and choose **Instructions** to inspect and enable the short project instructions for subsequent turns. The project remembers your choice. Set `SPUD_TEACH=1` before launch to opt in by default. Session Projects have no project skill. Debugging and test-driven development guides load on demand via `use_skill`.
 
 For a repeatable OpenRouter test outside CI, run `node bench/router.js --template --teach --all` or add `--kiosk` before `--template`. This requires Docker and the existing provider configuration. Model requests incur charges.
 
@@ -82,7 +145,7 @@ The last 20 recordings use **TDD** with automatic skills disabled. Select **Reco
 
 ## Session evidence
 
-[Read the investigation into Kiosk's 25-point drop](./kiosk-review.md). To explore local runs select **Benchmark X-ray**. Use **Inspect a private benchmark trace** for a saved run JSON. No upload is required. Search for an error, filter by event type and expand the matching rows. Historical private runs may have only tool summaries. The public demo includes only filtered replays.
+[Read the investigation into Kiosk's 25-point drop](./kiosk-review.md). To explore local runs select **Benchmark X-ray**. Use **Import trace** for a saved run JSON. No upload is required. Search for an error, filter by event type and expand the matching rows. Historical private runs may have only tool summaries. The public demo includes only filtered replays.
 
 ## Comparing harness settings
 
@@ -100,7 +163,7 @@ The first comparison changes the three defaults together. To isolate a setting, 
 
 ## Command tools
 
-Open **Settings → Command tools** on the installed site or type `/shell` in the CLI. A selection lasts for this server or CLI process. New projects and background jobs inherit it. A project benchmark has a separate selector so you can compare the same challenge with different tools. The four shell benchmarks always use the assigned interpreter.
+Open **Settings → Harness** on the installed site or type `/shell` in the CLI. A selection lasts for this server or CLI process. New projects and background jobs inherit it. A project benchmark has a separate selector so you can compare the same challenge with different tools. The four shell benchmarks always use the assigned interpreter.
 
 | Selection or SPUD_SHELL value | Tool offered | Execution |
 |---|---|---|
@@ -146,15 +209,15 @@ Run all 60 from the installed checkout with `npm run bench:hunt`. Pick one menu 
 
 ## Tuning profiles
 
-In the installed app open **Settings → Models → New profile**. Save a combination of sampling and harness controls. Switch with **Active profile**. The next turn uses the selected settings in every connected tab, including new projects and detached jobs launched after the change. Jobs already running retain their settings. The local file `~/.spudcode/tuning.json` stores profiles and preferences. No provider credentials are saved in profiles. Startup defaults restore the launch settings.
+Use **Settings → Model tuning** for sampling and **Settings → Harness** for tools, hints, argument repair, periodic checks and batching. Choose **New profile** in either section. The two selections are independent. Older combined profiles remain available for benchmarks and you can copy either part into a new profile. Switch with **Active profile**. The next turn uses the selected settings in every connected tab, including new projects and detached jobs launched after the change. Jobs already running retain their settings. The local file `~/.spudcode/tuning.json` stores profiles and preferences. No provider credentials are saved in profiles. Startup defaults restore the launch settings.
 
 **Prefer for this family and size** automatically applies a profile when selecting another recognized model in that group. The ranges are below 4B, 4B through 8B, above 8B through 16B, and above 16B. Names without an explicit, unambiguous family and parameter count require manual selection. Version, provider, date and quantization do not select separate profiles. The model identifier is still recorded with each session.
 
-Leave sampling fields blank to use provider defaults. Temperature and top p go to both providers. Top k, min p and seed are local requests and server support varies. Profiles do not restart llama.cpp or control GPU allocation. A profile can change argument repair, hints, periodic test interval, batching, guidance and command offerings. The existing project strategy still controls TDD.
+Leave sampling fields blank to use provider defaults. Temperature and top p go to both providers. Top k, min p and seed are local requests and server support varies. Profiles do not restart llama.cpp or control GPU allocation. Choose a supported strategy under **Settings → Workflows**. Template guidance and additional instructions belong to the project.
 
 For Bash and Python together use the profile checkboxes or `/shell bash,python_c`. With `/shell tools` the command interpreters and direct file runner disappear. File tools and test gates remain. Tests still execute untrusted code in Docker. No menu is a host security boundary. Directory changes and temporary files last for a single invocation.
 
-On the benchmark form choose a saved profile explicitly. The default leaves the experiment independent of workspace settings. A hunt or ledger task always keeps its assigned tool menu. Application tasks inherit the selected profile's command tools. The CLI cohort keeps its reproducible defaults.
+On the benchmark form choose a provider and model independently of Workspace. For non-applet challenges you can select sampling and harness profiles separately. The default leaves the experiment independent of workspace settings. A hunt or ledger task always keeps its assigned tool menu. Application tasks inherit the selected profile's command tools. The CLI cohort keeps its reproducible defaults.
 
 ## Investigating an existing project
 

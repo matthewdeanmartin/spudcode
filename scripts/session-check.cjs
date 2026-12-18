@@ -23,6 +23,7 @@ async function main(){
     page.setDefaultTimeout(9000);
     const click=name=>page.getByRole('button',{name,exact:true}).click();
     await page.goto(app.url);
+    await click('Start temporary workspace');
     await click('Write a script to list files by size.');
     await click('Send task');
     await page.getByText(/Waiting for model ·/).waitFor();
@@ -104,7 +105,8 @@ async function main(){
     await page.getByLabel('Open session JSON').setInputFiles({name:'legacy.json',mimeType:'application/json',
       buffer:Buffer.from(JSON.stringify({events:rows,title:trap}))});
     await page.locator('.sessionViewer .verdict').getByText(/Failed/).waitFor();
-    const [mini]=await Promise.all([page.waitForEvent('download'),click('Download miniwebsite')]);
+    await click('Export session');
+    const [mini]=await Promise.all([page.waitForEvent('download'),click('Download interactive replay')]);
     const file=path.join(root,'session.site.html');
     await mini.saveAs(file);
     const local=await browser.newPage({offline:true});
@@ -126,7 +128,7 @@ async function main(){
     assert.match(await local.locator('table').first().innerText(),/write_file/);
     await local.close();
     assert.deepEqual(errors,[]);
-    console.log('Example, live model time, details, downloads, save, session links resume, viewer and offline miniwebsite passed.');
+    console.log('Example, live model time, details, downloads, save, session links resume, viewer and offline interactive replay passed.');
   }finally{app.close();await browser.close();fs.rmSync(root,{recursive:true,force:true})}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
