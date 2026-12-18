@@ -22,6 +22,7 @@
     "bench:hunt": "node bench/router.js --hunt --all",
     "bench:shells": "node bench/router.js --shells --all",
     "bench:challengers": "node bench/router.js --suite --template --challengers",
+    "bench:double-potato": "node bench/router.js --double-potato",
     "bench:milestones": "node bench/milestones.js",
     "bench:agent": "node bench/router.js --all",
     "test:integration": "node bench/router.js --all",

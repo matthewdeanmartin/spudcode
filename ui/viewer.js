@@ -1,4 +1,34 @@
 'use strict';
+// Shared with the Vue reports and embedded in the offline session viewer.
+function makeTableSort(){
+  const collator=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
+  function key(value){
+    if(value==null||typeof value==='number')return value;
+    const label=String(value).trim();
+    const s=label.split(' · ')[0].trim().replaceAll('−','-');
+    if(/^(?:|—|Unknown|Missing|No submission|Unavailable|Provider error)$/i.test(s))return null;
+    const time=/^(?:(\d+)m\s*)?([+-]?[\d.]+)\s*(ms|s)$/.exec(s);
+    if(time)return Number(time[1]||0)*60000+Number(time[2])*(time[3]==='ms'?1:1000);
+    const fraction=/^([\d.]+)\s*\/\s*([\d.]+)$/.exec(s);
+    if(fraction&&Number(fraction[2]))return fraction[1]/fraction[2];
+    const number=/^[$#]?([+-]?[\d,]+(?:\.\d+)?)(?:%|B| \*)?$/.exec(s);
+    return number?Number(number[1].replaceAll(',','')):label;
+  }
+  function order(rows,column,direction,read=x=>x){
+    const indices=rows.map((_,i)=>i);
+    if(!direction||column<0)return indices;
+    const keys=rows.map(row=>key(read(row[column])));
+    return indices.sort((i,j)=>{
+      const a=keys[i],b=keys[j];
+      if(a==null||b==null)return Number(a==null)-Number(b==null);
+      if(typeof a!==typeof b)return typeof a==='number'?-1:1;
+      return direction*(typeof a==='number'?a-b:collator.compare(a,b));
+    });
+  }
+  const next=(sort,i)=>({column:i,direction:i!==sort.column||!sort.direction?1:sort.direction===1?-1:0});
+  const state=(sort,i)=>sort.column===i&&sort.direction?(sort.direction===1?'ascending':'descending'):undefined;
+  return {order,next,state};
+}
 // The same DOM renderer runs inside Vue and in a portable, offline session website.
 // Treat every string in the transcript as text, including Markdown and filenames.
 function renderViewer(root,data,trace,initial={},navigate){
@@ -41,9 +71,24 @@ function renderViewer(root,data,trace,initial={},navigate){
     return plot;
   }
   function table(labels,rows){
-    const t=el('table','',el('thead','',el('tr','',...labels.map(x=>text('th',x)))));
+    const sorter=makeTableSort(),head=el('tr');
+    let sort={column:-1};
+    const t=el('table','sortable',el('thead','',head));
     const body=el('tbody');
-    for(const row of rows)body.append(el('tr','',...row.map(x=>text('td',x))));
+    const cells=rows.map(row=>el('tr','',...row.map(x=>text('td',x))));
+    labels.forEach((label,i)=>{
+      const button=text('button',label),th=el('th','',button);
+      th.scope='col';
+      button.type='button';
+      button.onclick=()=>{
+        sort=sorter.next(sort,i);
+        for(const col of head.children)col.removeAttribute('aria-sort');
+        if(sort.direction)th.setAttribute('aria-sort',sorter.state(sort,i));
+        body.replaceChildren(...sorter.order(rows,sort.column,sort.direction).map(j=>cells[j]));
+      };
+      head.append(th);
+    });
+    body.append(...cells);
     t.append(body);
     return el('div','scrollTable',t);
   }
@@ -292,7 +337,7 @@ function sessionSite(data){
     '</style></head><body><header><div><strong>🥔 SpudCode</strong> · Offline session viewer<br>Private copy including raw events, code and prompts. Review before sharing.</div></header>'+
     '<main><div id="viewer" class="sessionViewer"></div><noscript>Enable JavaScript to use the viewer or open the static HTML report.</noscript></main>'+
     '<script type="application/json" id="recording">'+recording+'</script>'+
-    '<script nonce="'+nonce+'">"use strict";\n'+analyse.toString()+'\nconst milestones=makeMilestones();\n'+factory.toString()+'\n'+renderViewer.toString()+
+    '<script nonce="'+nonce+'">"use strict";\n'+analyse.toString()+'\nconst milestones=makeMilestones();\n'+factory.toString()+'\n'+makeTableSort.toString()+'\n'+renderViewer.toString()+
     '\nrenderViewer(document.getElementById("viewer"),JSON.parse(document.getElementById("recording").textContent),makeSessionTrace());</script></body></html>';
 }
 if(typeof module!=='undefined')module.exports={sessionSite};

@@ -6,8 +6,25 @@ const {run}=require('./spud');
 const cohort=require('./results/capability-v1.json').map(r=>r.model);
 // Explicit opt-in keeps the historical ten-model --all comparison stable.
 const challengers=['amazon/nova-micro-v1','cohere/command-r7b-12-2024'];
+const medium=require('./double-potato.json');
+const doublePotato=[...medium.controls,...medium.models];
 const shellApps=Object.keys(require('./shells').definitions);
 const hunts=Object.keys(require('./hunt').definitions);
+function chooseModels(selection,args){
+  if(args.length===1){
+    if(args[0]==='--all')return [...cohort];
+    if(args[0]==='--challengers')return [...challengers];
+    if(args[0]==='--double-potato'){
+      // Stagger the three queues so the first requests go to different models.
+      const offset=selection==='shells'?7:selection==='hunt'?14:0;
+      return [...doublePotato.slice(offset),...doublePotato.slice(0,offset)];
+    }
+  }
+  const allowed=new Set([...cohort,...challengers,...doublePotato]);
+  if(!args.length||new Set(args).size!==args.length||args.some(id=>!allowed.has(id)))
+    throw Error('Choose --all, --challengers, --double-potato or explicit benchmark model IDs');
+  return [...args];
+}
 function schedule(selection,ids){
   const suite=selection==='hunt'||selection==='shells'||selection==='suite'||selection==='cli-pair';
   const apps=selection==='hunt'?hunts:selection==='shells'?shellApps:selection==='cli-pair'?['password','reader']:suite?['password','reader','dating','kiosk']:[selection];
@@ -17,6 +34,8 @@ function schedule(selection,ids){
 const {retryBusy}=require('./provider');
 async function main(args){
   if(disabled(process.env)){console.log('Skipped real-model benchmark in CI');return}
+  if(args.length===1&&args[0]==='--double-potato')
+    return Promise.all(['--suite','--shells','--hunt'].map(group=>main([group,'--template','--double-potato'])));
   const selection=['--hunt',...hunts.map(a=>'--'+a),'--shells',...shellApps.map(a=>'--'+a),'--suite','--cli-pair','--kiosk','--password','--reader','--dating'].includes(args[0])?args.shift().slice(2):'dating';
   if(args.includes('--teach')){process.env.SPUD_TEACH='1';args=args.filter(a=>a!=='--teach')}
   const paired=selection==='hunt'&&args.includes('--pair');
@@ -29,8 +48,7 @@ async function main(args){
   if(option)args=args.filter(a=>a!==option);
   const mode=args.includes('--tdd')?'tdd':args.includes('--template')?'template':'guided';
   args=args.filter(a=>a!=='--template'&&a!=='--tdd');
-  const ids=args.length===1&&args[0]==='--all'?[...cohort]:args.length===1&&args[0]==='--challengers'?[...challengers]:[...args];
-  if(new Set(ids).size!==ids.length||!ids.length||ids.some(id=>!cohort.includes(id)&&!challengers.includes(id)))throw Error('Choose --all, --challengers or explicit benchmark model IDs');
+  const ids=chooseModels(selection,args);
   const {key}=config();
   if(!key)throw Error('Missing OpenRouter key in ../.env');
   const base=path.resolve(__dirname,'../.smallcode/benchmarks');
@@ -68,7 +86,8 @@ async function main(args){
       }catch(e){console.error(app,id,'runner failed',e.name,Date.now()-start);process.exitCode=2}
     }
   }
-  await Promise.all(Array.from({length:paired?6:4},consume));
+  const wide=args.includes('--double-potato')&&['suite','hunt'].includes(selection);
+  await Promise.all(Array.from({length:paired||wide?6:4},consume));
 }
-module.exports={disabled,adapter,main,schedule,retryBusy};
+module.exports={disabled,adapter,main,schedule,chooseModels,retryBusy};
 if(require.main===module)main(process.argv.slice(2)).catch(e=>{console.error(e.message);process.exitCode=2});

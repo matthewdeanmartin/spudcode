@@ -1,5 +1,34 @@
 'use strict';
 const {h,createApp,ref,nextTick,onMounted,onUnmounted}=Vue;
+// Sort the full result set before applying any "Show more" limit. Keep VNodes
+// intact so links and chart selection still point to the original recording.
+function reportSortValue(cell){
+  if(Array.isArray(cell))return cell.map(reportSortValue).join(' ');
+  if(cell&&typeof cell==='object'){
+    if(Object.hasOwn(cell.props||{},'data-sort'))return cell.props['data-sort'];
+    return reportSortValue(cell.children);
+  }
+  return cell;
+}
+const ReportTable={props:['caption','headers','rows','limit'],setup(props){
+  const sort=ref({column:-1}),sorter=makeTableSort();
+  return ()=>{
+    const {caption,headers,rows,limit}=props;
+    const indices=sorter.order(rows,sort.value.column,sort.value.direction,reportSortValue);
+    return h('div',{class:'dataScroll',tabindex:0,role:'region','aria-label':caption||'Run statistics'},[
+      h('table',{class:'sortable'},[
+        caption?h('caption',caption):null,
+        h('thead',h('tr',headers.map((title,i)=>h('th',{scope:'col','aria-sort':sorter.state(sort.value,i)},
+          h('button',{type:'button',title:'Sort by '+title+' · ascending, descending, original order',
+            onClick:()=>sort.value=sorter.next(sort.value,i)},title))))),
+        h('tbody',indices.slice(0,limit).map(j=>h('tr',{key:j},rows[j].map((v,i)=>i?h('td',v):h('th',{scope:'row'},v)))))
+      ])
+    ]);
+  };
+}};
+function reportTable(caption,headers,rows,limit){
+  return h(ReportTable,{key:JSON.stringify([caption,headers]),caption,headers,rows,limit});
+}
 const demoSite=!!window.SpudDemo;
 const disconnected=ref(''),notice=ref('');
 let prefix,canLaunch=false;
@@ -46,7 +75,7 @@ const pages={},route=ref(''),about=ref({licenses:{}});
 const destination=Vue.shallowRef(routes.parse(location.hash,demoSite));
 const go=(name,query)=>{location.hash=routes.format(name,query)};
 const routeParams=()=>routes.parse(location.hash,demoSite).params;
-function rememberFilters(fields){
+function rememberFilters(fields,keep=[]){
   const params=routeParams(),defaults=Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.value]));
   for(const [k,f] of Object.entries(fields)){
     if(Object.hasOwn(params,k))f.value=typeof f.value==='boolean'?params[k]==='true':params[k];
@@ -56,7 +85,7 @@ function rememberFilters(fields){
     if(destination.value.key!==current.key)return;
     const q={...current.params};
     for(const [k,f] of Object.entries(fields)){
-      if(f.value===defaults[k]||typeof f.value==='string'&&(f.value.includes('\\')||f.value.startsWith('/')||/^[a-z]:/i.test(f.value)))delete q[k];
+      if(f.value===defaults[k]&&!keep.includes(k)||typeof f.value==='string'&&(f.value.includes('\\')||f.value.startsWith('/')||/^[a-z]:/i.test(f.value)))delete q[k];
       else q[k]=f.value;
     }
     history.replaceState(null,'',routes.format(current.path,q));

@@ -490,8 +490,8 @@ if(typeof window!=='undefined')window.replay={props:['run','peer'],setup(props){
       r.status==='recorded'?h('p',{class:'storageNote'},r.recording?'Compact playback. Open Session Viewer above for the private recording.':'Real OpenRouter run · '+(r.tag||(r.mode==='baseline'?'spud-s7':'spud-s9'))+'. Tool names and timing retained. Source, prompts and raw output omitted.'):null,
       h('section',[h('h3','Run statistics'),
         b?h('p','Compared with '+props.peer.model+' · '+props.peer.mode):null,
-        h('table',[h('thead',h('tr',['Metric','Selected',...(b?['Other']:[])].map(t=>h('th',t)))),
-          h('tbody',['Score','Tool calls','Failed tools','Rejected patches','Edits','Recovery events','Last edit','Output tokens','Output tokens/s incl. tools'].map((t,j)=>h('tr',[h('td',t),h('td',a[j]),b?h('td',b[j]):null])))])
+        reportTable('', ['Metric','Selected',...(b?['Other']:[])],
+          ['Score','Tool calls','Failed tools','Rejected patches','Edits','Recovery events','Last edit','Output tokens','Output tokens/s incl. tools'].map((t,j)=>[t,a[j],...(b?[b[j]]:[])]))
       ]),
       r.restored?h('p','The harness restored an earlier checked revision. The last edit may differ from the graded files.'):null,
       r.tag&&!r.testChanged?h('p',{class:'progress'},'The starter test file was unchanged.'):null,

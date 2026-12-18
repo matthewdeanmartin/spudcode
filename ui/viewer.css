@@ -30,6 +30,13 @@
 .sessionViewer .filters{justify-content:space-between}
 .sessionViewer .filters input{width:24rem}
 .sessionViewer .scrollTable{overflow:auto}
+.sortable thead th button{border:none;background:transparent;color:inherit;text-align:inherit;font:inherit;width:100%;cursor:pointer;padding:.25rem 0;line-height:1.25}
+.sortable thead th button::after{content:"\00a0↕";opacity:.72}
+.sortable thead th[aria-sort=ascending] button::after{content:"\00a0↑";opacity:1}
+.sortable thead th[aria-sort=descending] button::after{content:"\00a0↓";opacity:1}
+.sortable thead th button:hover{text-decoration:underline;text-underline-offset:.2em}
+.sortable thead th button:focus-visible{outline:3px solid #00bde3;outline-offset:2px}
+.sortable thead th[aria-sort]{box-shadow:inset 0 -4px #00bde3}
 .sessionViewer table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .sessionViewer td,.sessionViewer th{padding:.6rem;border:1px solid #a9aeb1;text-align:left;overflow-wrap:normal}
 .sessionViewer th{background:#f0f0f0}

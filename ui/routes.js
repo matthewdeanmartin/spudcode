@@ -1,7 +1,7 @@
 'use strict';
 // Fragments only. No routing input becomes an API path or a filesystem path.
 const routes=(()=>{
-  const reports={trends:'Harness trends',frontier:'Model frontier',compare:'Compare runs','cross-tabs':'Cross-tabs',scores:'Challenge scores',recordings:'Recordings',tools:'Tool outcomes',shells:'Shell benchmarks',hunt:'Scavenger hunt',milestones:'Milestones'};
+  const reports={trends:'Harness trends',frontier:'Model frontier',combined:'Combined frontier',memory:'Hardware fit',gains:'Harness gains',reliability:'Reliability',capabilities:'Capability waterfall',finish:'Solution timing',compare:'Compare runs','cross-tabs':'Cross-tabs',scores:'Challenge scores',recordings:'Recordings',tools:'Tool outcomes',shells:'Shell benchmarks',hunt:'Scavenger hunt',milestones:'Milestones'};
   const settings={models:'Models',commands:'Command tools',guidance:'Guidance',playback:'Playback',privacy:'Privacy'};
   const views={overview:'Overview',map:'Run map',timeline:'Timeline',failures:'Failures',files:'Files',statistics:'Statistics',raw:'Raw events',transcript:'Transcript',benchmark:'Benchmark',code:'Final code',investigation:'Investigation files'};
   const integer=s=>/^[1-9]\d*$/.test(s)&&Number.isSafeInteger(Number(s));

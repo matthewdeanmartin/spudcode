@@ -1,6 +1,7 @@
 # Generated benchmark output — not committed
 *.json
 !results/*.json
+!double-potato.json
 
 # Old stress test scripts (kept locally, not shipped)
 stress_test*.js

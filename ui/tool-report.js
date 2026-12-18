@@ -41,10 +41,7 @@ const ToolReport={setup(){
     }},items.map(([k,v])=>h('option',{value:k},v)))]);
   }
   const pairs=xs=>xs.map(k=>[k,k]);
-  const table=(caption,headers,body)=>h('div',{class:'dataScroll',tabindex:0,role:'region','aria-label':caption},[
-    h('table',[h('caption',caption),h('thead',h('tr',headers.map(s=>h('th',{scope:'col'},s)))),
-      h('tbody',body.map(row=>h('tr',row.map((value,i)=>i?h('td',value):h('th',{scope:'row'},value)))))])
-  ]);
+  const table=reportTable;
   const note=s=>h('p',{class:'reportNote'},s);
   const short=m=>m.split('/').at(-1);
   return ()=>{
@@ -81,8 +78,8 @@ const ToolReport={setup(){
         asserted.filter(c=>c.expectation==='failed').length+' failed · '+asserted.filter(c=>c.expectation==='inconclusive').length+' inconclusive'):null,
       batches.length?table('Busiest runs across tools · challenge and model filters · missing counts shown as —',
         ['Recording','Requested','Dispatched','Reused','Rejected','Skipped','Largest batch'],
-        batches.slice(0,5).map(r=>[h('a',{href:'#/viewer/bench/'+r.id},short(r.model)+' · '+challenge(r.app)),
-          ...['requested','dispatched','reused','rejected','skipped','largest'].map(k=>String(r.activity[k]??'—'))])):null,
+        batches.map(r=>[h('a',{href:'#/viewer/bench/'+r.id},short(r.model)+' · '+challenge(r.app)),
+          ...['requested','dispatched','reused','rejected','skipped','largest'].map(k=>String(r.activity[k]??'—'))]),5):null,
       note(shell?'Ordinary Bash calls report exit status. Shell benchmarks also require the sample to match. A failing test can be useful and a zero exit can hide an earlier error. Each run may contribute many calls.':
         'The tool reports its own outcome. A rejected edit or failing test can still give the model useful feedback.'),
       shell&&!demoSite?note('Command families estimate the first recognized launcher, with priority for npm and npx in compound commands. '+clipped+' calls have only a command prefix. A dash means no observations.'):null,
@@ -98,8 +95,8 @@ const ToolReport={setup(){
         note('Each call gets at most one diagnostic label from its output. Check the transcript for intent and context.'),
         field('Diagnostic',issue,[['all','All calls'],...issues.map(([k,n])=>[k,k+' ('+n+')'])],'Failures and warnings'),
         examples.length?table('Matching calls · '+examples.length,['Model','Challenge','Run score','Diagnostic','Recording'],
-          examples.slice(0,limit.value).map(c=>[short(c.run.model),challenge(c.run.app),scoreText(c.run),c.issue||(c.ok?'OK':'Unspecified'),
-            h('a',{href:'#/viewer/'+(demoSite?'replay':'bench')+'/'+encodeURIComponent(c.run.id)+'/event/'+c.seq},'Event #'+c.seq)])):note('No matches. Select All calls to see successful calls.'),
+          examples.map(c=>[short(c.run.model),challenge(c.run.app),scoreText(c.run),c.issue||(c.ok?'OK':'Unspecified'),
+            h('a',{href:'#/viewer/'+(demoSite?'replay':'bench')+'/'+encodeURIComponent(c.run.id)+'/event/'+c.seq},'Event #'+c.seq)]),limit.value):note('No matches. Select All calls to see successful calls.'),
         examples.length>limit.value?button('Show more',()=>limit.value+=30,false,'usa-button--outline'):null
       ]):null
     ]);

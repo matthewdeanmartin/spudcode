@@ -4,6 +4,20 @@ const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
 const {adapter}=require('../bench/router');
 
+test('double potato schedules two controls and twenty candidates once per challenge',()=>{
+  const {schedule,chooseModels}=require('../bench/router');
+  const {controls,models}=require('../bench/double-potato.json');
+  assert.deepEqual(controls,['anthropic/claude-haiku-5.5','openai/gpt-6-luna']);
+  assert.equal(models.length,20);
+  const jobs=['suite','shells','hunt'].flatMap(group=>schedule(group,chooseModels(group,['--double-potato'])).queue);
+  assert.equal(jobs.length,308);
+  assert.equal(new Set(jobs.map(j=>j.id+' '+j.app)).size,308);
+  for(const id of [...controls,...models])assert.equal(jobs.filter(j=>j.id===id).length,14);
+  assert.equal(chooseModels('suite',['--all']).length,10);
+  assert.throws(()=>chooseModels('suite',[models[0],models[0]]));
+  assert.throws(()=>chooseModels('suite',['--double-potato','--all']));
+});
+
 test('real model entry points skip CI before looking for config',()=>{
   for(const [file,flag] of [['bench/router.js','CI'],['test/e2e_smoke.js','GITHUB_ACTIONS']]){
     const env={...process.env,[flag]:'true'};
