@@ -188,6 +188,11 @@ function _safeParseAny(text) {
 function _normalize(parsed, knownNames) {
   if (!parsed) return [];
   const items = Array.isArray(parsed) ? parsed : [parsed];
+  // Never turn echoed schemas into calls, or salvage part of a flat project
+  // batch that failed validation in the session.
+  if (items.some(item => typeof item?.function === 'string' ||
+      item?.function?.parameters != null ||
+      (item?.name && item.parameters?.type === 'object' && item.parameters.properties))) return [];
   const out = [];
   for (const item of items) {
     if (!item || typeof item !== 'object') continue;

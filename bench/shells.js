@@ -95,7 +95,7 @@ async function run(model,sink,app,options){
   });
   allowed.push('submit');
   schemas.push(schema('submit','Check and submit raw '+engines[engine]+' code. Replaces the prior submission even on sample mismatch.',['command']));
-  const challenge={project:tools.project,worker:tools.worker,image:tools.image,stack,shell:engine,schemas,
+  const challenge={project:tools.project,worker:tools.worker,image:tools.image,stack,shell:engine,submissionEngine:engine,schemas,
     missing:'Nothing submitted. Call submit with your reusable code in command. Omit fixture setup.',
     brief:brief([engine]).replace('Use file tools to save edits. ','')+'Each public check supplies a fresh ledger.tsv.',
     async execute(name,args,signal){

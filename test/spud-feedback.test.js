@@ -108,6 +108,36 @@ test('public turn evidence is allowlisted and attached to the usage row',()=>{
 });
 
 const fence=body=>'```tool_code\n'+body+'\n```';
+test('required deliverables accept complete fenced batches and reject definitions and mixed batches',async()=>{
+  const {projectCalls}=require('../src/spud/arguments');
+  const {extractFromMessage}=require('../src/tools/tool_call_extractor');
+  const {schemas}=await toolbox({mode:'workspace'});
+  const write={function:'write_file',path:'a.py',content:'hello'};
+  const json=items=>fence(JSON.stringify(items)).replace('tool_code','json');
+  for(const tag of ['python','json','']){
+    const content=json([write]).replace('json',tag);
+    assert.equal(projectCalls(content,schemas),undefined);
+    assert.equal(projectCalls(content,schemas,{expected:true})[0].function.name,'write_file');
+  }
+  for(const content of [json(schemas),json([write,{name:'list_files',arguments:{}}]),
+    'Example '+json([write]),json([write]).replace('"hello"','"hi","content":"hello"')]){
+    assert.equal(projectCalls(content,schemas,{expected:true}),undefined);
+    assert.equal(extractFromMessage({content},schemas).patched,false);
+  }
+});
+test('shell recovery reads one literal command only for the assigned benchmark',()=>{
+  const {projectCalls}=require('../src/spud/arguments');
+  const schemas=['submit','bash','python'].map(name=>require('../src/spud/tools').schema(name,'',['command']));
+  const read=(body,opts={expected:true,engine:'bash'})=>projectCalls(fence(body),schemas,opts);
+  const valid="[submit(command='awk \\'{print \"\\n\"}\\' ledger.tsv')]";
+  assert.equal(JSON.parse(read(valid)[0].function.arguments).command,"awk '{print \"\\n\"}' ledger.tsv");
+  assert.equal(read(valid,{expected:true}),undefined);
+  assert.equal(read(valid,{engine:'bash'}),undefined);
+  assert.equal(read('[bash(command="pwd")]')[0].function.name,'bash');
+  for(const body of ['[python(command="pwd")]','[submit(command=run())]','[submit(command="a"+"b")]',
+    '[submit(command="")]','[submit(command="a"),submit(command="b")]',valid+' Finished.'])
+    assert.equal(read(body),undefined);
+});
 test('tool_code recovery requires a standalone complete batch and offered schemas',async()=>{
   const {projectCalls}=require('../src/spud/arguments');
   const {schemas}=await toolbox({mode:'workspace'});

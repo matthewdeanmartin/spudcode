@@ -140,23 +140,40 @@ function prepare(raw,tool,tools,loose=true){
     throw invalid('Choose one gate per call ('+choices.join(', ')+'). Example: {"gate":"stability","repeat":3}','gate','invalid');
   return {args,notes};
 }
-// Some providers serialize an entire batch as a tool_code envelope. Accept
-// only explicit project operations with complete schema-valid arguments.
-// The ordinary tool loop still enforces permissions, budgets and batch order.
-function projectCalls(content,schemas){
-  const match=typeof content==='string'&&/^[ \t]*```tool_code\s*\r?\n([\s\S]*?)\r?\n```\s*$/.exec(content.trim());
-  if(!match)return;
+// A shell benchmark can receive [submit(command='...')] instead of a native
+// call. Read exactly one literal, preserving inner shell escapes such as \n.
+function literalCommand(body,engine){
+  const head=/^\[\s*(\w+)\s*\(\s*command\s*=\s*(['"])/.exec(body);
+  if(!head||![engine,'submit'].includes(head[1]))return;
+  const quote=head[2];
+  let command='';
+  for(let i=head[0].length;i<body.length;i++){
+    if(body[i]===quote){
+      if(!/^\s*\)\s*\]$/.test(body.slice(i+1))||!command.trim())return;
+      return [{function:head[1],command}];
+    }
+    if(body[i]==='\\'&&[quote,'\\'].includes(body[i+1]))i++;
+    command+=body[i];
+  }
+}
+// Require a complete envelope. Accept mislabeled fences only for tasks
+// requiring a saved deliverable. Normal dispatch still enforces tool limits.
+function projectCalls(content,schemas,{expected=false,engine}={}){
+  const match=typeof content==='string'&&/^```(tool_code|json|python)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i.exec(content.trim());
+  if(!match||(!expected&&match[1]?.toLowerCase()!=='tool_code'))return;
+  const body=match[2].trim();
+  if(body.includes('```'))return;
   try{
-    const items=JSON.parse(match[1]);
+    const literal=expected&&engine&&literalCommand(body,engine);
+    const items=literal||objectJSON(body);
     if(!Array.isArray(items)||!items.length)return;
-    // Count JSON keys outside strings before accepting the parsed values.
-    // JSON.parse otherwise silently drops duplicate keys.
-    const keyCount=s=>Array.from(s.matchAll(/"(?:[^"\\]|\\.)*"(\s*:)?/g)).filter(m=>m[1]).length;
-    if(keyCount(match[1])!==keyCount(JSON.stringify(items)))return;
     const calls=[];
     for(const item of items){
       const {function:name,...fields}=item;
-      if(!['write_file','patch','run_tests','run_gate','read_file','list_files'].includes(name))return;
+      if(typeof name!=='string')return;
+      const allowed=engine&&expected?[engine,'submit','read_file','list_files']:
+        ['write_file','patch','run_tests','run_gate','read_file','list_files'];
+      if(!allowed.includes(name))return;
       const schema=schemas.find(s=>s.function.name===name)?.function;
       if(!schema?.parameters)return;
       const args=Object.hasOwn(fields,'parameters')&&Object.keys(fields).length===1?fields.parameters:fields;

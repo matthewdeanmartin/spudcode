@@ -32,7 +32,7 @@ function benchmarkSnapshot(r){
   const summary=[title,r.mode,r.shell,r.stopReason,duration(r.elapsedMs),r.rubric||"v1",note].filter(Boolean).join(' · ');
   const files=r.files??(r.details?.source?{'game.py':r.details.source}:{});
   const blocks=[['Run',summary],['Specification',r.prompt],['Grader diagnostic',r.details?.diagnostic||r.details?.failure]];
-  if(r.mode==='hunt'&&r.originalScore!==undefined)blocks.push(['Grading versions','Recorded '+r.originalScore+'/9 · corrected '+r.score+'/9. The original parser lost the leading dot in relative paths.']);
+  if(r.mode==='hunt'&&r.originalScore!==undefined)blocks.push(['Grading versions','Recorded '+r.originalScore+'/9 · corrected '+r.score+'/9. The current grader normalizes relative paths and counts identical references once per answer.']);
   for(const c of checks){
     blocks.push([(c.passed?'PASS':'FAIL')+' · '+c.name,
       ['input','expected','actual','error','diagnostic'].filter(k=>c[k]!=null).map(k=>k+'\n'+c[k]).join('\n')||'Only the check result was recorded.']);

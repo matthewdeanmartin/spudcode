@@ -68,7 +68,7 @@ function grade(questions,answer){
     if(!m)continue;
     const refs=[...m[2].matchAll(/(?:^|[\s,(])(?:\.\/|\/tmp\/project\/)?([\w./-]+\.[a-z]+):(?:L)?(\d+)\b/gi)].map(v=>v[1]+':'+Number(v[2]));
     const n=Number(m[1]);
-    lines.set(n,lines.has(n)?[]:refs);
+    lines.set(n,lines.has(n)?[]:[...new Set(refs)]);
   }
   const checks=questions.map(({text,expected},i)=>{
     const got=lines.get(i+1)||[];
@@ -89,15 +89,18 @@ function menu(schemas,model,variant){
   }
   return variant==='b'?order.reverse():order;
 }
-// Re-evaluate archived dotted paths without modifying the original recording.
+// Re-evaluate archived references without modifying the original recording.
 function corrected(run){
   if(run.mode!=='hunt'||!/^hunt-v1-[ab]$/.test(run.rubric)||run.stopReason==='error'||
       run.stopReason==='truncated'||!run.events?.length||run.originalScore!==undefined)return run;
   const text=run.events.findLast(e=>e.kind==='answer')?.text;
-  if(!text?.includes('./'))return run;
+  if(!text)return run;
   const details=grade(fixture(run.rubric.at(-1)).questions,text);
-  if(JSON.stringify(details.checks)===JSON.stringify(run.details?.checks))return run;
-  return {...run,details,originalScore:run.score,score:details.checks.filter(c=>c.passed).length};
+  const score=details.checks.filter(c=>c.passed).length;
+  if(score===run.score||!Number.isInteger(run.score))return run;
+  const revised={...run,details,originalScore:run.score,score};
+  if(run.hunt)revised.hunt=require('../src/spud/hunt-metrics').evidence(revised);
+  return revised;
 }
 async function run(model,sink,app,options){
   const shell=definitions[app],variant=options.variant??'a';

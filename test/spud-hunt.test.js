@@ -18,6 +18,7 @@ test('matched exploration rotated over six menus and two deterministic layouts',
     assert.equal(score(solution(fixture(v==='a'?'b':'a').questions)),0);
     assert.equal(score(answer+'\n1. lib/old.py:4'),8);
     assert.equal(score('4. '+questions[3].expected[0]),0);
+    assert.equal(score('4. '+Array(2).fill(questions[3].expected[0]).join(' ')),0);
     assert.equal(score('4. '+[...questions[3].expected].reverse().join(', ')),1);
     assert.equal(score('1. lib/old.py:4 '+questions[0].expected[0]),0);
     assert.equal(score(''),0);
@@ -83,6 +84,19 @@ test('offline hunt data includes numeric counters and controlled labels only',()
   }
 });
 
+test('repeated citations count once per answer and archived grades retain the recorded score',()=>{
+  const {corrected}=require('../bench/hunt');
+  const {questions}=fixture();
+  const first=questions[0].expected[0];
+  const text=solution(questions).replace(first,first+' ('+first.replace(':',':L')+')');
+  const prior={mode:'hunt',rubric:'hunt-v1-a',score:8,events:[{kind:'answer',text}]};
+  const fixed=corrected(prior);
+  assert.equal(fixed.score,9);
+  assert.equal(fixed.originalScore,8);
+  assert.equal(corrected(fixed),fixed);
+  assert.equal(prior.score,8);
+  assert.equal(grade(questions,'1. '+first+' ./'+first+' bad.py:4').checks[0].passed,false);
+});
 test('number punctuation never absorbs the dot of a project-relative reference',()=>{
   const {questions}=fixture();
   for(const start of ['1. ./','1 ./','1) ./','1: ./','1. /tmp/project/','1. '])

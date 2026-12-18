@@ -198,7 +198,7 @@ class Session {
           return end('answered',msg.content);
         }
         if(!msg.tool_calls?.length&&this.tuning.repair&&!study&&(this.required||flow)){
-          const recovered=projectCalls(msg.content,schemas);
+          const recovered=projectCalls(msg.content,schemas,{expected:!!this.required,engine:this.tools.submissionEngine});
           if(recovered){msg.tool_calls=recovered;msg.content=''}
         }
         if(names.length&&!msg.tool_calls?.length)extractFromMessage(msg,schemas);
