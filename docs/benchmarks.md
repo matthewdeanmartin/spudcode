@@ -1,5 +1,7 @@
 # Benchmarks
 
+[Design your own evaluation](./author-benchmarks.md) or [compare local tool menus](./advanced.md).
+
 ## Pick a model for a browser project
 
 Open **Benchmarks → New benchmark** from the installed Docker or Edit only workspace.

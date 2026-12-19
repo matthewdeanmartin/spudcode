@@ -1,5 +1,7 @@
 # Install SpudCode
 
+**Disconnected computer?** Start with [air-gapped installation](./offline.md) before running any package commands.
+
 Want to try the interface first? [Open the public demo](https://matthewdeanmartin.github.io/spudcode/) and choose **Try a file review**. Eliza simulates a conversation. The demo keeps samples in the current browser and includes recorded benchmarks. Install SpudCode to connect your own model, run code or create private benchmarks.
 
 ## Start with a browser project

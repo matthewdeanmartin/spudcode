@@ -1,5 +1,7 @@
 # Getting started
 
+Already installed? Open **Projects → New project** and [try the interactive form](./install.md#start-with-a-browser-project).
+
 [Open the public demo](https://matthewdeanmartin.github.io/spudcode/) for a practice run with no account, model or Docker. Choose **Try a file review → Open sample** to practice with Eliza. Try a file review or a reversible practice comment. No project code executes. The demo runs entirely in the browser using bundled data and Eliza.
 
 [Install SpudCode and try your first project](./install.md) · [Browse the video walkthroughs](./tour.md)

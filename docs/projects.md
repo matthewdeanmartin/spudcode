@@ -1,5 +1,7 @@
 # Projects and checks
 
+[Author a function with runnable examples](./author-projects.md) or [review how projects and sessions share files](./help-projects.md).
+
 A fresh installed workspace opens **Projects**. Choose **New project**, open a saved project, or select **Start temporary workspace** to begin without naming anything. The **Workspace** tab also takes you directly to the current session. You can also use the terminal chooser. Run `npm run templates` for the template IDs. Each template has a small file layout and a fixed check command. The simpler `--starter --stack python` option seeds files without the full template workflow.
 
 | Project | Verification |
