@@ -20,20 +20,26 @@ export default defineConfig(async()=>{
   }
   return {
     title:'SpudCode handbook',
+    titleTemplate:':title | SpudCode '+require('../../package.json').version,
     description:'Install, use and extend SpudCode.',
     base,appearance:false,
+    markdown:{theme:'github-light-high-contrast',config(md){
+      // The local search index reads Markdown directly, before Vite transforms.
+      md.core.ruler.before('normalize','quick-help',state=>{
+        const page=state.env.relativePath?.replace(/\.md$/,'')
+        if(Object.hasOwn(articles,page))state.src=state.src.replace('<!-- quick-help -->',articles[page])
+      })
+    }},
     srcExclude:['next/**','node_modules/**'],
     vite:{plugins:[{
       name:'spud-handbook',enforce:'pre',
       transform(source,id){
         if(id.endsWith('/tour.md'))return source.replaceAll('href="./public/media/', 'href="'+base+'media/').replaceAll('./public/media/','/media/')
-        const page=id.split('/').pop().replace(/\.md$/,'')
-        if(Object.hasOwn(articles,page))return source.replace('<!-- quick-help -->',articles[page])
       }
     }]},
     themeConfig:{
       nav:[{text:installed?'Back to SpudCode':'Interactive demo',link:installed?'/../#/help':'/../',target:'_self'}],
-      sidebar,search:{provider:'local'}
+      sidebar,search:{provider:'local',options:{translations:{button:{buttonText:'Search handbook',buttonAriaLabel:'Search handbook'}}}}
     }
   }
 })

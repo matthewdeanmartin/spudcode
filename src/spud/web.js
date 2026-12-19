@@ -119,6 +119,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
     const json=(status,body)=>res.writeHead(status,{'Content-Type':'application/json'}).end(JSON.stringify(body));
     try{
       if(req.headers.host!==new URL(origin).host || (req.headers.origin && req.headers.origin!==origin))return json(403,{error:'Invalid origin'});
+      if(req.method==='GET'&&req.url.startsWith('/docs/'))return require('./handbook').serve(req,res);
       if(req.method==='GET'&&req.url==='/session.js')return res.writeHead(200,{'Content-Type':'text/javascript'}).end(bundle);
       if(req.method==='GET'&&assets.has(req.url)){
         const [file,type]=assets.get(req.url);

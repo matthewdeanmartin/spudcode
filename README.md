@@ -4,6 +4,8 @@
 
 Pick a template and describe one change. For a Flask app, the model starts with an app factory, a test client and a known pytest command. It chooses how to inspect, edit and test. SpudCode checks the result, feeds failures back and keeps a revision you can restore.
 
+**Offline handbook** — Open **Help → Search all guides** in the app, or run `node scripts/handbook.cjs` from the checkout with Node.js alone. For an isolated computer, start with [air-gapped installation](docs/offline.md).
+
 [Try the browser demo](https://matthewdeanmartin.github.io/spudcode/) · [Watch the web and terminal tours](https://matthewdeanmartin.github.io/spudcode/docs/tour.html) · [Installation](docs/install.md) · [Read the guide](docs/index.md)
 
 [![A tip calculator built by Granite in SpudCode](docs/public/media/tip.png)](https://matthewdeanmartin.github.io/spudcode/docs/tour.html)

@@ -3,7 +3,7 @@
 @font-face{font-family:"Source Sans Pro Web";src:url('../../../ui/vendor/uswds/sourcesanspro-regular-webfont.woff2') format('woff2');font-display:swap}
 @font-face{font-family:"Source Sans Pro Web";src:url('../../../ui/vendor/uswds/sourcesanspro-bold-webfont.woff2') format('woff2');font-weight:600 900;font-display:swap}
 @font-face{font-family:"Merriweather Web";src:url('../../../ui/vendor/uswds/Latin-Merriweather-Bold.woff2') format('woff2');font-weight:600 900;font-display:swap}
-:root{
+html:root{
   --vp-font-family-base:var(--font-ui);
   --vp-font-family-mono:var(--font-code);
   --vp-c-brand-1:var(--primary);
@@ -22,6 +22,8 @@
 }
 .VPNavBar .title.title{font:700 1.1rem var(--font-heading)}
 .VPNavBar .VPNavBarMenuLink:hover{text-decoration:underline}
+.VPNavBar .DocSearch-Button .DocSearch-Button-Keys{display:none}
+.vp-doc div[class*="language-"]>span.lang{color:var(--muted)}
 .VPNavBar .VPHamburger span{background-color:white}
 .VPNavBar .DocSearch-Button,.VPNavBar .DocSearch-Button:hover{background:white;color:var(--ink);--vp-c-text-1:var(--ink)}
 .VPSidebar .VPSidebarItem .text{font-size:1rem;line-height:1.35}
@@ -29,6 +31,7 @@
 .VPSidebar .is-link>.item{padding:.15rem .65rem;border-left:4px solid var(--line)}
 .VPSidebar .is-link.is-active>.item{border-color:var(--primary);background:var(--info)}
 .VPSidebar .is-active>.item .text{font-weight:bold}
+.vp-doc h1,.vp-doc h2,.vp-doc h3{font-weight:700}
 .vp-doc{font-size:1.125rem;overflow-wrap:anywhere}
 .vp-doc :is(h1,h2,h3){font-family:var(--font-heading);color:var(--navy);letter-spacing:normal;line-height:1.35}
 .vp-doc h1+p{font-size:1.3rem;line-height:1.45}

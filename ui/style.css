@@ -448,6 +448,7 @@ main.wrap.helpGuide{width:100%;grid-template-columns:15rem minmax(0,49rem);gap:c
 :is(.helpGuide,.preferences) nav a{font-weight:400;line-height:1.35;padding:.7rem .75rem;border:0;border-left:4px solid var(--line)}
 :is(.helpGuide,.preferences) nav a:hover{background:var(--subtle)}
 :is(.helpGuide,.preferences) nav a[aria-current]{font-weight:bold;border-color:var(--primary);background:var(--info)}
+@media(min-width:56.01rem){.helpGuide nav{max-height:calc(100vh - 2rem);overflow:auto}}
 .helpGuide h1{margin-bottom:1rem;outline:none}
 .helpGuide h2{color:var(--navy);margin:1.75rem 0 .65rem}
 .helpGuide article{overflow-wrap:anywhere}
