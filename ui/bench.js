@@ -230,7 +230,7 @@ pages.bench={setup(){
   function setupPage(){
     const missing=applet()&&applet().target!=='docker'&&context.value.extras?.bench===false;
     return h('main',{id:'main',tabindex:-1,class:'wrap panel benchSetup'},[
-      h('div',{class:'benchHeading'},[h('h1','New benchmark'),link('bench','Benchmark history')]),
+      h('div',{class:'benchHeading'},[h('h1','New benchmark'),link('bench','Benchmark history'),h('a',{href:'./docs/author-benchmarks.html'},'How to design and grade a benchmark')]),
       feedback(error.value),
       h('section',{class:'chooser'},[
         context.value.provider?h(ProviderPicker,{state:context.value,mode:'benchmark',onChoice:v=>connection.value=v}):null,

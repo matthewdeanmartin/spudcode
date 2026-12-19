@@ -1,0 +1,55 @@
+@import '../../../ui/tokens.css';
+
+@font-face{font-family:"Source Sans Pro Web";src:url('../../../ui/vendor/uswds/sourcesanspro-regular-webfont.woff2') format('woff2');font-display:swap}
+@font-face{font-family:"Source Sans Pro Web";src:url('../../../ui/vendor/uswds/sourcesanspro-bold-webfont.woff2') format('woff2');font-weight:600 900;font-display:swap}
+@font-face{font-family:"Merriweather Web";src:url('../../../ui/vendor/uswds/Latin-Merriweather-Bold.woff2') format('woff2');font-weight:600 900;font-display:swap}
+:root{
+  --vp-font-family-base:var(--font-ui);
+  --vp-font-family-mono:var(--font-code);
+  --vp-c-brand-1:var(--primary);
+  --vp-c-brand-2:#1a4480;
+  --vp-c-brand-3:var(--primary);
+  --vp-c-text-1:var(--ink);
+  --vp-c-text-2:var(--muted);
+  --vp-sidebar-bg-color:var(--panel);
+  --vp-c-divider:var(--line);
+  --vp-c-bg-soft:var(--panel);
+  --vp-c-tip-1:var(--navy);
+  --vp-c-tip-soft:var(--info);
+}
+.VPNavBar.VPNavBar, .VPNavBar .content-body.content-body,.VPNavBar .title.title{
+  background:var(--navy)!important;color:white;--vp-c-text-1:white;--vp-c-brand-1:white;
+}
+.VPNavBar .title.title{font:700 1.1rem var(--font-heading)}
+.VPNavBar .VPNavBarMenuLink:hover{text-decoration:underline}
+.VPNavBar .VPHamburger span{background-color:white}
+.VPNavBar .DocSearch-Button,.VPNavBar .DocSearch-Button:hover{background:white;color:var(--ink);--vp-c-text-1:var(--ink)}
+.VPSidebar .VPSidebarItem .text{font-size:1rem;line-height:1.35}
+.VPSidebar .level-0>.item .text{color:var(--navy);font-weight:700}
+.VPSidebar .is-link>.item{padding:.15rem .65rem;border-left:4px solid var(--line)}
+.VPSidebar .is-link.is-active>.item{border-color:var(--primary);background:var(--info)}
+.VPSidebar .is-active>.item .text{font-weight:bold}
+.vp-doc{font-size:1.125rem;overflow-wrap:anywhere}
+.vp-doc :is(h1,h2,h3){font-family:var(--font-heading);color:var(--navy);letter-spacing:normal;line-height:1.35}
+.vp-doc h1+p{font-size:1.3rem;line-height:1.45}
+.vp-doc :is(p,li){line-height:1.55}
+.vp-doc th{background:var(--navy);color:white}
+.vp-doc :is(th,td){font-size:1rem}
+.vp-doc a{text-underline-offset:.18em}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.quick-help figure{margin:1.5rem 0;background:var(--panel);padding:1rem}
+.quick-help figcaption,.quick-help dt{font-weight:bold;color:var(--navy)}
+.helpNodes{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem}
+.helpNode{background:white;border-top:3px solid #007b83;padding:.75rem;flex:1 1 9rem;text-align:center}
+.helpNode span{display:block;font-size:1rem}
+.helpLevel:first-of-type .helpNode{background:var(--navy);color:white}
+.helpEdge{text-align:center;display:block;margin:.5rem}
+.helpTerms>div{padding:.75rem 0;border-top:1px solid var(--line)}
+.helpPlan{background:var(--attention-light);border-left:4px solid var(--attention);padding:1rem}
+@media print{
+  .VPNav,.VPLocalNav,.VPSidebar,.VPDoc .aside,.VPDocFooter,.vp-doc button,.header-anchor{display:none!important}
+  .VPContent,.VPDoc,.VPDoc .content{padding:0!important}
+  .vp-doc :is(pre,code){white-space:pre-wrap;overflow-wrap:anywhere}
+  .vp-doc :is(figure,tr){break-inside:avoid}
+  .vp-doc :is(h1,h2,h3){break-after:avoid}
+}

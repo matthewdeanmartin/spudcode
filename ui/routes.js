@@ -4,6 +4,15 @@ const routes=(()=>{
   const reports={trends:'Harness trends',frontier:'Model frontier',combined:'Combined frontier',memory:'Hardware fit',gains:'Harness gains',reliability:'Reliability',capabilities:'Capability waterfall',finish:'Solution timing',compare:'Compare runs','cross-tabs':'Cross-tabs',scores:'Challenge scores',recordings:'Recordings',tools:'Tool outcomes',shells:'Shell benchmarks',hunt:'Scavenger hunt',milestones:'Milestones'};
   const settings={models:'Providers',sampling:'Model tuning',harness:'Harness',workflows:'Workflows',commands:'Command tools',guidance:'Guidance',playback:'Playback',privacy:'Privacy'};
   const help={projects:'Projects and sessions',execution:'Agents and sandboxes',benchmarks:'Benchmark-first development',checks:'Checks and DAGs',glossary:'Glossary'};
+  const handbook={
+    'Install and start':{install:'Install SpudCode',offline:'Air-gapped installation',troubleshooting:'Troubleshooting'},
+    'Using SpudCode':{'getting-started':'First steps','help-projects':help.projects,projects:'Projects and checks','browser-projects':'Browser projects',sessions:'Session viewer',tour:'Walkthroughs'},
+    'Authoring projects':{'author-projects':'Design a project','help-checks':help.checks},
+    'Authoring benchmarks':{'author-benchmarks':'Design a benchmark',benchmarks:'Run a comparison','help-benchmarks':help.benchmarks},
+    'Advanced usage':{advanced:'Local experiments','help-execution':help.execution,'fast-feedback':'OpenRouter and jobs','local-https':'Local HTTPS','kiosk-review':'Kiosk investigation'},
+    'Contributing':{contributing:'Development guide'},
+    Reference:{cli:'Terminal commands','help-glossary':help.glossary}
+  };
   const views={artifact:'Artifact',overview:'Overview',map:'Run map',timeline:'Timeline',failures:'Failures',files:'Files',statistics:'Statistics',raw:'Raw events',transcript:'Transcript',benchmark:'Benchmark',code:'Final code',investigation:'Investigation files'};
   const integer=s=>/^[1-9]\d*$/.test(s)&&Number.isSafeInteger(Number(s));
   const project=s=>/^\p{L}[\p{L}\p{N} _-]{0,59}$/u.test(s);
@@ -78,6 +87,6 @@ const routes=(()=>{
     return id?bad:result;
   }
   const filePath=(project,file='')=>'projects/'+encode(project)+'/files'+(file?'/'+file.split('/').map(encode).join('/'):'');
-  return {reports,settings,help,views,parse,format,identity,filePath};
+  return {reports,settings,help,handbook,views,parse,format,identity,filePath};
 })();
 if(typeof module!=='undefined')module.exports=routes;

@@ -1,3 +1,4 @@
+import './handbook.css'
 import Theme from 'vitepress/theme-without-fonts'
 import Cast from './Cast.vue'
 import TourList from './TourList.vue'

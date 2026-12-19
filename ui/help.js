@@ -1,5 +1,5 @@
 'use strict';
-pages.help=(()=>{
+function helpContent(h,link,demoSite){
   const paragraph=(...parts)=>h('p',parts);
   const heading=text=>h('h2',text);
   const proposal=text=>h('section',{class:'helpPlan'},[h('strong','Proposed'),paragraph(text)]);
@@ -138,6 +138,11 @@ pages.help=(()=>{
     ['Workspace','The screen for the active project and session. Workspace mode specifically allows file editing without execution.'],
     ['X-ray','A detailed view of events, including prompts, arguments and results when recorded. Review private data before sharing.']
   ];
+  return {chapters,glossary,definitions};
+}
+if(typeof module!=='undefined')module.exports=helpContent;
+else pages.help=(()=>{
+  const {chapters,glossary,definitions}=helpContent(h,link,demoSite);
   return {setup(){
     const topic=destination.value.topic,query=ref(''),full=ref(true);
     function terms(){
@@ -156,8 +161,11 @@ pages.help=(()=>{
     }
     return ()=>h('main',{id:'main',tabindex:-1,class:'wrap helpGuide'},[
       h('nav',{'aria-label':'Help topics'},[
-        h('strong','Help'),
-        ...Object.entries(routes.help).map(([id,title])=>h('a',{href:'#/help/'+id,'aria-current':topic===id?'page':undefined},title))
+        h('strong','Quick help'),
+        ...Object.entries(routes.help).map(([id,title])=>h('a',{href:'#/help/'+id,'aria-current':topic===id?'page':undefined},title)),
+        h('strong','Handbook'),
+        h('a',{href:'./docs/'},'Search all guides'),
+        ...Object.entries(routes.handbook).map(([title,items])=>h('a',{href:'./docs/'+Object.keys(items)[0]+'.html'},title))
       ]),
       h('article',[
         h('h1',{tabindex:-1,onVnodeMounted:v=>v.el.focus({preventScroll:true})},routes.help[topic]),
