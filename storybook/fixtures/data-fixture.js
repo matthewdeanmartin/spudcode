@@ -69,7 +69,12 @@ window.sample=(()=>{
       case 'tool-metrics':return {rows:rows.map(r=>({...r,calls:[{tool:'bash',family:'Python',ok:true}]}))};
       case 'status':return {services:[{id:'ollama',endpoint:state.endpoint,count:1,model},{id:'llama',count:null}]};
       case 'info':return {...state,local:true};
-      case 'models':case 'provider-models':return {ids:params.has('unavailable')?[]:[model,'orchard/pear-7b']};
+      case 'model-setup':return {models:[{id:'pear',name:'Pear Instruct',size:2100000000,parts:1,ram:'4 GB free',repo:'example/pear'}],
+        tools:{python:true,curl:true,powershell:true,llama:true,ollama:true},
+        job:data.action==='start'?{id:'pear',message:'Verified and saved.',file:'models/pear.gguf',
+          ready:data.target==='ollama'?{provider:'local',endpoint:'http://127.0.0.1:11434/v1',id:'orchard/pear-7b'}:null}:null};
+      case 'models':case 'provider-models':if(data.provider==='openrouter')return {ids:['orchard/pear','orchard/apple'],picks:[{id:'orchard/pear',label:'Pear',reason:'10/10 websites passed'}]};
+        return {ids:params.has('unavailable')?[]:[model,'orchard/pear-7b']};
       case 'artifact':if(data.action==='preview')return {url:'/sample-site.html'};
     }
     throw Error('This example only previews the interface. Changes stay disabled.');

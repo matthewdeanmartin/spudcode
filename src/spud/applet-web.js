@@ -79,7 +79,11 @@ async function studio({model,launch}){
     }
     const service=services.get(input.service??'default');
     if(!service)throw Error('Choose a configured model service');
-    if(req.url==='/models')return json(200,{ids:await service.models(signal)});
+    if(req.url==='/models'){
+      const ids=await service.models(signal);
+      const picks=provider==='openrouter'?require('./model-picks')(ids):[];
+      return json(200,picks.length?{ids,picks}:{ids});
+    }
     if(req.url!=='/chat')return json(404,{error:'Unknown route'});
     if(input.provider!==provider||!Array.isArray(input.messages)||!Array.isArray(input.tools)||
        typeof input.id!=='string'||!(await service.models(signal)).includes(input.id))throw Error('Check provider and model selection');

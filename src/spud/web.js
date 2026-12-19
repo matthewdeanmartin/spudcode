@@ -43,6 +43,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
   const bench=new (require('./benchmarks').Benchmarks)(runsRoot);
   const catalog=require('./catalog');
   const records=require('./project-records');
+  const installer=previous?.installer||require('./model-setup').setup();
   const remembered=previous?.remembered||new Map();
   const keyFor=m=>m.provider==='openrouter'?'openrouter':m.endpoint||'local';
   function remember(m){if(m.id)remembered.set(keyFor(m),m.id)}
@@ -284,13 +285,18 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         throw Error('Select a validated result.');
       }
       if(req.url==='/stop-bench'){optimizer.pause();bench.cancel();return json(200,{})}
+      if(req.url==='/model-setup'&&!session.model.demo){
+        if(input.action==='start')return json(200,installer.start(input));
+        if(input.action==='stop')installer.stop();
+        return json(200,installer.status());
+      }
       if(req.url==='/provider-models'){
         const cloud=input.provider==='openrouter';
         const client=cloud?router:localClient(input.endpoint);
         const ids=await client.models(new AbortController().signal,input.editingMode);
         const key=cloud?'openrouter':keyFor(client);
         const preferred=session.model&&keyFor(session.model)===key?session.model.id:remembered.get(key);
-        return json(200,{ids,preferred:preferred||(cloud?router.status().model:undefined),endpoint:client.endpoint});
+        return json(200,{ids,picks:cloud?require('./model-picks')(ids):undefined,preferred:preferred||(cloud?router.status().model:undefined),endpoint:client.endpoint});
       }
       if(['/run','/resume','/background'].includes(req.url)&&session.model.provider==='openrouter'&&
           (input.provider!=='openrouter'||input.selected!==session.model.id))throw Error('Cloud model changed. Refresh before sending.');
@@ -615,9 +621,9 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       return json(404,{error:'Unknown request'});
     }catch(e){return json(400,{error:clean(e.message)})}
   }
-  return {handle,close(){artifacts.close();optimizer.pause();bench.cancel();session.cancel()},
+  return {handle,close(){installer.close();artifacts.close();optimizer.pause();bench.cancel();session.cancel()},
     idle:()=>!changing&&!optimizer.active&&!bench.active&&!session.active,
-    snapshot:()=>({session,artifacts,localEndpoint,selectedShell,startup,current,sample,remembered})};
+    snapshot:()=>({session,installer,artifacts,localEndpoint,selectedShell,startup,current,sample,remembered})};
 }
 
 async function listen(options){

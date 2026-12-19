@@ -10,6 +10,7 @@
   const samples={
     ToolMenus:()=>[h('h2','Meeting calculator'),appletResults(rows.map((r,i)=>({...r,shell:i%2?'bash':'tools'})),appletCatalog[0].id)],
     Reconnect:()=>{disconnected.value='The launch link has expired.';return reconnect()},
+    ModelDownload:()=>h(ModelDownload),
     ProviderPicker:()=>h(ProviderPicker,{state,mode:'settings'}),
     ProfilePicker:()=>h(ProfilePicker,{scope:'sampling'}),
     SaveRecording:()=>dialog(SaveRecording,{record},'Save to project'),

@@ -28,12 +28,14 @@
     $('reviewer').replaceChildren(new Option('No second model',''));
     controls();
     try{
-      const {ids}=await request(prefix+'models',{service:$('service').value});
+      const {ids,picks=[]}=await request(prefix+'models',{service:$('service').value});
       if(ticket!==discovery)return;
       if(info.provider==='openrouter'&&!ids.includes(info.model))$('model').add(new Option('Choose an OpenRouter model',''));
-      for(const id of ids){
-        $('model').add(new Option(id,id));
-        $('reviewer').add(new Option(id,id));
+      for(const id of [...picks.map(p=>p.id),...ids.filter(id=>!picks.some(p=>p.id===id))]){
+        const pick=picks.find(p=>p.id===id);
+        const title=pick?'Recommended · '+id+' · '+pick.reason:id;
+        $('model').add(new Option(title,id));
+        $('reviewer').add(new Option(title,id));
       }
       if(ids.includes(info.model))$('model').value=info.model;
       $('modelStatus').textContent=ids.length?'':'No models available. You can still edit and run code.';

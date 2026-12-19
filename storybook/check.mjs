@@ -80,6 +80,29 @@ try{
         await copy.getByRole('button',{name:'Show all',exact:true}).click();
         assert.equal(await copy.getByRole('button',{name:'Show all',exact:true}).getAttribute('aria-pressed'),'true');
       }
+      if(story==='settings'){
+        await frame.getByLabel('After download').selectOption('ollama');
+        await frame.getByRole('button',{name:'Download and verify'}).click();
+        await frame.getByRole('button',{name:'Select in provider settings'}).click();
+        await frame.locator('select[aria-label="Model"]:focus').waitFor();
+        assert.equal(await frame.getByLabel('Model',{exact:true}).inputValue(),'orchard/pear-7b');
+      }
+      if(story==='local-download'){
+        await frame.getByLabel('Download with').selectOption('powershell');
+        await frame.getByLabel('After download').selectOption('ollama');
+        await frame.getByRole('button',{name:'Download and verify'}).click();
+        await frame.getByText('Verified and saved.').waitFor();
+        await audit('body',frame);
+      }
+      if(story==='provider'){
+        await frame.getByLabel('Provider',{exact:true}).selectOption('openrouter');
+        await frame.getByRole('button',{name:'Pear',exact:true}).click();
+        const model=frame.getByLabel('Model',{exact:true});
+        assert.equal(await model.inputValue(),'orchard/pear');
+        await model.selectOption('orchard/apple');
+        assert.equal(await model.inputValue(),'orchard/apple');
+        await audit('body',frame);
+      }
       if(story==='table'){
         await frame.getByRole('button',{name:'Checks'}).click();
         assert.equal(await frame.locator('th[aria-sort]').getAttribute('aria-sort'),'ascending');

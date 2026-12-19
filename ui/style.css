@@ -519,6 +519,12 @@ main.wrap.panel,.preferences{padding-block:1rem}
 .projectOptions pre{background:var(--panel);padding:1rem;max-height:25rem;overflow:auto}
 .connection label,.connection select,.connection input{font:inherit;max-width:100%;min-width:0}
 .connection label{font-weight:600}
+.modelPicks{flex-basis:100%;grid-column:1/-1;margin:.45rem 0}
+.modelPicks span{display:flex;align-items:baseline;flex-wrap:wrap;gap:.4rem}
+.panel .connection .modelPicks .usa-button{margin:0}
+.modelDownload{margin-top:2rem;border-top:1px solid var(--navy);overflow-wrap:anywhere}
+.modelDownload label{display:block;margin-top:1rem}
+.downloadResult{margin-top:1rem}
 .connection :is(select,input){background:var(--surface);border:1px solid #687884;color:var(--navy);font-weight:400;padding:.45rem}
 .connection:not(.inlineConnection) :is(select,input){display:block;width:100%;margin-top:.2rem}
 .panel .connection:not(.inlineConnection) .usa-button{margin:.65rem .8rem .4rem 0}

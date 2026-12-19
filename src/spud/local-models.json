@@ -1,0 +1,110 @@
+[
+  {
+    "id": "spud-ministral-3-3b",
+    "name": "Ministral 3 3B Instruct",
+    "ram": "4–7 GB free, CPU laptop pick",
+    "repo": "mistralai/Ministral-3-3B-Instruct-2512-GGUF",
+    "revision": "eb599d408350ea2bb60452cb86be7c7b2fc28227",
+    "files": [
+      {
+        "file": "Ministral-3-3B-Instruct-2512-Q4_K_M.gguf",
+        "size": 2147023008,
+        "sha256": "9ed150d4367e68df0ac8e1540f6ddc65b42d0ee26378329d1ecbca60f93fc5f8"
+      }
+    ]
+  },
+  {
+    "id": "spud-qwen2.5-coder-1.5b",
+    "name": "Qwen2.5-Coder 1.5B Instruct",
+    "ram": "2–3 GB free, small edits",
+    "repo": "Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF",
+    "revision": "f86cb2c1fa58255f8052cc32aeede1b7482d4361",
+    "files": [
+      {
+        "file": "qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+        "size": 1117320768,
+        "sha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046"
+      }
+    ]
+  },
+  {
+    "id": "spud-qwen2.5-coder-7b",
+    "name": "Qwen2.5-Coder 7B Instruct",
+    "ram": "6–8 GB free",
+    "repo": "Qwen/Qwen2.5-Coder-7B-Instruct-GGUF",
+    "revision": "13fb94bfda8c8cf22497dc57b78f391a9acb426a",
+    "files": [
+      {
+        "file": "qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+        "size": 4683073536,
+        "sha256": "509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c"
+      }
+    ]
+  },
+  {
+    "id": "spud-ministral-3-8b",
+    "name": "Ministral 3 8B Instruct",
+    "ram": "8 GB free, websites",
+    "repo": "mistralai/Ministral-3-8B-Instruct-2512-GGUF",
+    "revision": "0102285ad796bd99af90f58de616092e5630e970",
+    "files": [
+      {
+        "file": "Ministral-3-8B-Instruct-2512-Q4_K_M.gguf",
+        "size": 5198911904,
+        "sha256": "33e7a72cf5e6e2cfc2f2847075acc013d68bba023e35310cef86b5cf8fdca761"
+      }
+    ]
+  },
+  {
+    "id": "spud-ministral-3-14b",
+    "name": "Ministral 3 14B Instruct",
+    "ram": "12–16 GB free",
+    "repo": "mistralai/Ministral-3-14B-Instruct-2512-GGUF",
+    "revision": "74fac473c43357d7fb2671713608183cc72496d0",
+    "files": [
+      {
+        "file": "Ministral-3-14B-Instruct-2512-Q4_K_M.gguf",
+        "size": 8239593024,
+        "sha256": "824e0f3373e69b84f2cae46fdcb9bd1ebc6ab3bfc7acc125d818b7b8178cc613"
+      }
+    ]
+  },
+  {
+    "id": "spud-qwen3-14b",
+    "name": "Qwen3 14B",
+    "ram": "12–16 GB free",
+    "repo": "ggml-org/Qwen3-14B-GGUF",
+    "revision": "af3732ec4e23a1dfff21a0479cd3545ace763e38",
+    "files": [
+      {
+        "file": "Qwen3-14B-Q4_K_M.gguf",
+        "size": 9001753376,
+        "sha256": "5ff1fe7a07aebc8d090682d01b17cf268a1b4680c6477050ce75a600aecb9efb"
+      }
+    ]
+  },
+  {
+    "id": "spud-qwen4-35b-a3b",
+    "name": "Qwen4 35B-A3B",
+    "ram": "40+ GB free",
+    "repo": "ggml-org/Qwen4-35B-A3B-GGUF",
+    "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06",
+    "files": [
+      {
+        "file": "Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+        "size": 10948032,
+        "sha256": "3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c"
+      },
+      {
+        "file": "Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf",
+        "size": 27989660224,
+        "sha256": "5adee87dac6970b651dae0221d822f8ffbe99f3dbd49b9f654c750ae091a0634"
+      },
+      {
+        "file": "Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf",
+        "size": 4897230240,
+        "sha256": "70d8ede707bb6c36bdd91c3d728b76378e61a991177cdcc7b65bee70dde5f5e7"
+      }
+    ]
+  }
+]
