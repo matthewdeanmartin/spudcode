@@ -53,6 +53,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run docs:setup
       - run: npm run build:pages
       - run: cd dist/site && sha256sum -c SHA256SUMS
