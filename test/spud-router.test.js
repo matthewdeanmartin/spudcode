@@ -57,6 +57,9 @@ test('cloud opt-in switches models without exposing credentials or accepting a s
   const status=async()=>await (await post('state')).json();
   assert.equal((await status()).provider,'local');
   assert.deepEqual((await (await post('router-models')).json()).ids,['org/test']);
+  assert.deepEqual((await (await post('provider-models',{provider:'openrouter',editingMode:'whole-files'})).json()).ids,['chat','org/test']);
+  await assert.rejects(router.client('chat').connect(new AbortController().signal),/tool-capable/);
+  assert.equal(await router.client('chat').connect(new AbortController().signal,'whole-files'),'chat');
   assert.equal((await post('provider',{provider:'openrouter',id:'org/test'})).status,200);
   assert.equal((await post('run',{task:'stale'})).status,400);
   assert.equal((await post('run',{task:'hi',provider:'openrouter',selected:'org/test'})).status,202);

@@ -11,16 +11,17 @@ const {open}=require('../applet-browser');
 const instruction='Call write_file now to save the complete function main(data) in app.js. Then call run_tests.';
 const limits={budgetMs:150000,maxTurns:8,maxTools:16};
 
-async function trial(task,model,execute){
+async function trial(task,model,execute,capture){
   const spec={prompt:task.prompt,examples:[task.example]};
   const app=Applets.create('custom','web',undefined,spec);
   const starter=app.project.read('app.js');
+  const initial=app.project.snapshot();
   const tools=Applets.toolbox(app,execute,false);
   const events=[];
   const session=new Session({...limits,model,tools,temporary:true,inspect:true,
     tuning:{...settings(),sampling:{temperature:0.2}},
     sink:event=>{
-      if(['response','extracted','usage','tool','error','stop'].includes(event.kind))events.push(event);
+      if(capture||['response','extracted','usage','tool','error','stop'].includes(event.kind))events.push(event);
     }});
   const start=Date.now();
   const offset=model.trace?.length;
@@ -28,6 +29,11 @@ async function trial(task,model,execute){
   const elapsedMs=Date.now()-start;
   const source=app.project.read('app.js');
   const changed=source!==starter;
+  if(capture)Object.assign(capture,{initial,files:app.project.snapshot(),started:start,
+    prompt:instruction,toolsOffered:tools.schemas.map(s=>s.function.name),seconds:limits.budgetMs/1000,
+    tuning:session.tuning,adaptive:session.adaptive,teaching:false,
+    checkpoint:{...require('../../src/spud/schema').capture(session),environment:'browser',
+      runtime:{target:'web',task:'custom',shell:'tools',spec}}});
   const checks=[];
   // A thrown error on one input should not erase the other scores.
   for(const [input,expected] of [task.example,...task.hidden]){

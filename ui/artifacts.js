@@ -6,7 +6,7 @@ function downloadArtifact(name,content,type){
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
-const ArtifactPanel={props:['artifact','filesView'],setup(props){
+const ArtifactPanel={props:['artifact','filesView','preview'],setup(props){
   // Files uses a reactive project. Worker messages require plain snapshot data.
   const a=Vue.toRaw(props.artifact),info=Artifact.describe(a),{kind,entry,id,stack}=info;
   const names=Object.keys(a.files).sort(),file=ref(entry),search=ref('');
@@ -18,8 +18,12 @@ const ArtifactPanel={props:['artifact','filesView'],setup(props){
   const dialog=ref(''),name=ref(''),error=ref(''),message=ref(''),output=ref(''),busy=ref(false);
   const mount=ref(),width=ref('100%'),show=ref(false),running=ref(false);
   const params=ref('[]'),input=ref(kind==='http'?'/':id==='powershell'?'{}':'');
+  let sample;
   if(kind==='function'||kind==='applet'){
-    try{input.value=JSON.stringify(Applets.create(a.task,a.target,a.files,a.spec).examples[0][0])}
+    try{
+      sample=Applets.create(a.task,a.target,undefined,a.spec).examples[0];
+      input.value=JSON.stringify(sample[0]);
+    }
     catch(e){error.value=e.message}
   }
   const data={files:a.files,template:a.template,target:a.target,task:a.task,spec:a.spec,shell:a.shell};
@@ -36,7 +40,10 @@ const ArtifactPanel={props:['artifact','filesView'],setup(props){
     if(frame&&e.source===frame.contentWindow&&typeof e.data?.previewError==='string')
       error.value=e.data.previewError.slice(0,500);
   }
-  onMounted(()=>window.addEventListener('message',diagnostic));
+  onMounted(()=>{
+    window.addEventListener('message',diagnostic);
+    if(props.preview&&(site||page))run();
+  });
   onUnmounted(()=>{window.removeEventListener('message',diagnostic);stop()});
   function frame(url){
     const el=document.createElement('iframe');
@@ -67,9 +74,10 @@ const ArtifactPanel={props:['artifact','filesView'],setup(props){
         },mount.value);
         if(signal.aborted){client.close();return}
         runner=client;
-        if(page||web){client.frame.title=page?'Meeting form':'App introduction';client.frame.hidden=false;show.value=true}
+        const display=web&&!!a.files['index.html'];
+        if(page||display){client.frame.title=page?'Meeting form':'App introduction';client.frame.hidden=false;show.value=true}
         const job=python?{target:'python-cli',entry,files:a.files,argv,stdin:input.value}:
-          {target:a.target,display:web,source:a.files[entry],files:a.files,inputs:page?[]:[JSON.parse(input.value)]};
+          {target:a.target,display,source:a.files[entry],files:a.files,initial:page?sample?.[0]:undefined,inputs:page?[]:[JSON.parse(input.value)]};
         const result=await runner.execute(job,signal);
         if(!page)output.value=python?result||'No output':JSON.stringify(result[0],null,2)??'No return value';
       }else{
@@ -135,7 +143,11 @@ const ArtifactPanel={props:['artifact','filesView'],setup(props){
       ]),
       available&&!site&&!page&&kind!=='source'?h('div',{class:'artifactInput'},[
         kind==='cli'&&!['powershell','sqlite'].includes(id)?field('Arguments as JSON',params):null,
-        field(kind==='http'?'Request path':id==='powershell'?'Parameters as JSON':id==='sqlite'?'Seed SQL (defaults to project seed)':kind==='cli'?'Standard input':'Input as JSON',input,kind==='cli')
+        field(kind==='http'?'Request path':id==='powershell'?'Parameters as JSON':id==='sqlite'?'Seed SQL (defaults to project seed)':kind==='cli'?'Standard input':'Input as JSON',input,kind==='cli'),
+        web&&sample?h('div',[
+          button('Reset example',()=>{input.value=JSON.stringify(sample[0]);output.value=error.value=''},busy.value,'usa-button--unstyled'),
+          h('p',['Expected for example ',h('code',JSON.stringify(sample[1]))])
+        ]):null
       ]):null,
       !dialog.value?feedback(error.value):null,
       h('div',{ref:mount,class:['previewMount',{intro:web}],style:{width:width.value}}),

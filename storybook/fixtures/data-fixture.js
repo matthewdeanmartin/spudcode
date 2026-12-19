@@ -20,13 +20,17 @@ window.sample=(()=>{
   })));
   // Supply repeat runs and a second harness revision for paired reports.
   const first=rows[0];
+  if(location.hash.includes('evidence=websites'))for(const score of [9,5])rows.push({
+    ...first,id:'site-'+score,recording:'site-'+score,app:'office-desk-counter',stage:'applet',
+    mode:'applet',target:'site',hasArtifact:true,evidence:'full',score
+  });
   if(!params.has('single'))rows.push({...first,id:'repeat',recording:'repeat',score:8},{...first,id:'earlier',recording:'earlier',revision:'90123456',score:6,started:at-86400000,order:at-86400000});
   if(location.hash.startsWith('#/analytics/shells'))rows.push({...first,id:'example-shell',recording:'example-shell',app:'shell-bash'});
   const state={name:params.has('empty')?'':'Trip',active:1,threads:[{id:1,title:'Totals',count:events.length},{id:2,title:'Receipts',count:0}],
     available:['read_file','write_file'],strategy:'guided',investigate:true,mode:'browser',environment:'browser',
     library:true,model,provider:'local',endpoint:'http://127.0.0.1:11434/v1',localEndpoint:'http://127.0.0.1:11434/v1',
     files:Object.keys(files),hasEvents:true,hasArtifact:true,sessionLinks:true,
-    profiles:{items:[{id:'small',name:'Short replies',scope:'sampling'}],sample:'small',startup:{shell:'tools'},effective:{sampling:{temperature:0.3},shell:'tools'}}};
+    profiles:{canTune:true,items:[{id:'small',name:'Short replies',scope:'sampling'}],sample:'small',startup:{shell:'tools'},effective:{sampling:{temperature:0.3},shell:'tools'}}};
   const artifact={name:'Trip',files,template:'browser',model};
   const record={title:'Travel budget',events,artifact};
   const spec={prompt:'Double the input.',examples:[[2,4],[7,14]]};
@@ -41,8 +45,19 @@ window.sample=(()=>{
       case 'about':return {licenses:{SpudCode:'Sample license text.'}};
       case 'state':return {...state,events:params.has('empty')?[]:events.filter(e=>e.seq>(data.after||0))};
       case 'project':case 'snapshot':return {...state,...artifact,runtime:{task:'custom',spec}};
+      case 'auto-tune':return params.get('tuning')==='finished'?{
+        state:'finished',id:'fixture',goal:'quality',count:5,rows:Array(14).fill({valid:true}),spent:0,winner:1,
+        message:'Candidate 2 beat the baseline on the selected objective.',
+        validation:[{i:1,points:16,cell:{editingMode:'whole-files',shell:'auto',temperature:0.2}},
+          {i:0,points:10,cell:{editingMode:'tools',shell:'auto',every:3,adaptive:true,hints:true}}]
+      }:{};
       case 'read':return {content:files[data.path]};
       case 'projects':return {items:[{...artifact,updated:at,environment:'browser'}]};
+      case 'office-tasks':return {items:[
+        {id:'office-desk-counter',task:'office-sites',target:'site',title:'Level 1 · desk counter'},
+        {id:'office-shift-planner',task:'office-sites',target:'site',title:'Level 5 · shift planner'},
+        {id:'office-cash-low',task:'office-functions',target:'web',title:'Level 1 · cash low'}
+      ]};
       case 'project-types':case 'templates':return {items:types};
       case 'jobs':return {items:[]};
       case 'recover':return {level:'session',environment:'browser',model};

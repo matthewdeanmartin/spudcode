@@ -3,6 +3,7 @@
 let shell;
 async function page(job){
   const {form,fields,button,output}=render(job.files);
+  if(Array.isArray(job.initial))fields.forEach((field,i)=>field.value=job.initial[i]);
   let response;
   form.onsubmit=e=>{
     e.preventDefault();
@@ -13,7 +14,7 @@ async function page(job){
         worker.terminate();clearTimeout(timer);
         output.textContent=error||String(result?.[0]);
         if(error)reject(Error(error));
-        else resolve(typeof result?.[0]==='number'?result[0]:null);
+        else resolve(result?.[0]);
       }
       worker.onmessage=e=>end(e.data);
       worker.onerror=()=>end({error:'Calculation failed'});

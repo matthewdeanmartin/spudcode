@@ -31,6 +31,22 @@ function evidence(r){
   return code?'code':'partial';
 }
 const {account,interrupted}=require('../../bench/provider');
+function outcome(r){
+  if(r.noResponse)return 'Empty replies only';
+  if(r.providerError)return 'Provider or request error';
+  if(r.score!==0)return r.outcome;
+  const reason={truncated:'Truncated reply',invalid_format:'Invalid file format',empty:'Empty final reply',
+    deadline:'Time limit',turn_budget:'Turn limit',tool_budget:'Tool limit',stalled:'Repeated failure',
+    failed_check:'Checks failed',error:'Execution error'}[r.stopReason];
+  if(reason)return reason;
+  if(r.outcome)return r.outcome;
+  const events=r.events||[];
+  if(events.some(e=>e.kind==='change'||e.kind==='tool'&&e.changed))return 'Saved work failed grading';
+  if(events.some(e=>e.kind==='tool'&&e.validation))return 'Invalid tool arguments';
+  if(events.some(e=>e.kind==='answer'&&/```/.test(e.text)))return 'Code in answer, no save';
+  if(r.stopReason==='answered')return 'Answer without saved work';
+  return 'No checks passed';
+}
 function matchingSave(r){
   if(r.score!==9||!r.files||!r.events?.length)return null;
   const hash=require('./revisions').version(r.files);
@@ -41,18 +57,19 @@ function matchingSave(r){
 function summary(r){
   r=account(r);
   const {id,model,app,mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching}=r;
-  return {id,model,app,hasArtifact:r.hasArtifact??!!require('../../ui/artifact').benchmark(r),campaign:r.campaign,milestones:r.events?.length&&!['hunt','shell'].includes(r.mode)?{...require('../../ui/milestones').measure(r),matchingSave:matchingSave(r)}:r.milestones,originalScore:r.originalScore,hunt:r.hunt??require('./hunt-metrics').evidence(r),shell:r.shell,wallMs:r.wallMs,evidence:evidence(r),tuning:r.tuning,rubric:r.rubric||'v1',mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching,
-    providerError:r.providerError,partialScore:r.partialScore,
+  return {id,model,app,hasArtifact:r.hasArtifact??!!require('../../ui/artifact').benchmark(r),campaign:r.campaign,milestones:r.events?.length&&!['hunt','shell'].includes(r.mode)?{...require('../../ui/milestones').measure(r),matchingSave:matchingSave(r)}:r.milestones,originalScore:r.originalScore,hunt:r.hunt??require('./hunt-metrics').evidence(r),shell:r.editingMode==='whole-files'?'whole-files':r.shell,wallMs:r.wallMs,evidence:evidence(r),tuning:r.tuning,rubric:r.rubric||'v1',mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching,
+    target:r.target,providerError:r.providerError,partialScore:r.partialScore,noResponse:r.noResponse,
+    outcome:outcome(r),editingMode:r.editingMode,hosts:r.hosts||[...new Set((r.trace||[]).map(t=>t.provider).filter(Boolean))].join(', '),
     cost:r.cost??costOf(r.trace),graniteMs:r.graniteMs??r.events?.at(-1)?.granite?.ms};
 }
 function dispatchFailed(r){
-  return !!interrupted(r)||r.stopReason==='error'&&(r.mode==='hunt'||r.mode==='shell'&&r.toolCalls===0&&r.score==null);
+  return !!r.noResponse||!!interrupted(r)||r.stopReason==='error'&&(r.mode==='hunt'||r.mode==='shell'&&r.toolCalls===0&&r.score==null);
 }
 function personal(rows){
   return rows.filter(r=>r.status==='finished'&&!dispatchFailed(r)).map(r=>{
     const {app,model,score,elapsedMs,toolCalls,cost,stopReason,provider,revision,adaptive,teaching,seconds,mode,started,graniteMs}=r;
     return {id:r.id,app,hasArtifact:r.hasArtifact,campaign:r.campaign,originalScore:r.originalScore,hunt:r.hunt,shell:r.shell,wallMs:r.wallMs,evidence:r.evidence,tuning:r.tuning,rubric:r.rubric||'v1',model,score,elapsedMs,toolCalls,cost,stopReason,provider:provider||'unknown',source:'My runs',
-      revision:revision||'unknown',adaptive,teaching,seconds,stage:mode,order:started,graniteMs};
+      target:r.target,outcome:r.outcome,editingMode:r.editingMode,hosts:r.hosts,revision:revision||'unknown',adaptive,teaching,seconds,stage:mode,order:started,graniteMs};
   });
 }
 module.exports={costOf,dispatchFailed,published,personal,metadata,summary};

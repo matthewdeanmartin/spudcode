@@ -114,6 +114,18 @@ test('interactive forms keep their starter identity through reopen and recovery'
   assert.equal(library.read('New orders').template,form.id);
 });
 
+test('whole file preference follows the browser project across switches',async t=>{
+  const {ok,library}=await fixture(t),site='Untooled';
+  await ok('switch',{name:site,id:'applet-site'});
+  await ok('project-settings',{name:site,token:library.read(site).token,options:{editingMode:'whole-files'}});
+  assert.equal((await ok('state')).editingMode,'whole-files');
+  await ok('switch',{name,open:true});
+  assert.equal((await ok('state')).editingMode,undefined);
+  await ok('switch',{name:site,open:true});
+  const turn=await ok('browser-start',{name:site,active:1,provider:'local',selected:first,endpoint});
+  assert.equal(turn.options.editingMode,'whole-files');
+  await ok('browser-abort',{id:turn.id});
+});
 test('browser commits require the original tab token and template files',async t=>{
   const {ok,post,library}=await fixture(t);
   const name='Browser';

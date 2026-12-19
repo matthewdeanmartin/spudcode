@@ -83,6 +83,14 @@ async function main(){
     await p.getByRole('navigation',{name:'Main'}).getByText('Workspace',{exact:true}).click();
     await click('Run checks');
     await p.getByText(/Rendered page · Browser check/).first().waitFor();
+    await click('Files and preview');
+    await click('Edit file');
+    await p.getByLabel('Source',{exact:true}).fill('<label for="missing">Name</label><input id="a"><input id="a">');
+    await click('Save edit');
+    await p.getByText(/Saved to project/).waitFor();
+    await p.getByRole('navigation',{name:'Main'}).getByText('Workspace',{exact:true}).click();
+    await click('Run checks');
+    await p.getByText(/Duplicate #a.*no matching control/).first().waitFor();
     const submission={id:'meeting-old',app:'meeting-python',mode:'applet',task:'meeting',target:'python',shell:'tools',
       provider:'local',model:'fixture',status:'finished',prompt:'Calculate the cost of a meeting.',score:9,
       files:{'app.py':'def main(d): return round(d[0]*d[1]*d[2]/60)'},events:[{kind:'answer',at:1,text:'Implemented the meeting calculation.'}]};
@@ -144,7 +152,7 @@ async function main(){
     await click('Open workspace');
     assert.equal(await p.getByLabel('Workflow',{exact:true}).inputValue(),'guided');
     await click('Run checks');
-    await p.getByText('Expected [51,60,21] got').first().waitFor();
+    await p.getByText('Public example 1 input 17. Expected number 51, got').first().waitFor();
     server.close();server=await launch();await p.goto(server.url);
     await p.locator('.recordRow').filter({hasText:'Quotes'}).getByRole('button').click();
     await click('New session');

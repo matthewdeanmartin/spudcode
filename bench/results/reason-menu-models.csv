@@ -1,0 +1,13 @@
+model,mode,temperature,top_p,adaptive,hints,effort,menu,baseline,alternative,baselineValidation,alternativeValidation,baselineSeconds,alternativeSeconds,baselineCost,alternativeCost,result,change
+"liquid/lfm-3-1.7b","tools","0.2",,"true","true","default","compact",,"0",,"0",,"95.64200000000001",,"0.006741504000000001","incomplete","false"
+"rekaai/reka-edge","tools","0.2",,"true","true","default","compact",,,,,,,,,"incomplete","false"
+"ibm-granite/granite-4.2-8b","tools","0.2",,"true","true","low","standard","18","36","9","18","311.04499999999996","83.68","0.006124318199999999","0.0015594875999999998","accuracy","true"
+"meta-llama/llama-3.1-8b-instruct","tools","0.2",,"true","true",,,,,,,,,,,"incomplete","false"
+"qwen/qwen3.5-9b","tools","0",,"false","true","low","standard","32","36","15","18","67.083","36.104","0.010605624974999998","0.0021971464416","failed repeat","false"
+"prism-ml/ternary-bonsai-2-9b","tools","0.2",,"true","true","low","standard","34","29","17","11","304.085","243.485","0.0121140657","0.0062944596","keep","false"
+"mistralai/mistral-nemo","tools","0.2",,"true","true","default","compact","21","25","7","10","75.11","73.698","0.00089653212","0.0005971165200000001","accuracy","true"
+"qwen/qwen3-14b","whole-files","0","0.9","true","true","low","standard","34","35","17","17","44.066","61.035","0.0009388763999999999","0.0009662003999999999","keep","false"
+"mistralai/ministral-14b-2512","tools","0",,"false","true","default","compact","35","35","17","18","148.065","43.95","0.0064631556","0.0013897224","efficiency","true"
+"amazon/nova-micro-v1","tools","0",,"false","true","default","compact","32","26","16","13","21.565","71.79599999999999","0.00067224465","0.00323939385","keep","false"
+"amazon/nova-lite-v1","tools","0.2",,"true","true","default","compact","29","32","13","16","68.637","29.253","0.0047262204","0.0011164824","accuracy","true"
+"qwen/qwen3-vl-8b-instruct","tools","0.2",,"true","true","default","compact","31","34","13","16","195.80599999999998","85.382","0.0122402709","0.0033119559","accuracy","true"

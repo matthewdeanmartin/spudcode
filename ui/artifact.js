@@ -33,17 +33,25 @@ const Artifact=(()=>{
     const entry=Object.keys(files)[0];
     return {title:'Source files',entry,kind:'source',stack:a.stack};
   }
+  function benchmarkSpec(r){
+    const spec=r.checkpoint?.runtime?.spec||r.spec;
+    if(spec?.examples?.length)return spec;
+    const example=r.details?.checks?.find(c=>c.name==='Public example'&&Object.hasOwn(c,'input')&&Object.hasOwn(c,'expected'));
+    if(example)return {prompt:spec?.prompt||r.prompt||'Run the recorded example.',examples:[[example.input,example.expected]]};
+    return spec;
+  }
   function benchmark(r){
     if(!r||r.mode==='hunt'||r.mode==='shell'||r.status==='recorded'||r.status==='running')return;
     const files=Object.keys(r.files||{}).length?r.files:(r.details?.source?{'game.py':r.details.source}:null);
     if(!files||!Object.keys(files).length)return;
     const starter=!!r.initial&&Object.keys(files).length===Object.keys(r.initial).length&&Object.keys(files).every(k=>files[k]===r.initial[k]);
     return {files,starter,app:r.app,template:r.template,stack:r.stack,target:r.target,task:r.task,model:r.model,
+      ...(r.task==='custom'?{spec:benchmarkSpec(r)}:{}),
       origin:'Benchmark submission',score:r.score,cost:r.cost,id:r.id,at:r.started,execution:r.mode==='applet'&&r.target!=='docker'?'Browser':'Docker'};
   }
   function environment(mode,chat=false){
     return chat||mode==='draft'?'Conversation only':mode==='sandbox'?'Docker · Linux':mode==='workspace'?'Edit only · Agent commands disabled':mode==='browser'?'In browser':'Environment unavailable';
   }
-  return {describe,benchmark,environment};
+  return {describe,benchmark,benchmarkSpec,environment};
 })();
 if(typeof module!=='undefined')module.exports=Artifact;

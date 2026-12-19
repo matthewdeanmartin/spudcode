@@ -65,7 +65,7 @@ async function start({launch=openBrowser,open=true}={}){
     live.close();server.close();server.closeAllConnections();
   }};
 }
-if(require.main===module)start().then(app=>process.on('SIGINT',app.close)).catch(e=>{
+if(require.main===module)start({open:!process.argv.includes('--no-browser')}).then(app=>process.on('SIGINT',app.close)).catch(e=>{
   console.error('Cannot start local workspace.',e.message);process.exitCode=1;
 });
 module.exports={start,reloadable};

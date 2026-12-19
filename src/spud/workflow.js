@@ -256,10 +256,10 @@ class Workflow{
       this.move('recover','Checks failed · '+record.text);
       const next={
         layout:'Inspect available files and restore missing paths.',
-        syntax:'Inspect the build error, then use the syntax gate before rerunning tests.',
+        syntax:tools.wholeFiles?'Fix the build error in the affected file.':'Inspect the build error, then use the syntax gate before rerunning tests.',
         tests:result.setup?'Repair the test setup before investigating behavior.':'Compare the failing assertion with the intended behavior. Check the implementation and the test.'
       };
-      if(this.contract.probe&&['syntax','tests'].includes(record.gate)&&!this.testFirst&&
+      if(!tools.wholeFiles&&this.contract.probe&&['syntax','tests'].includes(record.gate)&&!this.testFirst&&
         this.session.tuning?.hints&&this.session.tools.schemas?.some(t=>t.function.name==='run_gate')&&
         !this.suggestedExamples&&result.gate!=='examples'){
         next[record.gate]+=' Use run_gate with gate="examples" to check the implementation independently.';

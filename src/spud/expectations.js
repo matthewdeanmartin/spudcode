@@ -20,6 +20,11 @@ properties.steps={type:'array',minItems:1,maxItems:5,description:'Same script an
   items:{type:'object',additionalProperties:false,properties:stepFields}};
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 function validate(field,value){
+  if(field==='actions'){
+    if(!Array.isArray(value)||!value.length||value.length>8||value.some(s=>typeof s!=='string'||!s||s.length>300))
+      throw Error('Use 1–8 actions of up to 300 characters each.');
+    return;
+  }
   if(field==='steps'){
     if(!Array.isArray(value)||!value.length||value.length>5||Buffer.byteLength(JSON.stringify(value))>65536)
       throw Error('Use 1–5 steps, 64 KiB total');

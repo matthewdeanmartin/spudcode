@@ -31,6 +31,19 @@ async function main(){
   try{
     await p.goto(server.url);
     await p.getByText('Edit only · Agent commands disabled',{exact:true}).waitFor();
+    const diagnostic=await p.evaluate(async()=>{
+      const signal=new AbortController().signal;
+      const files={'index.html':'<input id="qty"><button id="add">Add</button><output id="result"></output><script defer src="app.js"></script>',
+        'app.js':'document.getElementById("add").onclick=()=>document.getElementById("result").textContent=document.getElementById("qty").value;'};
+      const lint=await api('lint-js',{source:'document.title=oops'});
+      const trial=await checkWebsite(files,signal,['qty=2','add','?result']);
+      const fresh=await checkWebsite(files,signal,['?result']);
+      return {lint,trial,fresh};
+    });
+    assert.match(diagnostic.lint.text,/no-undef/);
+    assert.equal(diagnostic.trial.ok,true);
+    assert.match(diagnostic.trial.text,/#result .*"2"/);
+    assert.doesNotMatch(diagnostic.fresh.text,/"2"/);
     await route('#/viewer');
     await p.getByText('Recent sessions').waitFor();
     assert.equal(await p.getByText('View current session').count(),0);
@@ -95,6 +108,8 @@ async function main(){
       await open({task:'meeting',target,files});
       if(target==='page'){
         await click('Preview website');
+        await preview.getByText('Submit').waitFor();
+        assert.deepEqual(await preview.locator('input').evaluateAll(fields=>fields.map(f=>f.valueAsNumber)),app.examples[0][0]);
         await preview.getByText('Submit').click();
         await preview.getByText('42').waitFor();
         await click('Export options');
@@ -104,6 +119,7 @@ async function main(){
         const local=path.join(library.root,'example.html');
         await exported.saveAs(local);
         await offline.goto(require('node:url').pathToFileURL(local).href);
+        assert.deepEqual(await offline.locator('input').evaluateAll(fields=>fields.map(f=>f.valueAsNumber)),app.examples[0][0]);
         await offline.getByText('Submit').click();
         await offline.getByText('42').waitFor();
         await offline.close();

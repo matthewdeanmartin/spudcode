@@ -49,7 +49,7 @@ function archive(root){
       const own=!!r.evidence&&(r.source==='My runs'||!r.source);
       const match=!own&&(ids.get(key(r))||(dispatchFailed(r)&&failed.get(key(r))));
       const correction=match?.originalScore!==undefined?{originalScore:match.originalScore,score:match.score,hunt:match.hunt}:{};
-      return {...r,hasArtifact:match?.hasArtifact??r.hasArtifact,campaign:r.campaign||match?.campaign,hunt:r.hunt??match?.hunt,...correction,recording:match?.id||(own?r.id:undefined),
+      return {...r,target:match?.target??r.target,hasArtifact:match?.hasArtifact??r.hasArtifact,campaign:r.campaign||match?.campaign,hunt:r.hunt??match?.hunt,...correction,recording:match?.id||(own?r.id:undefined),
         evidence:match?.evidence||(own?r.evidence:r.id&&r.source!=='My runs'?'public':undefined)};
     });
   }

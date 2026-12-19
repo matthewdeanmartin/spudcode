@@ -53,7 +53,7 @@ const ProjectSummary={setup(){
     const item=await api('project',{name});
     data.value=item;
     if(item.runtime?.task==='custom')draft.value=functionDraft(item.runtime.spec,item.options?.workflow);
-    options.value={teach:!!item.options?.teach,instructions:item.options?.instructions||'',preferred:item.options?.preferred||null,editOnly:!!item.options?.editOnly};
+    options.value={presetId:item.options?.presetId||'',editingMode:item.options?.editingMode||'',teach:!!item.options?.teach,instructions:item.options?.instructions||'',preferred:item.options?.preferred||null,editOnly:!!item.options?.editOnly};
     usePreferred.value=!!options.value.preferred;
   };
   async function act(fn){
@@ -101,10 +101,20 @@ const ProjectSummary={setup(){
       ]:tab==='models'?[
         h('h2','Preferred model'),
         h('label',[formControl('input',{type:'checkbox',checked:usePreferred.value,onChange:e=>{usePreferred.value=e.target.checked;if(!usePreferred.value)o.preferred=null}}),' Offer a preferred provider and model for new sessions']),
-        usePreferred.value?h(ProviderPicker,{mode:'project',state:context.value,value:o.preferred,onChoice:v=>o.preferred=v}):null,
+        usePreferred.value?h(ProviderPicker,{mode:'project',editingMode:o.editingMode,state:context.value,value:o.preferred,onChoice:v=>o.preferred=v}):null,
         h('p','Session choices take precedence. You confirm a change of provider in the workspace.')
       ]:[
         h('h2','Agent execution'),
+        h('label',['Project preset',formControl('select',{value:o.presetId,onChange:e=>o.presetId=e.target.value},[
+          h('option',{value:''},'Follow model settings'),...(context.value.profiles?.items||[]).filter(p=>p.scope==='harness').map(p=>h('option',{value:p.id},p.name+' v'+p.version))
+        ])]),
+        ['site','web','page'].includes(d.runtime?.target)?h('div',[
+          h('label',['Editing mode ',formControl('select',{'aria-label':'Editing mode',value:o.editingMode,onChange:e=>o.editingMode=e.target.value},[
+            h('option',{value:''},'Follow preset'),h('option',{value:'tools'},'Model tools'),
+            h('option',{value:'whole-files'},'Whole files · no model tools')
+          ])]),
+          h('p','SpudCode sends the current files with each request, saves complete replacements and runs checks automatically. Investigate stays read-only and uses tools.')
+        ]):null,
         h('p',[d.template||d.stack,' · ',Artifact.environment(d.mode,d.template==='session')]),
         d.runtime?h('p','This project keeps its runtime when reopened. Use Files to edit, preview and export the application.'):
         d.template==='session'?h('p','Conversation only. Open a saved candidate to continue its files in a new project.'):
@@ -112,7 +122,7 @@ const ProjectSummary={setup(){
           h('option',{value:'sandbox'},'Docker · Linux'),h('option',{value:'workspace'},'Edit only')
         ])]):h('p','This server allows editing only. Start a Docker workspace to use command tools.')
       ],
-      tab!=='execution'||context.value.serverMode==='sandbox'&&!d.runtime&&d.template!=='session'?button(tab==='task'?'Save task & examples':'Save settings',()=>act(save),working.value):null,
+      tab!=='execution'||['site','web','page'].includes(d.runtime?.target)||context.value.serverMode==='sandbox'&&!d.runtime&&d.template!=='session'?button(tab==='task'?'Save task & examples':'Save settings',()=>act(save),working.value):null,
       message.value?h('p',{role:'status'},message.value):null,
       tab==='instructions'&&preview.value?.preview?h('section',[h('h3','Instruction preview'),
         !preview.value.live?h('p','Preview for edit-only tools. Open this workspace to include its active command tools.'):null,
@@ -217,19 +227,103 @@ pages.projects={setup(){
     ]);
   };
 }};
+const ModelSearch={setup(){
+  const {model,provider,endpoint}=context.value,cloud=provider==='openrouter';
+  const job=ref({}),probe=ref(null),error=ref(''),pending=ref(false),notice=ref('');
+  const minutes=ref(''),usd=ref(cloud?'':'0'),goal=ref('quality'),count=ref(5);
+  let timer,closed=false;
+  const request=(action,data={})=>api('auto-tune',{model,provider,endpoint,action,...data});
+  async function update(action='status',data={}){
+    clearTimeout(timer);
+    pending.value=true;error.value='';
+    try{
+      const result=await request(action,data);
+      if(action==='probe')probe.value=result;
+      else {
+        job.value=result;
+        if(result.state==='paused'){goal.value=result.goal;count.value=result.count}
+        if(result.applied){notice.value='Saved and preferred for this model.';await refreshContext()}
+      }
+    }catch(e){error.value=e.message}
+    finally{
+      pending.value=false;
+      if(!closed&&job.value.state==='running')timer=setTimeout(()=>update(),2500);
+    }
+  }
+  async function quick(){
+    const p=probe.value;
+    pending.value=true;
+    try{
+      let id=p.profile;
+      if(!id){
+        const profile={...context.value.profiles.startup,scope:'harness',name:'Quick '+model.slice(-22)+' '+Date.now(),
+          editingMode:p.editingMode,teach:false,sampling:{}};
+        id=(await api('tuning',{action:'save',profile,model,scope:'harness'})).active;
+      }
+      await api('tuning',{action:'exact',id,model,scope:'harness'});
+      notice.value='Preference saved.';probe.value=null;
+      await refreshContext();
+    }catch(e){error.value=e.message}finally{pending.value=false}
+  }
+  async function start(resume){
+    const budget={minutes:Number(minutes.value),usd:Number(usd.value),count:count.value,goal:goal.value,resume};
+    const ok=await SpudUI.decide({title:resume?'Resume model tuning?':'Start model tuning?',
+      message:'Authorize '+provider+' · '+model+' for up to '+budget.minutes+' more minutes and $'+budget.usd+' more in API charges. '+
+        (cloud?'Tasks and generated code go to OpenRouter. Charges for interrupted calls may be delayed. ':'Use only an unmetered local endpoint. ')+
+        (job.value.state==='paused'&&!resume?'This replaces your paused search.':'The search continues if you close the tab.'),
+      action:'Approve and run',destructive:false});
+    if(ok){minutes.value='';usd.value=cloud?'':'0';await update('start',{...budget,approved:true})}
+  }
+  onMounted(()=>update());
+  onUnmounted(()=>{closed=true;clearTimeout(timer)});
+  return ()=>{
+    const j=job.value,running=j.state==='running',locked=pending.value||running||context.value.busy;
+    const ready=Number.isInteger(+minutes.value)&&+minutes.value>=1&&+minutes.value<=1440&&(!cloud||+usd.value>0&&+usd.value<=100);
+    return h('section',{class:'tuneBox'},[
+      h('h2','Tune this model'),
+      h('p',model+' · '+provider),
+      h('p','Quick setup reads model availability, advertised capabilities and saved preferences. It generates no tokens.'),
+      button('Check compatibility',()=>update('probe'),locked,'usa-button--outline'),
+      probe.value?h('p',[probe.value.reason+' ',button('Use '+(probe.value.editingMode==='tools'?'model tools':'whole files'),quick,locked)]):null,
+      h('h3','Benchmark settings'),
+      h('p','SpudCode tries settings on Kiosk and Password, then checks the best challenger against the baseline on Reader and Second Date. Each attempt gets up to three minutes. Docker runs in fresh projects.'),
+      j.state?h('div',[
+        h('p',{role:'status'},j.state+' · '+j.rows.length+' of '+(j.count*2+4)+' attempts · $'+(j.spent+(j.reserved||0)).toFixed(5)+' spent or reserved for unconfirmed calls'+(running?' · ends by '+new Date(j.until).toLocaleTimeString()+' · $'+j.limit.toFixed(4)+' total limit':'')),
+        j.message?feedback(j.message,j.state==='paused'?'warning':'info'):null,
+        j.rows.some(r=>!r.valid)?h('p','Excluded '+j.rows.filter(r=>!r.valid).length+' failed or empty attempts.'):null,
+        ...j.validation.map(r=>h('p',(r.i?'Candidate '+(r.i+1):'Baseline')+' · '+r.points+'/18 · '+r.cell.editingMode+' · '+r.cell.shell+' · temperature '+(r.cell.temperature??'default')+' · top p '+(r.cell.top_p??'default')+(r.cell.editingMode==='tools'?' · checks every '+r.cell.every+' edits · hints '+(r.cell.hints?'on':'off')+' · adaptive batching '+(r.cell.adaptive?'on':'off'):''))),
+        j.winner!=null&&!j.applied?button('Save and prefer winning preset',()=>update('apply',{id:j.id}),locked):null,
+        link('bench','View benchmark recordings')
+      ]):null,
+      running?button('Pause tuning',()=>update('pause',{id:j.id}),pending.value):h('div',[
+        h('div',{class:'tuneGrid'},[
+          choice('Search size',String(count.value),[['5','14 attempts'],['10','24 attempts'],['20','44 attempts']],v=>count.value=+v),
+          choice('Objective',goal.value,[['quality','Most checks passed'],['balanced','Balanced'],['fast','Fast']],v=>goal.value=v),
+          h('label',['Maximum minutes',formControl('input',{type:'number',min:1,max:1440,value:minutes.value,onInput:e=>minutes.value=e.target.value})]),
+          h('label',['Maximum API cost in USD',formControl('input',{type:'number',min:0,max:100,step:'any',disabled:!cloud,value:usd.value,onInput:e=>usd.value=e.target.value})])
+        ]),
+        h('p','Balanced subtracts one point for every three minutes spent. Fast subtracts three. Pausing stops the current attempt and keeps completed results.'),
+        h('p',cloud?'Before each request we reserve a full context and up to 4,096 output tokens. Unknown prices stop tuning.':'Local tuning assumes a free local endpoint. Do not connect a paid proxy.'),
+        j.state==='paused'?button('Resume with new budget',()=>start(j.id),locked||!ready||j.goal!==goal.value||j.count!==count.value):null,
+        button('Review new search',()=>start(),locked||!ready)
+      ]),
+      feedback(error.value),h('p',{role:'status'},notice.value)
+    ]);
+  };
+}};
 const ProfilePicker={props:['scope'],setup(props){
   const sampling=props.scope==='sampling';
   const active=d=>sampling?d.sample:d.active;
   const preferredId=d=>sampling?d.samplingPreference:d.harnessPreference;
-  const draft=ref(null),pending=ref(false),message=ref(''),error=ref('');
+  const draft=ref(null),pending=ref(false),message=ref(''),error=ref(''),revision=ref('');
   const options=[['bash','Bash'],['powershell','PowerShell'],['python_c','Python -c'],['node_e','Node -e']];
   const shellLabel=s=>s==='tools'?'Structured tools only':s==='auto'?'Automatic commands':s==='all'?'All four interpreters':
     s.split(',').map(key=>options.find(o=>o[0]===key)?.[1]).join(' + ');
   const data=()=>context.value.profiles;
-  async function change(action,id,profile){
+  async function change(action,id,profile,version){
     pending.value=true;error.value='';message.value='';
     try{
-      const result=await api('tuning',{action,id,profile,scope:props.scope,model:context.value.model});
+      const result=await api('tuning',{action,id,profile,version,scope:props.scope,model:context.value.model});
       draft.value=null;
       await refreshContext();
       message.value=action==='prefer'?(id?'Preference saved.':'Preference cleared.'):action==='delete'?'Profile deleted.':
@@ -255,7 +349,11 @@ const ProfilePicker={props:['scope'],setup(props){
       h('div',{class:'tuneGrid'},[numeric('Temperature','temperature',0,2,0.01),numeric('Top p','top_p',0.001,1,0.001),
         numeric('Top k · local','top_k',0,1000,1),numeric('Min p · local','min_p',0,1,0.001),numeric('Seed · local','seed',0,2147483647,1)]),
       ]:[
-      h('p','File tools and project checks stay available. Choose any combination of command tools or leave all unchecked for structured tools only.'),
+      h('label',['Editing mode',formControl('select',{value:p.editingMode||'tools',onChange:e=>p.editingMode=e.target.value},[
+        h('option',{value:'tools'},'Model tools'),h('option',{value:'whole-files'},'Whole files where supported')])]),
+      h('p','Command settings apply when using tools. Whole files are available in browser projects and supported benchmarks.'),
+      toggle('Include sampling settings in this preset','includeSampling'),
+      p.includeSampling?h('div',{class:'tuneGrid'},[numeric('Preset temperature','temperature',0,2,0.01),numeric('Preset top p','top_p',0.001,1,0.001)]):null,
       h('label',[formControl('input',{type:'checkbox',checked:p.shell==='auto',onChange:e=>p.shell=e.target.checked?'auto':'tools'}),' Automatic · Bash, or PowerShell for PowerShell projects']),
       h('div',{class:'tuneGrid'},options.map(([id,label])=>h('label',[formControl('input',{type:'checkbox',checked:chosen.includes(id),onChange:e=>{
         const next=options.map(o=>o[0]).filter(k=>k===id?e.target.checked:chosen.includes(k));
@@ -275,8 +373,9 @@ const ProfilePicker={props:['scope'],setup(props){
     const item=items.find(p=>p.id===active(d)),e=d.effective;
     const legacy=d.items.find(p=>!p.scope&&p.id===d.active);
     const locked=pending.value||context.value.busy||!!d.error;
-    const params=Object.entries(e.sampling||{}).map(([k,v])=>k+' '+v).join(' · ');
+    const params=Object.entries(e.sampling||{}).map(([k,v])=>k==='reasoning'?'Reasoning effort '+v.effort:k+' '+v).join(' · ');
     const preferred=items.find(p=>p.id===preferredId(d));
+    const earlier=(d.history||[]).filter(p=>p.id===item?.id);
     return h('section',{class:'tuneBox'},[
       h('h2',sampling?'Sampling profiles':'Harness profiles'),
       h('p',[h('strong',context.value.model),' · '+(d.group||'Unknown family or size · manual selection')]),
@@ -287,10 +386,18 @@ const ProfilePicker={props:['scope'],setup(props){
         !sampling&&d.modified?h('p','Temporary overrides are active. Edit this profile to save them.'):null,
         h('p',sampling?params||'Provider sampling defaults':[shellLabel(e.shell),e.repair?'Repair arguments':'Strict arguments',e.hints?'Hints on':'Hints off',e.adaptive?'Adaptive batches':'Full batches',e.every?'Check every '+e.every+' edits':'Periodic checks off'].join(' · ')),
         ...d.items.filter(p=>!p.scope).map(p=>h('p',[p.name+' · Legacy combined profile ',button('Copy '+(sampling?'sampling':'harness')+' settings',()=>edit({...p,id:undefined,name:p.name+(sampling?' sampling':' harness'),sampling:sampling?p.sampling:{}}),locked,'usa-button--unstyled')])),
-        h('div',{class:'presets'},[button('New profile',()=>edit(),locked),item?button('Edit profile',()=>edit({...item,...e,name:item.name}),locked,'usa-button--outline'):null,
-          item?button('Delete profile',async()=>{
+        h('div',{class:'presets'},[button('New profile',()=>edit(),locked),item?.origin==='bundled'?button('Customize a copy',()=>edit({...item,id:undefined,name:item.name+' copy'}),locked):item?button('Edit profile',()=>edit({...item,...e,id:item.id,version:item.version,name:item.name,...(!sampling?{sampling:item.sampling,editingMode:item.editingMode}:{})}),locked,'usa-button--outline'):null,
+          item&&item.origin!=='bundled'?button('Delete profile',async()=>{
             if(await SpudUI.decide({title:'Delete profile?',message:'This removes '+item.name+' and its family preferences.',action:'Delete profile'}))change('delete',item.id)
           },locked,'usa-button--unstyled'):null]),
+        item?h('p',[item.origin,'v'+item.version,!sampling?(item.editingMode==='whole-files'?'Whole files where supported':item.toolMenu==='compact'?'Compact tool menu':'Tools'):null,item.effort&&item.effort!=='default'?'Reasoning effort '+item.effort:null,item.reason||item.evidence?.summary].filter(Boolean).join(' · ')):null,
+        !sampling?h('p',d.pinned?'Project settings override this selection.':d.recommendation?'Recommended for this model · '+d.items.find(p=>p.id===d.recommendation)?.name:'No model preset yet. Use defaults or tune this model.'):null,
+        !sampling&&item&&item.id!==d.exact?button('Prefer for this model',()=>change('exact',item.id),locked,'usa-button--outline'):null,
+        !sampling&&d.exact?button('Clear model preference',()=>change('exact',''),locked,'usa-button--unstyled'):null,
+        earlier.length?h('div',{class:'presets'},[
+          choice('Earlier version',revision.value,[['','Choose version'],...earlier.map(p=>[String(p.version),'v'+p.version])],v=>revision.value=v),
+          button('Restore as new version',()=>change('restore',item.id,null,Number(revision.value)),locked||!earlier.some(p=>String(p.version)===revision.value),'usa-button--outline')
+        ]):null,
         d.group?h('div',[h('p','When selecting '+d.group+' · '+(preferred?.name||'No preferred profile')),
           item&&item.id!==preferredId(d)?button('Prefer for this family and size',()=>change('prefer',item.id),locked,'usa-button--outline'):null,
           preferred?button('Clear preference',()=>change('prefer',''),locked,'usa-button--unstyled'):null]):null

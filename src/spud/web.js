@@ -51,6 +51,9 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
     return new (require('./model').LocalModel)(endpoint||localEndpoint);
   }
   const types=require('./project-types'),turns=require('./browser-turn').turns();
+  // The local host reloads src between requests. Refresh the browser module
+  // allowlist too, since its builder lives outside that watched directory.
+  if(previous)delete require.cache[require.resolve('../../scripts/browser-session.cjs')];
   const bundle=require('../../scripts/browser-session.cjs')();
   const projectMode=p=>types.execution(mode,p);
   let session=previous?.session??new Session({strategy,temporary:true,inspect:true,tools,model,fallback});
@@ -61,25 +64,34 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
   let changing=false;
   const tuning=require('./tuning');
   const presets=new tuning.Presets(tuningFile);
+  const optimizer=new (require('./tuning-job').TuningJob)(bench,router);
   const startup=previous?.startup??tuning.defaults(selectedShell);
   let current=previous?.current||null;
   let sample=previous?.sample||null;
   function applyEffective(){
-    const harness=current||startup;
-    tuning.apply(session,{...harness,shell:selectedShell,sampling:sample?.sampling||(!harness.scope?harness.sampling:{})});
-    if(sample)session.tuning.samplingProfile=sample.name;
+    const harness=presets.find(session.options?.presetId)||current||startup;
+    tuning.apply(session,{...harness,shell:session.options?.presetId?harness.shell:selectedShell,sampling:sample?.sampling||harness.sampling});
+    session.tuning.editingMode=(tools.browserJS||tools.wholeFiles||['site','web','page'].includes(session.runtime?.target))?session.options?.editingMode||harness.editingMode||'tools':'tools';
+    if(sample)Object.assign(session.tuning,{samplingProfile:sample.name,samplingId:sample.id,samplingVersion:sample.version});
   }
   function applyProfile(p){
     current=p||null;
     selectedShell=(p||startup).shell;
     applyEffective();
   }
+  function enterProject(){
+    // Re-evaluate only automatic defaults when the execution target changes.
+    if(current?.target==='site'||(session.runtime?.target==='site'&&(!current||current.origin==='bundled'))){
+      const m=session.model;
+      applyProfile(presets.recommend(m.id,m.provider,m.endpoint,session.runtime?.target));
+    }else if(current||sample||session.options?.presetId)applyEffective();
+  }
   function chooseProfile(){
     const id=session.model.id;
-    const p=presets.match(id,'harness')||presets.match(id);
+    const p=presets.recommend(id,session.model.provider,session.model.endpoint,session.runtime?.target);
     const previousSample=sample;
     sample=presets.match(id,'sampling')||null;
-    if(p||current)applyProfile(p);
+    if(p||current||session.options?.presetId)applyProfile(p);
     else if(previousSample||sample)applyEffective();
   }
   if(!previous)chooseProfile();
@@ -106,7 +118,11 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
   }
   function tuningState(){
     const id=session.model.id;
-    return {items:presets.items,active:current?.id,sample:sample?.id,samplingPreference:presets.match(id,'sampling')?.id,harnessPreference:presets.match(id,'harness')?.id,modified:!!current&&JSON.stringify(current)!==JSON.stringify(presets.find(current.id)),group:tuning.group(id),preferred:presets.match(id)?.id,
+    const recommendation=presets.recommend(id,session.model.provider,session.model.endpoint,session.runtime?.target);
+    return {canTune:mode==='sandbox'&&!session.model.demo&&!process.env.CI&&!process.env.GITHUB_ACTIONS&&!!id,
+      items:[...presets.items,...tuning.bundled,...tuning.websites],history:presets.history.map(({id,version})=>({id,version})),recommendation:recommendation?.id,
+      exact:presets.rules[tuning.target(id,session.model.provider,session.model.endpoint)],pinned:session.options?.presetId,
+      active:current?.id,sample:sample?.id,samplingPreference:presets.match(id,'sampling')?.id,harnessPreference:presets.match(id,'harness')?.id,modified:!!current&&JSON.stringify(current)!==JSON.stringify(presets.find(current.id)),group:tuning.group(id),preferred:presets.match(id)?.id,
       effective:{...startup,...session.tuning,shell:selectedShell,adaptive:session.adaptive,teach:!!(tools.teach??current?.teach)},
       startup,error:presets.error};
   }
@@ -134,6 +150,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         chunks.push(part);
       }
       const input=JSON.parse(Buffer.concat(chunks).toString());
+      if(req.url==='/lint-js')return json(200,{text:require('./js-lint').lint(input.source)});
       if(req.url==='/about')return json(200,info);
       if(jobs&&req.url==='/jobs')return json(200,{items:jobs.list()});
       if(jobs&&req.url==='/stop-job'){jobs.cancel(input.id);return json(200,{})}
@@ -149,6 +166,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       if(['/browser-chat','/browser-save','/browser-abort'].includes(req.url))return json(200,await turns.handle(session,req.url,input));
       if(req.url==='/recover'&&library)return json(200,records.recover(require('./schema').recording(input.record)));
       if(req.url==='/project-types')return json(200,{items:types.list(mode)});
+      if(req.url==='/office-tasks')return json(200,{items:require('../../bench/office/web/catalog').catalog});
       if(req.url==='/artifact'){
         const controller=new AbortController();
         res.on('close',()=>controller.abort());
@@ -193,7 +211,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       if(req.url==='/state')return json(200,{
         benchmark:bench.active?bench.current?.id:undefined,serverMode:mode,browserStart,extras:types.extras,
         projectPreference:session.options?.preferred,override:threads?.current.connection,
-        detached:session.detached,environment:session.environment,runtime:session.runtime,background:!!jobs&&!session.model.demo&&!session.runtime,
+        detached:session.detached,environment:session.environment,runtime:session.runtime,editingMode:session.options?.editingMode||session.tuning.editingMode,background:!!jobs&&!session.model.demo&&!session.runtime,
         provider:session.model.provider||'local',router:router.status(),localEndpoint,
         tempId:session.name?undefined:session.tempId,hasEvents:!!events.length,hasArtifact:!!(threads||session.temporary)?.current.artifact,hasWork:!!events.length||!!tools.project?.names.length,
         timing:Threads.timing(events,session.active),sessionLinks:true,canSave:!!(library&&tools.project),
@@ -222,7 +240,8 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         return json(200,{rows});
       }
       if(req.url==='/analytics'){
-        return json(200,require('./inventory').inventory(archive,published,bench.list(),batches.list()));
+        return json(200,require('./inventory').inventory(archive,published,bench.list(),batches.list(),
+          require('../../bench/results/harness-trends.json')));
       }
       if(req.url==='/runs')return json(200,{rows:[...bench.list(),...archive.list(),...archive.link(recorded).map(({events,...row})=>row)],busy:!!bench.active});
       if(req.url==='/benchmark'){
@@ -231,11 +250,44 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         const row=recorded.find(r=>r.id===input.id);
         return json(200,row?archive.link([row])[0]:bench.read(input.id));
       }
-      if(req.url==='/stop-bench'){bench.cancel();return json(200,{})}
+      if(req.url==='/auto-tune'){
+        const model=session.model;
+        if(!tuningState().canTune||input.model!==model.id||input.provider!==(model.provider||'local')||
+          input.endpoint!==model.endpoint)throw Error('Refresh and select a model in the installed sandbox.');
+        const job=optimizer.status(model);
+        if(input.action==='status')return json(200,job||{});
+        if(input.action==='pause'&&job&&input.id===job.id){optimizer.pause();return json(200,optimizer.status(model))}
+        if(changing||session.active||bench.active||optimizer.active)throw Error('Workspace busy.');
+        if(input.action==='probe'){
+          const cloud=model.provider==='openrouter';
+          const ids=await model.models(new AbortController().signal,'whole-files');
+          if(!ids.includes(model.id)||model!==session.model)throw Error('Select a connected model first.');
+          const entry=cloud?router.catalog.get(model.id):null;
+          const preset=presets.recommend(model.id,model.provider,model.endpoint,session.runtime?.target);
+          const textOnly=entry&&!entry.supported_parameters?.includes('tools');
+          const mode=textOnly?'whole-files':preset?.editingMode||'tools';
+          return json(200,{editingMode:mode,profile:!textOnly||preset?.editingMode===mode?preset?.id:null,
+            reason:textOnly?'The provider does not advertise tool support.':preset?.reason||(
+              preset?'Using your saved preference.':entry?'The provider advertises tool support.':'The local model list does not confirm tool support. Start with tools and switch if calls fail.')});
+        }
+        if(input.action==='start')return json(202,optimizer.start(model,input));
+        if(input.action==='apply'&&job?.state==='finished'&&!job.applied&&job.winner!=null&&input.id===job.id){
+          const profile=require('./search').profile(job.cells[job.winner],job.winner);
+          profile.name='Tuned '+model.id.split('/').pop().slice(0,26)+' '+job.id.slice(0,8);
+          const evidence={job:job.id,summary:job.message,validation:job.validation};
+          const id=presets.change('save',{profile},model.id,model.provider,model.endpoint,evidence);
+          presets.change('exact',{id,scope:'harness'},model.id,model.provider,model.endpoint);
+          chooseProfile();
+          optimizer.job.applied=id;optimizer.save();
+          return json(200,{...job,applied:id});
+        }
+        throw Error('Select a validated result.');
+      }
+      if(req.url==='/stop-bench'){optimizer.pause();bench.cancel();return json(200,{})}
       if(req.url==='/provider-models'){
         const cloud=input.provider==='openrouter';
         const client=cloud?router:localClient(input.endpoint);
-        const ids=await client.models(new AbortController().signal);
+        const ids=await client.models(new AbortController().signal,input.editingMode);
         const key=cloud?'openrouter':keyFor(client);
         const preferred=session.model&&keyFor(session.model)===key?session.model.id:remembered.get(key);
         return json(200,{ids,preferred:preferred||(cloud?router.status().model:undefined),endpoint:client.endpoint});
@@ -245,8 +297,10 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       if(['/run','/resume','/background'].includes(req.url)&&input.provider&&session.model.provider!=='openrouter'&&
           (input.provider!=='local'||input.selected!==(session.model.id||'Auto')||input.endpoint&&input.endpoint!==session.model.endpoint))
         throw Error('Workspace model changed. Refresh before sending.');
+      if(optimizer.active&&['/start-bench','/provider','/select','/tuning','/run','/resume','/background','/browser-start'].includes(req.url))throw Error('Pause model tuning first.');
       if(req.url==='/start-bench'){
-        const browserApp=require('../../ui/applets').catalog.some(a=>a.id===input.app&&a.target!=='docker');
+        const browserApp=require('../../bench/office/web/catalog').find(input.app)||
+          require('../../ui/applets').catalog.some(a=>a.id===input.app&&a.target!=='docker');
         if(browserApp&&!types.extras.bench)throw Error(types.fullInstall);
         if(mode!=='sandbox'&&!browserApp||session.model.demo||process.env.CI||process.env.GITHUB_ACTIONS)throw Error('Requires an installed sandbox outside CI');
         if(changing||session.active)throw Error('Session busy');
@@ -254,13 +308,13 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         if(input.profileId&&!profile)throw Error('Unknown profile');
         const sampler=input.sampleId?presets.find(input.sampleId):null;
         if(input.sampleId&&sampler?.scope!=='sampling'||profile?.scope==='sampling')throw Error('Check benchmark profiles.');
-        const combined=sampler?{...(profile||tuning.defaults(input.shell)),sampling:sampler.sampling,name:[profile?.name,sampler.name].filter(Boolean).join(' + ')}:profile;
+        const combined=sampler?{samplingId:sampler.id,samplingVersion:sampler.version,...(profile||tuning.defaults(input.shell)),sampling:sampler.sampling,name:[profile?.name,sampler.name].filter(Boolean).join(' + ')}:profile;
         const cloud=input.provider==='openrouter';
         if(cloud&&input.selected!==input.model)throw Error('Confirm the OpenRouter benchmark model.');
         if(!cloud&&!input.provider&&session.model.provider==='openrouter')throw Error('Choose a benchmark provider.');
         const client=cloud?router.client(input.model):localClient(input.endpoint);
-        if(cloud)await client.connect(new AbortController().signal);
-        if(changing||session.active||bench.active)throw Error('Workspace busy');
+        if(cloud)await client.connect(new AbortController().signal,input.editingMode);
+        if(changing||session.active||bench.active||optimizer.active)throw Error('Workspace busy');
         return json(202,bench.start(client.endpoint,{...input,profile:combined},client));
       }
       if(changing)return json(409,{error:'Loading project'});
@@ -287,7 +341,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         try{
           const next=await require('./tools').toolbox({mode,shell:selectedShell});
           session=new Session({inspect:true,temporary:true,model:session.model,tools:next,fallback:session.fallback});
-          tools=next;if(current||sample)applyEffective();
+          tools=next;enterProject();
           return json(200,{});
         }finally{changing=false}
       }
@@ -307,6 +361,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
           return json(200,{});
         }
         const options=records.options(input.options);
+        if(options.presetId&&presets.find(options.presetId)?.scope!=='harness')throw Error('Select an available harness preset.');
         if(saved.options?.workflow)options.workflow=saved.options.workflow;
         if(req.url==='/project-prompt'){
           const source=live?tools:await types.prepare('workspace',saved,selectedShell);
@@ -327,7 +382,11 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
             updated.updateMetadata({options,environment});
             tools=next;session=updated;applyEffective();
           }finally{changing=false}
-        }else records.update(library,session,saved,{options,environment});
+        }else {
+          const changed=live&&(options.presetId!==session.options?.presetId||options.editingMode!==session.options?.editingMode);
+          records.update(library,session,saved,{options,environment});
+          if(changed)applyEffective();
+        }
         return json(200,{});
       }
       if(req.url==='/import-thread'&&threads){
@@ -372,7 +431,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
           }else target.emit('warning',{text:'Attached to a different file set. Previous messages are visible. Model context starts fresh.'});
           target.persist();
           if(target.saveError)throw Error(target.saveError);
-          session=target;tools=next;if(current||sample)applyEffective();
+          session=target;tools=next;enterProject();
           return json(200,{});
         }finally{changing=false}
       }
@@ -390,7 +449,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
           library.attach(nextSession,input.name,saved);
           if(input.open&&input.thread!=null&&input.thread!==nextSession.threads.active)
             nextSession.changeThread({op:'open',id:input.thread});
-          tools=next;session=nextSession;if(current||sample)applyEffective();
+          tools=next;session=nextSession;enterProject();
           return json(200,{});
         }finally{changing=false}
       }
@@ -407,7 +466,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
           const next=await require('./tools').toolbox({mode,shell:selectedShell,template:catalog.get(input.id).id});
           const created=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback,temporary:true});
           if(library)library.attach(created,input.name);
-          session=created;if(current||sample)applyEffective();
+          session=created;enterProject();
           tools=next;
           return json(200,{});
         }finally{changing=false}
@@ -434,9 +493,10 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
           const sampling=input.scope==='sampling';
           if(input.id&&presets.find(input.id)?.scope!==input.scope)throw Error('Choose a matching profile.');
           if(input.action==='save'&&input.profile?.scope!==input.scope)throw Error('Profile type mismatch.');
-          const id=input.action==='use'?input.id:presets.change(input.action,input,session.model.id);
+          const id=input.action==='use'?input.id:presets.change(input.action,input,session.model.id,session.model.provider,session.model.endpoint);
           const active=sampling?sample:current;
-          if(['save','use'].includes(input.action)||input.action==='prefer'&&id||input.action==='delete'&&active?.id===id){
+          if(input.action==='exact')chooseProfile();
+          if(['save','use','restore'].includes(input.action)||input.action==='prefer'&&id||input.action==='delete'&&active?.id===id){
             const next=presets.find(id);
             if(sampling){sample=next||null;applyEffective()}else applyProfile(next);
           }
@@ -488,8 +548,8 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         const cloud=input.provider==='openrouter';
         const client=cloud?router.client(input.id):localClient(input.endpoint);
         const previous=session.model,owner=session,thread=threads?.current;
-        const ids=await client.models(new AbortController().signal);
-        if(session.model!==previous||session.active||changing||bench.active)throw Error('Session changed');
+        const ids=await client.models(new AbortController().signal,input.discovery==='text'?'whole-files':session.options?.editingMode||presets.recommend(input.id,client.provider,client.endpoint,session.runtime?.target)?.editingMode);
+        if(session.model!==previous||session.active||changing||bench.active||optimizer.active)throw Error('Session changed');
         if(owner!==session||thread!==session.threads?.current||input.tempId&&input.tempId!==session.tempId||input.active&&(threads?.active!==input.active||session.name!==input.name))throw Error('Session changed.');
         if((cloud||input.id)&&!ids.includes(cloud?client.id:input.id))throw Error('Choose an available model.');
         remember(previous);
@@ -527,7 +587,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       if(req.url==='/run'||req.url==='/resume'||req.url==='/background'){
         if(bench.active)throw Error('Benchmark busy');
         if((input.tempId&&(session.name||input.tempId!==session.tempId))||(input.active&&(threads?.active!==input.active||session.name!==input.name)))throw Error('Session changed. Refresh first.');
-        if(!session.model.id&&Object.keys(presets.rules).length){
+        if(!session.model.id&&(Object.keys(presets.rules).length||session.model.provider==='openrouter')){
           await refreshTools();
           changing=true;
           try{await session.model.connect(new AbortController().signal);chooseProfile()}finally{changing=false}
@@ -555,8 +615,8 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       return json(404,{error:'Unknown request'});
     }catch(e){return json(400,{error:clean(e.message)})}
   }
-  return {handle,close(){artifacts.close();bench.cancel();session.cancel()},
-    idle:()=>!changing&&!bench.active&&!session.active,
+  return {handle,close(){artifacts.close();optimizer.pause();bench.cancel();session.cancel()},
+    idle:()=>!changing&&!optimizer.active&&!bench.active&&!session.active,
     snapshot:()=>({session,artifacts,localEndpoint,selectedShell,startup,current,sample,remembered})};
 }
 

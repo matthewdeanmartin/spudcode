@@ -142,3 +142,15 @@ test('extractor still prefers content over reasoning_content when both are non-e
   const args = JSON.parse(message.tool_calls[0].function.arguments);
   assert.equal(args.path, 'a.txt');
 });
+
+test('complete answers can contain advertised calls with literal JSON arguments',()=>{
+  const args={path:'app.js',content:'foo(")")\nbar()'};
+  const message={content:['```js','write_file('+JSON.stringify(args)+');','read_file({"path":"app.js"})','```'].join('\n')};
+  assert.equal(extractFromMessage(message,SCHEMA).addedCalls,2);
+  assert.deepStrictEqual(JSON.parse(message.tool_calls[0].function.arguments),args);
+  assert.equal(message.content,'');
+  assert.equal(extractFromMessage(message,SCHEMA).addedCalls,0);
+  for(const content of ['Try read_file({})','read_file({}); unknown()','write_file({"content":evil()})','read_file({}) // example']){
+    assert.equal(extractFromMessage({content},SCHEMA).patched,false,content);
+  }
+});

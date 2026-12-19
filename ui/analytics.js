@@ -34,7 +34,8 @@ function benchmarkAnalytics(){
   const sourceKey=r=>r.source==='Published'||r.study?r.source:r.source+' · '+r.provider;
   const unique=(rows,key)=>[...new Set(rows.map(r=>r[key]).filter(Boolean))];
   const countModels=rows=>unique(rows,'model').length;
-  function inventory(rows){
+  const historyName='Harness history · four challenges';
+  function inventory(rows,history=[]){
     const sources=new Map([[allData,[]]]);
     for(const r of rows){
       const key=sourceKey(r);
@@ -50,6 +51,14 @@ function benchmarkAnalytics(){
       seen.add(r.recording);return true;
     });
     sources.set(allData,all);
+    const origins={bundled:'Shipped',personal:'Personal',tuned:'Tuned',search:'Search trials'};
+    const runs=rows.filter(r=>r.source==='My runs'&&r.tuning?.editingMode);
+    for(const [origin,items] of group(runs,r=>r.tuning.origin||'fixed'))
+      sources.set('Presets · '+(origins[origin]||'Fixed settings'),items);
+    if(history.length)sources.set(historyName,[
+      ...rows.filter(r=>r.source==='Published'&&!r.providerError&&!r.noResponse&&['dating','kiosk','password','reader'].includes(r.app)),
+      ...history
+    ]);
     for(const [name,items] of group(all.filter(r=>r.campaign),r=>r.campaign))sources.set('Campaign · '+name,items);
     return sources;
   }
@@ -89,7 +98,7 @@ function benchmarkAnalytics(){
     for(const r of [...rows].sort((a,b)=>a.order-b.order)){
       const published=r.source==='Published'||!!r.study;
       const strategy={applet:'Applet',guided:'Guided',agent:'Agent',template:'Starter template',tdd:'Test first',hunt:'Investigation',shell:'Shell benchmark'}[r.stage]||r.stage;
-      const name=published?r.stage:[strategy,r.tuning?.profile,r.teaching?'skills':'',r.adaptive===false?'full batches':'',r.seconds?r.seconds+'s':'',r.shell&&r.stage!=='shell'?r.shell:'',r.tuning?(r.tuning.repair?'repair':'strict')+' / '+r.tuning.every+(r.tuning.hints?'':' / no hints'):''].filter(Boolean).join(' · ');
+      const name=published?r.stage:[strategy,(r.tuning?.profile||'')+(r.tuning?.version?' v'+r.tuning.version:''),r.teaching?'skills':'',r.adaptive===false?'full batches':'',r.seconds?r.seconds+'s':'',r.shell&&r.stage!=='shell'?r.shell:'',r.tuning?(r.tuning.repair?'repair':'strict')+' / '+r.tuning.every+(r.tuning.hints?'':' / no hints'):''].filter(Boolean).join(' · ');
       const rev=published?(r.stage==='Agent'?'S6 / S7':r.revision):String(r.revision||'unknown').slice(0,8);
       const day=!published&&Number.isFinite(r.order)?new Date(r.order).toISOString().slice(0,10):'';
       const key=JSON.stringify([r.provider,r.revision,r.stage,r.adaptive,r.teaching,r.seconds,r.tuning,r.stage==='shell'?null:r.shell,day]);
@@ -221,7 +230,7 @@ function benchmarkAnalytics(){
         const tasks=[...new Set(items.map(r=>r.app))];
         if(tasks.length<2)return;
         const r=items[0],day=JSON.parse(build).at(-1);
-        const label=[name+' · '+tasks.length+' tasks',r.campaign,day,detail,r.tuning?.profile,
+        const label=[name+' · '+tasks.length+' tasks',r.campaign,day,detail,(r.tuning?.profile||'')+(r.tuning?.version?' v'+r.tuning.version:''),
           r.teaching?'skills':'',r.adaptive===false?'full batches':'',r.tuning?(r.tuning.repair?'repair':'strict')+' / '+r.tuning.every+(r.tuning.hints?'':' / no hints'):'',String(r.revision||'unknown').slice(0,8)].filter(Boolean).join(' · ');
         batches.push({id:JSON.stringify([build,id]),label,tasks,items,latest:Math.max(...items.map(x=>x.order))});
       };
@@ -288,7 +297,7 @@ function benchmarkAnalytics(){
     const key=r=>JSON.stringify([r.provider,r.revision,r.rubric,r.tuning,r.seconds,r.adaptive]);
     return [...group(rows,key)].map(([id,items])=>{
       const r=items[0],build=String(r.revision).slice(0,8);
-      const label=[r.rubric?.endsWith('-b')?'Layout B':'Layout A',r.provider,r.studyTag||build,r.tuning?.profile,
+      const label=[r.rubric?.endsWith('-b')?'Layout B':'Layout A',r.provider,r.studyTag||build,(r.tuning?.profile||'')+(r.tuning?.version?' v'+r.tuning.version:''),
         r.seconds?r.seconds+'s':'',items.length+' attempts'].filter(Boolean).join(' · ');
       return {id,label,rubric:r.rubric,items,latest:Math.max(...items.map(row=>row.order??0))};
     }).sort((a,b)=>b.latest-a.latest);
@@ -312,10 +321,10 @@ function benchmarkAnalytics(){
       if(typeof v==='string'&&/^\s*[=+@-]/.test(s))s="'"+s;
       return '"'+s.replaceAll('"','""')+'"';
     };
-    const fields=['source','campaign','id','recording','evidence','hasArtifact','provider','app','rubric','fileHits','failed','repeats','readRepeats','outputBytes','firstPathMs','inputTokens','outputTokens','profile','sampling','toolMode','hinting','checkEvery','model','revision','stage','order','score','elapsedMs','wallMs','shell','graniteMs','toolCalls','cost','stopReason','seconds','adaptive','teaching'];
-    return [fields.join(','),...rows.map(r=>{const values={...r,...r.hunt,profile:r.tuning?.profile,sampling:r.tuning?.sampling?JSON.stringify(r.tuning.sampling):undefined,toolMode:r.tuning?(r.tuning.repair?'repair':'strict'):undefined,hinting:r.tuning?.hints,checkEvery:r.tuning?.every};return fields.map(k=>quote(values[k])).join(',')})].join('\r\n');
+    const fields=['source','campaign','id','recording','evidence','hasArtifact','provider','app','rubric','fileHits','failed','repeats','readRepeats','outputBytes','firstPathMs','inputTokens','outputTokens','profile','sampling','toolMode','hinting','checkEvery','model','revision','stage','order','score','outcome','hosts','editingMode','elapsedMs','wallMs','shell','graniteMs','toolCalls','cost','stopReason','seconds','adaptive','teaching'];
+    return [fields.join(','),...rows.map(r=>{const values={...r,...r.hunt,profile:r.tuning?.profile,sampling:r.tuning?.sampling?JSON.stringify(r.tuning.sampling):undefined,toolMode:r.editingMode==='whole-files'?'disabled':r.tuning?(r.tuning.repair?'repair':'strict'):undefined,hinting:r.tuning?.hints,checkEvery:r.tuning?.every};return fields.map(k=>quote(values[k])).join(',')})].join('\r\n');
   }
-  return {inventory,policy,pooled,allData,combined,unique,countModels,suites,family,repeatGroups,improvements,memoryEstimate,suiteFrontier,suiteBatches,modelSize,huntBatches,huntPairs,stats,stages,trend,compare,frontier,csv,combinedRows,challengeScores};
+  return {inventory,historyName,policy,pooled,allData,combined,unique,countModels,suites,family,repeatGroups,improvements,memoryEstimate,suiteFrontier,suiteBatches,modelSize,huntBatches,huntPairs,stats,stages,trend,compare,frontier,csv,combinedRows,challengeScores};
 }
 if(typeof module!=='undefined')module.exports=benchmarkAnalytics();
 
@@ -325,7 +334,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
   const entry=destination.value;
   const rows=Vue.shallowRef([]),audit=ref({}),error=ref(''),loading=ref(true);
   const source=ref(studyLink?'Bonsai study':entry.path==='analytics'?'':calc.allData);
-  const catalog=Vue.computed(()=>calc.inventory(rows.value));
+  const catalog=Vue.computed(()=>calc.inventory(rows.value,audit.value.history));
   const condition=ref(''),method=ref('all'),notice=ref(''),allRecordings=ref(false);
   const activeRows=Vue.computed(()=>catalog.value.get(source.value)||[]);
   const conditions=Vue.computed(()=>calc.stages(activeRows.value));
@@ -369,7 +378,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     loading.value=true;error.value='';
     try{
       const data=await api('analytics');
-      audit.value={reasons:data.reasons||{},excluded:data.excluded||0,captures:data.captures};
+      audit.value={history:data.history,interruptions:data.interruptions||[],reasons:data.reasons||{},excluded:data.excluded||0,captures:data.captures};
       rows.value=data.rows;
       for(const row of data.rows)labels[row.app]??=row.app;
       if(source.value&&!catalog.value.has(source.value)){
@@ -440,7 +449,9 @@ if(typeof window!=='undefined')pages.analytics={setup(){
       points.forEach((p,i)=>{
         if(p.score==null)return;
         const y=260-p.score*25;
-        if(points[i-1]?.score!=null)lines.push(h('line',{class:'series '+appId,x1:x(i-1),x2:x(i),y1:260-points[i-1].score*25,y2:y}));
+        const prior=points.slice(0,i).findLastIndex(q=>q.score!=null);
+        if(prior>=0)lines.push(h('line',{class:'series '+appId,x1:x(prior),x2:x(i),y1:260-points[prior].score*25,y2:y,
+          'stroke-dasharray':prior===i-1?undefined:'5 5'}));
         const label=labels[appId]+' · '+groups[i].label+' · '+fmt(p.score,2)+'/9 · '+p.models+' models';
         const attrs={class:'marker '+appId};
         const cx=x(i);
@@ -470,6 +481,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     return [
       controls,
       h('h2','Checks passed across harness versions'),
+      source.value===calc.historyName?note('Tools now and Whole files use the same current harness. Both use neutral starters. The graph uses original grading rules. Individual recordings retain current grades. Dashed lines span stages that skipped a challenge. Provider errors and empty-only sessions are excluded.'):null,
       note(data.reduce((n,d)=>n+d.points.reduce((m,p)=>m+p.attempts,0),0)+' attempts represented · '+groups.length+' conditions. '+(matched.value&&!model.value?'Only models present at every stage of each challenge qualify.':'Model membership can vary between conditions.')),
       h('div',{class:['trendLayout',data.length>2?'multiTrend':'']},[
         shown?chart('Mean checks by harness stage',width,lines):empty('No common models. Clear the matching filter to see all available runs.'),
@@ -924,26 +936,45 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     const attempts=groups.slice().reverse().flatMap(g=>g.rows
       .filter(r=>(study||!app.value||r.app===app.value)&&(!model.value||r.model===model.value))
       .map(r=>({r,label:g.label,level:recordingType(r)})));
+    const interruptions=(audit.value.interruptions||[]).filter(r=>source.value==='Campaign · '+r.campaign&&
+      (!model.value||model.value===r.model)&&(!app.value||app.value===r.app));
+    const zeroes=attempts.filter(({r})=>r.score===0);
     const retained=({r})=>!!(r.hasArtifact&&r.recording);
-    const rows=attempts.filter(item=>evidence.value==='artifact'?retained(item):!evidence.value||item.level===evidence.value).map(({r,label,level})=>[
-      study?labels[r.app]:h('div',[modelCell(r.model),h('small',labels[r.app])]),label+' · '+(r.rubric||'v1'),r.score==null?'Missing':r.score+'/9',seconds(r.elapsedMs),r.stopReason,
+    const matches=attempts.filter(item=>{
+      if(evidence.value==='zero')return item.r.score===0;
+      if(evidence.value==='websites')return retained(item)&&item.r.target==='site'&&item.r.score===9;
+      if(evidence.value==='sites')return item.r.target==='site';
+      if(evidence.value==='functions')return retained(item)&&item.r.target==='web';
+      return evidence.value==='artifact'?retained(item):!evidence.value||item.level===evidence.value;
+    });
+    const target={websites:'site',sites:'site',functions:'web'}[evidence.value];
+    const stats=calc.stats((target?attempts.filter(({r})=>r.target===target):matches).map(({r})=>r));
+    const rows=matches.map(({r,label,level})=>[
+      study?labels[r.app]:h('div',[modelCell(r.model),h('small',labels[r.app])]),
+      ...demoSite?[]:[r.hasArtifact&&r.recording?demoLink(r):'—'],
+      label+' · '+(r.rubric||'v1'),r.score==null?'Missing':r.score+'/9',seconds(r.elapsedMs),h('div',[r.outcome||r.stopReason,r.hosts?h('small',r.hosts):null]),
       recordingLabels[level],
       level==='scores'?'—':actionButton(level==='full'?'Read transcript':'Open in Session Viewer',()=>{
         try{viewBenchmark(r)}catch(e){error.value=e.message}
-      },{class:'reportLink'}),
-      ...demoSite?[]:[r.hasArtifact&&r.recording?link('viewer/bench/'+encodeURIComponent(r.recording)+'?view=artifact','Open artifact'):'—']
+      },{class:'reportLink'})
     ]);
     const choices=Object.entries(recordingLabels).map(([key,name])=>[key,name+' ('+attempts.filter(a=>a.level===key).length+')']);
-    if(!demoSite)choices.unshift(['artifact','With final artifacts ('+attempts.filter(retained).length+')']);
+    if(!demoSite)choices.unshift(['zero','Zero scores ('+zeroes.length+')'],['websites','Passing websites'],['sites','All website attempts'],
+      ['functions','JavaScript functions'],['artifact','With final artifacts ('+attempts.filter(retained).length+')']);
     return [
       study?note('Ternary Bonsai 2 9B · one before and after pair per challenge.'):null,
       tools(...(study?[]:[appChooser(true),choose('Model',model,[['','All models'],...models.map(m=>[m,m])])]),
         choose('Recording detail',evidence,[['','All recordings and scores'],...choices])),
       note(demoSite?'This offline demo has public replays and scores. Open the installed app on the recording machine for transcripts and code.':
         ['This report follows the selected dataset and scoring rules. ',link('bench?evidence=artifact','Browse all local submissions, including interrupted runs')]),
-      note(rows.length+' matching attempts · '+attempts.length+' before recording filters'),
+      stats?note([h('strong',stats.perfect+' of '+stats.n+' '+(evidence.value==='websites'?'website ':'')+
+        'attempts passed all nine checks ('+fmt(stats.success)+'%).'),' Showing '+rows.length+' matching recordings.']):null,
+      zeroes.length?note('Zero scores · '+[...new Set(zeroes.map(({r})=>r.outcome||r.stopReason))].map(k=>k+' '+zeroes.filter(({r})=>(r.outcome||r.stopReason)===k).length).join(' · ')):null,
+      interruptions.length?note([interruptions.length+' ungraded in this campaign selection. ',...interruptions.map(r=>h('span',[
+        link('bench/'+encodeURIComponent(r.id),r.model+' · '+(labels[r.app]||r.app)+' · '+r.outcome), ' '
+      ]))]):null,
       rows.length>60?density(allRecordings):null,
-      rows.length?table((study?'All four challenges':labels[app.value]||'All challenges')+' · individual attempts',[study?'Challenge':'Model','Harness','Grade','Elapsed','Stop','Evidence','Recording',...demoSite?[]:['Artifact']],rows,allRecordings.value?undefined:60):
+      rows.length?table((study?'All four challenges':labels[app.value]||'All challenges')+' · individual attempts',[study?'Challenge':'Model',...demoSite?[]:['Artifact'],'Harness','Grade','Elapsed','Outcome and host','Evidence','Recording'],rows,allRecordings.value?undefined:60):
         empty('No matching recordings. Try a different data source or recording detail.')
     ];
   }
@@ -999,28 +1030,32 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     go('analytics/'+report,{source:name,...filters});
   }
   function catalogView(){
-    const priority=key=>key===calc.allData?0:key.startsWith('Campaign · ')?1:key.startsWith('My runs')?2:3;
+    const priority=key=>key===calc.historyName?-1:key===calc.allData?0:key.startsWith('Campaign · ')?1:key.startsWith('My runs')?2:3;
     const datasets=[...catalog.value].sort(([a],[b])=>priority(a)-priority(b));
     const choices=datasets.map(([key,items])=>{
       const dates=items.map(r=>r.order).filter(n=>n>1e11);
       const day=n=>new Date(n).toISOString().slice(0,10);
       const span=dates.length?[...new Set([day(Math.min(...dates)),day(Math.max(...dates))])].join(' – '):'Dates unavailable';
       const families=[...new Set(items.map(calc.family))];
-      const types=[...new Set(items.map(r=>appletCatalog.find(a=>a.id===r.app)?.target).filter(Boolean))];
+      const types=[...new Set(items.map(r=>r.target||appletCatalog.find(a=>a.id===r.app)?.target).filter(Boolean))];
+      const stats=calc.stats(items);
       const recorded=items.filter(r=>r.recording||r.id&&r.source!=='My runs').length;
       const unknown=items.filter(r=>!r.revision||r.revision==='unknown').length;
       return [actionButton(key,()=>navigate('trends',key),{class:'reportLink'}),
-        items.length,calc.countModels(items),calc.unique(items,'app').length,
-        h('div',[families.join(' · '),h('small',types.map(t=>({docker:'Docker Python',web:'JS',page:'HTML form',python:'Pyodide',wasm:'WAT'})[t]||t).join(' · '))]),
+        h('div',[items.length,stats?h('small',stats.perfect+' passed ('+fmt(stats.success)+'%)'):null]),calc.countModels(items),calc.unique(items,'app').length,
+        h('div',[families.join(' · '),h('small',types.map(t=>({docker:'Docker Python',web:'JS',site:'Website',page:'HTML form',python:'Pyodide',wasm:'WAT'})[t]||t).join(' · '))]),
         h('div',[calc.unique(items,'provider').join(', '),h('small',span)]),
         h('div',[count(calc.stages(items).length,'condition'),unknown?h('small',unknown+' without a revision'):null]),
         recorded+' / '+items.length,items.filter(r=>!Number.isFinite(r.score)).length];
     });
     return [
       h('h2','Choose benchmark data'),
+      !demoSite?tools(link('analytics/recordings?evidence=websites','Passing websites'),
+        link('analytics/recordings?evidence=sites','All website attempts'),
+        link('analytics/recordings?evidence=functions','Try JavaScript functions')):null,
       note('Open a dataset to explore its reports. Campaigns and sources overlap. All available results counts linked copies once.'),
       table('Data available here',['Data','Attempts','Models','Challenges','Coverage','Provider · UTC dates','Harness','Recordings','No score'],choices),
-      note('Each attempt is one model working on one challenge. A condition groups attempts by build, strategy, settings and run day. Recording coverage includes compact replays.'),
+      note('Each attempt is one model working on one challenge. Passing requires all nine checks. A condition groups attempts by build, strategy, settings and run day. Recording coverage includes compact replays.'),
       audit.value.excluded?note('Excluded from graded results · '+Object.entries(audit.value.reasons).map(([k,n])=>k+' '+n).join(' · ')):null
     ];
   }
@@ -1053,7 +1088,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     const report=entry.report;
     const header=h('div',{class:'reportHead'},[
       select('Data',name,[['','Choose a dataset'],...[...catalog.value.keys()].map(k=>[k,k])],
-        s=>s?navigate(report,s):go('analytics')),
+        s=>s?navigate(report,s,report==='recordings'?{evidence:evidence.value}:{}):go('analytics')),
       name?link('analytics','Dataset summaries'):null,
       !demoSite?actionButton('Refresh',refresh,{class:'reportLink',disabled:loading.value}):null,
       name?actionButton('Export data CSV',()=>download(data),{class:'reportLink',disabled:!data.length}):null
@@ -1073,6 +1108,8 @@ if(typeof window!=='undefined')pages.analytics={setup(){
         h('div',{class:'datasetSummary'},[
           h('strong',[count(activeRows.value.length,'attempt'),count(calc.countModels(activeRows.value),'model'),count(conditions.value.length,'condition')].join(' · ')),
           h('span',' Selected '+data.length+' attempts · '+count(models.length,'model')+sub),
+          data.length&&report!=='recordings'?h('span',data.filter(r=>r.score===9).length+' of '+data.length+
+            ' passed all nine checks ('+fmt(calc.stats(data).success)+'%).'):null,
           noRevision?h('span',noRevision+' attempts lack a recorded revision.'):null
         ]),
         tools(select('Condition',condition.value,[['','All conditions'],...conditions.value.map(pair)],v=>navigate(report,name,{condition:v,method:method.value})),

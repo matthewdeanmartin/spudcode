@@ -1,5 +1,13 @@
 # SpudCode agent benchmark
 
+## Office browser challenges
+
+The [advanced office suite](office/web/README.md) includes 50 JavaScript
+functions and 50 three-file websites. Choose either office category in
+**New benchmark**, or use `npm run bench:office -- list` to preview all
+100 tasks offline. The [original 25 office tasks](office/README.md) retain
+their separate six-case scoring.
+
 ## Local lottery picker
 
 Run [lotto.js](lotto.js) against a local OpenAI-compatible server with
@@ -55,6 +63,32 @@ Markdown and JSON summary from a complete matrix. Neither command contacts
 a provider. Do not publish the raw captures.
 
 ## Original suite
+
+Open **Analytics → Harness history · four challenges → Harness trends**
+for the [matched rerun](results/harness-trends.md). The separate comparison
+dataset uses the historical grading rules. Individual campaigns retain
+the grades awarded by today's grader.
+
+To run the ten historical OpenRouter models, start Docker and run these
+two paid commands in order. Each schedules forty attempts.
+
+```sh
+node bench/router.js --suite --template --all
+node bench/router.js --suite --template --whole-files --all
+```
+
+Supply the two printed directories to
+`node scripts/harness-trends.cjs TOOLS_DIRECTORY WHOLE_FILES_DIRECTORY`.
+This offline step grades submitted CLI files with v1 in Docker and writes
+the comparison CSV and score-only JSON. It caches the first observation
+for each saved submission because the generator can produce different
+samples on each execution. The original recordings remain unchanged.
+
+For one challenge, select **Guided with starter** in **New benchmark**.
+Choose **Whole files** to send the current project each turn with no
+model-facing tools. SpudCode applies the file batch, runs the public
+checks and returns failures for another attempt. The private grader
+runs only after the session ends.
 
 Reader v3 keeps nine checks and strengthens bookmark reload. The grader saves
 a page, then loads it from a different file with a different page size.

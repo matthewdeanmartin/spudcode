@@ -82,6 +82,18 @@ function extractFromMessage(message, toolSchemas) {
   const calls = [];
   const consumedRanges = []; // [start, end) of content we transferred into tool_calls
 
+  // Only a complete answer consisting of advertised calls qualifies. Keep
+  // the raw JSON for normal duplicate-key, argument and permission checks.
+  const direct = !usingReasoningFallback && directCalls(primary, known);
+  if (direct) {
+    message.tool_calls = direct.map(({name, args}, i) => ({
+      id: 'call_extracted_'+Date.now()+'_'+i, type: 'function',
+      function: {name, arguments: args}
+    }));
+    message.content = '';
+    return {patched:true, addedCalls:direct.length};
+  }
+
   // 0. Liquid AI tool_call markers — `<|tool_call_start|>[func(kw=val)]<|tool_call_end|>`.
   //    Strongest signal when present; processed first so the rest of the
   //    pipeline doesn't try to interpret the Python-syntax payload as JSON.
@@ -163,6 +175,29 @@ function extractFromMessage(message, toolSchemas) {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
+
+function directCalls(text, known) {
+  const fence = /^\s*```(?:js|javascript|json|tool_call)?\s*\n([\s\S]*?)\n\s*```\s*$/i.exec(text);
+  const source = (fence ? fence[1] : text).trim();
+  if (!known.has(/^([\w$]+)\s*\(/.exec(source)?.[1])) return;
+  try {
+    const comments = [];
+    const {body} = require('acorn').parse(source,{ecmaVersion:'latest',onComment:comments});
+    if (comments.length || !body.length) return;
+    const calls = [];
+    for (const stmt of body) {
+      const call = stmt.expression;
+      if (stmt.type!=='ExpressionStatement' || call.type!=='CallExpression' || call.optional ||
+          call.callee.type!=='Identifier' || !known.has(call.callee.name) || call.arguments.length>1) return;
+      const arg = call.arguments[0];
+      if (arg && arg.type!=='ObjectExpression') return;
+      const args = arg ? source.slice(arg.start,arg.end) : '{}';
+      JSON.parse(args);
+      calls.push({name:call.callee.name,args});
+    }
+    return calls;
+  } catch { return; }
+}
 
 function _safeParseAny(text) {
   if (!text) return null;

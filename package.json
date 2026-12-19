@@ -43,6 +43,8 @@
     "web:browser": "npm run web -- --mode browser",
     "web:docker": "npm run web -- --mode sandbox",
     "bench:applets": "node bench/applets.js",
+    "bench:office": "node bench/office/web/run.js",
+    "test:office": "node test/office-browser.cjs",
     "test:continuation": "node test/continuation-browser.cjs",
     "test:applets": "node test/applet-browser.cjs",
     "draft": "node bin/spud.js --mode draft",
@@ -63,8 +65,11 @@
     "media": "npm run record:cli && npm run demos:record && npm run demos:guide"
   },
   "dependencies": {
+    "acorn": "8.19.2",
     "esbuild": "0.28.2",
+    "eslint": "10.17.0",
     "fflate": "0.8.2",
+    "globals": "17.15.0",
     "parse5": "7.3.0",
     "smol-toml": "1.9.1"
   },

@@ -83,6 +83,28 @@ update();`
     return a===b||!!a&&!!b&&typeof a==='object'&&typeof b==='object'&&Array.isArray(a)===Array.isArray(b)&&
       Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k]));
   }
+  // Structured clone preserves values that JSON would drop or turn into null.
+  function diagnostic(value){
+    const seen=new WeakSet();
+    const text=JSON.stringify(value,(_,v)=>{
+      if(typeof v==='number'&&!Number.isFinite(v)||typeof v==='undefined'||typeof v==='bigint')
+        return {jsValue:String(v),type:typeof v};
+      if(v&&typeof v==='object'){
+        if(seen.has(v))return '[repeated reference]';
+        seen.add(v);
+      }
+      return v;
+    });
+    return text.length>240?text.slice(0,237)+'...':text;
+  }
+  function mismatch(input,expected,actual,index){
+    const type=v=>v===null?'null':Array.isArray(v)?'array':typeof v;
+    const hint=typeof actual==='number'&&!Number.isFinite(actual)?
+      ' Check numeric conversion and arithmetic before returning.':'';
+    return 'Public example '+(index+1)+' input '+diagnostic(input)+
+      '. Expected '+type(expected)+' '+diagnostic(expected)+
+      ', got '+type(actual)+' '+diagnostic(actual)+'.'+hint;
+  }
   function toolbox(app,execute,shell,snippets=false,options={}){
     const inspect=app.target==='page'&&options.inspect;
     const browser=app.target!=='docker';
@@ -93,6 +115,8 @@ update();`
         'node -e, python3 -c and PowerShell are unavailable.')+' Use run_tests on saved files.';
     function advice(name,args,result){
       if(result.ok)return '';
+      if(name==='interact')return 'Use the actual HTML IDs. Each call starts fresh. Include earlier actions in the same call.';
+      if(name==='lint_js')return 'Check the marked line in app.js. Edit the file and call run_tests.';
       if(!schemas.some(s=>s.function.name===name)||name==='bash'&&
         (result.exit===127||/not found|not supported|No Node package|Browser supports/i.test(result.text)))return capabilities;
       if(inspect&&name==='run_tests')return 'Use inspect_ui to find layout and submission problems, then edit the failing files.';
@@ -135,9 +159,24 @@ update();`
       }
       return {ok:reports.every(r=>!r.error&&!r.findings.length),text:JSON.stringify(reports).slice(0,3200),images};
     }
-    return {project,schemas,brief,projectSpec,advice,stack:entry.endsWith('.py')?'python':'javascript',async execute(name,args,signal){
+    const lintJS=options.lint||(typeof module!=='undefined'?source=>require('../src/spud/js-lint').lint(source):undefined);
+    const debugTools=[];
+    if(app.target==='site')debugTools.push({type:'function',function:{name:'interact',
+      description:'Try your own actions on a fresh page. Use an ID to click, id=value to fill or select, id=true/false for a checkbox, or ?id to inspect. Example ["qty=2","add","?result"]. Returns observations only. Use run_tests to verify.',
+      parameters:{type:'object',additionalProperties:false,required:['actions'],properties:{actions:{type:'array',items:{type:'string'},minItems:1,maxItems:8}}}}});
+    if(lintJS&&['web','page','site'].includes(app.target))debugTools.push({type:'function',function:{name:'lint_js',
+      description:'Check saved app.js for likely JavaScript bugs without running it.',parameters:{type:'object',additionalProperties:false,required:[],properties:{}}}});
+    const fileBrief=signature.replace('run_tests loads','SpudCode loads')+
+      (projectSpec?'':' '+app.prompt+(examples.length?' Examples [input,expected]: '+JSON.stringify(examples):''));
+    return {project,schemas,brief,fileBrief,projectSpec,advice,lintJS,debugTools,browserJS:['web','page','site'].includes(app.target),
+      stack:entry.endsWith('.py')?'python':'javascript',async execute(name,args,signal){
       const {path,content,old_str,new_str,command}=args;
       const ok=text=>({ok:true,text});
+      if(name==='interact'&&app.target==='site')return execute({preview:true,files:project.snapshot(),actions:args.actions},signal);
+      if(name==='lint_js'&&lintJS){
+        const text=await lintJS(project.read('app.js'),signal);
+        return text?{ok:false,text}:ok('No ESLint findings.');
+      }
       if(projectSpec&&name==='read_project_spec')return ok(projectSpec);
       if(name==='list_files')return ok(project.names.join('\n'));
       if(name==='read_file')return ok(project.read(path));
@@ -151,8 +190,9 @@ update();`
       if(name==='run_tests'&&app.target==='site')return execute({preview:true,files:project.snapshot()},signal);
       if(name==='run_tests'){
         const results=await execute({source:project.read(entry),files:project.snapshot(),inputs:examples.map(x=>x[0])},signal);
-        const pass=examples.every(([,want],i)=>equal(results[i],want));
-        return {ok:pass,text:pass?'Public examples passed':'Expected '+JSON.stringify(examples.map(x=>x[1]))+' got '+JSON.stringify(results).slice(0,700)};
+        const i=examples.findIndex(([,want],i)=>!equal(results[i],want));
+        return i<0?ok('Public examples passed'):
+          {ok:false,text:mismatch(examples[i][0],examples[i][1],results[i],i)};
       }
       if(shell&&name==='bash'){
         const result=await execute({command,files:project.snapshot()},signal);
@@ -180,6 +220,6 @@ update();`
     (task==='meeting'?['docker','web','page','wasm','python']:['web','python']).map(target=>({
       id:task+'-'+target,task,target,title:tasks[task].title+' · '+templates[target].title
     })));
-  return {tasks,templates,catalog,create,toolbox,equal};
+  return {tasks,templates,catalog,create,toolbox,equal,mismatch};
 })();
 if(typeof module!=='undefined')module.exports=Applets;

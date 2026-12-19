@@ -148,7 +148,8 @@
             {role:'user',content:report}],tools:[]},signal);
         return String(result.message?.content||'No review returned').slice(0,1200);
       }:undefined;
-      const tools=Applets.toolbox(app,execute,$('shell').checked,true,{inspect:true,review});
+      const tools=Applets.toolbox(app,execute,$('shell').checked,true,{inspect:true,review,
+        lint:async(source,signal)=>(await request(prefix+'lint-js',{source},signal)).text});
       if(action==='send'){
         const model={id:$('model').value,provider:info.provider,connect:async()=>model.id,
           chat:(messages,tools,signal,sampling)=>request(prefix+'chat',{id:model.id,provider:model.provider,service:$('service').value,messages,tools,sampling},signal)};
@@ -171,7 +172,7 @@
         if(interactive){
           runner.frame.title='Generated meeting form';
           runner.frame.hidden=false;
-          await execute({source:app.project.read(app.entry),files:app.project.snapshot(),inputs:[]});
+          await execute({source:app.project.read(app.entry),files:app.project.snapshot(),inputs:[],initial:app.examples[0][0]});
           live=runner;runner=null;
           $('status').textContent='Form ready · Values and result in cents';
           return;

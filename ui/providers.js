@@ -10,7 +10,7 @@ function connectionKey(c){
 function providerInput(key,endpoint){
   return key==='openrouter'?{provider:key}:{provider:'local',endpoint:localServices[key]||endpoint};
 }
-const ProviderPicker={props:['state','disabled','value','mode'],emits:['choice','pending','confirmed'],setup(props,{emit}){
+const ProviderPicker={props:['state','disabled','value','mode','editingMode'],emits:['choice','pending','confirmed'],setup(props,{emit}){
   const workspace=props.mode==='workspace',configuration=props.mode==='settings';
   const initial=props.value||(workspace&&(props.state.override||props.state.projectPreference))||props.state;
   const key=ref(connectionKey(initial)),endpoint=ref(initial.provider==='openrouter'?props.state.localEndpoint:initial.endpoint||props.state.localEndpoint);
@@ -31,7 +31,7 @@ const ProviderPicker={props:['state','disabled','value','mode'],emits:['choice',
     model.value=preferred||'';update();
     try{
       const auto=workspace&&key.value!=='openrouter'&&preferred==='Auto'&&active();
-      const r=auto?await api('models'):await api('provider-models',providerInput(key.value,endpoint.value));
+      const r=auto?await api('models'):await api('provider-models',{...providerInput(key.value,endpoint.value),editingMode:configuration?'whole-files':props.editingMode});
       if(token!==ticket)return;
       ids.value=r.ids;
       const previous=memory.get(localKey())||r.preferred;
@@ -54,7 +54,7 @@ const ProviderPicker={props:['state','disabled','value','mode'],emits:['choice',
     loading.value=true;error.value=saved.value='';
     if(workspace)emit('pending',true);
     try{
-      const result=await api('provider',{...input(),graniteTps:configuration&&key.value==='openrouter'?Number(granite.value):undefined,
+      const result=await api('provider',{...input(),discovery:configuration?'text':undefined,graniteTps:configuration&&key.value==='openrouter'?Number(granite.value):undefined,
         ...(workspace?{name:s.name,active:s.active,tempId:s.tempId,reset}:{})});
       ids.value=result.ids;
       await refreshContext();
@@ -108,6 +108,7 @@ const ProviderPicker={props:['state','disabled','value','mode'],emits:['choice',
 pages.models={setup(){
   return ()=>panel('Providers',[
     h('p','Choose a service to configure. Connecting changes the running workspace across tabs.'),
-    context.value.provider?h(ProviderPicker,{state:context.value,mode:'settings'}):null
+    context.value.provider?h(ProviderPicker,{state:context.value,mode:'settings'}):null,
+    context.value.profiles?.canTune?link('settings/harness',context.value.profiles.recommendation?'Review recommended preset':'Tune this model'):null
   ]);
 }};

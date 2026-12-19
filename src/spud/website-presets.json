@@ -1,0 +1,194 @@
+[
+  {
+    "model": "mistralai/ministral-3b-2512",
+    "id": "website/mistralai/ministral-3b-2512",
+    "version": 1,
+    "name": "Web · ministral-3b-2512",
+    "editingMode": "whole-files",
+    "adaptive": true,
+    "every": 3,
+    "repair": true,
+    "hints": true,
+    "sampling": {
+      "temperature": 0
+    },
+    "reason": "Validation improved from 9 to 13 of 18. One trial per validation website."
+  },
+  {
+    "model": "google/gemma-3-4b-it",
+    "id": "website/google/gemma-3-4b-it",
+    "version": 1,
+    "name": "Web · gemma-3-4b-it",
+    "editingMode": "whole-files",
+    "adaptive": true,
+    "every": 3,
+    "repair": true,
+    "hints": true,
+    "sampling": {
+      "top_p": 0.95
+    },
+    "reason": "Validation improved from 6 to 8 of 18. One trial per validation website."
+  },
+  {
+    "model": "cohere/command-r7b-12-2024",
+    "id": "website/cohere/command-r7b-12-2024",
+    "version": 1,
+    "name": "Web · command-r7b-12-2024",
+    "editingMode": "whole-files",
+    "adaptive": true,
+    "every": 3,
+    "repair": true,
+    "hints": true,
+    "sampling": {
+      "temperature": 0,
+      "top_p": 0.85
+    },
+    "reason": "Validation improved from 6 to 12 of 18. One trial per validation website."
+  },
+  {
+    "model": "ibm-granite/granite-4.2-8b",
+    "id": "website/ibm-granite/granite-4.2-8b",
+    "version": 2,
+    "name": "Web · granite-4.2-8b",
+    "editingMode": "tools",
+    "adaptive": true,
+    "every": 3,
+    "repair": true,
+    "hints": true,
+    "sampling": {
+      "temperature": 0.2
+    },
+    "reason": "Website validation improved from 9 to 18 of 18.",
+    "toolMenu": "standard",
+    "effort": "low"
+  },
+  {
+    "model": "qwen/qwen3.5-9b",
+    "id": "website/qwen/qwen3.5-9b",
+    "version": 1,
+    "name": "Web · qwen3.5-9b",
+    "editingMode": "tools",
+    "adaptive": false,
+    "every": 3,
+    "repair": true,
+    "hints": true,
+    "sampling": {
+      "temperature": 0
+    },
+    "reason": "Validation improved from 14 to 16 of 18. One trial per validation website."
+  },
+  {
+    "model": "microsoft/phi-4",
+    "id": "website/microsoft/phi-4",
+    "version": 1,
+    "name": "Web · phi-4",
+    "editingMode": "whole-files",
+    "adaptive": true,
+    "every": 3,
+    "repair": true,
+    "hints": true,
+    "sampling": {
+      "top_p": 0.95
+    },
+    "reason": "Validation improved from 12 to 13 of 18. One trial per validation website."
+  },
+  {
+    "model": "qwen/qwen3-14b",
+    "id": "website/qwen/qwen3-14b",
+    "version": 1,
+    "name": "Web · qwen3-14b",
+    "editingMode": "whole-files",
+    "adaptive": true,
+    "every": 3,
+    "repair": true,
+    "hints": true,
+    "sampling": {
+      "temperature": 0,
+      "top_p": 0.9
+    },
+    "reason": "Validation improved from 16 to 18 of 18. One trial per validation website."
+  },
+  {
+    "model": "mistralai/ministral-14b-2512",
+    "id": "website/mistralai/ministral-14b-2512",
+    "version": 2,
+    "name": "Web · ministral-14b-2512",
+    "editingMode": "tools",
+    "adaptive": false,
+    "every": 3,
+    "repair": true,
+    "hints": true,
+    "sampling": {
+      "temperature": 0
+    },
+    "reason": "Same four-site total with lower latency or cost at the same response limit.",
+    "toolMenu": "compact",
+    "effort": "default"
+  },
+  {
+    "model": "amazon/nova-micro-v1",
+    "id": "website/amazon/nova-micro-v1",
+    "version": 1,
+    "name": "Web · nova-micro-v1",
+    "editingMode": "tools",
+    "adaptive": false,
+    "every": 3,
+    "repair": true,
+    "hints": true,
+    "sampling": {
+      "temperature": 0
+    },
+    "reason": "Same four-site total with lower cost and time. One trial per validation website."
+  },
+  {
+    "id": "website/mistralai/mistral-nemo",
+    "model": "mistralai/mistral-nemo",
+    "name": "Web · mistral-nemo",
+    "version": 1,
+    "editingMode": "tools",
+    "adaptive": true,
+    "every": 3,
+    "repair": true,
+    "hints": true,
+    "sampling": {
+      "temperature": 0.2
+    },
+    "toolMenu": "compact",
+    "effort": "default",
+    "reason": "Website validation improved from 7 to 10 of 18."
+  },
+  {
+    "id": "website/amazon/nova-lite-v1",
+    "model": "amazon/nova-lite-v1",
+    "name": "Web · nova-lite-v1",
+    "version": 1,
+    "editingMode": "tools",
+    "adaptive": true,
+    "every": 3,
+    "repair": true,
+    "hints": true,
+    "sampling": {
+      "temperature": 0.2
+    },
+    "toolMenu": "compact",
+    "effort": "default",
+    "reason": "Website validation improved from 13 to 16 of 18."
+  },
+  {
+    "id": "website/qwen/qwen3-vl-8b-instruct",
+    "model": "qwen/qwen3-vl-8b-instruct",
+    "name": "Web · qwen3-vl-8b-instruct",
+    "version": 1,
+    "editingMode": "tools",
+    "adaptive": true,
+    "every": 3,
+    "repair": true,
+    "hints": true,
+    "sampling": {
+      "temperature": 0.2
+    },
+    "toolMenu": "compact",
+    "effort": "default",
+    "reason": "Website validation improved from 13 to 16 of 18."
+  }
+]

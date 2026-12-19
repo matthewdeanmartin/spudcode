@@ -1,0 +1,11 @@
+model,old_points,new_points,change,old_perfect,new_perfect,graded_usd,automatic_pass,failed_auto_then_verified,verified_below_9,privacy,font-preview,mail-preview,ticket-routing,page-files,time-log,reorder,smart-search,stock-cart,incident-board
+qwen/qwen4-35b-a3b,90,88,-2,10,9,0.0032997,10,0,1,9,9,9,9,9,9,9,9,7,9
+openai/gpt-oss-20b,90,81,-9,10,9,0.0039226,9,0,0,9,9,9,9,9,9,9,0,9,9
+openai/gpt-4.1-nano,90,85,-5,10,9,0.0030614,10,0,1,9,9,9,9,9,9,4,9,9,9
+mistralai/mistral-5-nano,89,90,1,9,10,0.0038124,10,0,0,9,9,9,9,9,9,9,9,9,9
+mistralai/ministral-8b-2512,83,84,1,5,6,0.0062745,9,3,3,9,8,8,9,9,9,6,9,8,9
+mistralai/ministral-3b-2512,74,66,-8,4,3,0.0124906,5,5,2,9,9,3,6,3,9,8,8,8,3
+nvidia/nemotron-3.5-lightning,68,81,13,6,7,0.0059035,9,0,2,9,9,8,9,9,9,3,9,9,7
+mistralai/mistral-nemo,40,39,-1,0,0,0.0018809,0,0,0,4,3,3,6,7,2,4,5,2,3
+cohere/command-r7b-12-2024,38,34,-4,2,0,0.0080256,1,1,1,7,8,1,0,2,2,2,6,2,4
+google/gemma-3-12b-it,14,0,-14,1,0,0.0044790,0,0,0,0,0,0,0,0,0,0,0,0,0

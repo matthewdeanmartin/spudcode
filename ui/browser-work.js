@@ -1,8 +1,8 @@
 'use strict';
 // Each turn gets its own execution frame and scratch shell. Only inference and
 // the project commit cross the authenticated workspace boundary.
-async function checkWebsite(files,signal){
-  const {url}=await request(prefix+'artifact',{action:'preview',files},null,signal);
+async function checkWebsite(files,signal,actions){
+  const {url}=await request(prefix+'artifact',{action:'preview',files,actions},null,signal);
   const frame=document.createElement('iframe');
   frame.setAttribute('sandbox','allow-scripts');
   frame.hidden=true;
@@ -18,8 +18,13 @@ async function checkWebsite(files,signal){
     function message(e){
       if(e.source!==frame.contentWindow)return;
       if(e.data?.previewError)finish({ok:false,text:String(e.data.previewError).slice(0,500)});
-      else if(typeof e.data?.previewReady==='string'){
+      else if(actions&&typeof e.data?.interaction==='string'){
+        finish({ok:!!e.data.ok,text:e.data.interaction.slice(0,2000)});
+      }else if(!actions&&typeof e.data?.previewReady==='string'){
         const text=e.data.previewReady.slice(0,500);
+        if(typeof e.data.domIssues==='string'&&e.data.domIssues){
+          finish({ok:false,text:'DOM check failed. '+e.data.domIssues.slice(0,400)});return;
+        }
         finish({ok:!!text,text:text?'Rendered page · '+text:'No visible content yet.'});
       }
     }
@@ -41,14 +46,15 @@ async function browserTurn(s,task,controller,notify){
     signal.throwIfAborted();
     const app=Applets.create(r.task,r.target,start.files,r.spec);
     async function execute(job,abort){
-      if(job.preview)return checkWebsite(job.files,abort);
+      if(job.preview)return checkWebsite(job.files,abort,job.actions);
       if(!runner){
         const {origin}=await api('artifact',{action:'runtime'});
         runner=await appletRunner(origin,m=>notify({kind:'runtime',text:m.ms+' ms · '+Math.round(m.transfer/1024)+' KiB transferred'}));
       }
       return runner.execute({...job,target:r.target,snippets:r.shell==='probes'},abort);
     }
-    const tools=Applets.toolbox(app,execute,['bash','probes'].includes(r.shell),r.shell==='probes',{inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision'});
+    const tools=Applets.toolbox(app,execute,['bash','probes'].includes(r.shell),r.shell==='probes',{inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision',
+      lint:async(source,signal)=>(await request(prefix+'lint-js',{source},null,signal)).text});
     if(!tools.projectSpec)tools.brief+=' Original task: '+app.prompt;
     const model={id:s.model,provider:s.provider,graniteTps:start.graniteTps,connect:async()=>s.model,
       chat:(messages,tools,abort)=>request(prefix+'browser-chat',{id,messages,tools,events:events.splice(0)},null,abort)};

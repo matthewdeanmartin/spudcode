@@ -158,6 +158,7 @@ async function mount(){
           h('p','Command tools are unavailable in this workspace. You can still prepare profiles for Docker.'),
         h('p',{role:'status'},notice.value),
         h(ProfilePicker,{scope:'harness',key:'harness'}),
+        context.value.profiles?.canTune?h(ModelSearch,{key:JSON.stringify([context.value.model,context.value.provider,context.value.endpoint])}):null,
         h('p',['Project-specific instructions live in ',context.value.name?link('projects/'+encodeURIComponent(context.value.name)+'?tab=instructions',context.value.name):link('projects','Projects'),'.']),
         link('analytics/shells','Compare command benchmarks')
       ]):tab.value==='Playback'?panel('Playback',[

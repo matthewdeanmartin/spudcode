@@ -86,7 +86,7 @@ group('Application states and nested controls',{
   reconnect:'shell.reconnect',
   execution:'help.heading help.paragraph help.proposal',
   'task-settings':'projects.settings',
-  harness:'projects.toggle',
+  harness:'projects.toggle projects.ModelSearch',
   'tool-menus':'bench.appletResults bench.cell',
   files:'files.item',
   'empty-workspace':'app.examples app.chooser',

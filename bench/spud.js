@@ -1,5 +1,5 @@
 'use strict';
-// One OpenRouter model, one tool-enabled creation pass. The private grader
+// One model, one creation pass. The private grader
 // first sees the source after the session has returned.
 const cli=require('./cli');
 const kiosk=require('./kiosk');
@@ -16,13 +16,17 @@ async function run(model,sink=()=>{},app='dating',options={}){
   return account(await attempt(model,sink,app,options));
 }
 async function attempt(model,sink,app,options){
+  const office=require('./office/web/catalog').find(app);
+  if(office)return require('./office/web/run').single(office,model,sink,options);
   const applet=require('../ui/applets').catalog.find(a=>a.id===app);
   if(applet)return require('./applets').single(applet,model,sink,options);
   const hunt=require('./hunt');
   if(Object.hasOwn(hunt.definitions,app))return hunt.run(model,sink,app,options);
   const shells=require('./shells');
   if(Object.hasOwn(shells.definitions,app))return shells.run(model,sink,app,options);
-  const {signal,budgetMs,mode='guided',provider='openrouter'}=options;
+  const {signal,budgetMs,mode='guided',provider='openrouter',editingMode='tools'}=options;
+  const whole=editingMode==='whole-files';
+  if(whole&&mode!=='template')throw Error('Whole-file suite runs require neutral starters.');
   const starter=mode==='template'||mode==='tdd';
   const blog=app==='kiosk';
   const tools=await toolbox({mode:'sandbox',shell:options.shell,stack:blog?'javascript':'python',template:starter?(blog?'browser':'python-cli'):undefined});
@@ -59,8 +63,15 @@ async function attempt(model,sink,app,options){
   if(starter)prompt+=' Implement the requested behavior and update the starter tests.';
 
   if(extra)prompt=extra.prompt;
+  if(whole){
+    tools.wholeFiles={paths:[...new Set([...tools.project.names,required])]};
+    tools.fileBrief=tools.contract.guide+'. SpudCode runs your tests in a fresh offline Linux container.';
+    prompt=prompt.replace('Use write_file to create the file. ','').replace('Save four files using write_file. ','Return the four requested files. ').replace(' Run tests.','');
+  }
   const session=new Session({strategy:mode==='tdd'?'tdd':'guided',inspect:mode==='tdd'||!!options.record,model,tools,contract,required,budgetMs,record:!!options.record,sink:event=>{events.push(event);sink(event)}});
+  session.options={editingMode};
   if(options.profile)require('../src/spud/tuning').apply(session,options.profile);
+  session.tuning={...session.tuning,editingMode,shell:tools.shell,adaptive:session.adaptive};
   const start=Date.now();
   signal?.addEventListener('abort',()=>session.cancel(),{once:true});
   const outcome=await session.run(prompt);
@@ -73,7 +84,7 @@ async function attempt(model,sink,app,options){
     : {summary:'Missing game.py',source:null,checks:[]};
   const score=source?details.checks.filter(c=>c.passed).length:null;
   return {schemaVersion:2,checkpoint:require('../src/spud/schema').capture(session),template:tools.contract?.id,app,shell:tools.shell,adaptive:session.adaptive,tuning:session.tuning,rubric:app==='reader'?'v3':extra?'v2':'v1',files,initial,prompt,teaching:!!tools.teach,verification:outcome.verification,model:model.id,provider,trace:model.trace,mode,elapsedMs,score,details,
-    image:tools.image,toolsOffered:tools.schemas.map(s=>s.function.name),stopReason:outcome.reason,
+    image:tools.image,editingMode,toolsOffered:whole?[]:tools.schemas.map(s=>s.function.name),stopReason:outcome.reason,
     toolCalls:outcome.calls,events};
 }
 module.exports={run};

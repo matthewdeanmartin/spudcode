@@ -62,8 +62,8 @@ function serviceFor(parent,resources={editors:new Map()}){
       case 'preview':{
         if(input.action==='html'&&info.kind==='applet'&&['page','web'].includes(a.target))return {html:standalone(a)};
         if(info.kind!=='browser')throw Error('Choose an index.html website');
-        const html=await site(files);
-        return input.action==='html'?{html}:{url:(await getAssets()).publish(preview(html))};
+        const html=await site(files,input.action==='preview');
+        return input.action==='html'?{html}:{url:(await getAssets()).publish(preview(html,input.actions))};
       }
       case 'run':{
         if(mode!=='sandbox')throw Error('Open the Docker workspace to run this artifact');

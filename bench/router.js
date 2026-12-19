@@ -47,7 +47,10 @@ async function main(args){
   require('../src/spud/shells').select(shell,'python');
   if(option)args=args.filter(a=>a!==option);
   const mode=args.includes('--tdd')?'tdd':args.includes('--template')?'template':'guided';
-  args=args.filter(a=>a!=='--template'&&a!=='--tdd');
+  const editingMode=args.includes('--whole-files')?'whole-files':'tools';
+  if(editingMode==='whole-files'&&(mode!=='template'||selection==='hunt'||selection==='shells'||hunts.includes(selection)||shellApps.includes(selection)))
+    throw Error('Use --whole-files with --template on the four project challenges.');
+  args=args.filter(a=>!['--template','--tdd','--whole-files'].includes(a));
   const ids=chooseModels(selection,args);
   const {key}=config();
   if(!key)throw Error('Missing OpenRouter key in ../.env');
@@ -75,7 +78,7 @@ async function main(args){
       try{
         const seconds=hunts.includes(app)||shellApps.includes(app)?480:766;
         const client=adapter(id,key);
-        const r=await run(client,undefined,app,{mode,variant:layout,record:true,shell,budgetMs:seconds*1000});
+        const r=await run(client,undefined,app,{mode,editingMode,variant:layout,record:true,shell,budgetMs:seconds*1000});
         Object.assign(r,build,{seconds,started:start});
         const json=JSON.stringify(r,null,2);
         if(json.includes(key))throw Error('Unexpected credential in output');

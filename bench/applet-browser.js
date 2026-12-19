@@ -42,6 +42,44 @@ async function open(){
       }finally{signal?.removeEventListener('abort',cancel)}
     }};
   }
-  return {create,async close(){assets.close();controller.close();await browser.close()}};
+  // Use the installed app's site compiler and opaque sandbox. The controller
+  // and one-use preview are the only network destinations for this page.
+  async function website(files,signal,inspect){
+    signal=AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(15000)]);
+    signal?.throwIfAborted();
+    const url=assets.publish(await require('../src/spud/artifact-site').site(files,true));
+    const page=await browser.newPage({serviceWorkers:'block',acceptDownloads:false});
+    const cancel=()=>page.close().catch(()=>{});
+    signal?.addEventListener('abort',cancel,{once:true});
+    try{
+      signal?.throwIfAborted();
+      const allowed=new Set([controller.origin+'/',url]);
+      await page.route('**/*',route=>allowed.delete(route.request().url())?route.continue():route.abort());
+      await page.routeWebSocket('**/*',socket=>socket.close());
+      page.setDefaultTimeout(1800);
+      const errors=[];
+      page.on('pageerror',e=>{
+        if(errors.length>=8)return;
+        const at=/spud-app\.js:(\d+):(\d+)/.exec(e.stack||'');
+        const where=at?'app.js:'+at[1]+':'+at[2]+' ':'';
+        const line=at?files['app.js']?.split(/\r?\n/)[Number(at[1])-1]:null;
+        errors.push(where+e.message.slice(0,230)+(line?'\n'+line.trim().slice(0,150):''));
+      });
+      await page.goto(controller.origin);
+      const [frame]=await Promise.all([page.waitForEvent('framenavigated',{predicate:f=>f.url()===url,timeout:3000}),page.evaluate(src=>{
+        const f=document.createElement('iframe');
+        f.setAttribute('sandbox','allow-scripts');
+        f.width='900';f.height='700';f.src=src;document.body.append(f);
+      },url)]);
+      await frame.waitForLoadState('load');
+      // Frame navigation can precede the first layout of the embedded page.
+      await frame.waitForFunction(()=>document.readyState==='complete'&&innerWidth===900);
+      await frame.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+      return await Promise.race([inspect(frame,errors),new Promise((_,reject)=>{
+        page.once('close',()=>reject(Error('Website closed or cancelled')));
+      })]);
+    }finally{signal?.removeEventListener('abort',cancel);await cancel()}
+  }
+  return {create,website,async close(){assets.close();controller.close();await browser.close()}};
 }
 module.exports={open};

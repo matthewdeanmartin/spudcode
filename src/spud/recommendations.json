@@ -1,0 +1,42 @@
+[
+  {
+    "id": "bundled/google/gemma-3-12b-it",
+    "version": 1,
+    "provider": "openrouter",
+    "model": "google/gemma-3-12b-it",
+    "editingMode": "whole-files",
+    "reason": "Tool availability varies by host. Whole files avoid a tool requirement."
+  },
+  {
+    "id": "bundled/qwen/qwen3.5-9b",
+    "version": 1,
+    "provider": "openrouter",
+    "model": "qwen/qwen3.5-9b",
+    "editingMode": "tools",
+    "reason": "Tools scored 33/36 versus 21/36 with whole files."
+  },
+  {
+    "id": "bundled/ibm-granite/granite-4.2-8b",
+    "version": 1,
+    "provider": "openrouter",
+    "model": "ibm-granite/granite-4.2-8b",
+    "editingMode": "whole-files",
+    "reason": "Whole files scored 36/36 versus 27/36 with tools."
+  },
+  {
+    "id": "bundled/mistralai/ministral-8b-2512",
+    "version": 1,
+    "provider": "openrouter",
+    "model": "mistralai/ministral-8b-2512",
+    "editingMode": "whole-files",
+    "reason": "Whole files scored 34/36 versus 21/36 with tools."
+  },
+  {
+    "id": "bundled/mistralai/ministral-3b-2512",
+    "version": 1,
+    "provider": "openrouter",
+    "model": "mistralai/ministral-3b-2512",
+    "editingMode": "whole-files",
+    "reason": "Whole files scored 6/36 versus 0/36 with tools."
+  }
+]

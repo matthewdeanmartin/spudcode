@@ -21,7 +21,7 @@ async function moduleText(files,source){
     }}]});
   return result.outputFiles[0].text;
 }
-async function site(files){
+async function site(files,debug=false){
   const doc=parse(files['index.html']);
   let count=0,body;
   const deferred=[];
@@ -45,7 +45,8 @@ async function site(files){
       // Inline classic scripts ignore the defer attribute. Append these after
       // the body content so DOM lookups see the same elements as before.
       if(!module&&attr('defer')!=null)deferred.push(node);
-      inline('script',js.replace(/<\/script/gi,'<\\/script'),node.attrs.filter(a=>!['src','integrity'].includes(a.name)));
+      const tagSource=debug&&!module&&['app.js','./app.js'].includes(ref)?'\n//# sourceURL=spud-app.js\n':'';
+      inline('script',js.replace(/<\/script/gi,'<\\/script')+tagSource,node.attrs.filter(a=>!['src','integrity'].includes(a.name)));
     }
     for(const child of node.childNodes||[])await visit(child);
   }
@@ -59,9 +60,33 @@ async function site(files){
 }
 // Previews are distinct from exported HTML. Diagnostics only reach the embedding
 // page as text. The response's sandbox policy assigns an opaque security origin.
-const instrument='<script>for(const type of ["error","unhandledrejection"])addEventListener(type,e=>parent.postMessage({previewError:String(e.message||e.reason||type).slice(0,500)},"*"));addEventListener("load",()=>setTimeout(()=>parent.postMessage({previewReady:(document.body.innerText.trim()||(document.querySelector("canvas,img,svg,input")?"Visual content":"")).slice(0,500)},"*"),80))</script>';
-function preview(html){
-  return html.replace(/<head[^>]*>/i,head=>head+instrument);
+function instrumentPreview(){
+  for(const type of ['error','unhandledrejection'])addEventListener(type,e=>{
+    const where=e.filename?.endsWith('spud-app.js')?'app.js:'+e.lineno+':'+e.colno+' ':'';
+    parent.postMessage({previewError:where+String(e.message||e.reason||type).slice(0,500)},'*');
+  });
+  addEventListener('load',()=>setTimeout(()=>{
+    const issues=new Set(),ids=new Set();
+    for(const el of document.querySelectorAll('[id]')){
+      if(el.id&&ids.has(el.id))issues.add('Duplicate #'+el.id);
+      ids.add(el.id);
+    }
+    for(const label of document.querySelectorAll('label[for]')){
+      if(!label.control)issues.add('Label for "'+label.htmlFor+'" has no matching control');
+    }
+    const text=document.body.innerText.trim()||(document.querySelector('canvas,img,svg,input')?'Visual content':'');
+    parent.postMessage({previewReady:text.slice(0,500),domIssues:[...issues].slice(0,5).join('. ').slice(0,400)},'*');
+  },80));
+}
+const instrument='<script>('+instrumentPreview.toString()+')()</script>';
+function preview(html,actions){
+  let extra='';
+  if(actions!==undefined){
+    require('./expectations').validate('actions',actions);
+    const data=JSON.stringify(actions).replaceAll('<','\\u003c');
+    extra='<script>addEventListener("load",async()=>{const r=await ('+require('./site-probe').toString()+')('+data+');parent.postMessage({interaction:r.text,ok:r.ok},"*")})</script>';
+  }
+  return html.replace(/<head[^>]*>/i,head=>head+instrument+extra);
 }
 // The downloaded form has no dependency on SpudCode. Keep generated JavaScript
 // in a worker, and reuse the renderer and field contract used by the grader.
@@ -79,7 +104,10 @@ function interactive(files,staticOnly,initial){
       output=document.createElement('output');
       form.append(input,button,output);
       document.body.append(form);
-    }else ({form,fields,output}=render(files));
+    }else{
+      ({form,fields,output}=render(files));
+      fields.forEach((field,i)=>field.value=initial[i]);
+    }
   }catch(e){document.body.append(e.message);return}
   const code='"use strict";\n'+files['app.js']+'\nonmessage=e=>postMessage(main(e.data));';
   const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));

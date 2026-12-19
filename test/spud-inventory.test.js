@@ -10,6 +10,21 @@ const {create,toolbox}=require('../ui/applets');
 const row=(model,app,score,id)=>({model,app,score,id,recording:id,source:'My runs',provider:'openrouter',
   elapsedMs:100,order:10,stage:'applet',revision:'unknown',campaign:'Test',rubric:'v1'});
 
+test('historical grading adds separate stages without duplicating campaign scores',()=>{
+  const old={...row('a','reader',5,'old'),source:'Published',stage:'Adaptive',order:6};
+  const current={...row('a','reader',6,'today'),rubric:'v3'};
+  const comparison=['Tools now','Whole files'].map((stage,i)=>({
+    model:'a',app:'reader',score:7+i,originalScore:6,stage,order:7+i
+  }));
+  const {rows,history}=inventory({list:()=>[],link:rs=>rs},[old,current],[],[],
+    [...comparison,{...comparison[0],model:'b',providerError:true}]);
+  const data=calc.inventory(rows,history);
+  assert.deepEqual(data.get(calc.allData).map(r=>r.score),[5,6]);
+  const stages=calc.stages(data.get(calc.historyName));
+  assert.deepEqual(stages.map(g=>g.name),['Adaptive','Tools now','Whole files']);
+  assert.deepEqual(calc.trend(stages,'reader',null,true).map(p=>p.score),[5,7,8]);
+});
+
 test('datasets keep new tasks and local models, deduplicate shared recordings and preserve restricted views',()=>{
   const a=row('a','meeting-page',9,'recording-a');
   const b={...row('b','future-project',6,'recording-b'),provider:'local'};

@@ -238,7 +238,7 @@ pages.viewer={setup(){
       (context.value.hasEvents??context.value.events?.length)?button('View current session',()=>readSession(context.value)):null
     ]):null,
     !current.value&&!linked?recentList():null,
-    !demoSite&&artifactView.value&&current.value?.artifact?h(ArtifactPanel,{artifact:current.value.artifact}):
+    !demoSite&&artifactView.value&&current.value?.artifact?h(ArtifactPanel,{artifact:current.value.artifact,preview:entry.kind==='bench'&&entry.params.preview==='1'}):
     current.value?.events.length?h('div',[
       h('div',{class:'sessionViewer',key:current.value.events,onVnodeMounted:v=>{
         try{display=renderViewer(v.el,current.value,sessionTrace,position(destination.value),linked?navigate:undefined)}catch{error.value='Cannot display this recording. Check the session format.'}
@@ -763,7 +763,7 @@ pages.workspace={setup(){
             h('div',{class:'taskHeading'},[
               h('label',{class:'usa-label',for:'task'},events.length?'Follow-up task':'Describe your task'),
               demoSite?link('settings/models',s.model||'Models'):s.provider?h(ProviderPicker,{
-                key:routes.identity(s)+'/'+s.provider+'/'+s.model+'/'+s.endpoint,mode:'workspace',state:s,disabled:busy,
+                key:routes.identity(s)+'/'+s.provider+'/'+s.model+'/'+s.endpoint,mode:'workspace',editingMode:s.editingMode,state:s,disabled:busy,
                 onPending:value=>modelPending.value=value,onConfirmed:async()=>{
                   generation++;clearTimeout(timer);await poll();modelPending.value=false;
                 }

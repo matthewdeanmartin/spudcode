@@ -7,7 +7,7 @@ const {digest}=require('./revisions');
 const {validate}=require('./artifacts');
 const {localPort}=require('../../containers/run');
 
-function options({instructions='',teach=false,preferred=null,editOnly=false}){
+function options({instructions='',teach=false,preferred=null,editOnly=false,editingMode,presetId}){
   if(typeof instructions!=='string'||Buffer.byteLength(instructions)>8192||instructions.includes('\0')||
     typeof teach!=='boolean'||typeof editOnly!=='boolean')throw Error('Use project instructions up to 8 KiB.');
   if(preferred){
@@ -16,7 +16,9 @@ function options({instructions='',teach=false,preferred=null,editOnly=false}){
       throw Error('Choose a provider and model.');
     preferred={provider,id,...provider==='local'?{endpoint:'http://127.0.0.1:'+localPort(endpoint)+'/v1'}:{}};
   }
-  return {instructions,teach,preferred,editOnly};
+  if(presetId&&(typeof presetId!=='string'||presetId.length>150))throw Error('Invalid preset');
+  if(editingMode&&!['tools','whole-files'].includes(editingMode))throw Error('Choose a supported editing mode.');
+  return {instructions,teach,preferred,editOnly,...(editingMode?{editingMode}:{}),...(presetId?{presetId}:{})};
 }
 function update(library,session,saved,changes){
   if(session.name===saved.name){

@@ -70,6 +70,7 @@ async function studio({model,launch}){
     res.on('close',()=>controller.abort());
     const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(150000)]);
     const provider=model.provider||'local';
+    if(req.url==='/lint-js')return json(200,{text:require('./js-lint').lint(input.source)});
     if(req.url==='/info'){
       const draft=drafts.get(input.draft);
       drafts.delete(input.draft);

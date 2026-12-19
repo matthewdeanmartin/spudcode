@@ -27,7 +27,14 @@ function interrupted(run){
   return run.stopReason==='error'&&(run.providerError||run.events?.some(e=>
     e.kind==='response'&&e.failed||e.kind==='error'&&/^OpenRouter failure /.test(e.text)));
 }
+function emptySession(run){
+  if(run.stopReason!=='empty'||run.toolCalls||run.events?.some(e=>e.kind==='change'))return false;
+  const replies=run.events?.filter(e=>e.kind==='response')||[];
+  return replies.length>=3&&replies.every(({message:m,failed,finish})=>m&&!failed&&finish==='stop'&&
+    (m.content==null||typeof m.content==='string'&&!m.content.trim())&&!m.tool_calls?.length&&!m.refusal&&!m.reasoning&&!m.reasoning_content);
+}
 function account(run){
+  if(run.noResponse||emptySession(run))return {...run,noResponse:true,score:null,partialScore:run.partialScore??run.score};
   if(!interrupted(run))return run;
   return {...run,providerError:true,score:null,partialScore:run.partialScore??run.score};
 }

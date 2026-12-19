@@ -1,0 +1,182 @@
+# Office browser challenges
+
+Choose **New benchmark → Challenge → Office · Interactive websites** or
+**Office · JavaScript functions**, then choose a level and task in the
+Office task list. The installed app uses a fresh sandbox and the selected
+model. Use **Benchmark history** to review the nine checks and open the
+submitted artifact. The setup guide covers [browser dependencies](../../../docs/install.md).
+
+In the installed app, **Analytics → Passing websites → Open website**
+launches a saved 9/9 submission in the browser sandbox. Choose **All website
+attempts** to inspect partial scores. The pass percentage uses all graded
+website attempts in the selected dataset and filters, including failures.
+Select a model to see its own rate.
+
+For a function, choose **Analytics → Try JavaScript functions → Try JavaScript**.
+The first public input and its expected output are shown together.
+Choose **Run artifact** to execute it or **Reset example** after editing.
+See the [Liquid website results](../../results/office-sites-liquid.md)
+for two failures reproduced in Chromium.
+The [plain English run](../../results/office-sites-plain.md) compares
+the revised requests and recovery loop with the earlier results.
+
+Each level has ten challenges in each suite. Difficulty is a design goal
+until model results establish the actual ordering.
+
+| Level | JavaScript functions | Interactive websites |
+|---|---|---|
+| 1 | Running balances, rolling windows and messy exports | Live fields, toggles and validation |
+| 2 | Reconcile and rank grouped records | Form submission, keyboard input and dependent controls |
+| 3 | Intervals, calendars and room assignments | Tables, lists, pagination and filters |
+| 4 | Stateful queues and resource allocation | Multi-step approvals, editing and synchronized controls |
+| 5 | Exact scheduling, optimization and graph dependencies | Undo and redo, reservations, checkout and reconciliation |
+
+## Commands
+
+List tasks or verify the grader locally without contacting a model.
+
+~~~powershell
+npm run bench:office -- list
+node --test test/spud-office.test.js test/spud-recovery.test.js
+npm run test:office
+~~~
+
+Run selected tasks by appending their IDs. Omit IDs for one attempt
+at every task in that suite. Replace local-model with the served ID.
+The OpenRouter example makes paid requests using configured credentials.
+
+~~~powershell
+npm run bench:office -- sites http://127.0.0.1:8080/v1 local-model desk-counter shift-planner
+npm run bench:office -- functions http://127.0.0.1:8080/v1 local-model cash-low project-orders
+npm run bench:office -- sites openrouter liquid/lfm-3-1.7b booking-dates
+~~~
+
+Each CLI invocation creates a separate campaign under
+`.smallcode/benchmarks/spud-applets-office-*`. The installed app discovers
+these recordings. Keep them local because they contain prompts, responses,
+tool arguments and files. A provider interruption is recorded separately
+from a wrong answer. Session limits exclude independent final grading.
+
+## Scoring
+
+[Functions](functions.js) get 10 turns, 18 tools and up to 150 seconds.
+A synchronous main(data) in app.js gets one public example and eight
+hidden cases. A fresh browser worker runs each input. The grader computes
+expected values with reference functions that stay outside the sandbox.
+One failing input does not mask unrelated cases. A worker timeout stops
+further execution for that submission.
+
+[Websites](sites.js) get 18 turns, 32 tools and up to 300 seconds.
+Each uses the installed website compiler and an opaque, script-only
+sandbox with network requests blocked. The model gets the contract and
+two worked examples on the same page. Public run_tests checks the following
+three requirements and both examples. The first example is scored. The
+[follow-up](followups.js) is extra practice and earns no points. The
+[grader](dom.js) starts over on the saved files after the model finishes.
+Five graded interactions remain private.
+
+1. Link style.css and a deferred app.js from index.html. Keep scripts,
+   event handlers and styles out of the HTML.
+2. Use the specified native controls with visible labels and a result
+   element. Where the prompt specifies initial dropdown values, the grader
+   checks for those values before the first action.
+3. Give the result at least 4px padding in CSS and avoid page overflow
+   at 375px and 900px on initial load.
+
+Six more points cover consecutive interactions in the same page. Actions
+include typing, pressing Enter, checking boxes, selecting options and
+clicking buttons. The grader compares visible text with whitespace folded
+and checks specified properties such as disabled controls, table row counts,
+selected values, classes and computed styles. Later steps can depend on
+earlier ones. A static mockup cannot earn a full score. Layout checks are
+limited to the declared contract and do not measure visual quality.
+
+The [browser controls](../../../test/office-fixtures.cjs) implement the
+50 sites independently of the expected interaction scripts. The offline
+test also verifies that wrong CSS, static output and script errors lose
+credit. These checks test the grader and do not measure a model.
+
+## Recovery
+
+### Editing mode
+
+In a JavaScript browser project, open **Execution**, select **Whole files ·
+no model tools**, then save the settings. This applies to editing turns.
+Investigate remains a read-only tool workflow. For a standalone Office
+benchmark, choose the editing mode in **New benchmark** or set
+`SPUD_EDITING_MODE=whole-files` for the benchmark process. The default is
+`tools`. The OpenRouter picker also lists text models without advertised
+tool support in whole-file mode.
+
+SpudCode sends the current project files on every attempt. The model
+returns a filename on a line by itself followed by a fenced block with the
+complete contents. It may return multiple files. Unmentioned files stay
+unchanged. Duplicate names, unknown paths, extra prose, oversized files
+and unfinished blocks reject the entire edit. This format is intended for
+small projects that fit comfortably in the model's context window.
+
+The harness runs lint and public checks after applying the batch. It sends
+the current files and diagnostic feedback on the next turn. It stops on a
+public pass, three consecutive invalid or unchanged attempts, or the normal
+turn or time limit. A failed public check still leaves the saved project
+available to the independent grader.
+
+### Scores and missing replies
+
+In **Analytics → Recordings**, select **Zero scores** to see why attempts
+earned no points. Each row lists the observed host names when available.
+The benchmark history filter **Empty replies and provider errors** includes
+excluded attempts. Three or more exclusively empty, normally stopped
+responses with no edits or calls are ungraded. The trace cannot determine
+which part of the serving chain caused the missing output. Explicit provider
+errors are also ungraded. Malformed submissions, truncated replies and
+unsuccessful edits retain the score earned by the saved files.
+
+### Native tool mode
+
+With hints enabled, the harness parses app.js after each write or patch.
+Acorn checks syntax without executing the file. The tool confirms the save
+and reports the error location, nearby source and an unmatched opening
+delimiter when available. The agent must edit the file itself. Each save
+checks syntax again. In office-dom-v4, once all three files differ from
+their starters, each change runs the public checks. A pass here or on
+explicit run_tests ends the attempt immediately, even in a batch of calls.
+List and table errors describe what the browser found inside #result.
+The independent grader still
+scores the saved files if a session runs out of time or turns.
+
+When app.js parses, the local server runs ESLint with browser globals and
+five rules (`no-undef`, `no-const-assign`, `no-func-assign`, `no-dupe-keys`
+and `no-unreachable`). It ignores inline configuration, loads no project
+plugins, changes no files and returns up to three findings. These are
+advisory. Only the existing browser checks determine points.
+
+After a syntax error, lint finding or failed public check, the agent gets
+`lint_js` and, for websites, `interact`. Each interaction uses a fresh
+sandbox. Pass an array of one to eight strings in `actions`, each up to
+300 characters. For example, `["qty=2","add","?sku","?result"]` fills a
+field, clicks a button and inspects two elements. Use `id=true` to check
+a box. Actions target literal IDs and use DOM events. This tool does not
+accept JavaScript, expose test cases, change source files or certify that
+the project works.
+
+Compare the [lint rerun](../../results/lint-web.md) and the
+[automatic checks rerun](../../results/gold-web.md).
+
+When a browser JavaScript response hits the token limit with hints enabled,
+the harness requests one short tool call. It preserves earlier saves and
+discards the incomplete turn from the next request. It retries at most once
+per session run, within the original turn, tool and time limits.
+
+For websites, run_tests reports missing or duplicate IDs, broken labels,
+and JavaScript errors. Office benchmarks also check their declared controls
+and report the action, expected result and observed DOM state. If an action
+cannot run, remaining dependent checks are marked skipped and earn no points.
+
+With hints enabled, two identical public failures on unchanged browser
+JavaScript trigger a request to trace the failed input, edit and retest.
+One unchanged retry is skipped with the last diagnostic. A saved change
+clears that pause. If the agent then tries to finish without rerunning
+the check, it gets a verification reminder. Each request has at most two
+repair nudges, with the existing deadline, turn, tool and stall limits.
+Hidden grades are never fed back to the model.

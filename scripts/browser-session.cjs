@@ -2,17 +2,20 @@
 const fs=require('node:fs'),path=require('node:path');
 // Only portable session logic. Never follow arbitrary imports into the host runtime.
 const allowed=['spud/feedback','spud/command-advice','spud/investigation','spud/shells','spud/explore','spud/arguments','spud/guidance','spud/batch','spud/projection','spud/threads','spud/session','spud/workflow','spud/tdd','spud/tap','spud/events','spud/recovery','spud/revisions','spud/edits',
-  'spud/expectations','governor/progress','governor/quality_monitor','tools/tool_call_extractor','tools/liquid_tool_parser','managed/feedback'];
+  'spud/whole-files','spud/expectations','governor/progress','governor/quality_monitor','tools/tool_call_extractor','tools/liquid_tool_parser','managed/feedback'];
 module.exports=function bundle(){
   const factories=allowed.map(id=>{
     const code=fs.readFileSync(path.join(__dirname,'../src',id+'.js'),'utf8')
       .replace(/require\(['"]([^'"]+)['"]\)/g,(_,dep)=>{
         const target=dep.startsWith('.')?path.posix.join(path.posix.dirname(id),dep):dep;
-        if(!allowed.includes(target)&&!['node:util','node:crypto'].includes(target))throw Error('Unsupported browser import '+dep);
+        if(!allowed.includes(target)&&!['node:util','node:crypto','acorn'].includes(target))throw Error('Unsupported browser import '+dep);
         return 'load('+JSON.stringify(target)+')';
       });
     return JSON.stringify(id)+':function(module){\n'+code+'\n}';
   });
+  // Acorn's UMD build uses the local CommonJS exports, never a global.
+  factories.push('"acorn":function(module){const exports=module.exports;\n'+
+    fs.readFileSync(require.resolve('acorn'),'utf8')+'\n}');
   return '('+bootstrap.toString().replace('FACTORIES',()=>'{'+factories.join(',\n')+'}')+')();';
 };
 // Insert the module factories inside the closure so load and Buffer stay private.
