@@ -1,0 +1,3 @@
+interface:
+  display_name: "SpudCode providers"
+  short_description: "Integrate inference and verify tool calls"

@@ -4,6 +4,8 @@
 
 Pick a template and describe one change. For a Flask app, the model starts with an app factory, a test client and a known pytest command. It chooses how to inspect, edit and test. SpudCode checks the result, feeds failures back and keeps a revision you can restore.
 
+**AI agents** — [Choose a guide](docs/agents/overview.md) · [Operator skill](operator-skills/spudcode-operator/SKILL.md) · [Machine-readable index](llms.txt). The local server also serves `/llms-full.txt` and `/spudcode-capabilities.json`.
+
 **Offline handbook** — Open **Help → Search all guides** in the app, or run `node scripts/handbook.cjs` from the checkout with Node.js alone. For an isolated computer, start with [air-gapped installation](docs/offline.md).
 
 [Try the browser demo](https://matthewdeanmartin.github.io/spudcode/) · [Watch the web and terminal tours](https://matthewdeanmartin.github.io/spudcode/docs/tour.html) · [Installation](docs/install.md) · [Read the guide](docs/index.md)

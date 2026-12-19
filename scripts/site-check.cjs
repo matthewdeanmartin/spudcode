@@ -8,6 +8,7 @@ async function check(){
   try{
     await new Promise(resolve=>server.once('listening',resolve));
     const base='http://127.0.0.1:'+server.address().port+'/spudcode/';
+    await require('./check-agent-links.cjs')(base);
     const page=await browser.newPage();
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));

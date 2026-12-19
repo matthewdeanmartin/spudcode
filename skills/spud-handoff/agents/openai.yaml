@@ -1,0 +1,3 @@
+interface:
+  display_name: "SpudCode handoff"
+  short_description: "Summarize evidence before stopping"

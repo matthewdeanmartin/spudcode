@@ -1,0 +1,3 @@
+interface:
+  display_name: "SpudCode challenges"
+  short_description: "Maintain challenges and independent graders"

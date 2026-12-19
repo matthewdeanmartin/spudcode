@@ -3,21 +3,27 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {gunzipSync}=require('node:zlib');
 const docs=path.resolve(__dirname,'../../docs');
-const mime={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',json:'application/json',
+const mime={md:'text/markdown; charset=utf-8',txt:'text/plain; charset=utf-8',html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',json:'application/json',
   woff2:'font/woff2',webm:'video/webm',png:'image/png',cast:'text/plain',svg:'image/svg+xml'};
 let archive;
 function read(){
   return archive??=JSON.parse(gunzipSync(fs.readFileSync(path.join(docs,'handbook.json.gz'))));
 }
 
+function matches(url){
+  return /^\/(?:docs\/|(?:llms(?:-full)?\.txt|spudcode-capabilities\.json)(?:\?|$)|(?:operator-skills|skills|\.agents\/skills)\/)/.test(url);
+}
 function serve(req,res){
-  const name=req.url.split('?')[0].slice('/docs/'.length)||'index.html';
+  const key=req.url.split('?')[0].slice(1);
   const missing=()=>res.writeHead(404).end('Handbook file unavailable. Restore the complete release.');
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
   try{
-    const {files,media}=read();
+    const {files,media,agents}=read();
+    if(Object.hasOwn(agents,key))return res.writeHead(200,{'Content-Type':mime[path.extname(key).slice(1)]}).end(agents[key]);
+    if(!key.startsWith('docs/'))return missing();
+    const name=key.slice(5)||'index.html';
     const type=mime[path.extname(name).slice(1)];
     if(Object.hasOwn(files,name))return res.writeHead(200,{'Content-Type':type}).end(Buffer.from(files[name],'base64'));
     // Only paths from the bundled manifest can reach the filesystem.
@@ -41,4 +47,4 @@ function serve(req,res){
     res.writeHead(500).end('Cannot read the handbook. Restore the complete release.');
   }
 }
-module.exports={read,serve};
+module.exports={read,serve,matches};

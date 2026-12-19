@@ -10,6 +10,7 @@ async function check(){
     model:{id:'fixture',endpoint:'fixture',models:async()=>['fixture']}});
   try{
     const origin=new URL(app.url).origin;
+    await require('./check-agent-links.cjs')(origin+'/');
     const page=await browser.newPage({serviceWorkers:'block'});
     const errors=[];
     page.setDefaultTimeout(16000);

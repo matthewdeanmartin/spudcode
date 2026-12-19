@@ -9,6 +9,7 @@ Use the search box to find a command, setting or error. In the installed app, se
 - **Author a project.** [Turn a requirement into a task and runnable examples](./author-projects.md).
 - **Author a benchmark.** [Design independent grading cases](./author-benchmarks.md) and [compare runs](./benchmarks.md).
 - **Run advanced experiments.** [Control the model and collect evidence](./advanced.md).
+- **Work with AI agents.** [Choose the operator, session or contributor guide](./agents/overview.md).
 - **Develop SpudCode.** [Set up a development checkout and test a change](./contributing.md).
 
 ## Look something up

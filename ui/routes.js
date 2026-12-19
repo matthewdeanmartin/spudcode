@@ -10,6 +10,7 @@ const routes=(()=>{
     'Authoring projects':{'author-projects':'Design a project','help-checks':help.checks},
     'Authoring benchmarks':{'author-benchmarks':'Design a benchmark',benchmarks:'Run a comparison','help-benchmarks':help.benchmarks},
     'Advanced usage':{advanced:'Local experiments','help-execution':help.execution,'fast-feedback':'OpenRouter and jobs','local-https':'Local HTTPS','kiosk-review':'Kiosk investigation'},
+    'AI agents':{'agents/overview':'Choose a guide','agents/operator':'Operate SpudCode','agents/runtime':'Work inside a session','agents/skills':'Micro skills'},
     'Contributing':{contributing:'Development guide'},
     Reference:{cli:'Terminal commands','help-glossary':help.glossary}
   };

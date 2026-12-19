@@ -1,0 +1,3 @@
+interface:
+  display_name: "SpudCode operator"
+  short_description: "Prepare local projects and review results"

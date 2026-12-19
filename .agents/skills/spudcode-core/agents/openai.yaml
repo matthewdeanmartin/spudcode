@@ -1,0 +1,3 @@
+interface:
+  display_name: "SpudCode core"
+  short_description: "Trace and change the shared agent loop"

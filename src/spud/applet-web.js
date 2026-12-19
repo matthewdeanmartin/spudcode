@@ -30,7 +30,7 @@ function authenticated(handler){
       res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
       try{
         if(req.headers.host!==new URL(server.origin).host||req.headers.origin&&req.headers.origin!==server.origin)return json(403,{error:'Invalid origin'});
-        if(req.method==='GET'&&req.url.startsWith('/docs/'))return require('./handbook').serve(req,res);
+        if(req.method==='GET'&&require('./handbook').matches(req.url))return require('./handbook').serve(req,res);
         if(req.method==='GET'&&req.url==='/favicon.ico')return res.writeHead(204).end();
         if(req.method==='GET')return await handler(req,res,json);
         if(await auth.authorize(req,res,json)!==true)return;

@@ -33,6 +33,11 @@ function build(){
   }
   fs.cpSync(demo,site,{recursive:true});
   fs.cpSync(guide,path.join(site,'docs'),{recursive:true});
+  for(const [name,text] of Object.entries(require('./agent-docs.cjs').generate(true))){
+    const file=path.join(site,name);
+    fs.mkdirSync(path.dirname(file),{recursive:true});
+    fs.writeFileSync(file,text,{flag:'wx'});
+  }
   const sums=path.join(site,'SHA256SUMS');
   fs.writeFileSync(sums,manifest());
   console.log('Built',files(site).length-1,'public files');
@@ -43,7 +48,7 @@ function preview(port=4191){
     const name=path.relative(site,file).split(path.sep).join('/');
     assets.set('/spudcode/'+name,fs.readFileSync(file));
   }
-  const mime={'.js':'text/javascript','.css':'text/css','.html':'text/html','.woff2':'font/woff2',
+  const mime={'.md':'text/markdown; charset=utf-8','.txt':'text/plain; charset=utf-8','.js':'text/javascript','.css':'text/css','.html':'text/html','.woff2':'font/woff2',
     '.webm':'video/webm','.gif':'image/gif','.png':'image/png','.json':'application/json','.svg':'image/svg+xml'};
   return require('node:http').createServer((req,res)=>{
     let key=req.url.split('?')[0];

@@ -1,5 +1,9 @@
 # Bundled Skills
 
+SpudCode reads template hints and short procedures from `spud-*/SKILL.md`. See [micro skills](../docs/agents/skills.md) for the callable menu and [the operator guide](../docs/agents/operator.md) for external assistants. The override instructions below apply to the inherited SmallCode loader.
+
+## SmallCode skills
+
 Example skills for SmallCode, adapted from the [Willow 2.0](https://github.com/rudi193-cmd/willow-2.0) Fylgja dev-methodology pack. They teach budget-aware workflows tuned for 8B–35B local models.
 
 ## Install
@@ -39,3 +43,7 @@ Project-level skills in `.smallcode/skills/` override bundled defaults with the 
 ## Source
 
 Upstream: [willow/fylgja/skills](https://github.com/rudi193-cmd/willow-2.0/tree/master/willow/fylgja/skills) — Willow MCP tool names were mapped to SmallCode's `memory_load` / `memory_remember` / `search` tools.
+
+## Future research
+
+See the [skill evaluation and distillation proposal](../spec/idea_benchmarking_skills.md) for a possible study. No measured benefit is assumed.

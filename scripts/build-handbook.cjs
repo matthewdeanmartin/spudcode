@@ -13,12 +13,13 @@ function fingerprint(){
     ...fs.readdirSync(docs).sort().filter(f=>f.endsWith('.md')).map(f=>'docs/'+f),
     ...entries(path.join(docs,'.vitepress/theme')).map(f=>'docs/.vitepress/theme/'+f),
     'docs/.vitepress/config.mjs','docs/package-lock.json','ui/help.js','ui/tokens.css',
-    'scripts/build-handbook.cjs'
+    'scripts/build-handbook.cjs','scripts/agent-docs.cjs'
   ];
   const hash=createHash('sha256');
   for(const file of inputs)hash.update(file+'\0'+fs.readFileSync(path.join(root,file),'utf8').replaceAll('\r\n','\n'));
   for(const name of entries(path.join(root,'ui/vendor/uswds')).filter(f=>f.endsWith('.woff2')))
     hash.update(fs.readFileSync(path.join(root,'ui/vendor/uswds',name)));
+  hash.update(JSON.stringify(require('./agent-docs.cjs').generate()));
   hash.update(require('../package.json').version);
   hash.update(JSON.stringify(require('../ui/routes').handbook));
   return hash.digest('hex');
@@ -46,7 +47,10 @@ async function build(){
     }));
     files[name]=bytes.toString('base64');
   }
-  const archive=gzipSync(JSON.stringify({source:fingerprint(),files,media}),{level:9});
+  const {generate,checkoutIndex}=require('./agent-docs.cjs');
+  const agents=generate();
+  fs.writeFileSync(path.join(root,'llms.txt'),checkoutIndex(agents['llms.txt']));
+  const archive=gzipSync(JSON.stringify({source:fingerprint(),files,media,agents}),{level:9});
   fs.writeFileSync(path.join(root,'docs/handbook.json.gz'),archive);
   console.log('Installed handbook:',Object.keys(files).length,'assets,',media.length,'media files,',archive.length,'bytes');
 }

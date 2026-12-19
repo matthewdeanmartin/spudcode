@@ -1,0 +1,89 @@
+# SpudCode 0.1.0
+
+> Local coding workspace. Choose the guide for your role. Live session schemas determine tool access.
+
+## Start here
+
+- [Choose an agent guide](docs/agents/overview.md)
+- [Operate a user installation](operator-skills/spudcode-operator/SKILL.md)
+- [Work inside a session](docs/agents/runtime.md)
+- Release capabilities — `node scripts/handbook.cjs --read spudcode-capabilities.json`
+- Complete handbook including quick help — `node scripts/handbook.cjs --read llms-full.txt`
+
+## Handbook
+
+- [Contents](docs/index.md)
+
+## Install and start
+
+- [Install SpudCode](docs/install.md)
+- [Air-gapped installation](docs/offline.md)
+- [Troubleshooting](docs/troubleshooting.md)
+
+## Using SpudCode
+
+- [First steps](docs/getting-started.md)
+- [Projects and checks](docs/projects.md)
+- [Browser projects](docs/browser-projects.md)
+- [Session viewer](docs/sessions.md)
+- [Walkthroughs](docs/tour.md)
+
+## Authoring projects
+
+- [Design a project](docs/author-projects.md)
+
+## Authoring benchmarks
+
+- [Design a benchmark](docs/author-benchmarks.md)
+- [Run a comparison](docs/benchmarks.md)
+
+## Advanced usage
+
+- [Local experiments](docs/advanced.md)
+- [OpenRouter and jobs](docs/fast-feedback.md)
+- [Local HTTPS](docs/local-https.md)
+- [Kiosk investigation](docs/kiosk-review.md)
+
+## AI agents
+
+- [Choose a guide](docs/agents/overview.md)
+- [Operate SpudCode](docs/agents/operator.md)
+- [Work inside a session](docs/agents/runtime.md)
+- [Micro skills](docs/agents/skills.md)
+
+## Contributing
+
+- [Development guide](docs/contributing.md)
+
+## Reference
+
+- [Terminal commands](docs/cli.md)
+
+## Contributor skills
+
+- [spudcode-core](.agents/skills/spudcode-core/SKILL.md)
+- [spudcode-templates](.agents/skills/spudcode-templates/SKILL.md)
+- [spudcode-challenges](.agents/skills/spudcode-challenges/SKILL.md)
+- [spudcode-providers](.agents/skills/spudcode-providers/SKILL.md)
+- [spudcode-release](.agents/skills/spudcode-release/SKILL.md)
+- [spudcode-uswds](.agents/skills/spudcode-uswds/SKILL.md)
+- [get-models](.agents/skills/get-models/SKILL.md)
+
+## Callable micro skills
+
+- [spud-debugging](skills/spud-debugging/SKILL.md)
+- [spud-tdd](skills/spud-tdd/SKILL.md)
+- [spud-patch](skills/spud-patch/SKILL.md)
+- [spud-checks](skills/spud-checks/SKILL.md)
+- [spud-handoff](skills/spud-handoff/SKILL.md)
+
+## Template guidance
+
+- [spud-python-cli](skills/spud-python-cli/SKILL.md)
+- [spud-flask](skills/spud-flask/SKILL.md)
+- [spud-browser](skills/spud-browser/SKILL.md)
+- [spud-hono](skills/spud-hono/SKILL.md)
+- [spud-sinatra](skills/spud-sinatra/SKILL.md)
+- [spud-bash](skills/spud-bash/SKILL.md)
+- [spud-powershell](skills/spud-powershell/SKILL.md)
+- [spud-sqlite](skills/spud-sqlite/SKILL.md)

@@ -3,6 +3,7 @@ const {Project}=require('./project');
 const {profile,scaffold,sandbox}=require('./profiles');
 const {draft}=require('./session');
 const catalog=require('./catalog');
+const skills=require('./skills');
 const explore=require('./explore');
 const shells=require('./shells');
 const {clean}=require('./events');
@@ -50,21 +51,15 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
     a=>changed(project.write(a.path,require('./edits').applyDiff(project.read(a.path),a.diff))));
   function changed(value){return {ok:true,changed:value,text:value?'Saved':'Unchanged'}}
   add('search','Literal matches with path and line. context 0–3 adjacent lines, default 1.',['query','context?'],a=>explore.search(project,a));
-  function guide(name){
-    const file=require('node:path').join(__dirname,'../../skills','spud-'+name,'SKILL.md');
-    return require('node:fs').readFileSync(file,'utf8').split(/^---\s*$/m).at(-1).trim();
-  }
-  const skill=contract?guide(contract.id):'';
+  const skill=contract?skills.guide(contract.id):'';
   function guidance(testFirst){
     if(!contract)return '';
     const order=testFirst?'':'Write a working implementation early. ';
     return ' '+skill+' '+order+'Replace smoke tests with behavior assertions that fail on a broken implementation. '+
       (worker?'Use run_tests directly. ':'')+'Stop after verifying. ';
   }
-  add('use_skill','Read a short guide: debugging or tdd',['name'],a=>{
-    if(!['debugging','tdd'].includes(a.name))throw Error('Choose debugging or tdd');
-    return guide(a.name);
-  });
+  add('use_skill','Read a guide: '+skills.names.join(', '),['name'],a=>skills.lookup(a.name,schemas,contract));
+  tools.get('use_skill').schema.function.parameters.properties.name.enum=skills.names.slice();
   const notes=reuse?.notes??new Map();
   add('memory_remember','Save a short note for this session',['name','content'],a=>{
     if(a.name.length>64||a.content.length>800||(!notes.has(a.name)&&notes.size>=16))throw Error('Note budget exceeded');
