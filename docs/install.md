@@ -36,6 +36,18 @@ The launcher checks the local model lists on ports 11434, 8080 and 18800. Set `S
 
 Try “Change the heading to Wholesale order. Keep both fields and the live total.” Run checks, then repeat the calculation in the preview. A page can load successfully and still give a wrong answer.
 
+### Download a local model
+
+In **Settings → Providers → Download a local model**, choose a model that fits your free memory. Under **Download with**, prefer **Hugging Face CLI (hf)** when available. It can fetch large model files in parallel and may finish much faster than curl. If you have Python, SpudCode can install hf in a private environment. Keep curl or PowerShell as a fallback.
+
+SpudCode checks each file's size and SHA-256. **Save the GGUF only** keeps the weights on disk. To make the model available in Gallery, choose **Start llama.cpp on port 8080** when offered, register it with Ollama, or load the saved file in your existing server.
+
+### Find a running model
+
+**Configured local server** uses the configured address, which can itself be llama.cpp. The **llama.cpp** shortcut always checks port 8080. If llama.cpp is already running on port 18800, choose **Configured local server** and check the address in Settings. To see which models that server offers, open <http://127.0.0.1:18800/v1/models> on the same computer.
+
+The model picker lists the IDs returned by the server. A server running a single GGUF may report just one filename or full path even when many weights are downloaded. Load a different file in that server, use a multi-model server, or start a separate server on an unused port.
+
 ## Add browser tools
 
 The minimal install includes websites, interactive forms, JavaScript functions and editing. For Python, WebAssembly, virtual Bash and headless browser benchmarks, stop the server and run `make web` or `npm run web`. Select **In browser**. This command installs the full package set without building Docker images. You can use `make start` again afterward.

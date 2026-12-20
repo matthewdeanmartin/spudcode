@@ -9,7 +9,26 @@ Work from the repository root. Match the requested family, parameter count, inst
 
 1. Search bench/results and ignored .smallcode/benchmarks for previous runs. Check the configured local endpoint and the loopback Ollama and llama.cpp endpoints with GET /v1/models. Check the user's model cache, SPUD_GGUF and nearby shared models directories. Reuse matching weights. Leave existing servers running.
 2. When a hosted model is wanted, query https://openrouter.ai/api/v1/models and compare exact IDs and supported_parameters. For agent runs look for tools. Use the existing SpudCode provider configuration. Keep keys out of output and benchmark traces.
-3. For local GGUF weights use the publisher's repository. List candidate files and then fetch the exact filename. For example, run these commands in PowerShell.
+3. **Prefer the Hugging Face CLI (`hf download`) when available.** Check `hf version` first. Its parallel transfers can be much faster than curl on large models. In Settings → Providers, choose **Hugging Face CLI (hf)** under **Download with**. If only Python is available, SpudCode can install hf in a private environment. Use curl or PowerShell as a fallback if hf is unavailable or fails.
+
+For a catalog model, use the pinned revision and SpudCode's cache layout. This PowerShell example selects the CPU laptop pick, downloads every required file and verifies each against the catalog. Run it from the repository root.
+
+~~~powershell
+$model = Get-Content src/spud/local-models.json -Raw | ConvertFrom-Json |
+    Where-Object id -eq 'spud-ministral-3-3b'
+$dir = Join-Path $HOME ".spudcode/models/$($model.id)/$($model.revision)"
+foreach ($part in $model.files) {
+    hf download $model.repo $part.file --revision $model.revision --local-dir $dir
+    if ($LASTEXITCODE -ne 0) { throw 'hf download failed' }
+    $file = Join-Path $dir $part.file
+    if ((Get-Item -LiteralPath $file).Length -ne $part.size -or
+        (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $part.sha256) {
+        throw "Verification failed for $file"
+    }
+}
+~~~
+
+For unlisted weights, list candidates with the helper below and prefer `hf download REPO FILENAME --revision COMMIT --local-dir .smallcode/models`. Verify the exact filename, size and SHA-256 against the publisher. The second helper command verifies a cached file or downloads it if absent.
 
 ~~~powershell
 $fetch = '.agents/skills/get-models/scripts/gguf.py'
