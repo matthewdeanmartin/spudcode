@@ -51,7 +51,7 @@ test('script privileges, compact tools, investigation and rejected worker respon
   assert.equal(tools.project.read('notes.txt'),'draft');
   assert.throws(()=>prepare({operations:[{op:'write',path:'x.js'}]},schema,tools,false),/Expected text/);
   session.setStrategy('investigate');
-  assert.deepEqual(menu(),['list_files','read_file','search']);
+  assert.deepEqual(menu(),['list_files','read_file','search','find_references']);
   session.setStrategy('agent-scripts');
   assert.ok(menu().includes('transform'));
   const before=tools.project.snapshot();

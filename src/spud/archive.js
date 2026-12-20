@@ -23,6 +23,8 @@ function archive(root){
           const review=dir.name.startsWith('spud-applets-')&&fs.existsSync(file+'.review');
           if(!item||item.mtime!==stat.mtimeMs||item.review!==review){
             const r=require('../../bench/hunt').corrected(require('../../bench/applet-review').read(file));
+            // The nine-point dashboard cannot compare Lot Desk's 21/39-check rubrics.
+            if(['lot-desk-v1','lot-returns-v1'].includes(r.rubric))continue;
             if(!r.model||!r.events?.length||!Array.isArray(r.details?.checks))continue;
             const app=r.app||(dir.name.startsWith('spud-router-')?'dating':null);
             if(!app)continue;

@@ -22,6 +22,15 @@ async function test(){
     await page.getByLabel(/Interaction check/).fill('["add","!result=2"]');
     await page.getByRole('button',{name:'Save settings'}).click();
     await page.getByText('Project settings saved.').waitFor();
+    await page.evaluate(()=>go('projects/Modules/files/app.js'));
+    await page.getByRole('button',{name:'Edit file'}).click();
+    await page.getByLabel('Symbol',{exact:true}).fill('result');
+    await page.getByRole('button',{name:'Find references'}).click();
+    await page.getByText(/Declaration and uses.*2:7/).waitFor({timeout:5000});
+    await page.getByLabel('New name',{exact:true}).fill('counterOutput');
+    await page.getByRole('button',{name:'Rename in draft'}).click();
+    assert.match(await page.getByLabel('Source',{exact:true}).inputValue(),/const counterOutput=document.querySelector\('#result'\)/);
+    await page.getByRole('button',{name:'Cancel edit'}).click();
     const result=await page.evaluate(async()=>{
       const name='Modules';
 

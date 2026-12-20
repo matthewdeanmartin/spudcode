@@ -1,5 +1,19 @@
 # Office browser challenges
 
+## Stock Cart and Lot Desk pilot
+
+[Compare the three workflows](../../results/cart-pilot.md). The runner uses the existing browser sandbox, synthetic prompts and a separate final grader. No paid requests are needed for the fixtures.
+
+```sh
+node test/lot-desk.cjs
+node --test test/spud-cart.test.js test/spud-refactor.test.js
+node bench/office/web/cart-campaign.js demo stock all
+```
+
+The last command is a dry run. For a paid run set `SPUD_CART_LIVE=yes` in the process environment, configure OpenRouter and choose a fresh campaign name. Use the same name to share the $0.90 ceiling across sequential commands. Run one command at a time. Never launch concurrent processes against the same ledger. A different name starts a new allowance. Use `stock`, `hard` or `returns`, followed by `baseline`, `guided`, `agent-scripts` or `all`. Optionally append hosted model IDs from the runner's list. Successful grades are skipped on resume. Provider failures remain ungraded and eligible for another attempt. Read the local ledger with `node bench/office/web/cart-report.js NAME` or add `--csv` for the attempt table.
+
+All arms start with the same three website files. Stock Cart uses the original nine checks. Lot Desk v1 asks for inventory reservations, exact invoicing and reversible actions. Three browser journeys contribute six observations each, with three shared delivery checks. Lot Returns v1 adds three journeys covering reverse allocation of shipped units and invoice cents. These 21- and 39-point contracts are separate from the nine-point dashboard. The second task's UI IDs, integer domains, examples and rounding rules are in the public prompt in `lot-desk.js`. Only the public example pair is used for model feedback. Keep the other journeys in the local grader.
+
 ## Spreadsheet applets
 
 Choose **New benchmark → Challenge → Office · Data Applets**. Download the synthetic sample CSV and read the brief in the picker. The four tasks are expense cleanup, a quarterly spending cross-tab, a multiple regression forecast and a regional sales dashboard. They run with the offline Data Applet starter. No external assets or Docker are required.

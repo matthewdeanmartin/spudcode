@@ -66,6 +66,12 @@ Project format v2 keeps the environment, template version, sessions and original
 
 **Files** supports browsing, search and manual edits. A [Modular website](./browser-projects.md#build-a-modular-website) can hold 128 files in nested directories, 128 KiB each and 1 MiB serialized. Other browser applets use fixed layouts. CLI and Docker projects can hold 32 text files in the root and approved template directories, 64 KiB each and 512 KiB serialized. Use `--include NAME` once per current-directory input. Include only files the model may read.
 
+### Rename a JavaScript symbol
+
+Open a JavaScript file in **Files → Edit file**. Enter a local variable, function or parameter name under **Symbol**. Choose **Find references** to see declaration and use locations as line and column numbers. If several scopes declare the same name, enter the declaration line. Enter a fresh name and choose **Rename in draft**. Review the source, save the edit and run checks. **Cancel edit** discards the draft.
+
+The rename applies to one file. Strings, comments, unrelated bindings and property names stay intact. Check other files and HTML for references before saving. For a direct named export, split the declaration and export before renaming. Modular website agents can use `find_references` and `rename_symbol` with the standard tool menu. Investigate can look up references without editing.
+
 ## Try and keep an artifact
 
 In the installed workspace, **Files and preview** opens the current project. From a conversation or a benchmark, **Open artifact** opens the saved result. Check the model, date and agent environment above the files. A separate label tells you where the preview runs. Opening a file or a recording never starts its code.

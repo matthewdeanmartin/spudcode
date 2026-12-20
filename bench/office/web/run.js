@@ -29,18 +29,23 @@ async function gradeFunction(task,files,execute,signal){
   return checks;
 }
 
-async function trial(task,model,browser,{signal,budgetMs,sink,editingMode='tools',profile,assistance,routeHelp=assistance===undefined,invariants=routeHelp,forkHelp=assistance===undefined}={}){
+async function trial(task,model,browser,{condition='baseline',signal,budgetMs,sink,editingMode='tools',profile,assistance,routeHelp=assistance===undefined,invariants=routeHelp,forkHelp=assistance===undefined}={}){
   if(!['tools','whole-files'].includes(editingMode))throw Error('Unknown editing mode');
   signal?.throwIfAborted();
   const data=!!task.data,site=data||!!task.journey,target=site?'site':'web',kind=data?'data':site?'website':'custom';
-  const gradePage=data?require('./data-grade').gradeData:gradeSite;
+  const gradePage=['lot-desk','lot-returns'].includes(task.id)?require('./lot-desk').grade:data?require('./data-grade').gradeData:gradeSite;
   const spec=site?undefined:{prompt:task.prompt,examples:[task.cases[0]]};
-  const app=Applets.create(kind,target,undefined,spec);
-  const initial=app.project.snapshot(),events=[];
-  const page=site?null:await browser.create('web');
+  const enhanced=condition!=='baseline',autonomous=condition==='agent-scripts';
+  if(enhanced&&(!['guided','agent-scripts'].includes(condition)||kind!=='website'||editingMode!=='tools'))throw Error('Choose a website and a supported agent condition.');
+  const starter=Applets.create(kind,target,undefined,spec);
+  const initial=starter.project.snapshot(),events=[];
+  const app=enhanced?Applets.create('modular','site',initial):starter;
+  const page=site&&!autonomous?null:await browser.create(site?'site':'web');
   const passed=new Set();
   try{
-    const execute=site?async({files,actions,route={}},signal)=>{
+    const execute=site?async({files,actions,route={},command,transform},signal)=>{
+      if(autonomous&&(command!==undefined||transform!==undefined))
+        return page.execute({files,command,transform,snippets:true},signal);
       if(actions){
         let result;
         await browser.website(files,signal,async(frame,errors)=>{
@@ -59,7 +64,7 @@ async function trial(task,model,browser,{signal,budgetMs,sink,editingMode='tools
       return errors.length?{...evidence,ok:false,text:errors.join('\n').slice(0,1200)}:
         {...evidence,ok:true,text:data?'Sample upload, results, controls and downloads passed.':'Three files, controls, layout and both public examples passed.'};
     }:page.execute;
-    const tools=Applets.toolbox(app,execute,false,false,{sampleUpload:data});
+    const tools=Applets.toolbox(app,execute,false,false,{sampleUpload:data,agentScripts:autonomous});
     if(data){
       tools.checkOnSave=()=>app.project.read('app.js')!==initial['app.js'];
       tools.brief+=' Each save after changing app.js checks the public spreadsheet and downloads. Passing ends the task.';
@@ -71,7 +76,11 @@ async function trial(task,model,browser,{signal,budgetMs,sink,editingMode='tools
     if(site&&!data)tools.fileBrief='Build a working website using only local files. '+contract;
     const prompt=data?task.prompt+(editingMode==='whole-files'?'\nReturn app.js.':'\nSave app.js with write_file.'):editingMode==='whole-files'?task.prompt+'\n\n'+(site?'Return index.html, style.css and app.js.':'Return app.js with function main(data).'):site?task.prompt+'\n\nSave index.html, style.css and app.js with write_file.':
       'Call write_file to save function main(data) in app.js. Then call run_tests.';
-    const session=new Session({model,tools,routeHelp,assistance,forkHelp,temporary:true,inspect:true,budgetMs:budgetMs??(site?300000:150000),
+    if(enhanced){
+      tools.brief+='\n'+tools.stateGuide;
+      tools.agentBrief='Offline website. '+contract+' Use run_tests for public checks. The final grader runs independently.';
+    }
+    const session=new Session({model,tools,strategy:autonomous?'agent-scripts':'guided',routeHelp,assistance,forkHelp,temporary:true,inspect:true,budgetMs:budgetMs??(site?300000:150000),
       maxTurns:site?18:10,maxTools:site?32:18,tuning:{...settings(),sampling:{temperature:0.2}},
       sink:event=>{events.push(event);sink?.(event)}});
     session.options={editingMode};
@@ -80,19 +89,20 @@ async function trial(task,model,browser,{signal,budgetMs,sink,editingMode='tools
     const cancel=()=>session.cancel();
     signal?.throwIfAborted();
     signal?.addEventListener('abort',cancel,{once:true});
-    const result=await session.run(prompt).finally(()=>signal?.removeEventListener('abort',cancel));
+    const submitted=enhanced?task.prompt+'\n\nDeliver index.html, style.css and app.js.':prompt;
+    const result=await session.run(submitted).finally(()=>signal?.removeEventListener('abort',cancel));
     signal?.throwIfAborted();
     const elapsedMs=Date.now()-started,files=app.project.snapshot();
     const checks=site?await gradePage(browser,task,files,signal):await gradeFunction(task,files,page.execute,signal);
     const score=checks.filter(c=>c.passed).length,trace=model.trace?.slice(offset);
-    const runtime={target,task:kind,shell:'tools',spec};
+    const runtime={target,task:app.task,shell:'tools',spec};
     return account({schemaVersion:2,app:'office-'+task.id,officeTask:task.id,level:task.level,
-      mode:'applet',shell:'tools',task:kind,target,model:model.id,provider:model.provider||'local',
+      mode:'applet',shell:'tools',task:app.task,target,model:model.id,provider:model.provider||'local',
       checkpoint:{...require('../../../src/spud/schema').capture(session),environment:'browser',runtime},
       started,elapsedMs,seconds:session.budgetMs/1000,tuning:session.tuning,adaptive:session.adaptive,
-      teaching:false,prompt,initial,files,events,trace,cost:costOf(trace),toolCalls:result.calls,
-      editingMode,stopReason:result.reason,publicPolicy:data?'data-v2':invariants&&site&&require('./invariants').invariant(task.id)?'invariants-v1':routeHelp?'route-v1':'legacy',rubric:(data?'office-data-v1':site?'office-dom-v4':'office-functions-v1')+(editingMode==='whole-files'?'-whole':''),
-      score,details:{checks,summary:score+'/9'}});
+      teaching:false,prompt:submitted,initial,files,events,trace,...(enhanced?{condition}:{}),cost:costOf(trace),toolCalls:result.calls,
+      editingMode,stopReason:result.reason,publicPolicy:data?'data-v2':invariants&&site&&require('./invariants').invariant(task.id)?'invariants-v1':routeHelp?'route-v1':'legacy',rubric:(task.id==='lot-returns'?'lot-returns-v1':task.id==='lot-desk'?'lot-desk-v1':data?'office-data-v1':site?'office-dom-v4':'office-functions-v1')+(editingMode==='whole-files'?'-whole':''),
+      score,details:{checks,summary:score+'/'+checks.length}});
   }finally{await page?.close()}
 }
 

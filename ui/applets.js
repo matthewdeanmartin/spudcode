@@ -191,6 +191,9 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
       add('memory_remember','Replace the task working note (up to 1200 characters). Retained when older tool results are dropped.','content');
       add('memory_load','Read the task working note.');
       add('search','Find literal text in project files, up to 30 hits with line numbers.','query');
+      add('find_references','Find declaration and uses of one local JS binding in a file. Optional declaration line resolves shadowing.','path','name');
+      add('rename_symbol','Rename one local JS binding and its references in a file. Use a fresh name. Optional declaration line resolves shadowing.','path','name','replacement');
+      for(const schema of schemas.slice(-2))schema.function.parameters.properties.line={type:'integer',minimum:1};
       add('edit_files','Apply all edits together. Use write with content, patch with from and to, move with to, or remove.','operations');
       const text={type:'string'};
       schemas.at(-1).function.parameters.properties.operations={type:'array',minItems:1,maxItems:256,
@@ -212,6 +215,7 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     }
     if(inspect)add('inspect_ui','Submit the public example. Check labels, controls and layout at phone and desktop sizes.');
     if(inspect&&options.review)add('review_ui','Ask the selected reviewer for one read-only design critique.');
+    const stateGuide='For stateful UIs keep one source of truth. Validate a proposed change before committing. Render from state after each action. Check a failed action followed by a valid one and a repeated action on the same page. Check boundary values and rounding. Use interact for your own examples when offered.';
     const brief=(projectSpec?'When implementing, use write_file then run_tests. ':
       'Use write_file to implement the requested app, then run_tests. ')+signature+pathsHint+' No installs. '+
       (inspect?'Create the whole interface yourself. Start with index.html, then style.css and app.js. Use inspect_ui after writing the files and fix the reported problems. ':'')+
@@ -247,7 +251,7 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
       const i=checks.findIndex(c=>!c.passed);
       return {checks,ok:i<0,text:i<0?'Public examples passed':mismatch(examples[i][0],examples[i][1],results[i],i)};
     };
-    return {project,modular,workingNote:()=>note,evaluatePublic,schemas,brief,fileBrief,scriptSchemas,
+    return {project,modular,stateGuide,workingNote:()=>note,evaluatePublic,schemas,brief:modular?brief+' '+stateGuide:brief,fileBrief,scriptSchemas,
       agentBrief:signature+pathsHint+' Offline sandbox.'+
         (app.target==='site'?' run_tests checks startup. Use interact to exercise the page.':'')+
         (data?' Read vendor/spud-data.js for the spreadsheet API.':'')+
@@ -273,6 +277,14 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
         if(name==='list_files')return ok(project.list());
         if(name==='read_file')return ok(project.range(path,args.start,args.end));
         if(name==='search')return ok(project.search(args.query).join('\n')||'No matches');
+        if(name==='find_references'||name==='rename_symbol'){
+          if(!/\.m?js$/.test(path))throw Error('Choose a JavaScript source file.');
+          const refactor=typeof module!=='undefined'?require('../src/spud/refactor'):SpudHarness.refactor;
+          const rename=name==='rename_symbol';
+          const result=refactor(project.read(path),args.name,rename?args.replacement:undefined,args.line);
+          const changed=rename&&project.write(path,result.content);
+          return {...ok((changed?'Renamed in ':'References in ')+path+' · '+result.locations.slice(0,60).join(', ')),changed};
+        }
         if(name==='edit_files'||name==='transform'&&strategy==='agent-scripts'){
           const result=name==='transform'?await execute({transform:args.source,files:project.snapshot()},signal):
             {ops:args.operations,text:'Batch'};

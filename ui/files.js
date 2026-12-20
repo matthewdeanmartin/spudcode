@@ -39,6 +39,13 @@ async function exportTree(data){
 pages.files={setup(){
   const data=ref({files:{}}),active=ref(''),tabs=ref([]),editing=ref(false),draft=ref(''),search=ref(''),message=ref(''),status=ref({});
   const project=destination.value.project;
+  const symbol=ref(''),replacement=ref(''),line=ref('');
+  function refactor(rename){
+    const result=SpudHarness.refactor(draft.value,symbol.value.trim(),rename?replacement.value.trim():undefined,
+      line.value?Number(line.value):undefined,data.value.task==='modular'||active.value.endsWith('.mjs'));
+    if(rename)draft.value=result.content;
+    message.value=(rename?'Renamed in draft. Review and save. ':'')+'Declaration and uses (line:column) · '+result.locations.slice(0,60).join(', ');
+  }
   function openPath(path){
     if(path&&!Object.hasOwn(data.value.files,path)){
       active.value='';message.value='File unavailable in this project.';return;
@@ -93,6 +100,15 @@ pages.files={setup(){
         h('div',{class:'source'},[
           h('div',{class:'tabs'},tabs.value.map(n=>button(n,()=>visit(n),editing.value,n===active.value?'':'usa-button--outline'))),
           !active.value?null:editing.value?h('div',[
+            !demoSite&&/\.m?js$/.test(active.value)&&window.SpudHarness?.refactor?toolPanel('refactoring',[
+              h('strong','JavaScript refactoring'),
+              h('label',['Symbol',formControl('input',{value:symbol.value,onInput:e=>symbol.value=e.target.value})]),
+              h('label',['Declaration line (optional)',formControl('input',{type:'number',min:1,value:line.value,onInput:e=>line.value=e.target.value})]),
+              button('Find references',()=>act(()=>refactor(false)),!symbol.value.trim(),'usa-button--outline'),
+              h('label',['New name',formControl('input',{value:replacement.value,onInput:e=>replacement.value=e.target.value})]),
+              button('Rename in draft',()=>act(()=>refactor(true)),!symbol.value.trim()||!replacement.value.trim(),'usa-button--outline'),
+              h('p','Current file only. Review before saving. References in HTML and other files stay unchanged.')
+            ]):null,
             formControl('textarea',{rows:17,'aria-label':'Source',spellcheck:false,value:draft.value,onInput:e=>draft.value=e.target.value}),
             button('Save edit',()=>act(async()=>{
               const r=await api('edit',{name:data.value.name,version:data.value.version,path:active.value,content:draft.value});
@@ -102,7 +118,7 @@ pages.files={setup(){
             ...sourceView(active.value,src,search),
             data.value.readOnly?null:h('div',{class:'file-actions'},['Ask about','Change','Write tests for','Review'].map(intent=>
               button(intent,()=>{fileRequest={name:data.value.name,path:active.value,text:intent+' '+active.value+' '};go('workspace')},false,'usa-button--outline'))),
-            !data.value.readOnly&&button('Edit file',()=>{draft.value=src;editing.value=true}),
+            !data.value.readOnly&&button('Edit file',()=>{symbol.value=replacement.value=line.value=message.value='';draft.value=src;editing.value=true}),
             button('Refresh files',()=>act(refresh),false,'usa-button--outline')
           ])
         ])

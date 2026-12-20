@@ -3,7 +3,7 @@
 // opt in, even when a saved profile normally offers command interpreters.
 const bounded=new Set(['list_files','read_file','read_project_spec','search','use_skill',
   'memory_remember','memory_load','write_file','patch','apply_diff','run','run_tests',
-  'edit_files','run_gate','inspect_ui','interact','lint_js']);
+  'edit_files','find_references','rename_symbol','run_gate','inspect_ui','interact','lint_js']);
 const active=strategy=>strategy==='agent'||strategy==='agent-scripts';
 function menu(tools,strategy){
   const scripts=strategy==='agent-scripts';
