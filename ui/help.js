@@ -82,7 +82,7 @@ function helpContent(h,link,demoSite){
     ],
     checks:()=>[
       paragraph('A gate checks one property of a snapshot. Run checks asks for the complete project suite. Changing a file makes earlier results stale.'),
-      demoSite?null:paragraph('For a custom function, open Task & examples to edit the project task, input/output pairs and workflow for new sessions. Run checks uses those same pairs. The Workflow picker in Workspace changes the current session. Guided checks permits edits and tests. Investigate keeps the files unchanged.'),
+      demoSite?null:paragraph('For a custom function, open Task & examples to edit the project task, input/output pairs and workflow for new sessions. Run checks uses those same pairs. The Workflow picker in Workspace changes the current session. Guided checks can suggest repairs. Investigate keeps the files unchanged. Both unguided options let the model choose its steps. Bounded tools exclude shell commands. Tools and scripts adds sandboxed commands. Select the information button beside Workflow for details.'),
       heading('What counts as evidence?'),
       paragraph('For the calculator, six people meeting for half an hour at $80 per hour should cost $240. A successful command only tells you it exited cleanly. An example can catch the wrong formula. An independent grader can also try cases the agent never saw.'),
       diagram('Proposed DAG · Checks depend on other checks',[

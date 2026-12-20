@@ -90,7 +90,7 @@ const ProjectSummary={setup(){
       tab==='task'?[
         h('h2','Task & examples'),
         h('p','The model receives these examples in every session. Run checks compares your function against the same pairs.'),
-        functionFields(draft.value,d.runtime.target),
+        functionFields(draft.value,d.runtime.target,context.value.extras),
         h('p','Change the current session’s workflow in Workspace. Saved recordings keep their original examples.')
       ]:tab==='instructions'?[
         h('h2','Project instructions'),

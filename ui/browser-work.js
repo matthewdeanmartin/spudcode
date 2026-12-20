@@ -45,15 +45,16 @@ async function browserTurn(s,task,controller,notify){
   try{
     signal.throwIfAborted();
     const app=Applets.create(r.task,r.target,start.files,r.spec);
+    const scripts=start.strategy==='agent-scripts';
     async function execute(job,abort){
       if(job.preview)return checkWebsite(job.files,abort,job.actions);
       if(!runner){
         const {origin}=await api('artifact',{action:'runtime'});
         runner=await appletRunner(origin,m=>notify({kind:'runtime',text:m.ms+' ms · '+Math.round(m.transfer/1024)+' KiB transferred'}));
       }
-      return runner.execute({...job,target:r.target,snippets:r.shell==='probes'},abort);
+      return runner.execute({...job,target:r.target,snippets:scripts||r.shell==='probes'},abort);
     }
-    const tools=Applets.toolbox(app,execute,['bash','probes'].includes(r.shell),r.shell==='probes',{inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision',
+    const tools=Applets.toolbox(app,execute,['bash','probes'].includes(r.shell),r.shell==='probes',{agentScripts:scripts,inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision',
       lint:async(source,signal)=>(await request(prefix+'lint-js',{source},null,signal)).text});
     if(!tools.projectSpec)tools.brief+=' Original task: '+app.prompt;
     const model={id:s.model,provider:s.provider,graniteTps:start.graniteTps,connect:async()=>s.model,

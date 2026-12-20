@@ -27,6 +27,7 @@ function responses(id){
     wasm:[write('app.wat','(module (func (export "main") (param i32 i32 i32) (result i32) local.get 0 local.get 1 i32.add local.get 2 i32.add))')],
     repair:[write('app.js','function main(data) { return data * 2 }')],
     challenge:[write('app.js',meeting)],
+    unguided:[['bash',{command:'node -e "console.log(6*7)"'}],write('app.js','function main(x){return x*2}')],
     gallery:[write('app.js',`function onLoad(){
       const input=document.createElement('input');
       input.id='refunds';input.type='checkbox';

@@ -1,4 +1,5 @@
 'use strict';
+const unguided=require('./unguided');
 const investigation=require('./investigation');
 const {TestFirst,available}=require('./tdd');
 const {Workflow}=require('./workflow');
@@ -65,9 +66,20 @@ class Session {
     }
   }
   get canInvestigate(){return !!this.tools.project&&this.tools.schemas.some(s=>investigation.permitted(s.function.name))}
+  get unguided(){return unguided.active(this.strategy)}
+  get canAgent(){return !!this.tools.project&&this.tools.schemas.some(s=>s.function.name==='write_file')}
+  get canScript(){return this.canAgent&&!!this.tools.scriptSchemas?.length}
+  get availableTools(){
+    if(this.unguided)return unguided.menu(this.tools,this.strategy);
+    return this.tools.schemas.filter(s=>this.strategy!=='investigate'||investigation.permitted(s.function.name));
+  }
   get supportsTdd(){return available(this.tools)}
   setStrategy(value){
     if(this.active)throw Error('Session busy');
+    if(unguided.active(value)){
+      if(!this.canAgent||value==='agent-scripts'&&!this.canScript)throw Error('Choose an editable project with the required sandbox tools.');
+      this.strategy=value;return;
+    }
     if(value==='investigate'&&this.canInvestigate){this.strategy=value;return}
     if(value!=='guided'&&(value!=='tdd'||!this.supportsTdd))throw Error('TDD needs a sandboxed Python or JavaScript template.');
     this.strategy=value;
@@ -116,6 +128,7 @@ class Session {
   cancel(){this.active?.abort();}
   systemPrompt(options=this.options,phase,study=this.strategy==='investigate'){
     const tools=this.tools;
+    if(this.unguided)return unguided.prompt(tools,this.strategy,options);
     const brief=study?(tools.investigationBrief??investigation.instructions(tools)):tools.instructions?.(phase,options?.teach)??tools.brief;
     const instructions=options?.instructions?.trim();
     const task=tools.projectSpec?'\n'+tools.projectSpec+'\n':'';
@@ -148,27 +161,29 @@ class Session {
     if(this.threads||this.temporary)send('task',{text:prompt});
     const testFirst=this.strategy==='tdd'?new TestFirst(this):null;
     const study=this.strategy==='investigate'?new investigation.Investigation():null;
-    const level=!study&&this.tuning.hints?this.assistance:0;
+    const agent=this.unguided;
+    const hints=!agent&&this.tuning.hints;
+    const normalize=!agent&&this.tuning.repair;
+    const level=!study&&hints?this.assistance:0;
     const detector=this.forkHelp&&level?new EarlyStopDetector():null;
     const patterns=level>=3?new Patterns():null;
     let changed=false,promised=false;
-    const repair=!study&&this.tools.browserJS&&this.tuning.hints?new BrowserRepair():null;
+    const repair=!study&&this.tools.browserJS&&hints?new BrowserRepair():null;
     const messages=[{role:'system',content:this.systemPrompt(this.options,testFirst?.hint,!!study)},
       ...this.history.slice(-6).map(m=>({...m,content:m.content.slice(-2048)})),{role:'user',content:prompt}];
-    const whole=!study&&(this.options?.editingMode??this.tuning.editingMode)==='whole-files'&&(this.tools.browserJS||this.tools.wholeFiles)?require('./whole-files'):null;
-    const compact=!study&&this.tools.browserJS&&this.tuning.toolMenu==='compact';
-    const schemas=whole?[]:this.tools.schemas.filter(s=>study?investigation.permitted(s.function.name):
-      !compact||!['list_files','patch'].includes(s.function.name));
+    const whole=!agent&&!study&&(this.options?.editingMode??this.tuning.editingMode)==='whole-files'&&(this.tools.browserJS||this.tools.wholeFiles)?require('./whole-files'):null;
+    const compact=!agent&&!study&&this.tools.browserJS&&this.tuning.toolMenu==='compact';
+    const schemas=whole?[]:this.availableTools.filter(s=>!compact||!['list_files','patch'].includes(s.function.name));
     let fileFeedback='',fileRetries=0;
     let retryWithLowEffort=false;
     const failedEdits=new Map();
     let sent=0,lastMessage,preview;
     const names=schemas.map(t=>t.function.name);
-    const flow=!study&&this.contract&&this.tools.worker?new Workflow(this,this.contract):null;
+    const flow=!agent&&!study&&this.contract&&this.tools.worker?new Workflow(this,this.contract):null;
     if(flow){flow.testFirst=testFirst;this.verification=null}
-    this.publicRoute=this.routeHelp&&!study&&!flow&&this.tools.evaluatePublic?
+    this.publicRoute=!agent&&this.routeHelp&&!study&&!flow&&this.tools.evaluatePublic?
       new (require('./public-route').PublicRoute)(this):null;
-    const runTool=(name,args)=>name==='run_tests'&&this.publicRoute?this.publicRoute.check(signal):this.tools.execute(name,args,signal);
+    const runTool=(name,args)=>name==='run_tests'&&this.publicRoute?this.publicRoute.check(signal):this.tools.execute(name,args,signal,this.strategy);
     const end=async(reason,text='')=>{
       if(this.publicRoute&&!signal.aborted&&['turn_budget','tool_budget','stalled','truncated','failed_check','invalid_format'].includes(reason)){
         try{await this.publicRoute.select(signal)}
@@ -182,7 +197,9 @@ class Session {
     };
     try {
       send('model',{id:await this.model.connect(signal,whole?'whole-files':'tools'),provider:this.model.provider||'local',tuning:this.tuning,
-        strategy:this.strategy,templateGuidance:!!this.tools.teach,commandTools:this.tools.shell,batchMode:this.adaptive?'adaptive':'all',
+        strategy:this.strategy,templateGuidance:!agent&&!!this.tools.teach,
+        commandTools:agent?(this.strategy==='agent'?'tools':'scripts'):this.tools.shell,
+        batchMode:!agent&&this.adaptive?'adaptive':'all',
         readLimit:study?this.readLimit:undefined,schemaBytes:Buffer.byteLength(JSON.stringify(schemas))});
       turns: for(let turn=1;turn<=this.maxTurns;turn++){
         flush();
@@ -311,11 +328,11 @@ class Session {
           send('answer',{text:msg.content});
           return await end('answered',msg.content);
         }
-        if(!msg.tool_calls?.length&&this.tuning.repair&&!study&&(this.required||flow)){
+        if(!agent&&!msg.tool_calls?.length&&this.tuning.repair&&!study&&(this.required||flow)){
           const recovered=projectCalls(msg.content,schemas,{expected:!!this.required,engine:this.tools.submissionEngine});
           if(recovered){msg.tool_calls=recovered;msg.content=''}
         }
-        if(names.length&&!msg.tool_calls?.length){
+        if(!agent&&names.length&&!msg.tool_calls?.length){
           const text=msg.content||'',recover=this.forkHelp&&this.tuning.repair;
           const xml=/^\s*<tool_call>\s*<function=/.test(text);
           if(recover&&xml){
@@ -333,7 +350,7 @@ class Session {
         if(mentioned)summary.mentioned=mentioned;
         if(!native)summary.extracted=msg.tool_calls?.length||0;
         if(this.inspect&&msg.tool_calls?.length&&!message.tool_calls?.length)send('extracted',{turn,calls:structuredClone(msg.tool_calls)});
-        const warning=monitor.inspect({message:msg,knownTools:names});
+        const warning=!agent&&monitor.inspect({message:msg,knownTools:names});
         // The browser repair loop compares actual results across turns, even
         // with intervening reads. Avoid stacking two generic repeat warnings.
         const repeatedCheck=repair?.pending&&warning?.kind==='repeat_call'&&
@@ -352,7 +369,7 @@ class Session {
         }
         if(!msg.tool_calls?.length){
           if(!msg.content?.trim())return await end('empty');
-          if(assertions.pending.size&&!redirected&&turn<this.maxTurns){
+          if(!agent&&assertions.pending.size&&!redirected&&turn<this.maxTurns){
             redirected=true;
             summary.retry=true;
             const text=assertions.pending.size+' unresolved manual expectation(s) on this revision. Recheck the same predicates or explain the discrepancy.';
@@ -403,7 +420,7 @@ class Session {
           }
           const missing=this.required&&!this.tools.project?.snapshot()[this.required];
           const recheck=repair?.recheck&&!repair.askedForCheck&&turn<this.maxTurns;
-          if(!study&&(recheck||((missing||recovery.failed||repair?.pending)&&!redirected))){
+          if(!agent&&!study&&(recheck||((missing||recovery.failed||repair?.pending)&&!redirected))){
             redirected=true;
             if(recheck)repair.askedForCheck=true;
             const hint=this.tuning.hints&&(mentioned||!calls&&missing)?invocationHint(mentioned||'list_files',schemas):'';
@@ -419,12 +436,23 @@ class Session {
           this.history=[...this.history,{role:'user',content:prompt},msg].slice(-6);
           flush();
           send('answer',{text:msg.content});
+          if(agent){
+            // Observe the final snapshot without adding a repair turn.
+            if(changed&&names.includes('run_tests')){
+              const check=await runTool('run_tests',{});
+              signal.throwIfAborted();
+              this.verification={ok:!!check.ok,gate:check.gate||'public',text:clean(check.text).slice(0,1400)};
+              send('check',{...this.verification,tests:check.tests,final:true});
+              if(!check.ok)return await end('failed_check',msg.content);
+            }
+            return await end('answered',msg.content);
+          }
           return await end(missing?'missing':!study&&(recovery.failed||repair?.pending)?'failed_check':'answered',msg.content);
         }
         if(!names.length)return await end('tools_disabled');
         const turnStart=messages.length;
         messages.push(msg);
-        const batch=new Batch(this.adaptive);
+        const batch=new Batch(!agent&&this.adaptive);
         const reads=new ReadBatch(study?this.readLimit:Infinity);
         Object.assign(summary,{requested:msg.tool_calls.length,distinct:0,skipped:0,reused:0});
         const prepareOne=call=>{
@@ -433,8 +461,8 @@ class Session {
           try{
             if(!spec)throw Error('Unavailable tool');
             const raw=call.function.arguments;
-            const repaired=this.forkHelp&&this.tuning.repair&&name==='write_file'&&fork.repairWrite(raw,this.tools.project?.names);
-            const prepared=prepare(repaired||raw,spec.function,this.tools,this.tuning.repair);
+            const repaired=this.forkHelp&&normalize&&name==='write_file'&&fork.repairWrite(raw,this.tools.project?.names);
+            const prepared=prepare(repaired||raw,spec.function,this.tools,normalize);
             if(repaired){
               summary.fork='quotes';
               prepared.notes.push('recovered source quotes');
@@ -504,7 +532,7 @@ class Session {
               }
             }
             if(!result){
-              const syntax=this.forkHelp&&fork.preview(this.tools,edit.name,edit.args);
+              const syntax=!agent&&this.forkHelp&&fork.preview(this.tools,edit.name,edit.args);
               if(syntax){
                 summary.fork='syntax';
                 result={ok:false,issue:'syntax',text:syntax};
@@ -549,7 +577,7 @@ class Session {
             if(schema)detail=mismatch(this.tools.project.read(target),args.old_str,target,schema.function.parameters.properties);
             reads.cache.clear();
           }
-          if(!result.ok&&!result.blocked&&!['arguments','layout','absent'].includes(result.issue)&&result.issue!=='syntax'&&this.tools.alternate&&['patch','apply_diff'].includes(name)){
+          if(!agent&&!result.ok&&!result.blocked&&!['arguments','layout','absent'].includes(result.issue)&&result.issue!=='syntax'&&this.tools.alternate&&['patch','apply_diff'].includes(name)){
             if(!names.includes('apply_diff')){schemas.push(this.tools.alternate);names.push('apply_diff')}
             const count=(failedEdits.get(target)||0)+1;
             failedEdits.set(target,count);
@@ -577,7 +605,7 @@ class Session {
           if(result.sample&&result.sample.submitted!==false)lastFailure=!result.ok&&result.exit===0?'Last command exited 0 but failed sample verification.':undefined;
           if(checked){summary.gate=checked.gate;summary.passed=checked.ok}
           batch.observe(id,name,result,checked,recovery.failed);
-          const state=recovery.observe(name||'unknown',args||{},result);
+          const state=!agent&&recovery.observe(name||'unknown',args||{},result);
           patterns?.observe(name,key,result);
           let recoveryHint=repair?.observe(name,result);
           if(detail){summary.assist='patch';recoveryHint=detail}
@@ -599,7 +627,7 @@ class Session {
             }
           }
           let automaticCheck;
-          if(!study&&result.changed&&this.tools.checkOnSave?.()){
+          if(!agent&&!study&&result.changed&&this.tools.checkOnSave?.()){
             try{automaticCheck=await runTool('run_tests',{})}
             catch(e){signal.throwIfAborted();automaticCheck={ok:false,text:e.message}}
             signal.throwIfAborted();
@@ -607,7 +635,7 @@ class Session {
             const hint=repair?.observe('run_tests',automaticCheck);
             if(hint)recoveryHint=[recoveryHint,hint].filter(Boolean).join('\n');
           }
-          const verified=!study&&this.tools.checkOnSave&&(automaticCheck?.ok||name==='run_tests'&&result.ok);
+          const verified=!agent&&!study&&this.tools.checkOnSave&&(automaticCheck?.ok||name==='run_tests'&&result.ok);
           if(repair&&(repair.syntax||result.issue==='lint'||name==='run_tests'&&!result.ok||automaticCheck?.ok===false)){
             const extra=(this.tools.debugTools||[]).filter(t=>!names.includes(t.function.name));
             if(extra.length){
@@ -618,8 +646,8 @@ class Session {
           }
           const review=flow?.review(action,result,checked,turn,this.maxTurns-turn,assertions.pending.size);
           const interpreter=name==='submit'?this.tools.shell:name;
-          const wrapper=this.tuning.hints&&this.tools.worker&&require('./command-advice').wrapperAdvice(interpreter,args.command,result);
-          if(this.tuning.hints&&!study&&!verified){
+          const wrapper=hints&&this.tools.worker&&require('./command-advice').wrapperAdvice(interpreter,args.command,result);
+          if(hints&&!study&&!verified){
             const validation=feedback.arguments(name,result.validation,spec?.function,this.tools.project,names,level>0);
             if(level&&validation.includes('Replace placeholders')&&!recoveryHint)summary.assist='arguments';
             const progress=feedback.observe(name,args,{...result,diagnostic:checked?.diagnostic||diagnostic},this.tools,this.maxTurns-turn,turn);

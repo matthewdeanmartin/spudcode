@@ -612,6 +612,12 @@ main.wrap.demoHome {display:block;width:100%;padding-block:clamp(1rem,4vw,3.5rem
 .panel .reportTabs .usa-button[aria-pressed=true]{color:var(--surface);background:var(--primary)}
 .panel .reportTabs .usa-button:hover{text-decoration:underline}
 
+.workflowPicker{display:flex;align-items:center;max-width:100%;min-width:0}
+.workflowPicker label{min-width:0}
+.workflowPicker select{max-width:100%}
+.focused .sessionbar .workflowPicker select{width:20rem;max-width:100%}
+.workflowPicker .stepHelp button,.focused .sessionbar .workflowPicker .stepHelp button{margin:0;padding:0;width:1.55rem}
+.workflowPicker dd{margin:0 0 1rem}
 .galleryGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:1.25rem}
 .galleryCard{display:flex;flex-direction:column;align-items:flex-start;min-width:0;border:1px solid var(--border);border-top:.3rem solid var(--primary);padding:1.3rem;background:var(--surface)}
 .galleryCard h2{margin:.5rem 0 0;color:var(--navy)}

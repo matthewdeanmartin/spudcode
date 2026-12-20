@@ -75,8 +75,11 @@ async function prepare(mode,p,shell){
   return bind(app,r,execute,env,docker);
 }
 function bind(app,r,execute,env,docker){
-  const tools=Applets.toolbox(app,execute,['bash','probes'].includes(r.shell),r.shell==='probes',{inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision'});
+  const tools=Applets.toolbox(app,execute,['bash','probes'].includes(r.shell),r.shell==='probes',{agentScripts:docker||env==='browser'&&extras.bash&&extras.python,inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision'});
   if(env==='workspace'){
+    tools.scriptSchemas=[];
+    tools.debugTools=[];
+    tools.agentBrief=app.signature+' Edit only. Execution unavailable.';
     tools.schemas=tools.schemas.filter(s=>!['bash','run_tests'].includes(s.function.name));
     const run=tools.execute;
     tools.execute=(name,...args)=>{
@@ -94,7 +97,7 @@ function bind(app,r,execute,env,docker){
   return {...tools,runtime:r,docker,shell:r.shell};
 }
 function functionWorkflow(value='guided'){
-  if(!['guided','investigate'].includes(value))throw Error('Choose Guided checks or Investigate for a function project.');
+  if(!['guided','investigate','agent','agent-scripts'].includes(value))throw Error('Choose a supported function workflow.');
   return value;
 }
 function creation(input,mode){
@@ -105,6 +108,7 @@ function creation(input,mode){
   if(!(env===t.env&&t.available||env==='workspace'&&t.editable))throw Error('This project environment is unavailable');
   const p={template:t.id,environment:{workspace:'edit',sandbox:'docker',browser:'browser',conversation:'conversation'}[env],options:{editOnly:env==='workspace'}};
   if(t.spec)p.options.workflow=functionWorkflow(input.workflow);
+  else if(env!=='conversation'&&input.workflow&&input.workflow!=='guided')p.options.workflow=input.workflow;
   if(t.target)p.runtime=runtime(t.target,t.task||input.task||'custom',t.task?undefined:input.spec||t.spec,input.shell||(t.target==='page'?'ui':'tools'));
   return p;
 }

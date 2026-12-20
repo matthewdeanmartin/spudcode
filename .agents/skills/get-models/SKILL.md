@@ -7,7 +7,7 @@ description: Find an exact model for SpudCode, check OpenRouter and local caches
 
 Work from the repository root. Match the requested family, parameter count, instruction tuning and quantization. Record the provider and exact artifact used. A hosted endpoint may use different weights, templates and sampling defaults.
 
-1. Search bench/results and ignored .smallcode/benchmarks for previous runs. Check the configured local endpoint and the loopback Ollama and llama.cpp endpoints with GET /v1/models. Check the user's model cache, SPUD_GGUF and nearby shared models directories. Reuse matching weights. Leave existing servers running.
+1. Search bench/results and ignored .smallcode/benchmarks for previous runs. Check the configured local endpoint and the loopback Ollama and llama.cpp endpoints with GET /v1/models. Check the user's model cache, SPUD_GGUF and nearby shared models directories. Reuse matching weights. Leave existing servers running. For a custom installation, use SPUD_ENDPOINT for a running API or SPUD_LLAMA_SERVER and SPUD_GGUF for the local launcher. Keep machine-specific paths outside the repository.
 2. When a hosted model is wanted, query https://openrouter.ai/api/v1/models and compare exact IDs and supported_parameters. For agent runs look for tools. Use the existing SpudCode provider configuration. Keep keys out of output and benchmark traces.
 3. **Prefer the Hugging Face CLI (`hf download`) when available.** Check `hf version` first. Its parallel transfers can be much faster than curl on large models. In Settings → Providers, choose **Hugging Face CLI (hf)** under **Download with**. If only Python is available, SpudCode can install hf in a private environment. Use curl or PowerShell as a fallback if hf is unavailable or fails.
 

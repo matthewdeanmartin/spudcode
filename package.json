@@ -48,7 +48,7 @@
     "test:data": "node test/data-browser.cjs",
     "test:office": "node test/office-browser.cjs",
     "test:continuation": "node test/continuation-browser.cjs",
-    "test:applets": "node test/applet-browser.cjs",
+    "test:applets": "node test/applet-browser.cjs && node test/unguided-browser.cjs",
     "draft": "node bin/spud.js --mode draft",
     "templates": "node bin/spud.js --templates",
     "setup": "npm ci --ignore-scripts --no-audit --no-fund && npm run images",

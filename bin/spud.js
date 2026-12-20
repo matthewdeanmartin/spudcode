@@ -55,7 +55,7 @@ async function main(){
     process.on('SIGINT',()=>app.close());
     return;
   }
-  if(opt.help)return console.log('spud [--classic|--web] [--no-browser] [--strategy guided|tdd] [--shell auto|all|bash|powershell|python_c|node_e] [--mode sandbox|workspace|draft|browser] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--name NAME | --open NAME] [--starter | --template ID | --templates] [--provider local|openrouter] [--endpoint URL] [--model ID] [--fallback ID] [--secondary URL] [--task TEXT] [--background | --jobs]');
+  if(opt.help)return console.log('spud [--classic|--web] [--no-browser] [--strategy guided|tdd|investigate|agent|agent-scripts] [--shell auto|all|bash|powershell|python_c|node_e] [--mode sandbox|workspace|draft|browser] [--stack python|javascript|ruby|powershell|bash|sqlite] [--include FILE] [--name NAME | --open NAME] [--starter | --template ID | --templates] [--provider local|openrouter] [--endpoint URL] [--model ID] [--fallback ID] [--secondary URL] [--task TEXT] [--background | --jobs]');
   const catalog=[...require('../src/spud/catalog').catalog,{id:'session',title:'Session Project',guide:'Conversation only, no files or checks'}];
   const menu=()=>catalog.forEach((t,i)=>console.log(i+1,t.id,'·',t.title,'·',t.guide));
   if(opt.templates)return menu();

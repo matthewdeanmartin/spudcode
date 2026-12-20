@@ -1,8 +1,8 @@
 'use strict';
 // Provider discovery is read-only. Workspace and benchmark selection are separate.
 const localServices={ollama:'http://127.0.0.1:11434/v1',llama:'http://127.0.0.1:8080/v1'};
-function providerChoices(){
-  return [['local','Configured local server'],['ollama','Ollama'],['llama','llama.cpp'],['openrouter','OpenRouter']];
+function providerChoices(endpoint){
+  return [['local','Configured local server'+(endpoint?' · '+endpoint:'')],['ollama','Ollama · 11434'],['llama','llama.cpp · 8080'],['openrouter','OpenRouter']];
 }
 function connectionKey(c){
   return c?.provider==='openrouter'?'openrouter':Object.keys(localServices).find(k=>localServices[k]===c?.endpoint)||'local';
@@ -90,7 +90,7 @@ const ProviderPicker={props:['state','disabled','value','mode','editingMode','re
     return h('div',{class:['connection',{'modelForm':workspace}]},[
       workspace?h('p',{class:'usa-hint'},'Choose a provider and a model, then click Use model. All tabs share this workspace. Saved sessions remember their model.'):null,
       h('label',['Provider ',formControl('select',{'aria-label':'Provider',value:key.value,disabled:locked,onChange:e=>changeProvider(e.target.value)},
-        providerChoices().map(([value,title])=>h('option',{value},title)))]),
+        providerChoices(key.value==='local'?endpoint.value:s.localEndpoint).map(([value,title])=>h('option',{value},title)))]),
       configuration&&!cloud?h('label',['Endpoint ',formControl('input',{type:'url',value:input().endpoint,disabled:locked,onInput:e=>{
         key.value='local';endpoint.value=e.target.value;tested.value=false;ids.value=[];model.value='';saved.value='';
       }})]):null,

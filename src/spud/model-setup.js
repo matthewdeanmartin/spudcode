@@ -19,8 +19,10 @@ function find(...names){
 }
 function tools(root){
   const hf=bin(path.join(root,'hf-env'),'hf');
+  const server=process.env.SPUD_LLAMA_SERVER;
+  const llama=server?require('./start').localServerPath(server)&&available(server)&&server:find('llama-server');
   return {hf:available(hf)?hf:find('hf'),python:find('python3','python','py'),curl:find('curl'),
-    powershell:find('pwsh','powershell'),ollama:find('ollama'),llama:find('llama-server')};
+    powershell:find('pwsh','powershell'),ollama:find('ollama'),llama};
 }
 function run(program,args,cwd,signal){
   signal.throwIfAborted();

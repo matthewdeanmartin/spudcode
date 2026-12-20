@@ -1,4 +1,26 @@
 'use strict';
+const WorkflowPicker={props:['label','value','disabled','agent','scripts','investigate','tdd','browser'],emits:['change'],setup(props,{emit}){
+  const open=ref(false);
+  return ()=>{
+    const items=[
+      ['guided','Guided checks','The model chooses its steps. SpudCode can run checks during editing and suggest fixes.'],
+      ...(props.tdd?[['tdd','Test first (TDD)','Change a test first, demonstrate a failing assertion, then implement the fix.']]:[]),
+      ...(props.investigate?[['investigate','Investigate · no saved edits','Inspect the project and answer questions. Changes cannot be saved.']]:[]),
+      ...(props.agent?[['agent','Unguided Agent, bounded tools','The model chooses when to inspect, edit, run project checks and finish. It cannot issue shell commands or run separate scripts. Project code and tests can still execute in the sandbox.']]:[]),
+      ...(props.scripts?[['agent-scripts','Unguided Agent, tools and scripts','Adds arbitrary scripts in the sandbox. '+
+        (props.browser?'Virtual Bash supports Python and JavaScript snippets. Scratch files last for this task.':'Each command starts from a fresh Docker copy.')+
+        ' Only file tools save project changes.']]:[])
+    ];
+    return h('div',{class:'workflowPicker'},[
+      choice(props.label,props.value,items,v=>emit('change',v),{disabled:props.disabled}),
+      h('span',{class:'stepHelp'},[actionButton('i',()=>open.value=true,{'aria-label':'About workflows','aria-haspopup':'dialog'})]),
+      open.value?modal('Choose a workflow',()=>open.value=false,[
+        h('dl',items.flatMap(([,label,text])=>[h('dt',[h('strong',label)]),h('dd',text)])),
+        props.agent?h('p','Unguided modes use tool calls even with a whole-file preset. Time and tool limits still apply. After edits, available checks run when the model answers. It gets no automatic retry.'):null
+      ]):null
+    ]);
+  };
+}};
 // Keep JSON values typed. A string like "42" is different from the number 42.
 function functionDraft(spec,workflow='guided',json=false){
   const rows=spec.examples.map(([input,output])=>[JSON.stringify(input),JSON.stringify(output)]);
@@ -15,7 +37,7 @@ function readFunction(d){
     throw Error('Provide at least one pair of input and expected output, such as [[2,4]].');
   return {prompt:d.prompt,examples};
 }
-function functionFields(d,target){
+function functionFields(d,target,extras={}){
   function toggle(){
     try{
       const {examples}=readFunction(d);
@@ -37,20 +59,18 @@ function functionFields(d,target){
       button('Add example',()=>d.rows.push(['','']),false,'usa-button--unstyled')
     ],
     feedback(d.error),
-    h('label',['Workflow for new sessions',formControl('select',{value:d.workflow,onChange:e=>d.workflow=e.target.value},[
-      h('option',{value:'guided'},'Guided checks'),h('option',{value:'investigate'},'Investigate · no saved edits')
-    ])]),
-    h('small',d.workflow==='investigate'?'The agent can inspect the task and files without saving edits.':
-      'The agent can edit files and run the examples. Test first requires a Docker project with a test file.')
+    h(WorkflowPicker,{label:'Workflow for new sessions',value:d.workflow,onChange:v=>d.workflow=v,
+      agent:true,investigate:true,browser:target!=='docker',scripts:target==='docker'||!!(extras.bash&&extras.python)})
   ]);
 }
 const NewProject={setup(){
   const {params}=destination.value,temporary=params.temporary==='1';
   let tempId=context.value.tempId;
   const all=ref([]),selected=ref(null),filter=ref(''),env=ref(['browser','sandbox','workspace'].includes(params.env)?params.env:'all'),language=ref(''),name=ref(''),shell=ref('tools');
+  const workflow=ref('guided');
   const draft=ref(null),error=ref(''),busy=ref(false),editing=ref(false);
   const choose=t=>{
-    selected.value=t;error.value='';
+    selected.value=t;error.value='';workflow.value='guided';
     editing.value=!!t?.editable&&(!t.available||env.value==='workspace');
     shell.value=t?.target==='page'?'ui':'tools';
     draft.value=t?.spec?functionDraft(t.spec,'guided',true):null;
@@ -71,25 +91,29 @@ const NewProject={setup(){
     const t=selected.value;
     try{
       const spec=t.spec?readFunction(draft.value):undefined;
-      await api('switch',{id:t.id,...(temporary?{temporary,tempId}:{name:name.value.trim()}),environment:editing.value?'workspace':t.env,spec,workflow:draft.value?.workflow,shell:shell.value});
+      await api('switch',{id:t.id,...(temporary?{temporary,tempId}:{name:name.value.trim()}),environment:editing.value?'workspace':t.env,spec,workflow:draft.value?.workflow||workflow.value,shell:shell.value});
       await refreshContext();go('workspace');
     }catch(e){error.value=e.message}
     finally{busy.value=false}
   }
   function detail(t){
-    const edit=editing.value;
+    const edit=editing.value,unguided=['agent','agent-scripts'].includes(draft.value?.workflow||workflow.value);
     return h('section',{class:'typeDetail','aria-label':'Template details'},[
       h('h2',t.title),h('p',t.guide||t.description),
-      t.editable&&t.available?h('label',['Agent environment ',formControl('select',{value:edit?'workspace':'sandbox',onChange:e=>editing.value=e.target.value==='workspace'},[
+      t.editable&&t.available?h('label',['Agent environment ',formControl('select',{value:edit?'workspace':'sandbox',onChange:e=>{editing.value=e.target.value==='workspace';workflow.value='guided'}},[
         h('option',{value:'sandbox'},'Docker · Linux'),h('option',{value:'workspace'},'Edit only')])]):h('strong',{class:'execution'},edit?'Edit only':t.environment),
       !t.available?feedback(t.install||'Docker execution is unavailable on this server. '+(edit?'You can still edit the source.':'Start a Docker workspace to create this project.'),'warning'):null,
       h('dl',Object.entries({'Starter files':Object.keys(t.files).join(', ')||'None',Tools:edit?'File editing':t.tools,
         Checks:edit?'Requires Docker':t.checks,Export:t.export}).flatMap(([k,v])=>[h('dt',k),h('dd',v)])),
-      t.target&&!t.bash?h('p','Optional Bash tools are included with make web.'):t.target?dropdown('Agent tools',shell,[['tools','File tools and checks'],['bash','Include Bash'],
+      unguided?null:t.target&&!t.bash?h('p','Optional Bash tools are included with make web.'):t.target?dropdown('Agent tools',shell,[['tools','File tools and checks'],['bash','Include Bash'],
         ...t.target!=='docker'?[['probes','Bash with Python and JavaScript snippets']]:[],
         ...t.target==='page'?[['ui','Layout inspection'],['vision','Layout inspection with screenshots']]:[]]):null,
       shell.value==='vision'?h('p','Inspection sends screenshots to the selected model. Choose one that accepts images.'):null,
-      t.spec?functionFields(draft.value,t.target):null,
+      t.spec?functionFields(draft.value,t.target,context.value.extras):t.env!=='conversation'?h(WorkflowPicker,{
+        label:'Workflow',value:workflow.value,onChange:v=>workflow.value=v,agent:true,investigate:true,
+        tdd:!edit&&t.env==='sandbox'&&['python','javascript'].includes(t.stack),browser:t.env==='browser',
+        scripts:!edit&&(t.env==='sandbox'||!!(context.value.extras?.bash&&context.value.extras?.python))
+      }):null,
       temporary?h('p','This workspace is temporary. Save it to a project before closing the server.'):h('label',{for:'new-name'},'Project name'),
       temporary?null:formControl('input',{id:'new-name',value:name.value,maxlength:60,onInput:e=>name.value=e.target.value}),
       button(temporary?'Start workspace':'Create project',create,busy.value||(!temporary&&!name.value.trim())||!t.available&&!edit),

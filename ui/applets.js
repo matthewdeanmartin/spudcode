@@ -180,7 +180,12 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     add('write_file','Save complete source','path','content');
     add('patch','Replace one unique exact substring','path','old_str','new_str');
     add('run_tests',app.target==='site'?'Load the site and check the rendered page':'Check public examples');
-    if(shell)add('bash','Bash command in a virtual project copy. Use file tools for saved changes.','command');
+    const scriptSchemas=[];
+    if(shell||options.agentScripts){
+      add('bash','Bash command in a sandbox copy. Use file tools for saved changes.','command');
+      scriptSchemas.push(schemas.at(-1));
+      if(!shell)schemas.pop();
+    }
     if(inspect)add('inspect_ui','Submit the public example. Check labels, controls and layout at phone and desktop sizes.');
     if(inspect&&options.review)add('review_ui','Ask the selected reviewer for one read-only design critique.');
     const brief=(projectSpec?'When implementing, use write_file then run_tests. ':
@@ -218,9 +223,15 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
       const i=checks.findIndex(c=>!c.passed);
       return {checks,ok:i<0,text:i<0?'Public examples passed':mismatch(examples[i][0],examples[i][1],results[i],i)};
     };
-    return {project,evaluatePublic,schemas,brief,fileBrief,
+    return {project,evaluatePublic,schemas,brief,fileBrief,scriptSchemas,
+      agentBrief:signature+' Editable files: '+editable.join(', ')+'. Offline sandbox.'+
+        (app.target==='site'?' run_tests checks startup. Use interact to exercise the page.':'')+
+        (data?' Read vendor/spud-data.js for the spreadsheet API.':'')+
+        (!projectSpec&&examples.length?' Public examples: '+JSON.stringify(examples):''),
+      scriptBrief:app.target==='docker'?'Bash runs in a fresh Docker copy each call.':
+        'Virtual Bash with node -e and python3 -c. Scratch files last for this task. Interpreter writes are discarded.',
       ...(data?{dataApplet:true,wholeFiles:{paths:editable}}:{}),projectSpec,advice,lintJS,debugTools,starterJS:templates.web.starter,browserJS:['web','page','site'].includes(app.target),
-      stack:entry.endsWith('.py')?'python':'javascript',async execute(name,args,signal){
+      stack:entry.endsWith('.py')?'python':'javascript',async execute(name,args,signal,strategy){
       const {path,content,old_str,new_str,command}=args;
       const ok=text=>({ok:true,text});
       if(name==='interact'&&app.target==='site')return execute({preview:true,files:project.snapshot(),actions:args.actions},signal);
@@ -246,7 +257,7 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
         return i<0?ok('Public examples passed'):
           {ok:false,text:mismatch(examples[i][0],examples[i][1],results[i],i)};
       }
-      if(shell&&name==='bash'){
+      if(name==='bash'&&strategy!=='agent'&&(shell||strategy==='agent-scripts'&&scriptSchemas.length)){
         const result=await execute({command,files:project.snapshot()},signal);
         return {ok:result.exit===0,text:result.text,exit:result.exit};
       }

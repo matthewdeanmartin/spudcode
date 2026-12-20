@@ -42,7 +42,7 @@ Select a project name to open its overview. **Open workspace** continues its act
 Custom JavaScript, Python, WebAssembly and Docker Python functions keep a task and a set of input/output examples with the project. A benchmark is optional. The same examples guide the agent and supply the expected values for **Run checks**.
 
 1. Open **Task & examples** on the workspace toolbar or the project's overview. Edit individual rows or use **Edit as JSON** to paste multiple pairs. For a doubling function, try `[[2,4],[7,14]]`. For a function that takes an array, try `[[[1,2,3],6]]`. Strings need JSON quotes.
-2. Choose **Workflow for new sessions**. Guided checks lets the agent edit and test. Investigate lets it inspect the project without saving edits. Test first requires a compatible Docker template with a separate test file.
+2. Choose **Workflow for new sessions**. Choose Guided checks for repair feedback, Investigate for questions, or an [unguided agent](#choose-a-workflow) to let the model choose its own steps. Test first requires a compatible Docker template with a separate test file.
 3. Save and return to Workspace. **Workflow** in the toolbar changes just the current session. **Run checks** tests the current files against the new examples. Changing examples leaves the files and previous recordings intact.
 
 Each new session starts with the saved task and examples, even when the conversation is empty. The model receives them with each request and can call `read_project_spec`. If it overlooks a pair, open **X-ray** and inspect the model input, or ask it to read the project spec. Examples are visible to the selected provider, so avoid sensitive inputs.
@@ -84,7 +84,23 @@ In the installed workspace, **Files and preview** opens the current project. Fro
 
 **Fork as project** creates a fresh named project with an independent file tree. **Open copy in browser studio** creates a tab-local draft for a browser applet. Download the draft before closing the tab.
 
-## What the harness does
+## Choose a workflow
+
+Use **Workflow** when creating a project or in Workspace. The information button explains the choices available in that environment. Your model and workflow are separate choices. Switching workflow preserves the current files.
+
+| Workflow | What the model can do |
+| --- | --- |
+| Guided checks | Edit files and run tests with automatic checks and suggestions for repairs. |
+| Investigate | Read the project and answer questions without saving edits. |
+| Test first (TDD) | Demonstrate a failing test before changing the implementation in a supported Docker template. |
+| Unguided Agent, bounded tools | Inspect and edit files, use structured tools and run the project's available checks. There is no general command interpreter. Project code and tests can still execute. |
+| Unguided Agent, tools and scripts | Also run arbitrary helper scripts inside the project sandbox. For example, write a small calculation to compare two outputs. |
+
+Both unguided options require a model that returns tool calls. They use the project instructions and constraints. The model chooses what to read, when to test and when to answer. SpudCode checks edited files after the answer when checks are available. A failed check stays visible without sending the model back for repairs. Time, tool and sandbox limits still apply. Open **X-ray** to review the actual calls.
+
+In the full browser install, the scripts option supports virtual Bash with Python and JavaScript snippets. Scratch files last for one task. Docker commands start from a fresh copy each time. Use the file tools to save changes. Edit-only projects have no script execution. In the CLI, use `/strategy agent` or `/strategy agent-scripts`.
+
+## What the guided harness does
 
 The model receives the stack conventions, task and tool descriptions. It can search, read, patch, replace, take notes, consult debugging or testing guides and request checks. A failed patch unlocks checked unified hunks. Repeated outcomes trigger guidance and eventually a stop.
 
@@ -125,13 +141,13 @@ In the public demo Eliza uses read and patch tools for practice comments. The de
 
 ## Test first (experimental)
 
-In a sandboxed Python or JavaScript template, select **Workflow → Test first (TDD)**. Or use `/strategy tdd` in the CLI. The default is **Guided checks**. The choice applies to the open project across its sessions until you switch projects or change it. Each request starts a fresh cycle.
+In a sandboxed Python or JavaScript template, select **Workflow → Test first (TDD)**. Or use `/strategy tdd` in the CLI. The default is **Guided checks**. The current session remembers its workflow when you reopen it. Each request starts a fresh cycle.
 
 1. The agent can inspect files and must change the template test first. The harness runs it immediately.
 2. An import failure opens a setup step for a stub. Setup alone cannot satisfy red. An assertion failure in the designated file unlocks implementation.
 3. The agent edits, investigates, and calls `run_tests`. A changed test restarts red. If the corrected test already passes, the harness also tries it against the earlier implementation in a disposable copy. A failing assertion there can confirm red. A passing suite allows refactoring, another test cycle or a final answer. Delivery rechecks the files. Prior passing snapshots remain available if an attempt fails.
 4. Open **X-ray** for phase changes, Docker commands and output. A passing test does not prove the assertion reflects the intended behavior. Use Guided checks for exploration, questions or tasks that should already pass.
 
-Other stacks still use Guided checks. The public demo plays recordings and cannot run these tests.
+Other stacks offer the workflows supported by their environment. The public demo plays recordings and cannot run these tests.
 
 In Test first, premature edits are held for the current request (up to eight paths). The model can use `apply_draft` after a failing assertion or write a new implementation. Repeated diagnostics across edits trigger a reminder to check the premise of the test. Starter-only checks are retained in revision history and cannot automatically replace a later attempt.

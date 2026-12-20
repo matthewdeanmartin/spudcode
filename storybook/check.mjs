@@ -62,6 +62,13 @@ try{
         'save-temporary':'Save to project','session-tools':'Export session',harness:'New profile',profiles:'New profile',website:'Export options',
         licenses:'SpudCode',practice:'Eliza · 0B',home:'Try a file review'};
       if(story==='workspace'){
+        const workflow=frame.getByRole('button',{name:'About workflows'});
+        await workflow.click();
+        const helpDialog=frame.getByRole('dialog',{name:'Choose a workflow'});
+        await helpDialog.getByText('Unguided Agent, tools and scripts',{exact:true}).waitFor();
+        await audit('dialog[open]',frame);
+        await page.keyboard.press('Escape');
+        await helpDialog.waitFor({state:'hidden'});
         const tip=frame.getByRole('button',{name:'About follow-up tasks'});
         await tip.focus();
         const help=frame.getByRole('tooltip').filter({hasText:'/clear'});

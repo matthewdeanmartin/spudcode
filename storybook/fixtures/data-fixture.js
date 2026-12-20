@@ -27,7 +27,7 @@ window.sample=(()=>{
   if(!params.has('single'))rows.push({...first,id:'repeat',recording:'repeat',score:8},{...first,id:'earlier',recording:'earlier',revision:'90123456',score:6,started:at-86400000,order:at-86400000});
   if(location.hash.startsWith('#/analytics/shells'))rows.push({...first,id:'example-shell',recording:'example-shell',app:'shell-bash'});
   const state={name:params.has('empty')?'':'Trip',active:1,threads:[{id:1,title:'Totals',count:events.length},{id:2,title:'Receipts',count:0}],
-    available:['read_file','write_file'],strategy:'guided',investigate:true,mode:'browser',environment:'browser',
+    available:['read_file','write_file'],strategy:'guided',agent:true,scripts:true,investigate:true,mode:'browser',environment:'browser',
     library:true,model,provider:'local',endpoint:'http://127.0.0.1:11434/v1',localEndpoint:'http://127.0.0.1:11434/v1',
     files:Object.keys(files),hasEvents:true,hasArtifact:true,sessionLinks:true,
     profiles:{canTune:true,items:[{id:'small',name:'Short replies',scope:'sampling'}],sample:'small',startup:{shell:'tools'},effective:{sampling:{temperature:0.3},shell:'tools'}}};

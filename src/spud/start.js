@@ -17,16 +17,22 @@ async function probe(endpoint){
   try{return await new LocalModel(endpoint).models(AbortSignal.timeout(1100))}
   catch{return null}
 }
-function command(provider,file){
+function localServerPath(server){
+  return !!server&&path.isAbsolute(server)&&!/^(\\\\|\/\/)/.test(server)&&
+    !!fs.statSync(server,{throwIfNoEntry:false})?.isFile();
+}
+function command(provider,file,server){
   if(provider==='ollama')return ['ollama','serve'];
   if(provider!=='llama')throw Error('Choose Ollama or llama.cpp.');
   if(typeof file!=='string'||!path.isAbsolute(file)||/^(\\\\|\/\/)/.test(file)||!file.toLowerCase().endsWith('.gguf')||
     !fs.statSync(file,{throwIfNoEntry:false})?.isFile())throw Error('Enter the full local path of an existing .gguf file.');
-  return ['llama-server','--model',file,'--host','127.0.0.1','--port','8080','--jinja'];
+  if(server&&!localServerPath(server))
+    throw Error('Set SPUD_LLAMA_SERVER to the full local path of the llama-server executable.');
+  return [server||'llama-server','--model',file,'--host','127.0.0.1','--port','8080','--jinja'];
 }
 // Only these two fixed commands can be started. Existing servers are never owned.
 function localProcess(provider,file,run=spawn){
-  const [name,...args]=command(provider,file);
+  const [name,...args]=command(provider,file,process.env.SPUD_LLAMA_SERVER);
   const env={...process.env,OLLAMA_HOST:'127.0.0.1:11434'};
   delete env.OPENROUTER_API_KEY;delete env.OPENROUTER;
   const child=run(name,args,{env,windowsHide:true,stdio:['ignore','ignore','inherit']});
@@ -99,4 +105,4 @@ async function start({launch,endpoints=services(process.env),scan=probe,run=loca
     for(const {child} of owned.values())if(child.exitCode===null&&!child.killed)child.kill();
   }};
 }
-module.exports={start,probe,command,services,localProcess};
+module.exports={start,probe,command,services,localProcess,localServerPath};

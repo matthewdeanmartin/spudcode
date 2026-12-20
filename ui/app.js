@@ -758,10 +758,12 @@ pages.workspace={setup(){
           events.length?button('X-ray',()=>inspect(s.active),false,'usa-button--outline'):null,
           events.length?h('label',[formControl('input',{type:'checkbox',checked:follow.value,onChange:e=>{follow.value=e.target.checked;if(e.target.checked)latest()}}),' Follow']):null,
           s.name&&s.runtime?.task==='custom'?link('projects/'+encodeURIComponent(s.name)+'?tab=task','Task & examples ('+s.runtime.spec.examples.length+')'):null,
-          (s.tdd||s.investigate)?h('label',['Workflow ',formControl('select',{'aria-label':'Workflow',value:s.strategy,disabled:busy,onChange:e=>{
-            const strategy=e.target.value;
-            action(async()=>{await api('strategy',{strategy,name:s.name,active:s.active});s.strategy=strategy});
-          }},[h('option',{value:'guided'},'Guided checks'),s.tdd?h('option',{value:'tdd'},'Test first (TDD)'):null,s.investigate?h('option',{value:'investigate'},'Investigate · no saved edits'):null])]):null,
+          (s.tdd||s.investigate||s.agent)?h(WorkflowPicker,{label:'Workflow',value:s.strategy,disabled:busy,
+            tdd:s.tdd,investigate:s.investigate,agent:s.agent,scripts:s.scripts,browser:s.mode==='browser',
+            onChange:strategy=>action(async()=>{
+              const result=await api('strategy',{strategy,name:s.name,active:s.active});
+              s.strategy=strategy;s.available=result.available||s.available;
+            })}):null,
           !demoSite&&focused&&s.template&&['sandbox','browser'].includes(s.mode)&&!s.chat?button('Run checks',()=>action(async()=>{
             if(s.mode==='browser')return inBrowser(true);
             const r=await api('check');if(s.runtime)browserStatus.value=r.text;

@@ -55,6 +55,11 @@ test('launch commands use loopback, one local GGUF argument and no shell',t=>{
   const file=path.join(scratch(t),'two words.gguf');
   fs.writeFileSync(file,'fixture');
   assert.deepEqual(command('llama',file),['llama-server','--model',file,'--host','127.0.0.1','--port','8080','--jinja']);
+  const binary=path.join(path.dirname(file),'custom llama-server');
+  fs.writeFileSync(binary,'fixture');
+  assert.deepEqual(command('llama',file,binary),[binary,...command('llama',file).slice(1)]);
+  for(const bad of ['relative',path.dirname(file),binary+'-missing'])
+    assert.throws(()=>command('llama',file,bad),/SPUD_LLAMA_SERVER/);
   assert.throws(()=>command('llama','relative.gguf'),/full local/);
   assert.throws(()=>command('shell'),/Choose/);
   const state=localProcess('ollama',null,(name,args,options)=>{

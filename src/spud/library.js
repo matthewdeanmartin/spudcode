@@ -115,12 +115,13 @@ class Library{
         session.adaptive=saved.adaptive;
       }
       if(session.tools.setShell&&threads.current.commandMenu)session.tools.setShell(threads.current.commandMenu);
-      if(threads.current.requestedStrategy==='tdd'&&session.supportsTdd){
-        session.setStrategy('tdd');delete threads.current.requestedStrategy;
-      }else if(threads.current.requestedStrategy==='investigate'&&session.canInvestigate){
-        session.setStrategy('investigate');delete threads.current.requestedStrategy;
-      }else if(saved?.strategy==='tdd'&&session.supportsTdd||saved?.strategy==='investigate'&&session.canInvestigate||saved?.strategy==='guided')session.setStrategy(saved.strategy);
-      else if(!saved&&session.runtime?.task==='custom')session.setStrategy(session.options.workflow||'guided');
+      const strategy=threads.current.requestedStrategy||saved?.strategy||session.options.workflow||'guided';
+      if(strategy==='agent-scripts'&&session.canAgent&&!session.canScript)session.setStrategy('agent');
+      else if(strategy==='agent'&&session.canAgent||strategy==='agent-scripts'&&session.canScript||
+        strategy==='tdd'&&session.supportsTdd||strategy==='investigate'&&session.canInvestigate||strategy==='guided'){
+        session.setStrategy(strategy);
+      }
+      delete threads.current.requestedStrategy;
       if(!notes)return;
       notes.clear();
       for(const [key,value] of (threads.current.notes||[]).slice(0,16)){

@@ -6,6 +6,18 @@ const {createHash}=require('node:crypto');
 const {setTimeout:delay}=require('node:timers/promises');
 const {setup}=require('../src/spud/model-setup');
 const picks=require('../src/spud/model-picks');
+test('settings detects a custom llama-server outside PATH and rejects relative overrides',t=>{
+  const prior=process.env.SPUD_LLAMA_SERVER;
+  t.after(()=>{
+    if(prior===undefined)delete process.env.SPUD_LLAMA_SERVER;
+    else process.env.SPUD_LLAMA_SERVER=prior;
+  });
+  const installer=setup();
+  process.env.SPUD_LLAMA_SERVER=process.execPath;
+  assert.equal(installer.status().tools.llama,true);
+  process.env.SPUD_LLAMA_SERVER='relative';
+  assert.equal(installer.status().tools.llama,false);
+});
 const entry=file=>({file,size:4,sha256:createHash('sha256').update('GGUF').digest('hex')});
 function fixture(t,extra={},files=[entry('a.gguf')]){
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'spud-test-'));

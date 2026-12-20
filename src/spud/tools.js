@@ -177,6 +177,11 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
   const schemas=available();
   return {
     project,worker,contract,stack,notes,image:worker?.id,
+    agentBrief:[contract?.guide||p.description,contract?'Required paths: '+contract.required.join(', '):'Flat project.',
+      worker?'Execution uses an offline Docker sandbox.':'Edit only. Execution unavailable.'].join(' '),
+    runSchema:tools.get('run')?.schema,
+    scriptSchemas:worker?Object.keys(shells.engines).map(n=>tools.get(n).schema):[],
+    scriptBrief:'Each interpreter call starts in a fresh offline Docker copy. Use file tools for persistent edits.',
     setExamples(probe){
       if(!worker||typeof probe!=='function')throw Error('Public example probe unavailable');
       examples=probe;
@@ -201,9 +206,12 @@ async function toolbox({mode,stack='python',include=[],starter=false,template,sh
     },
     schemas,
     alternate:tools.get('apply_diff').schema,
-    async execute(name,args,signal){
+    async execute(name,args,signal,strategy){
       const tool=tools.get(name);
-      if(!tool||name==='run'&&!offered.length||Object.hasOwn(shells.engines,name)&&!offered.includes(name))throw Error('Tool unavailable in '+mode);
+      const command=Object.hasOwn(shells.engines,name);
+      const allowCommand=strategy==='agent-scripts'||strategy!=='agent'&&offered.includes(name);
+      const allowRun=strategy==='agent'||strategy==='agent-scripts'||offered.length>0;
+      if(!tool||command&&!allowCommand||name==='run'&&!allowRun)throw Error('Tool unavailable in '+mode);
       for(const field of tool.schema.function.parameters.required)if(typeof args[field]!=='string')throw Error('Missing string '+field);
       for(const [field,value] of Object.entries(args)){
         const properties=tool.schema.function.parameters.properties;

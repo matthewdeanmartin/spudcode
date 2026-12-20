@@ -116,7 +116,9 @@ async function save(library,session,input){
     'Continued from retained files. Earlier context was reconstructed from available dialogue.'});
   if(exact&&Array.isArray(c.notes))for(const pair of c.notes.slice(0,16))
     if(Array.isArray(pair)&&typeof pair[0]==='string'&&typeof pair[1]==='string')tools.notes?.set(pair[0].slice(0,64),pair[1].slice(0,800));
-  if(exact&&['tdd','investigate','guided'].includes(c.strategy))t.requestedStrategy=c.strategy;
+  // A recovered record cannot grant itself script access.
+  if(exact&&['tdd','investigate','guided','agent','agent-scripts'].includes(c.strategy))
+    t.requestedStrategy=c.strategy==='agent-scripts'?'agent':c.strategy;
   if(exact&&typeof c.verification?.text==='string')target.verification={ok:c.verification.ok===true,text:c.verification.text.slice(0,8000)};
   library.attach(target,input.name);
   return {name:target.name,id:item.id};

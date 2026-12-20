@@ -227,14 +227,14 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       if(req.url==='/state')return json(200,{
         benchmark:bench.active?bench.current?.id:undefined,serverMode:mode,browserStart,extras:types.extras,
         projectPreference:session.options?.preferred,override:threads?.current.connection,
-        detached:session.detached,environment:session.environment,runtime:session.runtime,editingMode:session.options?.editingMode||session.tuning.editingMode,background:!!jobs&&!session.model.demo&&!session.runtime,
+        detached:session.detached,environment:session.environment,runtime:session.runtime,editingMode:session.unguided?'tools':session.options?.editingMode||session.tuning.editingMode,background:!!jobs&&!session.model.demo&&!session.runtime,
         provider:session.model.provider||'local',router:router.status(),localEndpoint,
         tempId:session.name?undefined:session.tempId,hasEvents:!!events.length,hasArtifact:!!(threads||session.temporary)?.current.artifact,hasWork,hasContext:!!session.history.length,temporarySessions:session.temporary?.items.length,
         timing:Threads.timing(events,session.active),sessionLinks:true,canSave:!!(library&&tools.project),
-        profiles:tuningState(),shell:tools.shell||selectedShell,adaptive:session.adaptive,strategy:session.strategy,tdd:session.supportsTdd,investigate:session.canInvestigate,guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
+        profiles:tuningState(),shell:tools.shell||selectedShell,adaptive:session.adaptive,strategy:session.strategy,agent:session.canAgent,scripts:session.canScript,tdd:session.supportsTdd,investigate:session.canInvestigate,guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
         mode:projectMode(session),library:!!library,name:session.name,saveError:session.saveError,demo:!!session.model.demo,stack:tools.stack||stack,template:session.runtime?types.templateId(session.runtime):tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
         modelLabel:session.model.provider==='openrouter'?require('./model-picks')([session.model.id])[0]?.label:undefined,
-        busy:changing||!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name).filter(n=>session.strategy!=='investigate'||require('./investigation').permitted(n)),
+        busy:changing||!!session.active,pending:!!session.pending,available:session.availableTools.map(t=>t.function.name),
         events:Threads.page(events,input),files:tools.project?.names||[]
       });
       if(req.url==='/templates')return json(200,{items:catalog.catalog.map(t=>({...t,files:catalog.filesFor(t.id)}))});
@@ -477,7 +477,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
           const config=saved||types.creation(input,mode);
           const next=await types.prepare(mode,config,selectedShell);
           const nextSession=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback,temporary:true,
-            strategy:config.options?.workflow});
+            strategy:saved?undefined:config.options?.workflow});
           nextSession.environment=config.environment;
           nextSession.options=config.options||{};
           if(input.temporary)nextSession.runtime=config.runtime;
@@ -569,7 +569,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         if(session.name!==input.name||threads?.active!==input.active)throw Error('Session changed. Refresh first.');
         session.setStrategy(input.strategy);
         if(threads)session.persist();
-        return json(200,{});
+        return json(200,{available:session.availableTools.map(t=>t.function.name)});
       }
       if(req.url==='/guidance'&&tools.guidance){
         if(typeof input.enabled!=='boolean'||session.name!==input.name)throw Error('Refresh project');
@@ -583,7 +583,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         const cloud=input.provider==='openrouter';
         const client=cloud?router.client(input.id):localClient(input.endpoint);
         const previous=session.model,owner=session,thread=threads?.current;
-        const ids=await client.models(new AbortController().signal,input.discovery==='text'?'whole-files':session.options?.editingMode||presets.recommend(input.id,client.provider,client.endpoint,session.runtime?.target)?.editingMode);
+        const ids=await client.models(new AbortController().signal,input.discovery==='text'?'whole-files':session.unguided?'tools':session.options?.editingMode||presets.recommend(input.id,client.provider,client.endpoint,session.runtime?.target)?.editingMode);
         if(session.model!==previous||session.active||changing||bench.active||optimizer.active)throw Error('Session changed');
         if(owner!==session||thread!==session.threads?.current||input.tempId&&input.tempId!==session.tempId||input.active&&(threads?.active!==input.active||session.name!==input.name))throw Error('Session changed.');
         if((cloud||input.id)&&!ids.includes(cloud?client.id:input.id))throw Error('Choose an available model.');
