@@ -55,6 +55,9 @@ window.sample=(()=>{
       }:{};
       case 'read':return {content:files[data.path]};
       case 'projects':return {items:[{...artifact,updated:at,environment:'browser'}]};
+      case 'gallery':return data.app?{files,target:'site',task:'data'}:{
+        items:[{id:'office-expense-cleaner',title:'Expense report cleaner',description:'Find duplicates in a spreadsheet.',sample:'ID,Amount\\n1,20',total:9}],
+        rows:[{app:'office-expense-cleaner',model,provider:'local',score:9,status:'finished',id:'sample'}]};
       case 'office-tasks':return {items:[
         {id:'office-expense-cleaner',task:'office-data',target:'site',title:'Level 1 · Expense report cleaner',brief:'Remove duplicate expense IDs and total the rows.',sample:'ID,Amount\nR1,25'},
         {id:'office-desk-counter',task:'office-sites',target:'site',title:'Level 1 · desk counter'},

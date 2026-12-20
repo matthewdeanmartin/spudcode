@@ -64,6 +64,8 @@ const routes=(()=>{
         result.target=session(parts.slice(1));
         return result.target&&!(demo&&result.target.tempId)?result:bad;
       case 'jobs':return !demo&&!sub&&(!id||key(id))?{...result,job:id}:bad;
+      case 'gallery':
+        return !demo&&!tail.length&&(!id||key(id))&&(!sub||key(sub))?{...result,app:id,run:sub}:bad;
       case 'bench':
         if(id==='new')return demo||sub?bad:{...result,setup:true};
         return !sub&&(!id||key(id))&&(params.compare===undefined||key(params.compare))?{...result,run:id}:bad;

@@ -14,7 +14,7 @@ const assets=new Map([
   ['/help.js',['help.js','text/javascript']],
   ['/applets.js',['applets.js','text/javascript']],
   ['/projects.js',['projects.js','text/javascript']],
-  ...['artifact','artifacts','applet-client','providers','browser-work','new-project'].map(file=>['/'+file+'.js',[file+'.js','text/javascript']]),
+  ...['artifact','artifacts','applet-client','providers','gallery','browser-work','new-project'].map(file=>['/'+file+'.js',[file+'.js','text/javascript']]),
   ['/files.js',['files.js','text/javascript']],
   ['/tool-report.js',['tool-report.js','text/javascript']],
   ['/milestone-report.js',['milestone-report.js','text/javascript']],
@@ -138,6 +138,10 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       if(req.headers.host!==new URL(origin).host || (req.headers.origin && req.headers.origin!==origin))return json(403,{error:'Invalid origin'});
       if(req.method==='GET'&&require('./handbook').matches(req.url))return require('./handbook').serve(req,res);
       if(req.method==='GET'&&req.url==='/session.js')return res.writeHead(200,{'Content-Type':'text/javascript'}).end(bundle);
+      if(req.method==='GET'&&/^\/gallery\/[a-z-]+\.png$/.test(req.url)&&
+        require('../../bench/office/web/gallery').items.some(item=>item.thumbnail===req.url)){
+        return res.writeHead(200,{'Content-Type':'image/png'}).end(fs.readFileSync(path.join(__dirname,'../../ui',req.url)));
+      }
       if(req.method==='GET'&&assets.has(req.url)){
         const [file,type]=assets.get(req.url);
         const body=fs.readFileSync(path.join(__dirname,'../../ui',file));
@@ -168,6 +172,16 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       if(['/browser-chat','/browser-save','/browser-abort'].includes(req.url))return json(200,await turns.handle(session,req.url,input));
       if(req.url==='/recover'&&library)return json(200,records.recover(require('./schema').recording(input.record)));
       if(req.url==='/project-types')return json(200,{items:types.list(mode)});
+      if(req.url==='/gallery'){
+        const gallery=require('../../bench/office/web/gallery');
+        if(input.app)return json(200,gallery.reference(input.app));
+        const apps=new Map(gallery.items.map(item=>[item.id,item]));
+        const rows=[...bench.list(),...archive.list(gallery.recording)].filter(r=>apps.has(r.app)&&
+          (r.status==='running'||r.rubric===apps.get(r.app).rubric))
+          .map(({id,app,model,provider,score,started,status,providerError,noResponse})=>
+            ({id,app,model,provider,score,started,status,failed:!!(providerError||noResponse)}));
+        return json(200,{items:gallery.items,rows});
+      }
       if(req.url==='/office-tasks')return json(200,{items:require('../../bench/office/web/catalog').catalog});
       if(req.url==='/artifact'){
         const controller=new AbortController();
@@ -286,7 +300,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         }
         throw Error('Select a validated result.');
       }
-      if(req.url==='/stop-bench'){optimizer.pause();bench.cancel();return json(200,{})}
+      if(req.url==='/stop-bench'){if(input.id&&bench.current?.id!==input.id)throw Error('Run changed');optimizer.pause();bench.cancel();return json(200,{})}
       if(req.url==='/model-setup'&&!session.model.demo){
         if(input.action==='start')return json(200,installer.start(input));
         if(input.action==='stop')installer.stop();

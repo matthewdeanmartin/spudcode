@@ -10,6 +10,8 @@ export const Jobs=page('Background jobs','jobs');
 export const ProjectFiles=page('Files and preview','projects/Trip/files/index.html');
 export const Recent=page('Recent sessions','viewer');
 export const Saved=page('Saved session','workspace/Trip/2');
+export const Gallery=page('App Gallery','gallery');
+export const GalleryApplet=page('Gallery applet','gallery/office-expense-cleaner');
 export const History=page('Benchmark history','bench');
 export const BenchmarkSetup=page('Benchmark setup','bench/new');
 export const OfficeData=page('Office data benchmark','bench/new?app=office-expense-cleaner');

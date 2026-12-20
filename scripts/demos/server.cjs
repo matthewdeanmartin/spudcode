@@ -27,6 +27,13 @@ function responses(id){
     wasm:[write('app.wat','(module (func (export "main") (param i32 i32 i32) (result i32) local.get 0 local.get 1 i32.add local.get 2 i32.add))')],
     repair:[write('app.js','function main(data) { return data * 2 }')],
     challenge:[write('app.js',meeting)],
+    gallery:[write('app.js',`function onLoad(){
+      const input=document.createElement('input');
+      input.id='refunds';input.type='checkbox';
+      document.getElementById('controls').replaceChildren(input);
+    }
+    function calculate(rows){return rows}
+    window.SpudData.start(calculate,onLoad);`)],
     continue:[write('app.js',meeting.replace('n*m*r/60','1.1*n*m*r/60'))],
     workflow:[
       write('tests/test_cli.py',require('../../src/spud/catalog').filesFor('python-cli')['tests/test_cli.py']+

@@ -6,14 +6,14 @@ const {summary,dispatchFailed}=require('./metrics');
 const key=r=>JSON.stringify([r.app,r.model,r.elapsedMs,r.originalScore??r.score,r.toolCalls]);
 function archive(root){
   const cache=new Map();
-  function list(){
+  function list(include){
     const rows=[];
     if(!fs.existsSync(root)||fs.lstatSync(root).isSymbolicLink())return rows;
     for(const dir of fs.readdirSync(root,{withFileTypes:true})){
       if(!dir.isDirectory()||!/^spud-(?:applets|router|hunt(?:-(?:tools|all|bash|powershell|python|node))?|suite|cli-pair|shells|shell-(?:bash|powershell|python|node)|dating|kiosk|password|reader)-[\w-]+$/.test(dir.name))continue;
       const parent=path.join(root,dir.name);
       for(const entry of fs.readdirSync(parent,{withFileTypes:true})){
-        if(!entry.isFile()||!entry.name.endsWith('.json'))continue;
+        if(!entry.isFile()||!entry.name.endsWith('.json')||include&&!include(entry.name,dir.name))continue;
         const file=path.join(parent,entry.name);
         try{
           const stat=fs.lstatSync(file);
@@ -37,7 +37,8 @@ function archive(root){
     return rows.sort((a,b)=>b.started-a.started);
   }
   function read(id){
-    const row=list().find(r=>r.id===id);
+    const file=cache.get(id)?.file;
+    const row=list(file?(name,dir)=>path.join(root,dir,name)===file:undefined).find(r=>r.id===id);
     if(!row)throw Error('Recording unavailable');
     return {...require('../../bench/hunt').corrected(require('../../bench/applet-review').read(cache.get(id).file)),...row};
   }

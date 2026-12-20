@@ -44,6 +44,7 @@
     "web:docker": "npm run web -- --mode sandbox",
     "bench:applets": "node bench/applets.js",
     "bench:office": "node bench/office/web/run.js",
+    "test:gallery": "node test/gallery-browser.cjs && node test/gallery-ui.cjs",
     "test:data": "node test/data-browser.cjs",
     "test:office": "node test/office-browser.cjs",
     "test:continuation": "node test/continuation-browser.cjs",

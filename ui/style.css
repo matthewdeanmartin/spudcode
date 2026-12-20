@@ -611,3 +611,23 @@ main.wrap.demoHome {display:block;width:100%;padding-block:clamp(1rem,4vw,3.5rem
 .panel .reportTabs .usa-button{text-decoration:none;text-align:center}
 .panel .reportTabs .usa-button[aria-pressed=true]{color:var(--surface);background:var(--primary)}
 .panel .reportTabs .usa-button:hover{text-decoration:underline}
+
+.galleryGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:1.25rem}
+.galleryCard{display:flex;flex-direction:column;align-items:flex-start;min-width:0;border:1px solid var(--border);border-top:.3rem solid var(--primary);padding:1.3rem;background:var(--surface)}
+.galleryCard h2{margin:.5rem 0 0;color:var(--navy)}
+.galleryType{font-weight:bold;color:var(--primary)}
+.galleryEvidence{margin-top:auto;padding-block:.8rem;color:var(--muted)}
+.galleryCard .recordRow .usa-button{margin:0}
+.galleryOptions{align-items:end}
+.galleryCard .galleryThumbnail{display:block;width:100%;aspect-ratio:2;border:1px solid var(--line);margin-bottom:1rem}
+.panel .galleryOptions label{margin:0;display:grid;gap:.25rem;min-width:0}
+.panel .galleryOptions .connection{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1rem}
+.panel .galleryOptions .connection :is(.cloudNotice,.usa-alert,.modelPicks){grid-column:1/-1}
+.panel .galleryOptions select,.galleryHistory{width:100%;max-width:100%;margin:0}
+.panel .galleryOptions>label{flex:1 1 12rem}
+.galleryHistory{display:block;margin:.5rem 0 1rem}
+.galleryOptions .connection{flex:1 1 32rem;margin:0;min-width:0}
+.galleryOptions>label{min-width:0;max-width:100%;font-weight:bold}
+.galleryOptions select{max-width:100%}
+.galleryFailures{background:var(--danger-light);padding:1rem 2rem}
+.galleryResult .previewMount iframe:not([hidden]){height:clamp(28rem,70vh,58rem)}

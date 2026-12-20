@@ -70,6 +70,8 @@ group('Application navigation, layout and composition',{
   'project-files':'files.pages.files',
   recent:'app.pages.viewer app.recentList',
   saved:'app.pages.session',
+  gallery:'gallery.pages.gallery gallery.galleryCard',
+  'gallery-applet':'gallery.galleryResult',
   history:'bench.pages.bench bench.runLink',
   'benchmark-setup':'bench.setupPage',
   licenses:'shell.pages.licenses',

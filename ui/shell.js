@@ -241,7 +241,7 @@ async function mount(){
       h('span',{class:'subtitle'},demoSite?'Interactive demo':'Local coding assistant')
     ])),
     h('nav',{'aria-label':'Main'},h('div',{class:'wrap'},Object.entries({
-      home:'Home',projects:'Projects',workspace:'Workspace',files:'Files',viewer:'Session viewer',jobs:'Jobs',bench:'Benchmarks',analytics:'Analytics',models:'Settings',help:'Help'
+      home:'Home',projects:'Projects',workspace:'Workspace',files:'Files',viewer:'Session viewer',jobs:'Jobs',bench:'Benchmarks',analytics:'Analytics',gallery:'Gallery',models:'Settings',help:'Help'
     }).filter(([id])=>pages[id]).map(([id,title])=>link(id==='files'&&(destination.value.project||context.value.name)?routes.filePath(destination.value.project||context.value.name):id,title,route.value===id)))),
     h(pages[route.value],{key:routeKey.value}),
     h('footer',h('div',{class:'wrap'},[

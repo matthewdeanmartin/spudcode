@@ -6,7 +6,7 @@ function downloadArtifact(name,content,type){
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
-const ArtifactPanel={props:['artifact','filesView','preview'],setup(props){
+const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(props){
   // Files uses a reactive project. Worker messages require plain snapshot data.
   const a=Vue.toRaw(props.artifact),info=Artifact.describe(a),{kind,entry,id,stack}=info;
   const names=Object.keys(a.files).sort(),file=ref(entry),search=ref('');
@@ -63,7 +63,7 @@ const ArtifactPanel={props:['artifact','filesView','preview'],setup(props){
       const argv=kind==='cli'&&!['powershell','sqlite'].includes(id)?JSON.parse(params.value):[];
       if(!Array.isArray(argv)||argv.some(v=>typeof v!=='string'))throw Error('Arguments must be a JSON array of strings.');
       if(site){
-        const {url}=await request(prefix+'artifact',{...data,action:'preview'},null,signal);
+        const {url}=await request(prefix+'artifact',{...data,action:'preview',gallery:props.gallery?.id},null,signal);
         signal.throwIfAborted();
         frame(url);
       }else if(runtime.value==='browser'){
@@ -120,7 +120,7 @@ const ArtifactPanel={props:['artifact','filesView','preview'],setup(props){
     const available=!missing&&(runtime.value==='browser'||docker());
     return h('section',{class:['artifact',{fileView:props.filesView}],'aria-label':'Artifact'},[
       toolPanel('artifactTools',[
-      props.filesView?[h('strong',info.title),h('span',names.length+(names.length===1?' file':' files'))]:
+      props.gallery?null:props.filesView?[h('strong',info.title),h('span',names.length+(names.length===1?' file':' files'))]:
       h('div',{class:'artifactRow'},[h('strong',info.title),h('span',[a.origin||'Current project',a.model,a.execution&&'Agent environment · '+a.execution,Number.isFinite(a.score)&&a.score+'/9',Number.isFinite(a.cost)&&'$'+a.cost.toFixed(4),
         a.at&&new Date(a.at).toLocaleString(),names.length+(names.length===1?' file':' files')].filter(Boolean).join(' · '))]),
       a.starter?h('span',['Unchanged starter ',infoTip('About unchanged starter',site&&!['form','data'].includes(a.task)?'A blank page is expected until the app adds content.':'This run kept the original files.')]):null,
@@ -129,10 +129,11 @@ const ArtifactPanel={props:['artifact','filesView','preview'],setup(props){
         h('div',{class:'artifactRow'},[
           python&&docker()?pick('Run in',runtime,[['docker','Docker · Linux'],['browser','Browser · Pyodide']]):
             h('span','Runs in '+(runtime.value==='browser'?(python?'browser · Pyodide':'browser'):'Docker · Linux')),
-          available?button(busy.value?'Running…':show.value&&(site||page)?'Restart preview':site||page?'Preview website':kind==='http'?'Send GET':'Run artifact',run,busy.value):
+          available?button(busy.value?'Running…':props.gallery?(props.gallery.sample?'Load example data':'Reset example'):show.value&&(site||page)?'Restart preview':site||page?'Preview website':kind==='http'?'Send GET':'Run artifact',run,busy.value):
             h('span',missing?'To run this artifact, restart with make web or npm run web.':'Execution disabled. Open a Docker workspace to run this project.'),
+          props.gallery?.sample?button('Download example CSV',()=>downloadArtifact(props.gallery.id+'.csv',props.gallery.sample,'text/csv'),false,'usa-button--unstyled'):null,
           running.value?button('Stop',stop,false,'usa-button--outline'):null,
-          show.value?pick('Width',width,[['100%','Desktop'],['768px','Tablet'],['375px','Phone']]):null
+          show.value&&!props.gallery?pick('Width',width,[['100%','Desktop'],['768px','Tablet'],['375px','Phone']]):null
         ]),
       h('div',{class:'artifactRow'},[
         button('Download source ZIP',()=>save('zip'),false,'usa-button--outline'),

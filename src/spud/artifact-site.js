@@ -81,11 +81,34 @@ function instrumentPreview(inspect,refs){
     parent.postMessage({previewReady:text.slice(0,500),domIssues:[...issues].slice(0,5).join('. ').slice(0,400)},'*');
   },80));
 }
-function preview(html,actions,source=''){
+// Replay only public input inside the sandbox. User uploads never cross the frame boundary.
+function loadExample({sample,example}){
+  const field=id=>document.getElementById(id);
+  if(sample){
+    const transfer=new DataTransfer();
+    transfer.items.add(new File([sample],'example.csv',{type:'text/csv'}));
+    field('file').files=transfer.files;
+    field('file').dispatchEvent(new Event('change',{bubbles:true}));
+  }else for(const {id,value} of example.actions){
+    const input=field(id);
+    if(!input)throw Error('Missing example control #'+id);
+    if(value===undefined)input.click();
+    else{
+      input.value=value;
+      for(const type of ['input','change'])input.dispatchEvent(new Event(type,{bubbles:true}));
+    }
+  }
+}
+function preview(html,actions,source='',gallery){
   const {references,inspect}=require('./dom-evidence');
   const refs=JSON.stringify(references(source)).replaceAll('<','\\u003c');
   const instrument='<script>('+instrumentPreview.toString()+')('+inspect.toString()+','+refs+')</script>';
   let extra='';
+  if(gallery){
+    const {sample,example}=require('../../bench/office/web/gallery').lookup(gallery);
+    const data=JSON.stringify({sample,example}).replaceAll('<','\\u003c');
+    extra='<script>addEventListener("load",()=>setTimeout(()=>('+loadExample+')('+data+'),0))</script>';
+  }
   if(actions!==undefined){
     require('./expectations').validate('actions',actions);
     const data=JSON.stringify(actions).replaceAll('<','\\u003c');

@@ -7,7 +7,7 @@ const common={
   projects:'Projects','settings/models':null,bench:'Benchmark history',
   analytics:'Benchmark analytics',help:'Projects and sessions'
 };
-const installed={...common,'projects?create=1':'New project','projects/Workshop?tab=task':'Workshop',
+const installed={...common,gallery:'App Gallery','projects?create=1':'New project','projects/Workshop?tab=task':'Workshop',
   workspace:'Workshop',files:'Project files',viewer:'Session viewer',jobs:'Background jobs',
   'settings/harness':'Harness','settings/privacy':'Privacy'};
 const demo={...common,home:'Build small apps with small language models'};

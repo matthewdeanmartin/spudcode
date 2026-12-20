@@ -170,4 +170,4 @@ async function gradeData(browser,task,files,signal,publicOnly=false){
   }
   return names.flatMap((name,i)=>publicOnly&&i>=4&&i<=6?[]:[checks.get(i)||{name,passed:false,skipped:true,error:'Blocked by an earlier check.'}]);
 }
-module.exports={gradeData,upload,difference,loadSheet};
+module.exports={names,gradeData,upload,difference,loadSheet};
