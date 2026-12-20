@@ -232,7 +232,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         provider:session.model.provider||'local',router:router.status(),localEndpoint,
         tempId:session.name?undefined:session.tempId,hasEvents:!!events.length,hasArtifact:!!(threads||session.temporary)?.current.artifact,hasWork,hasContext:!!session.history.length,temporarySessions:session.temporary?.items.length,
         timing:Threads.timing(events,session.active),sessionLinks:true,canSave:!!(library&&tools.project),
-        profiles:tuningState(),shell:tools.shell||selectedShell,adaptive:session.adaptive,strategy:session.strategy,agent:session.canAgent,scripts:session.canScript,tdd:session.supportsTdd,investigate:session.canInvestigate,guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
+        profiles:tuningState(),shell:tools.shell||selectedShell,adaptive:session.adaptive,strategy:session.strategy,canLoop:session.canLoop,hasInteractionCheck:!!session.options?.browser?.checks,agent:session.canAgent,scripts:session.canScript,tdd:session.supportsTdd,investigate:session.canInvestigate,guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
         mode:projectMode(session),library:!!library,name:session.name,saveError:session.saveError,demo:!!session.model.demo,stack:tools.stack||stack,template:session.runtime?types.templateId(session.runtime):tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
         modelLabel:session.model.provider==='openrouter'?require('./model-picks')([session.model.id])[0]?.label:undefined,
         busy:changing||!!session.active,pending:!!session.pending,available:session.availableTools.map(t=>t.function.name),
@@ -638,17 +638,18 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
           task='Focus file: '+input.path+' (read with tools as needed).\n'+task;
         }
         if(typeof task!=='string'||!task.trim()||Buffer.byteLength(task)>32768)throw Error('Expected task up to 32 KiB');
+        const loop=require('./session').validateLoop(input.loop,session.strategy,session.canLoop&&!resume);
         if(req.url==='/background'){
           if(!jobs||!threads||input.name!==session.name||input.active!==threads.active)throw Error('Choose a saved session.');
           changing=true;
-          try{return json(202,await jobs.start(session,projectMode(session),task))}finally{changing=false}
+          try{return json(202,await jobs.start(session,projectMode(session),task,loop))}finally{changing=false}
         }
         if(resume&&session.fallback){
           await fallback.connect(new AbortController().signal);
           if(session.active||task!==session.pending)throw Error('Session changed');
           session.model=fallback;chooseProfile();
         }
-        session.run(task).catch(e=>session.emit('error',{text:clean(e.message)}));
+        session.run(task,loop).catch(e=>session.emit('error',{text:clean(e.message)}));
         return json(202,{});
       }
       return json(404,{error:'Unknown request'});

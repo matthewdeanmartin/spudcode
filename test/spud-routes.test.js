@@ -43,7 +43,8 @@ test('viewer task, mode and event share one resource key',()=>{
   }
 });
 test('report filters, settings aliases and deployment defaults',()=>{
-  assert.equal(routes.parse('').page,'workspace');
+  for(const hash of ['', '#/', '#/home'])assert.equal(routes.parse(hash).page,'home');
+  assert.equal(routes.parse('#/workspace').page,'workspace');
   assert.equal(routes.parse('',true).page,'home');
   assert.equal(routes.parse('#/analytics/bonsai').report,'recordings');
   assert.equal(routes.parse('#/bench/new?app=meeting-page').setup,true);

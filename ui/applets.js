@@ -251,7 +251,7 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
       const i=checks.findIndex(c=>!c.passed);
       return {checks,ok:i<0,text:i<0?'Public examples passed':mismatch(examples[i][0],examples[i][1],results[i],i)};
     };
-    return {project,modular,stateGuide,workingNote:()=>note,evaluatePublic,schemas,brief:modular?brief+' '+stateGuide:brief,fileBrief,scriptSchemas,
+    return {project,modular,stateGuide,resetAttempt:()=>{note=''},workingNote:()=>note,evaluatePublic,schemas,brief:modular?brief+' '+stateGuide:brief,fileBrief,scriptSchemas,
       agentBrief:signature+pathsHint+' Offline sandbox.'+
         (app.target==='site'?' run_tests checks startup. Use interact to exercise the page.':'')+
         (data?' Read vendor/spud-data.js for the spreadsheet API.':'')+

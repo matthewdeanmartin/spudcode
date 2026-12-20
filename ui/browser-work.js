@@ -33,15 +33,22 @@ async function checkWebsite(files,signal,actions,runtime){
     frame.src=url;document.body.append(frame);
   });
 }
-async function browserTurn(s,task,controller,notify){
+async function browserTurn(s,task,controller,notify,loop){
   const check=task===null,signal=controller.signal;
-  const start=await api('browser-start',{name:s.name,active:s.active,tempId:s.tempId,provider:s.provider,selected:s.model,endpoint:s.endpoint,check});
+  const start=await api('browser-start',{name:s.name,active:s.active,tempId:s.tempId,provider:s.provider,selected:s.model,endpoint:s.endpoint,check,loop});
   const {id,runtime:r}=start;
   let runner,committed=false;
   const abandon=()=>fetch(prefix+'browser-abort',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id}),keepalive:true}).catch(()=>{});
   window.addEventListener('pagehide',abandon,{once:true});
   const events=[];
-  function event(e){events.push(e);notify(e)}
+  let attempt=1;
+  function event(e){
+    if(e.kind==='attempt'){
+      attempt=e.attempt;
+      runner?.close();runner=undefined;
+    }
+    events.push(e);notify(e);
+  }
   try{
     signal.throwIfAborted();
     const app=Applets.create(r.task,r.target,start.files,r.spec);
@@ -63,7 +70,7 @@ async function browserTurn(s,task,controller,notify){
       lint:async(source,signal)=>(await request(prefix+'lint-js',{source},null,signal)).text});
     if(!tools.projectSpec)tools.brief+=' Original task: '+app.prompt;
     const model={id:s.model,provider:s.provider,graniteTps:start.graniteTps,connect:async()=>s.model,
-      chat:(messages,tools,abort,sampling)=>request(prefix+'browser-chat',{id,messages,tools,
+      chat:(messages,tools,abort,sampling)=>request(prefix+'browser-chat',{id,messages,tools,attempt,
         lowEffortRetry:sampling?.reasoning?.effort==='low',events:events.splice(0)},null,abort)};
     const session=new SpudHarness.Session({model,tools,temporary:true,record:true,inspect:true,sink:event,
       ...(settings.turns?{maxTurns:settings.turns,maxTools:Math.max(48,settings.turns*2)}:{}),
@@ -79,7 +86,7 @@ async function browserTurn(s,task,controller,notify){
       try{result=await tools.execute('run_tests',{},signal)}catch(e){result={ok:false,text:e.message}}
       event({kind:result.ok?'answer':'error',at:Date.now(),text:result.text});
       event({kind:'stop',at:Date.now(),reason:result.ok?'verified':'failed_check'});
-    }else await session.run(task);
+    }else await session.run(task,start.loop);
     await api('browser-save',{id,files:app.project.snapshot(),history:session.history,events});
     committed=true;
   }finally{

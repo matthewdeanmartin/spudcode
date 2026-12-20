@@ -76,7 +76,7 @@ class Jobs{
   cancel(id){
     if(pending(this.get(id)))fs.writeFileSync(this.file(id,'.cancel'),'',{mode:0o600});
   }
-  async start(session,mode,task){
+  async start(session,mode,task,loop){
     if(!session.name||!session.threads||session.active||session.saveError||session.model.demo)
       throw Error('Open an idle, saved project first.');
     if(!['workspace','sandbox'].includes(mode))throw Error('Choose workspace or sandbox mode.');
@@ -98,7 +98,7 @@ class Jobs{
       fs.writeFileSync(this.lease(name),id,{mode:0o600,flag:'wx'});
     }finally{fs.closeSync(fd);fs.unlinkSync(lock)}
     try{
-      const input={task,endpoint:model.endpoint,model:model.id,graniteTps:model.graniteTps,
+      const input={task,loop,endpoint:model.endpoint,model:model.id,graniteTps:model.graniteTps,
         tuning:session.tuning,shell:session.tools.shell,adaptive:session.adaptive,teach:session.tools.teach,token:session.diskToken(),
         fallback:session.fallback&&{id:session.fallback.id,endpoint:session.fallback.endpoint}};
       fs.writeFileSync(this.file(id,'.input'),JSON.stringify(input),{mode:0o600,flag:'wx'});
@@ -146,10 +146,10 @@ async function work(root,id){
     library.attach(session,job.name,prior);
     if(stop()){job.status='cancelled';return}
     timer=setInterval(()=>{if(stop())session.cancel()},300);
-    const result=await session.run(input.task);
+    const result=await session.run(input.task,input.loop);
     if(session.saveError)throw Error(session.saveError);
     job.reason=result.reason;job.calls=result.calls;
-    job.status=result.reason==='answered'?'finished':result.reason==='cancelled'?'cancelled':'stopped';
+    job.status=['answered','verified'].includes(result.reason)?'finished':result.reason==='cancelled'?'cancelled':'stopped';
     const last=session.threads.current.events.at(-1);
     job.granite=last?.granite;
   }catch(e){

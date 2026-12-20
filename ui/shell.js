@@ -211,12 +211,6 @@ async function mount(){
     routeKey.value=key;
     if(changed)window.scrollTo(0,0);
   }
-  if(!location.hash&&!demoSite&&!disconnected.value){
-    await refreshContext();
-    const s=context.value;
-    if(!location.hash&&s.library&&!s.name&&!s.hasWork&&!s.demo&&s.mode!=='draft')
-      history.replaceState(null,'',s.browserStart?'#/projects?create=1&env=browser':'#/projects');
-  }
   await sync();
   addEventListener('hashchange',sync);
   if(demoSite)api('about').then(v=>about.value=v).catch(e=>about.value={hash:e.message,licenses:{}});

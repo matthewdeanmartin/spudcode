@@ -45,7 +45,7 @@ Use **Open viewer** in the workspace to trace a model reply from requested argum
 
 ## Reconnecting locally
 
-The web command opens your default browser. The launch link works once for two minutes. Keep it private. Reuse the clean address in other tabs of that profile while the server runs. If the cookie is missing, choose **Open connected tab** and retry. In headless environments use `npm run web -- --no-browser` and open the printed link. A restart creates a new address and credentials.
+The web command opens your default browser. The base address opens **Home**, even when a project is active. Choose **Workspace** to continue, or bookmark a specific session link to open it directly. The launch link works once for two minutes. Keep it private. Reuse the clean address in other tabs of that profile while the server runs. If the cookie is missing, choose **Open connected tab** and retry. In headless environments use `npm run web -- --no-browser` and open the printed link. A restart creates a new address and credentials.
 
 ## Local models and benchmark history
 

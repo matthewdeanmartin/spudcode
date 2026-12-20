@@ -8,7 +8,7 @@
 
 - **Frontier coding** — For a large existing codebase or a broad refactor, use a frontier model with Claude Code or OpenCode.
 - **Offline** — On a CPU laptop with 6 GB free, start with **Ministral 3 3B Instruct**. With 40 GB free, try **Qwen4 35B-A3B**.
-- **Nearly free** — Pick **Qwen4 35B-A3B** on OpenRouter. It passed every check in our ten-task website benchmark for just over half a cent total.
+- **Inexpensive hosted coding** — Start with **Mistral 5 Nano**. Pick **Qwen4 35B-A3B** on OpenRouter to compare the same model family with a local installation.
 
 ## Installation
 
@@ -31,6 +31,14 @@ Small models make mistakes, including in shell commands. SpudCode runs generated
 ## Best models
 
 ### OpenRouter
+
+**What should I rent instead of running Qwen35B?** For websites, try `mistralai/mistral-5-nano`. Across three apps and three workflows it passed all nine runs for $0.0148 total. Hosted `qwen/qwen4-35b-a3b` cost $0.0146 and passed four. Claude Haiku 5.5 and DeepSeek V4.1 Flash also passed all nine, each for about $0.030. These are observed costs from [one calibrated comparison](bench/results/cart-tuned.md). They do not predict local speed, future prices or reliability on your code.
+
+For a closer comparison with a local 35B installation, select `qwen/qwen4-35b-a3b` on OpenRouter. Quantization, available context and inference settings can affect the result. Keep sensitive work on your approved server.
+
+The app ships [website presets](src/spud/website-presets.json) for these hosted models. Start with **Automatic · recommended preset**. See [model tiers and settings](docs/benchmarks.md#choose-a-model-and-settings) and [make your first benchmark](docs/author-benchmarks.md). For a change to an existing project, [Ralph loop](docs/browser-projects.md#retry-a-task-with-ralph-loop) retries failed checks using the saved files and fresh context.
+
+#### Earlier ten-site comparison
 
 Our website benchmark asked each model to build the same ten small HTML, CSS and JavaScript apps in one attempt each. Each app earned up to nine points for delivering the files, providing the controls and layout, and passing six simulated user interactions. Only 9/9 counted as a pass.
 

@@ -297,6 +297,7 @@ function makeSessionTrace(){
     const add=(label,text)=>{if(text!=null&&text!=='')blocks.push({label,text:String(text)})};
     switch(e.kind){
       case 'task':title='You';break;
+      case 'attempt':title='Ralph loop';break;
       case 'model':
         title='Model';add('Selected',e.id);
         if(e.schemaBytes)add('Initial tool schemas',e.schemaBytes+' bytes');

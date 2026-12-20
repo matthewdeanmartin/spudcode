@@ -22,6 +22,7 @@ export const Frontier=page('Model frontier','analytics/frontier');
 export const Trends=page('Harness trends','analytics/trends');
 export const Help=page('Help navigation','help');
 export const Licenses=page('License notices','licenses');
+export const InstalledHome=page('Installed home','home');
 export const Home=page('Demo home','home','demo');
 export const Practice=page('Practice model','settings/models','demo');
 export const Glossary=page('Glossary','help/glossary');

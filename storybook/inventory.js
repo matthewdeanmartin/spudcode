@@ -78,6 +78,7 @@ group('Application navigation, layout and composition',{
   help:'help.pages.help help.diagram',
   glossary:'help.terms help.definitions',
   home:'front.pages.home',
+  'installed-home':'app.pages.home',
   practice:'eliza.demoModels',
   launch:'start.html',
   studio:'studio.html',

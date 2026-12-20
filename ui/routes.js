@@ -33,7 +33,7 @@ const routes=(()=>{
   }
   function parse(hash,demo=false){
     const bad={page:'missing',params:{}};
-    if(!hash||hash==='#/'||hash==='#')return {page:demo?'home':'workspace',params:{}};
+    if(!hash||hash==='#/'||hash==='#')return {page:'home',params:{}};
     if(!hash.startsWith('#/')||hash.length>8192)return bad;
     const [raw,...rest]=hash.slice(2).split('?');
     let parts;
@@ -83,7 +83,7 @@ const routes=(()=>{
       }
       case 'help':
         return sub||id&&!Object.hasOwn(help,id)?bad:{...result,topic:id||'projects'};
-      case 'home':if(!demo)return bad;break;
+      case 'home':break;
       case 'files':case 'credits':case 'licenses':break;
       default:return bad;
     }

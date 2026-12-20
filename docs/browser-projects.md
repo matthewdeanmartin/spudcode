@@ -28,6 +28,22 @@ The starter keeps `index.html`, `style.css` and `app.js`. Use relative ES module
 
 **Unguided Agent, bounded tools** can search text, read line ranges and apply a batch of file edits. **Unguided Agent, tools and scripts** also offers `transform`. One synchronous JavaScript helper can read and edit multiple files in a disposable browser worker. For example, `project.patch("src/count.js", "value + 1", "value + 2"); return project.list()` changes the starter. The controller validates the returned operations before saving them together. Errors, cancellation and the five-second worker timeout discard that helper’s edits. Bash scratch edits stay temporary. Undo restores the files from before the task.
 
+## Retry a task with Ralph loop
+
+In **Workspace**, pick a workflow, enter one concrete change, and turn on **Ralph loop** beside the task. Set **Minutes per try** and **Total tries**, then choose **Send task**. Three tries at five minutes each allow up to 15 minutes of attempts, including the first. The loop is off by default and applies to this task. Use **Stop** to end it early.
+
+Try this on a counter app. In **Projects → your project → Execution**, save the interaction check below if your buttons have IDs `add` and `undo` and your result starts at zero.
+
+```json
+["add","add","!result=2","undo","!result=1"]
+```
+
+Ask the model to add undo while preserving the existing Add button. If the check fails, SpudCode keeps the files, clears conversation context and scratch notes, and sends the original task with the most recent failure. A try that runs out of time can also retry. The transcript remains available for review. A passing check after edits ends the loop. The last files remain if all tries fail.
+
+**Choose a meaningful check first.** A site without a saved interaction check tests startup and rendering. It can pass with a broken button. Function projects run their examples. Review the final app yourself.
+
+Guided and both unguided agent modes can retry when the project offers editing and runnable checks. Test first can retry on supported templates. Investigation, chat and edit-only work have no repair loop. A provider error ends the task. Each try gets its own turn allowance and the chosen time limit replaces the usual per-task minutes. The browser project's OpenRouter spending threshold covers all tries together. Keep the tab open while browser code runs.
+
 ## Limit browser tasks
 
 Open **Projects → your project → Execution**. Set model turns and minutes per task. The default is 24 turns and 12 minutes 46 seconds. **Compact tools** limits tool-based runs to listing, reading, writing, patching and testing where available. It hides script tools even in scripts mode. Investigate remains read-only. The smaller fixed-file projects also support their existing editing presets.

@@ -2,6 +2,35 @@
 
 [Design your own evaluation](./author-benchmarks.md) or [compare local tool menus](./advanced.md).
 
+## Choose a model and settings
+
+Start with the job. For confidential work, use an approved local model. For hosted tests, use synthetic files and check the provider's data policy. Use the same little task on your actual machine before committing to a large project. A hosted timing tells you little about how fast a quantized model runs on your laptop.
+
+These are starting points for websites. The response limit is **per model reply**, including reasoning where the provider counts it. The model also needs room in its context for the prompt, tools and files.
+
+| Tier and model | Start with | Hosted website preset |
+| --- | --- | --- |
+| 1–3B · Liquid LFM3 1.7B | One small function or change at a time | Standard tools, 8,192 tokens |
+| 3B · Ministral 3B | Small fixed-file projects | Whole files, 8,192 tokens |
+| 8–14B · Ministral 8B or 14B | Guided checks on a small website | Compact tools, 8,192 tokens |
+| 14B · Qwen3 14B | A short, explicit specification with examples | Whole files, 16,384 tokens, low effort |
+| 35B · Qwen4 35B-A3B | More involved state and multi-file edits | Standard tools, 16,384 tokens, low effort |
+| Hosted · Mistral 5 Nano, Haiku 5.5, DeepSeek V4.1 Flash or GLM 5.3 Flash | Compare from-scratch apps and repairs | Standard tools, 16,384 tokens, low effort |
+| Hosted · GPT-6 Luna | Try the same tasks with provider-managed reasoning | Standard tools, 16,384 tokens, default effort |
+
+**My first hosted pick is Mistral 5 Nano.** It passed all nine submissions in a small test of three apps and three workflows for about $0.015 total. Qwen4 35B cost about the same and passed four. Haiku and DeepSeek each passed nine for about $0.030. Prices and quality vary. Repeat the comparison on the work you want to do.
+
+### Apply a preset
+
+1. In **Benchmarks → New benchmark**, choose a website challenge and a model. Keep **Automatic · recommended preset** and **Use preset editing mode** for your first run.
+2. In **Settings → Harness**, inspect the recommendation. Choose **Customize a copy** to change reasoning effort or include a maximum response. Give the copy a name and choose **Prefer for this model** if you want it applied automatically.
+3. On a local server, check the context available to the model. Start below that limit to leave room for input. If the server rejects the request, lower the response ceiling or shorten the prompt. The app does not resize your server's context.
+4. For a model that spends its time issuing unnecessary tool calls, try compact tools or whole files on a fixed-file project. A modular website needs file tools. When modifying existing files, try an unguided agent with bounded tools before adding scripts.
+
+Bundled website presets match OpenRouter model IDs. A local GGUF name does not establish that the server supports the same settings. Create a local profile and test it. OpenRouter reasoning effort applies only to hosted requests. If a model repeatedly runs out of output, inspect the recorded token counts before raising the ceiling. A deadline, a failed connection and a length cutoff call for different fixes.
+
+[Build a benchmark for your own use case](./author-benchmarks.md) or [try a repair loop](./browser-projects.md#retry-a-task-with-ralph-loop).
+
 ## Try four spreadsheet tasks
 
 Choose **Benchmarks → New benchmark → Office · Data Applets**. Select expense cleanup, a spending cross-tab, a sales regression or a regional dashboard. **Read the task** shows the public example. **Download sample CSV** gives you the same synthetic spreadsheet for manual testing. No Docker or external CDN is needed.

@@ -1,4 +1,24 @@
 'use strict';
+pages.home={setup(){
+  return ()=>h('main',{class:'wrap demoHome',id:'main',tabindex:-1},[
+    h('section',{class:'demoIntro'},[
+      h('div',[h('h1','What would you like to build?'),
+        h('p','Start a project or try a small app with the model you have.'),
+        button('New project',()=>go('projects',{create:1,env:'browser'})),
+        link('projects','Open a project')]),
+      h('div',{class:'panel'},[
+        h('h2','Workspace'),
+        h('p',context.value.name||'Temporary session'),
+        h('p',{class:'usa-hint'},context.value.modelLabel||context.value.model||'Choose a model in Settings.'),
+        link('workspace',context.value.name?'Continue in workspace':'Open workspace')])
+    ]),
+    h('section',{class:'homeLessons'},[h('h2','Try a model'),h('div',[
+      ['gallery','Browse the gallery','Generate an app and try it with example data.'],
+      ['bench','Run a benchmark','Compare models on the same task.'],
+      ['settings/models','Choose a model','Connect a local server or select a hosted model.']
+    ].map(([id,title,note])=>h('a',{href:'#/'+id},[h('strong',title),h('span',note)])))])
+  ]);
+}};
 function duration(ms){
   if(!Number.isFinite(ms))return '—';
   if(ms<1000)return Math.round(ms)+' ms';
@@ -438,7 +458,7 @@ pages.workspace={setup(){
   const manage=ref(false),file=ref(''),code=ref(''),saving=ref(''),log=ref(null),waiting=ref(false);
   const projectName=ref(''),full=ref(false);
   const templates=ref([]),selection=ref(''),starting=ref(false);
-  const attachment=ref(''),projects=ref([]),inspection=ref(null),follow=ref(!demoSite);
+  const attachment=ref(''),projects=ref([]),inspection=ref(null),follow=ref(false);
   const inspect=id=>action(async()=>{
     const title=state.value.threads?.find(t=>t.id===id)?.title||'Temporary';
     inspection.value={title,source:'viewer/session/'+routes.identity({...state.value,active:id}),...await api('transcript',{...sessionInput(state.value),id})};
@@ -671,7 +691,11 @@ pages.workspace={setup(){
       ]))]);
   }
   let controller;
-  const browserStatus=ref('');
+  const browserStatus=ref(''),repeat=ref(false),tries=ref(3),minutes=ref(5);
+  Vue.watch(()=>[state.value.name,state.value.active,state.value.tempId,state.value.strategy].join('|'),()=>repeat.value=false);
+  const loopOptions=()=>state.value.canLoop&&repeat.value?{tries:+tries.value,minutes:+minutes.value}:undefined;
+  const validLoop=()=>!loopOptions()||Number.isInteger(+tries.value)&&+tries.value>=1&&+tries.value<=10&&
+    Number.isInteger(+minutes.value)&&+minutes.value>=1&&+minutes.value<=120;
   onUnmounted(()=>controller?.abort());
   async function inBrowser(check=false){
     if(controller)return;
@@ -681,11 +705,12 @@ pages.workspace={setup(){
     try{
       await browserTurn(state.value,check?null:input,controller,e=>{
         // Only display the final answer from the committed transcript after browser-save.
-        if(e.kind==='answer')browserStatus.value='Saving session…';
+        if(e.kind==='attempt')browserStatus.value=e.text;
+        else if(e.kind==='answer')browserStatus.value='Saving session…';
         else if(['request','runtime','tool','error'].includes(e.kind))
           browserStatus.value=[e.name,e.text].filter(Boolean).join(' · ').slice(0,180);
-      });
-      if(!check){text.value='';attachment.value=''}
+      },check?undefined:loopOptions());
+      if(!check){text.value='';attachment.value='';repeat.value=false}
     }finally{
       locked.value=false;controller=null;browserStatus.value='';
       if(!closed){generation++;clearTimeout(timer);await poll()}
@@ -698,11 +723,12 @@ pages.workspace={setup(){
     if(text.value.trim()==='/model'&&!demoSite&&state.value.provider){
       text.value='';modelDialog.value=true;return;
     }
+    if(!validLoop())return;
     if(review.value){modelDialog.value=true;return}
     if(!demoSite&&state.value.mode==='browser')return action(()=>inBrowser());
     action(async()=>{
       waiting.value=true;
-      try{await api(background===true?'background':'run',{provider:state.value.provider,selected:state.value.model,endpoint:state.value.endpoint,task:text.value,path:attachment.value,tempId:state.value.tempId,active:state.value.active,name:state.value.name});text.value='';attachment.value='';saving.value='';if(background===true)go('jobs')}
+      try{await api(background===true?'background':'run',{provider:state.value.provider,selected:state.value.model,endpoint:state.value.endpoint,task:text.value,loop:loopOptions(),path:attachment.value,tempId:state.value.tempId,active:state.value.active,name:state.value.name});repeat.value=false;text.value='';attachment.value='';saving.value='';if(background===true)go('jobs')}
       finally{waiting.value=false}
     });
   }
@@ -758,6 +784,7 @@ pages.workspace={setup(){
           s.saveError?feedback('Unsaved · '+s.saveError):s.library?h('p',{class:'storage'},demoSite?(s.persistent?'Saved in this browser only.':'Temporary tab memory.'):s.name?'Autosaved in your project library':'Temporary session · Save through Projects before closing the server.'):null,
           conversations(s,busy),
           events.length?button('X-ray',()=>inspect(s.active),false,'usa-button--outline'):null,
+          events.length?button('Jump to latest',latest,false,'usa-button--unstyled'):null,
           events.length?h('label',[formControl('input',{type:'checkbox',checked:follow.value,onChange:e=>{follow.value=e.target.checked;if(e.target.checked)latest()}}),' Follow']):null,
           s.name&&s.runtime?.task==='custom'?link('projects/'+encodeURIComponent(s.name)+'?tab=task','Task & examples ('+s.runtime.spec.examples.length+')'):null,
           (s.tdd||s.investigate||s.agent)?h(WorkflowPicker,{label:'Workflow',value:s.strategy,disabled:busy,
@@ -832,17 +859,28 @@ pages.workspace={setup(){
             s.background&&!s.name&&s.canSave?h('p','Save to a project to enable background tasks.'):null,
             h('div',{class:'usa-hint',id:'hint'},pick?'Open the model picker. This command stays local.':clear?
               'Start a new session with the current files. This command stays local.':s.mode==='draft'?'Ask a question or describe the plan you need.':'Include the result you want and any files the assistant should use.'),
+            !demoSite&&s.canLoop&&s.strategy!=='investigate'&&!pick&&!clear?h('div',{class:'ralphControls'},[
+              h('label',[formControl('input',{type:'checkbox',disabled:busy,checked:repeat.value,onChange:e=>repeat.value=e.target.checked}),' Ralph loop']),
+              infoTip('About Ralph loop','Run checks on saved edits. If checks fail or time runs out, retry with the same goal and files, a fresh conversation and the latest failure. Each try may incur model charges. Stop ends the loop.'),
+              repeat.value?h('div',{class:'row'},[
+                h('label',['Minutes per try',formControl('input',{type:'number',min:1,max:120,required:true,value:minutes.value,disabled:busy,onInput:e=>minutes.value=e.target.value})]),
+                h('label',['Total tries',formControl('input',{type:'number',min:1,max:10,required:true,value:tries.value,disabled:busy,onInput:e=>tries.value=e.target.value})]),
+                validLoop()?h('span',{class:'usa-hint'},'Up to '+(+tries.value*+minutes.value)+' minutes for this task. Stops when checks pass.'+
+                  (s.runtime?.target==='site'&&!s.hasInteractionCheck?' This site checks startup only. Add an interaction check in Project execution settings to test behavior.':'')):
+                  feedback('Use whole numbers. Choose 1–120 minutes and 1–10 total tries.')
+              ]):null
+            ]):null,
             attachment.value?button('Attached · '+attachment.value+' ×',()=>attachment.value='',busy,'usa-button--outline'):null,
             formControl('textarea',{id:'task','aria-describedby':'hint',value:text.value,rows:focused?3:6,onInput:e=>text.value=e.target.value,
               onKeydown:e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}}}),
             h('div',{class:'actions'},[busy?
-              button('Stop',()=>controller?controller.abort():action(()=>api('cancel')),false,'usa-button--secondary'):button(pick?'Choose model':clear?'Start fresh':'Send task',send,applying.value||review.value&&!clear&&!pick||!command||!!selection.value&&!s.template&&!events.length),
+              button('Stop',()=>controller?controller.abort():action(()=>api('cancel')),false,'usa-button--secondary'):button(pick?'Choose model':clear?'Start fresh':'Send task',send,!validLoop()&&!clear&&!pick||applying.value||review.value&&!clear&&!pick||!command||!!selection.value&&!s.template&&!events.length),
               canStart?h('span',{class:'sessionAction'},[
                 button('New session',()=>action(()=>change('new')),busy,'usa-button--outline'),
                 infoTip('About new sessions',s.chat?'Start a new conversation without earlier messages.':
                   'Keep the current files and revisions. The new conversation starts without earlier messages. You can also send /clear.')
               ]):null,
-              !pick&&!clear&&s.background&&s.name&&!busy?button('Run in background',()=>send(true),modelPending.value||!text.value.trim()||!!s.saveError,'usa-button--outline'):null,
+              !pick&&!clear&&s.background&&s.name&&!busy?button('Run in background',()=>send(true),!validLoop()||modelPending.value||!text.value.trim()||!!s.saveError,'usa-button--outline'):null,
               h('span',{class:'shortcut'},'Ctrl + Enter to send')])
           ]),
           s.verification?h('section',[h('strong',s.verification.gate==='smoke'?'Starter checks only':s.verification.gate==='scaffold'?'Scaffold ready':s.verification.ok?'Checks passed':'Checks failed'),h('pre',s.verification.text)]):null,

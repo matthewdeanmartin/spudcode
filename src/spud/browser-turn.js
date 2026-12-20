@@ -22,35 +22,50 @@ function turns(){
          !session.temporary||!session.tempId||input.tempId!==session.tempId)||
        !input.check&&((session.model.provider||'local')!==input.provider||session.model.id!==input.selected||
        !session.model.id||input.endpoint!==session.model.endpoint))throw Error('Refresh the browser session and select a model.');
+    const loop=require('./session').validateLoop(input.loop,session.strategy,!input.check&&session.canLoop);
     const files=session.tools.project.snapshot();
     const controller=session.active=new AbortController();
     const settings=session.options?.browser||{};
-    const id=randomUUID(),timer=setTimeout(release,settings.minutes?(settings.minutes+3)*60000:16*60*1000);
+    const id=randomUUID(),timer=setTimeout(release,loop?(loop.minutes*loop.tries+3)*60000:settings.minutes?(settings.minutes+3)*60000:16*60*1000);
     timer.unref();
     controller.signal.addEventListener('abort',release,{once:true});
-    lease={id,session,settings,requests:0,spent:0,check:!!input.check,timer,controller,hash:digest(files),token:session.diskToken?.(),events:[],busy:false};
-    return {id,files,runtime:session.runtime,history:messages(session.history),strategy:session.strategy,
+    lease={id,session,settings,loop,attempt:1,requests:0,spent:0,check:!!input.check,timer,controller,hash:digest(files),token:session.diskToken?.(),events:[],busy:false};
+    return {id,files,loop,runtime:session.runtime,history:messages(session.history),strategy:session.strategy,
       options:session.options,tuning:session.tuning,adaptive:session.adaptive,graniteTps:session.model.graniteTps};
   }
   async function handle(session,path,input){
     const l=lease;
     if(!l||l.id!==input.id||session!==l.session)throw Error('Browser turn expired or changed.');
     if(path==='/browser-abort'){release();return {}}
+    if(l.busy&&l.loop&&(path==='/browser-save'||input.attempt>l.attempt)){
+      // A timed-out client can drop its fetch before the model broker finishes.
+      l.interrupt.abort();
+      await l.idle;
+      if(lease!==l)throw Error('Browser turn expired or changed.');
+    }
     if(l.busy)throw Error('A browser request is in progress');
     if(!Array.isArray(input.events)||input.events.some(e=>typeof e?.kind!=='string'||!Number.isFinite(e.at)))throw Error('Invalid browser events');
     if(path==='/browser-chat'){
       if(l.check||!Array.isArray(input.messages)||!Array.isArray(input.tools))throw Error('Invalid browser request');
       if(l.stop)throw Error(l.stop);
+      if(l.loop){
+        const n=input.attempt;
+        if(!Number.isInteger(n)||n<l.attempt||n>l.loop.tries)throw Error('Invalid Ralph try.');
+        if(n>l.attempt){l.attempt=n;l.requests=0}
+      }
       if(l.requests>=(l.settings.turns||24))throw Error('Task turn limit reached.');
       l.requests++;
       l.busy=true;
+      l.interrupt=new AbortController();
+      let done;
+      l.idle=new Promise(resolve=>{done=resolve});
       try{
         l.events.push(...input.events);
         const sampling=session.tuning?.sampling;
         // The browser can request this one recovery mode, never replace the server preset.
         const retry=input.lowEffortRetry===true&&(session.runtime.task==='data'||session.runtime.target==='site')&&session.tuning?.hints&&
           session.model.provider==='openrouter'&&!sampling?.reasoning;
-        const reply=await session.model.chat(input.messages,input.tools,l.controller.signal,
+        const reply=await session.model.chat(input.messages,input.tools,AbortSignal.any([l.controller.signal,l.interrupt.signal]),
           retry?{...sampling,reasoning:{effort:'low'}}:sampling);
         if(session.model.provider==='openrouter'&&l.settings.cost){
           const cost=reply.usage?.cost;
@@ -58,7 +73,10 @@ function turns(){
           else if((l.spent+=cost)>=l.settings.cost)l.stop='OpenRouter task spend limit reached ($'+l.spent.toFixed(5)+').';
         }
         return l.stop?{...reply,budgetStop:l.stop}:reply;
-      }finally{l.busy=false}
+      }finally{
+        if(l.interrupt.signal.aborted&&l.settings.cost&&session.model.provider==='openrouter')l.stop='Interrupted request cost unknown. Further requests stopped.';
+        l.busy=false;done();
+      }
     }
     try{
       const {project}=session.tools,r=session.runtime;
