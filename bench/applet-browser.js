@@ -65,13 +65,19 @@ async function open(){
         const line=at?files['app.js']?.split(/\r?\n/)[Number(at[1])-1]:null;
         errors.push(where+e.message.slice(0,230)+(line?'\n'+line.trim().slice(0,150):''));
       });
-      await page.goto(controller.origin);
+      // The empty controller belongs to the harness. Give cold starts room
+      // without extending the time allowed for app interactions.
+      try{await page.goto(controller.origin,{timeout:6000})}
+      catch(error){error.controllerUnavailable=true;throw error}
       const [frame]=await Promise.all([page.waitForEvent('framenavigated',{predicate:f=>f.url()===url,timeout:3000}),page.evaluate(src=>{
         const f=document.createElement('iframe');
         f.setAttribute('sandbox','allow-scripts');
         f.width='900';f.height='700';f.src=src;document.body.append(f);
       },url)]);
-      await frame.waitForLoadState('load');
+      // The embedded spreadsheet libraries can take longer to parse than an
+      // interaction. Keep the ordinary action and overall deadlines intact.
+      const hasData=files['index.html']?.includes(require('../src/spud/data-vendor').asset);
+      await frame.waitForLoadState('load',{timeout:hasData?6000:1800});
       // Frame navigation can precede the first layout of the embedded page.
       await frame.waitForFunction(()=>document.readyState==='complete'&&innerWidth===900);
       await frame.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));

@@ -2,6 +2,12 @@
 
 [Design your own evaluation](./author-benchmarks.md) or [compare local tool menus](./advanced.md).
 
+## Try four spreadsheet tasks
+
+Choose **Benchmarks → New benchmark → Office · Data Applets**. Select expense cleanup, a spending cross-tab, a sales regression or a regional dashboard. **Read the task** shows the public example. **Download sample CSV** gives you the same synthetic spreadsheet for manual testing. No Docker or external CDN is needed.
+
+Each attempt has up to 18 turns and 32 tool calls. The model starts with a working importer and two download buttons. It sees checks for startup, importing the sample, controls and columns, calculated results, interactive updates and exported files. Three more points come from a different Excel workbook, edge cases and invalid input. Each point is a separate check. The graphing task also compares the plotted values and downloaded chart image. The maximum is 9/9.
+
 ## Pick a model for a browser project
 
 Open **Benchmarks → New benchmark** from the installed Docker or Edit only workspace.

@@ -40,6 +40,11 @@ async function picker(){
     await editing.selectOption('whole-files');
     assert.match(await p.innerText('main'),/without calling tools/);
     await editing.selectOption('tools');
+    await p.getByLabel('Challenge',{exact:true}).selectOption('office-data');
+    assert.equal(await task.locator('option').count(),4);
+    await task.selectOption('office-sales-regression');
+    await p.getByText('Read the task',{exact:true}).click();
+    assert.match(await p.innerText('main'),/ordinary least squares/);
     await p.getByLabel('Challenge',{exact:true}).selectOption('office-functions');
     assert.equal(await task.locator('option').count(),50);
     await task.selectOption('office-project-orders');

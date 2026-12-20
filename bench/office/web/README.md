@@ -1,5 +1,25 @@
 # Office browser challenges
 
+## Spreadsheet applets
+
+Choose **New benchmark → Challenge → Office · Data Applets**. Download the synthetic sample CSV and read the brief in the picker. The four tasks are expense cleanup, a quarterly spending cross-tab, a multiple regression forecast and a regional sales dashboard. They run with the offline Data Applet starter. No external assets or Docker are required.
+
+The `data-v2` public workflow tests whether a model can implement a report in `app.js` while the harness supplies imports, exports and the rest of the page. In whole-file mode the agent gets the offline API guide and only its editable script. After a failed public check, the `interact` tool starts with the public CSV loaded. No private workbook is used for feedback. On OpenRouter, if at least 90% of a truncated response went to reasoning, the existing recovery loop requests low effort on the next turn when hints are enabled and no effort was selected. This does not add a turn or change the saved preset.
+
+The `office-data-v1` grader awards six public points for startup, import, controls and headers, results, interaction and export. Three further checks use a different Excel workbook, edge cases and invalid input. Each dataset loads in a fresh sandbox. The grader captures the actual CSV and Excel downloads and parses them inside the sandbox. The dashboard also needs correct Chart.js series and a PNG matching the trend canvas. Numeric tolerance is 0.001.
+
+Run `npm run test:data` for offline positive and negative controls and two scripted editing sessions. To use a local provider, run `node bench/office/web/run.js data ENDPOINT MODEL`. The task IDs are `expense-cleaner`, `spending-pivot`, `sales-regression` and `sales-dashboard`.
+
+### Hosted comparison across machine sizes
+
+Run `node bench/office/web/data-tiers.js` to check the OpenRouter catalog without starting inference. To launch the paid comparison, append a total dollar limit and a whole number of minutes. For example, appending `0.25 40` allows up to a quarter dollar and 40 minutes for the entire campaign.
+
+The runner uses four workers and each model’s recommended website settings when available. It asks the seven [hosted candidates](data-tiers.js) to build each app once. The workers reserve the cost of a full request before sending it. If a request is interrupted without a bill, the runner keeps its reserve and reports it separately in the local ledger. A conservative reserve can end the run early. The runner prints the campaign name for Analytics and saves recordings under `.smallcode/benchmarks`.
+
+Use synthetic examples only. [Liquid's hosted model](https://openrouter.ai/liquid/lfm-3-1.7b) may retain input and output for training. Mistral 5 Nano uses its zero-data-retention route and omits temperature when unsupported.
+
+## Websites and functions
+
 Choose **New benchmark → Challenge → Office · Interactive websites** or
 **Office · JavaScript functions**, then choose a level and task in the
 Office task list. The installed app uses a fresh sandbox and the selected
@@ -180,3 +200,62 @@ clears that pause. If the agent then tries to finish without rerunning
 the check, it gets a verification reminder. Each request has at most two
 repair nudges, with the existing deadline, turn, tool and stall limits.
 Hidden grades are never fed back to the model.
+
+## Itsy recovery experiment
+
+[Results and limitations](../../results/itsy-web.md) · [Paired attempts](../../results/itsy-web.csv)
+
+The [runner](itsy.js) uses four calibration tasks outside the ten scored
+websites. Each model keeps its previously selected sampling settings. The
+runner compares whole files, standard tools and compact tools, then freezes
+one choice per model across all four conditions. Conditions rotate within
+each task to distribute provider load over the experiment.
+
+These commands spend OpenRouter credits. Use a fresh private ledger and
+explicitly approved caps. Both phases share the same clock and spending
+limit, including the pause between them.
+
+```sh
+node bench/office/web/itsy.js calibrate .smallcode/itsy-run.json 0.25 30
+node bench/office/web/itsy.js compare .smallcode/itsy-run.json
+```
+
+The optional `retry` phase takes the same ledger and retries ungraded
+provider interruptions once. It preserves the original recordings. Each
+phase prints a campaign suffix. Pass the calibration and comparison
+recording directories to `node bench/office/web/itsy-results.js` for a CSV
+of scores, costs and interventions. The comparison uses complete groups
+of four, counting real zeroes and excluding unavailable grades.
+
+## Combined SmallCode fork comparison
+
+The [fork comparison](../../results/forks-web.md) uses the same three models,
+ten sites and calibrated editing modes. Both rounds include all Itsy helpers.
+Round B also enables the four forks’ ideas together. Each pair starts with
+the same prompt, tools and model settings.
+
+For a new paid run, supply a fresh ledger and explicit dollar and minute
+limits with `node bench/office/web/itsy.js forks LEDGER DOLLARS MINUTES`.
+The same optional `retry` phase and limits apply. Pass just that campaign’s
+recording directory to `node bench/office/web/itsy-results.js`. It matches
+A/B pairs and reports the last fork intervention recorded on each turn in
+`forkEvents`. A blank field means no such intervention was recorded.
+
+## Public checks comparison
+
+[Results and replay](../../results/public-checks.md) use the same ten office
+sites and three calibrated models as the fork experiment. Both rounds use
+the full recovery loop. Only B adds a third public interaction from
+[invariants.js](invariants.js). Those rules are authored from the user
+brief and the two public examples. They are independent of the six graded
+interactions. New regular runs enable them on sites with a rule.
+
+The paid command is `node bench/office/web/itsy.js route LEDGER DOLLARS MINUTES`.
+The two rounds share the ceiling. Round A uses `route-v1` and B uses
+`invariants-v1` in the recording's publicPolicy field. The grading rubric
+still has nine points. Keep policies separate when comparing history.
+
+For an offline check run `node bench/office/web/regrade-sites.js DIRECTORY`
+on the campaign directory. It uses saved files only, runs both public
+policies and the independent grader, and prints CSV without modifying
+recordings. It does not contact a model.

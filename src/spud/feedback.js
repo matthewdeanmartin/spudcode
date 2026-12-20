@@ -31,7 +31,7 @@ class Feedback {
     this.read=new Set();
     this.failures=0;
   }
-  arguments(name,error,schema,project,names){
+  arguments(name,error,schema,project,names,early=false){
     if(!error){this.invalid.delete(name);return ''}
     const {field,reason,path}=error;
     if(!field||!schema)return '';
@@ -42,7 +42,7 @@ class Feedback {
       return count===1?'':'Choose one gate per call. Use {"gate":"stability","repeat":3} or one of '+schema.parameters.properties.gate.enum.join(', ')+'.';
     const saved=path&&project?.names.includes(path);
     const prefix='Call rejected before execution.'+(saved?' '+path+' already exists.':'');
-    if(count===1)return prefix;
+    if(count===1&&!early)return prefix;
     if(count>2)return '';
     const {required=[],properties}=schema.parameters;
     const shape=Object.fromEntries(required.map(k=>[k,k==='path'&&saved?path:

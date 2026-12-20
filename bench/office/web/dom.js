@@ -140,17 +140,27 @@ async function inspectState(frame,step){
   }
   return differences.join('. ');
 }
-async function gradeSite(browser,task,files,signal,publicOnly=false){
+async function gradeSite(browser,task,files,signal,publicOnly=false,route={}){
+  const evidence=publicOnly&&route.diagnostics?require('../../../src/spud/dom-evidence'):null;
+  const refs=evidence?evidence.references(files['app.js']):[];
   const steps=publicOnly?[task.journey[0],task.followup]:task.journey.slice(0,6);
+  if(publicOnly&&route.invariant)steps.push(route.invariant);
   const checks=[check('Three linked files',delivery(files))];
   try{
     await browser.website(files,signal,async(frame,errors)=>{
       checks.push(check('Labeled controls',await inspectLayout(frame,task.controls,task.requiredOptions)));
       checks.push(check('CSS and layout',await presentation(frame)));
       for(const [i,step] of steps.entries()){
-        let problem,blocked=false;
+        let problem,blocked=false,current;
+        const trace=[];
+        const visible=()=>frame.evaluate(()=>document.getElementById('result')?.innerText?.trim().slice(0,40)??'missing');
+        if(evidence)trace.push(await visible());
         try{
-          for(const action of step.actions)await act(frame,task.controls,action);
+          for(const action of step.actions){
+            current=action;
+            await act(frame,task.controls,action);
+            if(evidence)trace.push('#'+action.id+' → '+await visible());
+          }
         }catch(e){
           blocked=true;
           problem=e.name==='TimeoutError'?e.message.split('\n')[0]+' Check that the control is visible, enabled and unobstructed.':e.message;
@@ -161,14 +171,32 @@ async function gradeSite(browser,task,files,signal,publicOnly=false){
         }
         problem=errors.shift()||problem;
         const actions=step.actions.map(a=>'#'+a.id+(a.value===undefined?'':'='+JSON.stringify(a.value))).join(' → ')||'page load';
-        checks.push({...check('Interaction '+(i+1),problem&&actions+' — '+problem),actions:step.actions});
+        let observation;
+        if(evidence&&problem){
+          const id=blocked?current?.id.split(':')[0]:undefined;
+          const info=await frame.evaluate(evidence.inspect,{id,refs}).catch(()=>null);
+          if(info&&(blocked||/null|undefined|missing/i.test(problem)))problem=info.slice(0,160);
+          observation='Expected '+JSON.stringify(step.result)+'. #result '+trace.join(' → ')+(info?' · '+info:'');
+        }
+        const name='Interaction '+(i+1);
+        checks.push({...check(name,problem&&actions+' — '+problem),actions:step.actions,
+          ...(observation?{observation,cause:name+' '+(blocked?current?.id:'result')}:{} )});
+        if(problem&&route.retry===name&&i<steps.length-1){
+          checks.partial=true;
+          return;
+        }
         if(blocked)break;
       }
     });
   }catch(e){
     signal?.throwIfAborted();
+    if(e.controllerUnavailable){
+      if(!route.retried)return gradeSite(browser,task,files,signal,publicOnly,{...route,retried:true});
+      throw e;
+    }
     checks.push(check('Render',e.message));
   }
+  if(checks.partial)return checks;
   const stopped=checks.at(-1).name;
   while(checks.length<3+steps.length)checks.push({...check('Check '+(checks.length+1),'Skipped after '+stopped),skipped:true});
   return checks.slice(0,3+steps.length);

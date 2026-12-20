@@ -5,7 +5,7 @@
 class EarlyStopDetector {
   constructor(config = {}) {
     this.repetitionThreshold = config.repetitionThreshold || 3;
-    this.repetitionWindowChars = config.repetitionWindowChars || 200;
+    this.repetitionWindowChars = Math.max(config.repetitionWindowChars || 200,120 * this.repetitionThreshold);
     this.maxPatchFailures = config.maxPatchFailures || 4;
     this.maxResponseTokens = config.maxResponseTokens || 8192;
     this.enableGreetingDetection = config.enableGreetingDetection !== false;
@@ -22,7 +22,7 @@ class EarlyStopDetector {
    * to avoid O(n²) scanning of the entire output on every token.
    */
   checkRepetition(buffer) {
-    if (buffer.length < this.repetitionWindowChars * 2) return null;
+    if (buffer.length < 50 * this.repetitionThreshold) return null;
 
     // Only examine the tail — no need to re-scan the entire buffer
     const tail = buffer.slice(-this.repetitionWindowChars);
@@ -37,7 +37,7 @@ class EarlyStopDetector {
         const idx = tail.indexOf(pattern, searchFrom);
         if (idx === -1) break;
         count++;
-        searchFrom = idx + 1;
+        searchFrom = idx + windowSize;
         if (count >= this.repetitionThreshold) break; // early exit
       }
 

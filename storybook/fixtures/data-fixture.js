@@ -54,6 +54,7 @@ window.sample=(()=>{
       case 'read':return {content:files[data.path]};
       case 'projects':return {items:[{...artifact,updated:at,environment:'browser'}]};
       case 'office-tasks':return {items:[
+        {id:'office-expense-cleaner',task:'office-data',target:'site',title:'Level 1 · Expense report cleaner',brief:'Remove duplicate expense IDs and total the rows.',sample:'ID,Amount\nR1,25'},
         {id:'office-desk-counter',task:'office-sites',target:'site',title:'Level 1 · desk counter'},
         {id:'office-shift-planner',task:'office-sites',target:'site',title:'Level 5 · shift planner'},
         {id:'office-cash-low',task:'office-functions',target:'web',title:'Level 1 · cash low'}

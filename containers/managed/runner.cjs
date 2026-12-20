@@ -12,7 +12,11 @@ const sql=[
     'import sqlite3,sys,json',
     'db=sqlite3.connect(":memory:")',
     'db.executescript(sys.stdin.read())',
-    'for row in db.execute(open(sys.argv[1]).read()): print(json.dumps(row,separators=(",",":")))',
+    'query=open(sys.argv[1]).read()',
+    'if query.lstrip().lower().startswith(("select", "with")):',
+    '    try: db.execute("EXPLAIN "+query)',
+    '    except sqlite3.Error as err: sys.exit("Cannot prepare report: "+str(err))',
+    'for row in db.execute(query): print(json.dumps(row,separators=(",",":")))',
   ].join('\n')
 ];
 const plans={

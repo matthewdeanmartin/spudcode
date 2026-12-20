@@ -78,11 +78,17 @@ function pricing(model){
     ['prompt','completion'].some(k=>p[k]==null||p[k]==='')||
     ['request','internal_reasoning','input_cache_write'].some(k=>Number(p[k]||0)>0))
     throw Error('Cannot bound text pricing for this model. Use quick setup.');
+  // Shift the decimal before conversion. Multiplication rounds some prices
+  // below the advertised endpoint floor (e.g. 0.000000042 becomes < 0.042).
+  function perMillion(rate){
+    const [digits,power='0']=String(rate).split('e');
+    return Number(digits+'e'+(Number(power)+6));
+  }
   const max_tokens=Math.min(ctx,4096,model.top_provider?.max_completion_tokens||4096);
   if(!Number.isSafeInteger(max_tokens)||max_tokens<1)throw Error('Unknown output limit.');
   return {reserve:Math.ceil((ctx*rates[0]+max_tokens*rates[1])*1e9)/1e9,
     limits:{max_tokens,provider:{allow_fallbacks:false,require_parameters:true,
-      max_price:{prompt:rates[0]*1e6,completion:rates[1]*1e6,request:0}}}};
+      max_price:{prompt:perMillion(rates[0]),completion:perMillion(rates[1]),request:0}}}};
 }
 function guard(client,job,price,signal,save){
   const chat=client.chat.bind(client);

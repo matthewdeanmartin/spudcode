@@ -48,7 +48,7 @@ const ArtifactPanel={props:['artifact','filesView','preview'],setup(props){
   function frame(url){
     const el=document.createElement('iframe');
     el.title='Website preview';
-    el.setAttribute('sandbox','allow-scripts');
+    el.setAttribute('sandbox',a.task==='data'?'allow-scripts allow-downloads':'allow-scripts');
     el.referrerPolicy='no-referrer';
     el.src=url;
     mount.value.append(el);
@@ -123,7 +123,7 @@ const ArtifactPanel={props:['artifact','filesView','preview'],setup(props){
       props.filesView?[h('strong',info.title),h('span',names.length+(names.length===1?' file':' files'))]:
       h('div',{class:'artifactRow'},[h('strong',info.title),h('span',[a.origin||'Current project',a.model,a.execution&&'Agent environment · '+a.execution,Number.isFinite(a.score)&&a.score+'/9',Number.isFinite(a.cost)&&'$'+a.cost.toFixed(4),
         a.at&&new Date(a.at).toLocaleString(),names.length+(names.length===1?' file':' files')].filter(Boolean).join(' · '))]),
-      a.starter?h('span',['Unchanged starter ',infoTip('About unchanged starter',site&&a.task!=='form'?'A blank page is expected until the app adds content.':'This run kept the original files.')]):null,
+      a.starter?h('span',['Unchanged starter ',infoTip('About unchanged starter',site&&!['form','data'].includes(a.task)?'A blank page is expected until the app adds content.':'This run kept the original files.')]):null,
       a.task==='meeting'?h('p','Meeting calculator · People, minutes and hourly rate in cents. The result is in cents.'):null,
       kind==='source'?h('p','No runner is registered for this layout. You can read or download the source.'):
         h('div',{class:'artifactRow'},[

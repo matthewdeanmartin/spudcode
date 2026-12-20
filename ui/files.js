@@ -22,7 +22,9 @@ async function exportTree(data){
   const root=await window.showDirectoryPicker({mode:'readwrite'});
   const folder=(data.name||'SpudCode').replace(/[^\p{L}\p{N}_-]+/gu,'-')+'-'+crypto.randomUUID().slice(0,8);
   const target=await root.getDirectoryHandle(folder,{create:true});
-  for(const [file,content] of Object.entries(data.files)){
+  const extra=data.files['index.html']?.includes('vendor/spud-data.js')?
+    (await api('artifact',{action:'dependencies',files:data.files})).files:{};
+  for(const [file,content] of Object.entries({...data.files,...extra})){
     const parts=file.split('/');
     if(parts.some(p=>!/^\w[\w.\-]*$/.test(p)))throw Error('Invalid filename');
     let dir=target;

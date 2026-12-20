@@ -22,6 +22,7 @@ async function moduleText(files,source){
   return result.outputFiles[0].text;
 }
 async function site(files,debug=false){
+  files=require('./data-vendor').resources(files);
   const doc=parse(files['index.html']);
   let count=0,body;
   const deferred=[];
@@ -60,10 +61,12 @@ async function site(files,debug=false){
 }
 // Previews are distinct from exported HTML. Diagnostics only reach the embedding
 // page as text. The response's sandbox policy assigns an opaque security origin.
-function instrumentPreview(){
+function instrumentPreview(inspect,refs){
   for(const type of ['error','unhandledrejection'])addEventListener(type,e=>{
     const where=e.filename?.endsWith('spud-app.js')?'app.js:'+e.lineno+':'+e.colno+' ':'';
-    parent.postMessage({previewError:where+String(e.message||e.reason||type).slice(0,500)},'*');
+    const text=String(e.message||e.reason||type);
+    const info=/null|undefined/i.test(text)&&inspect({refs});
+    parent.postMessage({previewError:(where+text+(info?' · '+info:'')).slice(0,500)},'*');
   });
   addEventListener('load',()=>setTimeout(()=>{
     const issues=new Set(),ids=new Set();
@@ -78,13 +81,15 @@ function instrumentPreview(){
     parent.postMessage({previewReady:text.slice(0,500),domIssues:[...issues].slice(0,5).join('. ').slice(0,400)},'*');
   },80));
 }
-const instrument='<script>('+instrumentPreview.toString()+')()</script>';
-function preview(html,actions){
+function preview(html,actions,source=''){
+  const {references,inspect}=require('./dom-evidence');
+  const refs=JSON.stringify(references(source)).replaceAll('<','\\u003c');
+  const instrument='<script>('+instrumentPreview.toString()+')('+inspect.toString()+','+refs+')</script>';
   let extra='';
   if(actions!==undefined){
     require('./expectations').validate('actions',actions);
     const data=JSON.stringify(actions).replaceAll('<','\\u003c');
-    extra='<script>addEventListener("load",async()=>{const r=await ('+require('./site-probe').toString()+')('+data+');parent.postMessage({interaction:r.text,ok:r.ok},"*")})</script>';
+    extra='<script>addEventListener("load",async()=>{const r=await ('+require('./site-probe').toString()+')('+data+','+inspect.toString()+');parent.postMessage({interaction:r.text,ok:r.ok},"*")})</script>';
   }
   return html.replace(/<head[^>]*>/i,head=>head+instrument+extra);
 }

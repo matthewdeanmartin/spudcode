@@ -73,9 +73,10 @@ function contractFor(id){
       const r=await execute({project,path:t.entry,stdin:project['schema.sql']+'\n'+project['tests/seed.sql']},signal);
       const actual=r.stdout.trim(),expected=project[t.test].trim();
       const ok=r.status===0&&!r.error&&actual===expected;
-      return {ok,gate:'tests',text:ok?'Rows match':(r.stderr||r.error||'Expected '+expected+' / got '+actual).slice(-950)};
+      return {ok,gate:'tests',text:ok?'Rows match':(r.stderr||r.error||require('./runtime-diagnostics').rowDifference(expected,actual)).slice(-950)};
     }
-    const result=testReport(t.stack,await execute({project,command:t.command},signal));
+    const run=await execute({project,command:t.command},signal);
+    const result=await require('./runtime-diagnostics').diagnose(t,project,run,testReport(t.stack,run),execute,signal);
     return {...result,gate:'tests'};
   }
   const baseline={files:filesFor(id)};

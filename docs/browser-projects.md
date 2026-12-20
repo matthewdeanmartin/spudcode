@@ -13,10 +13,25 @@ You can start directly with your own task. For a benchmark-first workflow, choos
 
 For a function project, [edit the task and examples](./projects.md#task-and-examples) from Workspace. Your next session receives them automatically.
 
+## Build a spreadsheet app
+
+In **Projects → New project → In browser**, choose **Data Applet**. The starter works before you send a prompt. Open **Files → Preview website**, choose a CSV or XLSX file and try both download buttons. The starter copies the input rows. Try a request like this one.
+
+> I have a spreadsheet with Department and Amount columns. Sum Amount for each department, sort the departments alphabetically and list how many rows had a missing amount. Keep both downloads.
+
+Use fictional examples when talking to a hosted model. Selecting a file in the preview does not attach it to the conversation or save its contents in the project. The model receives your messages, source files and check results. Review generated code before using it with sensitive information. An exported app runs outside the SpudCode sandbox.
+
+The reader accepts comma-separated CSV or the first sheet of an XLSX workbook. Use unique column headings and at least one data row. Cells arrive as display strings. The limits are 4 MB per file, 10,000 rows, 100 columns and 200,000 cells. Large compressed workbooks may also exceed the expansion limit. The preview shows the first 100 rows. Downloads include the full result. CSV exports prefix formula-like text with an apostrophe. Excel exports write strings as text. Macros, formulas and workbook formatting are not preserved.
+
+For a portable copy, export **Standalone HTML**. A source ZIP or folder also includes `vendor/spud-data.js`. Keep that folder beside `index.html`. Once installed, the app uses no external CDN. The locally bundled libraries include Papa Parse, SheetJS, Chart.js, sql.js, simple-statistics and ml-regression-multivariate-linear.
+
+The project includes HTML, CSS and JavaScript. SpudCode supplies the page and styles. The agent edits only `app.js` so it cannot accidentally remove the file picker or download buttons by replacing the page. In `app.js`, call `const refresh = window.SpudData.start(calculate, onLoad)`. The optional `onLoad(rows)` runs once per new file. Set up dropdown options and reset defaults there. Then `calculate(rows)` returns the rows for the results table and both downloads. Call `refresh()` when a filter changes to run only the calculation. Each callback gets a fresh copy of the imported rows. SpudCode leaves your controls and charts in place. Update them when loading a new file. Models that use tools can read `vendor/spud-data.js` for a short API guide. Models that reply with complete files receive that guide directly. Use `#issues` for warnings, `#summary` for totals and `#charts` for charts. The uploaded rows and filter choices live in the open page. Reloading it or starting a new test creates an empty page. The spreadsheet benchmark loads its public example for each `interact` call, so include related actions in the same call. A page load check alone cannot validate your formulas. Try a synthetic spreadsheet and open its exported results.
+
 ## Choose a project type
 
 | Type | Editable files | What runs |
 | --- | --- | --- |
+| Data Applet | index.html, style.css, app.js | Local spreadsheet upload, previews, reports, charts and CSV or Excel downloads. |
 | Interactive website | index.html, style.css, app.js | HTML, styling and DOM event handlers run together in the isolated website preview. |
 | JavaScript function | index.html, style.css, app.js | Static text and styles above trusted controls. The worker calls a synchronous main(data) with a JSON value. |
 | Interactive form | index.html, style.css, app.js | A working price and quantity example with live updates. Edit the fields, styles and handler together. |

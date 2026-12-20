@@ -44,6 +44,8 @@ function generate(publicSite=false){
   const inventory={
     schemaVersion:1,version,scope:'Release inventory. Check the live session for enabled tools and models.',
     modes:['draft','workspace','sandbox','browser'],
+    browserProjects:require('../src/spud/project-types').list('browser').filter(p=>p.env==='browser').map(({id,title,target,task})=>({id,title,target,task})),
+    dataChallenges:require('../bench/office/web/data').map(({id,title})=>({id:'office-'+id,title})),
     templates:catalog.map(({id,title,stack,required})=>({id,title,stack,required})),
     applets:require('../ui/applets').catalog.map(({id,task,target})=>({id,task,target})),
     skills:{operator:'spudcode-operator',contributors,callable:names,micro,template:catalog.map(t=>'spud-'+t.id)}

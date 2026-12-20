@@ -3,6 +3,9 @@ const investigation=require('./investigation');
 const {TestFirst,available}=require('./tdd');
 const {Workflow}=require('./workflow');
 const {Revisions,changes,version}=require('./revisions');
+const fork=require('./fork-recovery');
+const {EarlyStopDetector}=require('../governor/early_stop');
+const {mismatch,promiseOnly,Patterns}=require('./repair-hints');
 const {Recovery,BrowserRepair}=require('./recovery');
 const {Batch,ReadBatch}=require('./batch');
 const {Feedback,mention,invocationHint}=require('./feedback');
@@ -15,12 +18,15 @@ const {settings,advice,compact}=require('./guidance');
 const draft={schemas:[],brief:'Draft only. Reply in text. You cannot inspect files, edit or run commands.'};
 
 class Session {
-  constructor({tuning=settings(),adaptive=typeof process==='undefined'||process.env.SPUD_BATCH_MODE!=='all',temporary=false,strategy='guided',inspect=false,model,fallback,required,contract,record=false,tools=draft,sink=()=>{},budgetMs=766000,maxTurns=24,maxTools=48,readLimit=8}) {
+  constructor({routeHelp=true,forkHelp=true,assistance=3,tuning=settings(),adaptive=typeof process==='undefined'||process.env.SPUD_BATCH_MODE!=='all',temporary=false,strategy='guided',inspect=false,model,fallback,required,contract,record=false,tools=draft,sink=()=>{},budgetMs=766000,maxTurns=24,maxTools=48,readLimit=8}) {
     this.readLimit=Number.isSafeInteger(readLimit)&&readLimit>0?readLimit:8;
     if(temporary){
       this.tempId=require('node:crypto').randomUUID();
       this.temporary=new (require('./threads').Threads)();
     }
+    this.assistance=assistance;
+    this.forkHelp=forkHelp;
+    this.routeHelp=routeHelp;
     this.tuning=tuning;
     this.adaptive=adaptive;
     this.record=record||inspect;
@@ -142,6 +148,10 @@ class Session {
     if(this.threads||this.temporary)send('task',{text:prompt});
     const testFirst=this.strategy==='tdd'?new TestFirst(this):null;
     const study=this.strategy==='investigate'?new investigation.Investigation():null;
+    const level=!study&&this.tuning.hints?this.assistance:0;
+    const detector=this.forkHelp&&level?new EarlyStopDetector():null;
+    const patterns=level>=3?new Patterns():null;
+    let changed=false,promised=false;
     const repair=!study&&this.tools.browserJS&&this.tuning.hints?new BrowserRepair():null;
     const messages=[{role:'system',content:this.systemPrompt(this.options,testFirst?.hint,!!study)},
       ...this.history.slice(-6).map(m=>({...m,content:m.content.slice(-2048)})),{role:'user',content:prompt}];
@@ -150,12 +160,20 @@ class Session {
     const schemas=whole?[]:this.tools.schemas.filter(s=>study?investigation.permitted(s.function.name):
       !compact||!['list_files','patch'].includes(s.function.name));
     let fileFeedback='',fileRetries=0;
+    let retryWithLowEffort=false;
     const failedEdits=new Map();
     let sent=0,lastMessage,preview;
     const names=schemas.map(t=>t.function.name);
     const flow=!study&&this.contract&&this.tools.worker?new Workflow(this,this.contract):null;
     if(flow){flow.testFirst=testFirst;this.verification=null}
-    const end=(reason,text='')=>{
+    this.publicRoute=this.routeHelp&&!study&&!flow&&this.tools.evaluatePublic?
+      new (require('./public-route').PublicRoute)(this):null;
+    const runTool=(name,args)=>name==='run_tests'&&this.publicRoute?this.publicRoute.check(signal):this.tools.execute(name,args,signal);
+    const end=async(reason,text='')=>{
+      if(this.publicRoute&&!signal.aborted&&['turn_budget','tool_budget','stalled','truncated','failed_check','invalid_format'].includes(reason)){
+        try{await this.publicRoute.select(signal)}
+        catch(e){if(!signal.aborted)send('recommendation',{text:'Could not verify a previous revision. Kept the latest files.'})}
+      }
       flush();
       flow?.finish(reason);
       const verification=this.verification?.ok?(this.verification.gate==='smoke'?'Starter checks only · behavior unverified':'Public checks passed'):undefined;
@@ -194,7 +212,11 @@ class Session {
           ...preview.map(url=>({type:'image_url',image_url:{url}}))
         ]}]:messages;
         preview=undefined;
-        try{reply=await this.model.chat(input,schemas,signal,this.tuning.sampling)}
+        // Reuse the existing retry. Keep the user's preset and later turns intact.
+        const sampling=retryWithLowEffort?{...this.tuning.sampling,reasoning:{effort:'low'}}:this.tuning.sampling;
+        if(retryWithLowEffort)send('recommendation',{turn,text:'Reasoning consumed nearly the entire reply. Retrying with low reasoning effort.'});
+        retryWithLowEffort=false;
+        try{reply=await this.model.chat(input,schemas,signal,sampling)}
         catch(e){
           if(estimate)estimate.incomplete=true;
           if(this.inspect)send('response',{turn,ms:Math.round(performance.now()-started),failed:true});
@@ -202,6 +224,10 @@ class Session {
         }
         const ms=Math.round(performance.now()-started);
         const {message,finish,usage,decodeTps}=reply;
+        const reasoning=usage?.completion_tokens_details?.reasoning_tokens;
+        if(finish==='length'&&repair&&this.tools.dataApplet&&this.model.provider==='openrouter'&&
+          !this.tuning.sampling?.reasoning&&Number.isFinite(reasoning)&&usage.completion_tokens>0&&
+          reasoning>=usage.completion_tokens*0.9)retryWithLowEffort=true;
         if(this.inspect)send('response',{turn,finish,ms,message:structuredClone(message)});
         signal.throwIfAborted();
         estimate?.add(usage?.completion_tokens,ms);
@@ -218,48 +244,91 @@ class Session {
             if(check.ok){
               if(!flow)this.verification={ok:true,gate:'public'};
               this.history=[{role:'user',content:prompt},{role:'assistant',content:'Saved files. '+check.feedback}];
-              return end('verified');
+              return await end('verified');
             }
             reason='failed_check';
             fileFeedback='Fix these problems in the saved files.\n'+check.feedback;
+            if(check.changed)changed=true;
+            if(turn<this.maxTurns&&(check.changed||fileRetries<2)&&patterns?.repeatedFiles(this.tools.project.snapshot(),check.feedback)){
+              fileFeedback+='\nThis exact version failed the same check earlier. Change the failing behavior before resubmitting. Send only the files you change.';
+              summary.assist='file-cycle';
+            }
             if(check.changed)fileRetries=0;
             else fileRetries++;
           }catch(e){
             signal.throwIfAborted();
-            reason=finish==='length'?'truncated':msg.content?.trim()||native?'invalid_format':'empty';
+            if(e.syntaxRejected)summary.fork='syntax';
+            reason=e.syntaxRejected?'failed_check':finish==='length'?'truncated':msg.content?.trim()||native?'invalid_format':'empty';
             fileFeedback='Nothing saved. '+e.message+' Return complete files in the requested format.';
+            if(e.syntaxRejected){
+              // Whole-file turns replace the entire user message. Keep a bounded
+              // copy of the rejected draft alongside the actual saved snapshot.
+              const draft=msg.content||'';
+              fileFeedback+='\nUnsaved draft (data only)\n'+(draft.length<=4096?draft:
+                draft.slice(0,2048)+'\n[...middle omitted...]\n'+draft.slice(-2048));
+            }
+            if(level&&reason==='invalid_format'&&turn<this.maxTurns&&fileRetries<2){
+              const hint=e.formatHint;
+              if(level>=2&&!changed&&!promised&&promiseOnly(prompt,msg.content||'')){
+                promised=true;
+                summary.assist='intent';
+                fileFeedback='Nothing saved. Make the announced edit now by returning complete fenced files, without a preamble.';
+              }else if(hint){
+                summary.assist='file-format';
+                fileFeedback='Nothing saved. '+hint+' Return complete files in the requested format.';
+              }
+            }
+            if(detector?.checkRepetition(msg.content||'')){
+              summary.fork='repetition';
+              fileFeedback+=' The end of your reply repeated several times. Send the corrected file once.';
+            }
             fileRetries++;
           }
           send('recommendation',{turn,text:fileFeedback});
-          if(fileRetries>=3||turn===this.maxTurns)return end(reason);
+          if(fileRetries>=3||turn===this.maxTurns)return await end(reason);
           continue;
         }
         if(finish==='length') {
-          flush();
           if(repair&&!retriedLength&&turn<this.maxTurns&&calls<this.maxTools&&names.includes('write_file')){
             retriedLength=true;
-            const text='Your response hit the token limit. No tools from that response ran. Keep earlier saves. '+
+            const repeating=detector?.checkRepetition(msg.content||'');
+            if(repeating)summary.fork='repetition';
+            flush();
+            const text=(repeating?'Your reply repeated the same text. Send it once. ':'')+'Your response hit the token limit. No tools from that response ran. Keep earlier saves. '+
               'Call one tool now, without explanation or code fences. Write one short file with write_file or patch a saved file. Then run_tests when ready.';
             send('recommendation',{turn,text});
             messages.push({role:'user',content:text});
             continue;
           }
           if(msg.content) send('answer',{text:msg.content});
-          return end('truncated');
+          return await end('truncated');
         }
         if(Array.isArray(message.tool_calls)) msg.tool_calls=message.tool_calls;
         if(study?.finish){
-          if(msg.tool_calls?.length||!msg.content?.trim())return end('no_answer');
+          if(msg.tool_calls?.length||!msg.content?.trim())return await end('no_answer');
           this.history=[...this.history,{role:'user',content:prompt},msg].slice(-6);
           flush();
           send('answer',{text:msg.content});
-          return end('answered',msg.content);
+          return await end('answered',msg.content);
         }
         if(!msg.tool_calls?.length&&this.tuning.repair&&!study&&(this.required||flow)){
           const recovered=projectCalls(msg.content,schemas,{expected:!!this.required,engine:this.tools.submissionEngine});
           if(recovered){msg.tool_calls=recovered;msg.content=''}
         }
-        if(names.length&&!msg.tool_calls?.length)extractFromMessage(msg,schemas);
+        if(names.length&&!msg.tool_calls?.length){
+          const text=msg.content||'',recover=this.forkHelp&&this.tuning.repair;
+          const xml=/^\s*<tool_call>\s*<function=/.test(text);
+          if(recover&&xml){
+            const calls=fork.qwen(text,schemas);
+            if(calls){summary.fork='xml';msg.tool_calls=calls;msg.content=''}
+          }else{
+            extractFromMessage(msg,schemas);
+            if(recover&&!msg.tool_calls?.length&&names.includes('write_file')){
+              const calls=fork.writeEnvelope(text,this.tools.project?.names);
+              if(calls){summary.fork='quotes';msg.tool_calls=calls;msg.content=''}
+            }
+          }
+        }
         const mentioned=!msg.tool_calls?.length?mention(msg.content,names):undefined;
         if(mentioned)summary.mentioned=mentioned;
         if(!native)summary.extracted=msg.tool_calls?.length||0;
@@ -282,13 +351,24 @@ class Session {
           continue;
         }
         if(!msg.tool_calls?.length){
-          if(!msg.content?.trim())return end('empty');
+          if(!msg.content?.trim())return await end('empty');
           if(assertions.pending.size&&!redirected&&turn<this.maxTurns){
             redirected=true;
             summary.retry=true;
             const text=assertions.pending.size+' unresolved manual expectation(s) on this revision. Recheck the same predicates or explain the discrepancy.';
             send('warning',{turn,text});
             messages.push({role:'assistant',content:msg.content.slice(-600)},{role:'user',content:text});
+            continue;
+          }
+          if(level>=2&&!changed&&!redirected&&!promised&&!mentioned&&!repair?.pending&&!recovery.failed&&
+              !assertions.pending.size&&(!this.required||this.tools.project?.snapshot()[this.required])&&
+              turn<this.maxTurns&&calls<this.maxTools&&names.some(n=>['patch','write_file'].includes(n))&&promiseOnly(prompt,msg.content)){
+            promised=redirected=true;
+            summary.retry=true;
+            summary.assist='intent';
+            const text='No change has been saved for this request. Make the announced edit now or explain what prevents it.';
+            send('recommendation',{turn,text});
+            messages.push(msg,{role:'user',content:text});
             continue;
           }
           if(flow){
@@ -309,7 +389,7 @@ class Session {
             this.history=[...this.history,{role:'user',content:prompt},msg].slice(-6);
             flush();
             send('answer',{text:msg.content});
-            return end(record.ok?'answered':'failed_check',msg.content);
+            return await end(record.ok?'answered':'failed_check',msg.content);
           }
           if(study&&!study.checked){
             const bad=investigation.invalidCitations(msg.content,this.tools.project);
@@ -339,9 +419,10 @@ class Session {
           this.history=[...this.history,{role:'user',content:prompt},msg].slice(-6);
           flush();
           send('answer',{text:msg.content});
-          return end(missing?'missing':!study&&(recovery.failed||repair?.pending)?'failed_check':'answered',msg.content);
+          return await end(missing?'missing':!study&&(recovery.failed||repair?.pending)?'failed_check':'answered',msg.content);
         }
-        if(!names.length)return end('tools_disabled');
+        if(!names.length)return await end('tools_disabled');
+        const turnStart=messages.length;
         messages.push(msg);
         const batch=new Batch(this.adaptive);
         const reads=new ReadBatch(study?this.readLimit:Infinity);
@@ -351,7 +432,15 @@ class Session {
           const spec=schemas.find(s=>s.function.name===name);
           try{
             if(!spec)throw Error('Unavailable tool');
-            return {spec,...prepare(call.function.arguments,spec.function,this.tools,this.tuning.repair)};
+            const raw=call.function.arguments;
+            const repaired=this.forkHelp&&this.tuning.repair&&name==='write_file'&&fork.repairWrite(raw,this.tools.project?.names);
+            const prepared=prepare(repaired||raw,spec.function,this.tools,this.tuning.repair);
+            if(repaired){
+              summary.fork='quotes';
+              prepared.notes.push('recovered source quotes');
+              call.function.arguments=repaired;
+            }
+            return {spec,...prepared};
           }catch(e){
             return {spec,notes:[],result:{ok:false,issue:'arguments',validation:e.validation,text:e.message}};
           }
@@ -393,7 +482,7 @@ class Session {
           }
           if(calls>=this.maxTools){
             this.call=null;
-            await flow?.closeLoop(signal);return end('tool_budget');
+            await flow?.closeLoop(signal);return await end('tool_budget');
           }
           calls++;
           if(result){
@@ -415,10 +504,28 @@ class Session {
               }
             }
             if(!result){
-              summary.dispatched++;
-              result=await this.tools.execute(edit.name,edit.args,signal);
+              const syntax=this.forkHelp&&fork.preview(this.tools,edit.name,edit.args);
+              if(syntax){
+                summary.fork='syntax';
+                result={ok:false,issue:'syntax',text:syntax};
+                if(repair)repair.pending=true;
+              }else{
+                summary.dispatched++;
+                result=await runTool(edit.name,edit.args);
+                if(this.forkHelp&&name==='read_file'&&result.ok){
+                  const page=fork.pageRead(result.text,args.offset);
+                  result={...result,text:page.text};
+                  if(page.more){
+                    summary.fork='read-limit';
+                    const fn=spec.function,p=fn.parameters;
+                    if(!p.properties.offset)schemas[schemas.indexOf(spec)]={...spec,function:{...fn,parameters:{...p,
+                      properties:{...p.properties,offset:{type:'integer',description:'Continuation offset from a long read'}}}}};
+                  }
+                }
+              }
             }
             if(result.changed){
+              changed=true;
               summary.edits++;
               this.verification=null;
               if(before)send('change',{name,target,...this.delta(before),applied:edit.name,keepsExamples:flow?.keepsExamples(target)});
@@ -435,11 +542,21 @@ class Session {
           reads.store(key,id,result);
           signal.throwIfAborted();
           if(result.changed)failedEdits.delete(target);
-          if(!result.ok&&!result.blocked&&!['arguments','layout','absent'].includes(result.issue)&&this.tools.alternate&&['patch','apply_diff'].includes(name)){
+          let detail='';
+          if(level&&name==='patch'&&!result.ok&&!result.blocked&&typeof args.old_str==='string'&&
+              /^(Expected one exact match|old_str (not found|matches multiple))/.test(result.text)&&this.tools.project?.names.includes(target)){
+            const schema=schemas.find(s=>s.function.name==='read_file');
+            if(schema)detail=mismatch(this.tools.project.read(target),args.old_str,target,schema.function.parameters.properties);
+            reads.cache.clear();
+          }
+          if(!result.ok&&!result.blocked&&!['arguments','layout','absent'].includes(result.issue)&&result.issue!=='syntax'&&this.tools.alternate&&['patch','apply_diff'].includes(name)){
             if(!names.includes('apply_diff')){schemas.push(this.tools.alternate);names.push('apply_diff')}
             const count=(failedEdits.get(target)||0)+1;
             failedEdits.set(target,count);
-            const hint=require('./edits').recommendation(name,count);
+            const precise=count===1&&detail&&!detail.startsWith('No reliable');
+            const hint=precise?detail:require('./edits').recommendation(name,count);
+            if(precise)summary.assist='patch';
+            detail='';
             send('recommendation',{id,name,target,text:hint});
             result.text+='\n'+hint;
           }
@@ -461,7 +578,9 @@ class Session {
           if(checked){summary.gate=checked.gate;summary.passed=checked.ok}
           batch.observe(id,name,result,checked,recovery.failed);
           const state=recovery.observe(name||'unknown',args||{},result);
+          patterns?.observe(name,key,result);
           let recoveryHint=repair?.observe(name,result);
+          if(detail){summary.assist='patch';recoveryHint=detail}
           if(repair&&result.ok&&target==='app.js'&&['write_file','patch'].includes(name)){
             const source=this.tools.project.read(target);
             recoveryHint=repair.saved(source);
@@ -481,7 +600,7 @@ class Session {
           }
           let automaticCheck;
           if(!study&&result.changed&&this.tools.checkOnSave?.()){
-            try{automaticCheck=await this.tools.execute('run_tests',{},signal)}
+            try{automaticCheck=await runTool('run_tests',{})}
             catch(e){signal.throwIfAborted();automaticCheck={ok:false,text:e.message}}
             signal.throwIfAborted();
             result.text+='\nAutomatic public check: '+automaticCheck.text;
@@ -501,7 +620,8 @@ class Session {
           const interpreter=name==='submit'?this.tools.shell:name;
           const wrapper=this.tuning.hints&&this.tools.worker&&require('./command-advice').wrapperAdvice(interpreter,args.command,result);
           if(this.tuning.hints&&!study&&!verified){
-            const validation=feedback.arguments(name,result.validation,spec?.function,this.tools.project,names);
+            const validation=feedback.arguments(name,result.validation,spec?.function,this.tools.project,names,level>0);
+            if(level&&validation.includes('Replace placeholders')&&!recoveryHint)summary.assist='arguments';
             const progress=feedback.observe(name,args,{...result,diagnostic:checked?.diagnostic||diagnostic},this.tools,this.maxTurns-turn,turn);
             const hint=recoveryHint||this.tools.advice?.(name,args,result)||validation||wrapper||review||progress||(this.tools.worker&&(
               require('./command-advice').commandAdvice(interpreter,args.command,result)||
@@ -521,6 +641,10 @@ class Session {
             result={...result,text:result.text+'\n'+nudge};
           }
           const text=clean((notes.length?'Normalized '+notes.join(', ')+'. ':'')+result.text);
+          if(patterns){
+            const evidence=automaticCheck||checked||(name==='run_tests'?result:null);
+            if(evidence)patterns.failure=evidence.ok?'':clean(evidence.text).slice(0,190);
+          }
           if(state==='redirect')send('warning',{text:'Repeated result. Change approach.'});
           send('tool',{id,name,target,toolMs,routed:result.routed,gate:result.gate,issue:result.issue||(result.blocked?'blocked':undefined),
             assertionId,assertion:result.assertion,stability:result.stability,sample:result.sample,validation:result.validation?.reason,execution:result.execution,
@@ -530,23 +654,33 @@ class Session {
           this.call=null;
           if(verified){
             this.verification={ok:true,gate:'public'};
-            return end('verified');
+            return await end('verified');
           }
-          messages.push({role:'tool',tool_call_id:call?.id,content:(result.ok?'':'Error: ')+text+
+          let visible=text;
+          if(patterns&&name==='read_file'&&key&&result.ok&&!args.raw&&args.start==null&&args.end==null&&
+              text.length>500&&!text.includes('Continue with start=')&&!text.includes('Continue with the same read_file')&&args.offset==null&&spec?.function.parameters.properties.start){
+            const previous=patterns.reads.get(key);
+            if(previous&&previous.content===text&&messages.includes(previous)){
+              visible='Unchanged since the earlier read of '+target+'. Use start and end to inspect a specific range.';
+              summary.assist='repeat-read';
+            }
+          }
+          messages.push({role:'tool',tool_call_id:call?.id,content:(result.ok?'':'Error: ')+visible+
             (state==='redirect'?'\nRepeated result. Change approach.':'')});
+          if(patterns&&name==='read_file'&&visible===text&&result.ok)patterns.reads.set(key,messages.at(-1));
           if(state==='stalled'&&study){study.finish='Repeated evidence';continue}
           if(state==='stalled'){
             const handoff=recovery.handoff(prompt,this.tools.project?.names||[]);
             this.pending=handoff;
-            if(!this.fallback||switched){await flow?.closeLoop(signal);return end('stalled')}
+            if(!this.fallback||switched){await flow?.closeLoop(signal);return await end('stalled')}
             try{
               const id=await this.fallback.connect(signal);
-              if(id===this.model.id&&this.model.endpoint===this.fallback.endpoint)return end('same_model');
+              if(id===this.model.id&&this.model.endpoint===this.fallback.endpoint)return await end('same_model');
               send('model',{id});
             }catch(e){
               if(signal.aborted)throw e;
               send('warning',{text:'Load the fallback locally, then /resume. '+e.message});
-              return end('awaiting_local_model');
+              return await end('awaiting_local_model');
             }
             if(flow){flow.move('handoff','Continuing on fallback');flow.move('work')}
             this.model=this.fallback;
@@ -555,20 +689,32 @@ class Session {
             messages.splice(1,messages.length-1,{role:'user',content:handoff});
             monitor.reset();
             recovery=new Recovery();
+            patterns?.reset();
             continue turns;
           }
         }
+        if(this.forkHelp&&level&&turn<this.maxTurns&&fork.cleanRetry(messages,turnStart,summary)){
+          summary.fork='clean-retry';
+          send('recommendation',{turn,text:messages.at(-1).content});
+          sent=0;
+        }
+        const cycle=turn<this.maxTurns&&patterns?.cycle();
+        if(cycle){
+          summary.assist='probe-cycle';
+          send('recommendation',{turn,text:cycle});
+          messages.push({role:'user',content:cycle});
+        }
       }
       await flow?.closeLoop(signal);
-      return end('turn_budget');
+      return await end('turn_budget');
     }catch(e){
       if(this.call){
         send('tool',{...this.activeTool,ok:false,issue:'interrupted',text:signal.aborted?'Interrupted · '+(timeout.aborted?'deadline':'cancelled'):e.message});
         this.call=null;
       }
-      if(signal.aborted)return end(timeout.aborted?'deadline':'cancelled');
+      if(signal.aborted)return await end(timeout.aborted?'deadline':'cancelled');
       send('error',{text:e.message});
-      return end('error');
+      return await end('error');
     }finally{
       // Keep just the last task's output for each conversation. Shared project
       // edits, undo and other conversations must never rewrite this snapshot.

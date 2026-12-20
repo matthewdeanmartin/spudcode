@@ -7,5 +7,8 @@ RUN ln -s /usr/bin/python3 /usr/local/bin/python
 ENV npm_config_fetch_retries=0 PIP_NO_INDEX=1
 ENV HOME=/tmp/home PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
 COPY runner.cjs inspect_source.py public_checks.py conftest.py ./
+ADD --checksum=sha256:08033320e979df3b20dba567c62f69c45e01df708b0f9c83912d7abd3e0801cd https://files.pythonhosted.org/packages/c3/56/edf942f7fdac5888094d9ffa303f12096f1a93eb46570bcf5f14c0c70880/ruff-0.11.12-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl /tmp/ruff.whl
+RUN python3 -m zipfile -e /tmp/ruff.whl /tmp/ruff && install -m 755 /tmp/ruff/*.data/scripts/ruff /usr/local/bin/ruff && rm -rf /tmp/ruff /tmp/ruff.whl
+RUN apt-get update && apt-get install -y --no-install-recommends shellcheck=0.9.0-1 rubocop=1.39.0+dfsg-1 && rm -rf /var/lib/apt/lists/* && echo '{}' > /opt/managed/rubocop.yml
 USER 1000:1000
 ENTRYPOINT ["timeout","-k","1s","48s","node","runner.cjs"]

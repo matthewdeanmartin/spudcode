@@ -99,6 +99,12 @@ const infoTip=(label,text)=>h('span',{
 const panel=(title,children)=>h('main',{id:'main',tabindex:-1,class:'wrap panel'},[h('h1',{class:['Projects','Session viewer','Background jobs','Project files'].includes(title)?'visuallyHidden':''},title),...children]);
 const credits=[
  ['SmallCode · Doorman11991','SpudCode is a fork of SmallCode (MIT), imported at 51d0cf2. The agent still uses its tool-call extraction, exact text edits, quality monitor, progress tracking and short skill guides. The reference CLI, session helpers, benchmark history and tests remain for comparison. SpudCode adds its own project model, Docker workflow and Vue workspace.'],
+ ['Itsy · jukefr','Itsy inspired clearer feedback when a patch misses, a follow-up when the model promises an edit and stops, and ways to cut down on repeated reads and checks.','https://github.com/jukefr/itsy'],
+ ['SmallCode · ghtkuhn','Inspired checking JavaScript syntax before replacing a working file and recognizing Qwen’s XML-style tool calls.','https://github.com/ghtkuhn/smallcode'],
+ ['SmallCode · mebassett','Inspired giving the model a short correction when every tool call is invalid. The full exchange stays in the recording.','https://github.com/mebassett/smallcode'],
+ ['SmallCode · fredespi','Inspired paging through very long lines and keeping enough text to catch longer repetitions.','https://github.com/fredespi/smallcode'],
+ ['SmallCode · rancidone','Inspired recovering file writes when the model forgets to escape quotation marks in the source code.','https://github.com/rancidone/smallcode'],
+ ['Data Applet libraries','Papa Parse and SheetJS handle spreadsheets. Chart.js draws charts. simple-statistics, ml-regression-multivariate-linear and sql.js provide statistics, modeling and SQLite queries. The local bundle includes license notices.'],
  ['Vue · Evan You and contributors','The offline Vue 3 runtime renders this application. MIT license.'],
  ['Material Icons','Google Material Design icons used in alerts and accordions. Apache License 2.0.'],
  ['U.S. Web Design System','USWDS provides the form styles, buttons and typography. The project is independent and has no agency affiliation.'],
@@ -106,8 +112,8 @@ const credits=[
  ['Merriweather · Sorkin Type Co','Bold heading font distributed under the SIL Open Font License 1.1.']
 ];
 pages.credits=()=>panel('Credits',[
-  h('p','SpudCode is developed by Matthew Martin. Thank you to the authors whose work ships with it.'),
-  ...[...credits,...(demoSite?[]:[['smol-toml · Squirrel Chat and contributors','The installed app reads managed profiles with this BSD-3-Clause runtime library.']])].map(([name,text])=>h('section',{class:'credit'},[h('h2',name),h('p',text)])),
+  h('p','SpudCode is developed by Matthew Martin. Thank you to the authors whose work shaped it.'),
+  ...[...credits,...(demoSite?[]:[['smol-toml · Squirrel Chat and contributors','The installed app reads managed profiles with this BSD-3-Clause runtime library.']])].map(([name,text,url])=>h('section',{class:'credit'},[h('h2',url?h('a',{href:url},name):name),h('p',text)])),
   link('licenses','Read the license notices')]);
 const terms={'Material Icons':'Apache License 2.0',SpudCode:'MIT',SmallCode:'MIT',Vue:'MIT',USWDS:'Public domain / CC0-1.0 · see exceptions',
   'SIL Open Font License':'OFL-1.1 · Source Sans Pro and Merriweather','smol-toml':'BSD-3-Clause'};

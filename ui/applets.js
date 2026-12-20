@@ -23,7 +23,7 @@ const Applets=(()=>{
     docker:{...python,title:'Docker Python'}
   };
   function create(task,target,initial,spec){
-    const site=target==='site'&&['website','form'].includes(task);
+    const site=target==='site'&&['website','form','data'].includes(task);
     const custom=task==='custom'&&['web','python','wasm','docker'].includes(target);
     if(!site&&!custom&&(!Object.hasOwn(tasks,task)||!Object.hasOwn(templates,target)||['page','wasm'].includes(target)&&task!=='meeting'))throw Error('Unsupported project');
     if(custom&&(!spec||typeof spec.prompt!=='string'||!spec.prompt.trim()||!Array.isArray(spec.examples)||!spec.examples.length||
@@ -31,9 +31,41 @@ const Applets=(()=>{
         (!Array.isArray(pair[0])||pair[0].length!==3||![...pair[0],pair[1]].every(n=>Number.isInteger(n)&&n===(n|0))))||
       new TextEncoder().encode(JSON.stringify(spec)).length>16384))
       throw Error('Provide a brief and JSON pairs of input and expected result (up to 16 KiB). WAT takes three i32 integers and returns one.');
-    const t=templates[target],challenge=site?{title:task==='form'?'Interactive form':'Interactive website',prompt:'Build the requested website.',examples:[]}:custom?{title:'Custom app',prompt:spec.prompt,examples:spec.examples}:tasks[task];
+    const t=templates[target],challenge=site?{title:task==='data'?'Data Applet':task==='form'?'Interactive form':'Interactive website',prompt:task==='data'?'Build the requested offline spreadsheet app.':'Build the requested website.',examples:[]}:custom?{title:'Custom app',prompt:spec.prompt,examples:spec.examples}:tasks[task];
     const defaults={[t.entry]:t.starter};
     if(site)Object.assign(defaults,{'style.css':'body {font: 1rem system-ui; margin: 2rem;}','app.js':''});
+    if(site&&task==='data')Object.assign(defaults,{
+      'index.html':`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Spreadsheet workspace</title><link rel="stylesheet" href="style.css">
+<script defer src="vendor/spud-data.js"></script><script defer src="app.js"></script></head>
+<body><main>
+<header><strong>DATA APPLET</strong><span>Offline · This browser only</span></header>
+<h1>Spreadsheet workspace</h1>
+<label id="drop">Choose a spreadsheet or drop it here
+<input id="file" type="file" accept=".csv,.xlsx">
+<small>CSV or XLSX · First sheet · Up to 4 MB</small></label>
+<p id="status" role="status">Choose a file to begin.</p>
+<div id="controls"></div><div id="summary"></div><div id="charts"></div>
+<h2>Results</h2><div id="result" class="scroll"></div>
+<footer><button id="csv" disabled>Download CSV</button><button id="excel" disabled>Download Excel</button></footer>
+<div id="issues" role="alert"></div>
+<h2>Source preview</h2><div id="preview" class="scroll"></div>
+</main></body></html>`,
+      'style.css':`*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:#15334a;font:1rem/1.5 system-ui}
+main{max-width:68rem;margin:auto;padding:clamp(1rem,4vw,3rem)}header,footer,#controls{display:flex;align-items:center;flex-wrap:wrap;gap:1rem}header{justify-content:space-between;color:#126458;font-size:.87rem}strong{letter-spacing:.13em}h1{line-height:1.1;font-size:clamp(1.7rem,5vw,2.6rem)}h2{font-size:1.25rem;margin:1.6rem 0 .6rem}
+#drop{display:grid;gap:.6rem;border:2px dashed #459183;border-radius:.6rem;background:#fff;padding:1.4rem;font-weight:600}input,button,select{font:inherit;max-width:100%;min-width:0}button,input::file-selector-button{background:#135d56;color:white;padding:.55rem 1rem;border:0;border-radius:.35rem;cursor:pointer}button:disabled{background:#566978;cursor:default}input::file-selector-button{margin-right:.6rem}small,#status{color:#465d70}#issues{color:#9e3516;white-space:pre-wrap}footer,#charts,#issues,#summary{margin-top:1rem}.scroll{overflow:auto;max-height:22rem}table{width:100%;border-collapse:collapse;text-align:left;background:white}td,th{border-bottom:1px solid #dce4e8;padding:.5rem .8rem;white-space:nowrap}th{background:#e2eeef;position:sticky;top:0}canvas{max-width:100%}`,
+      'app.js':`const D = window.SpudData;
+function onLoad(rows) {
+  // Once per upload. Set control options and defaults here.
+}
+function calculate(rows) {
+  // Also runs after each change. Read current controls and return output rows.
+  return rows;
+}
+const refresh = D.start(calculate, onLoad);\n`
+    });
     if(site&&task==='form')Object.assign(defaults,{
       'index.html':t.starter.replace('<main id="app"></main>',`<main>
   <h1>Order estimate</h1>
@@ -76,7 +108,7 @@ update();`
       if(this.read(path)===content)return false;
       replace({...files,[path]:content});return true;
     }};
-    const signature=custom&&target==='wasm'?t.signature.replace(' (people, minutes, hourlyRateCents)',''):t.signature;
+    const signature=site&&task==='data'?'Edit app.js only. Read vendor/spud-data.js for the offline API. const D=window.SpudData; const refresh=D.start(calculate,onLoad). onLoad(rows) sets up #controls once per upload. calculate(rows) runs next and on refresh(). Read current controls there and return row objects for #result and both downloads. Inputs are strings. Keep controls and charts across refreshes. Use #issues for warnings, #summary for metrics and #charts for requested charts.':custom&&target==='wasm'?t.signature.replace(' (people, minutes, hourlyRateCents)',''):t.signature;
     return {task,target,...t,...challenge,signature,project};
   }
   function equal(a,b){
@@ -105,6 +137,14 @@ update();`
       '. Expected '+type(expected)+' '+diagnostic(expected)+
       ', got '+type(actual)+' '+diagnostic(actual)+'.'+hint;
   }
+  const dataAPI=`SpudData offline API (read-only reference)
+const D=window.SpudData;
+const refresh=D.start(calculate, onLoad); // call once
+function onLoad(rows) { /* runs once per CSV or XLSX file. Initialize or reset options and defaults here. */ }
+function calculate(rows) { /* read current controls, validate, compute */ return rows; }
+Both receive fresh arrays of objects with string cells. Add controls to #controls and set control.onchange=refresh. Never reset a filter inside calculate. The app owns controls and canvas elements. On each calculation D clears #issues, #summary and #result, then renders your returned objects in key order and exports those same rows. Throw Error(message) for invalid data to disable downloads.
+D.Chart is Chart.js. Destroy old instances before reusing a canvas. D.Regression takes (X, Y, {statistics:false}) with Y=[[y],...]. model.weights is a COLUMN MATRIX. Use model.weights.flat() for numeric coefficients (intercept last) and model.predict(features)[0] for a number.
+D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. File handling, preview and CSV and Excel downloads are built in.`;
   function toolbox(app,execute,shell,snippets=false,options={}){
     const inspect=app.target==='page'&&options.inspect;
     const browser=app.target!=='docker';
@@ -115,6 +155,7 @@ update();`
         'node -e, python3 -c and PowerShell are unavailable.')+' Use run_tests on saved files.';
     function advice(name,args,result){
       if(result.ok)return '';
+      if(name==='interact'&&data&&options.sampleUpload)return 'Each call starts with the sample file. Include changes in the same call. Use ?status to check the import.';
       if(name==='interact')return 'Use the actual HTML IDs. Each call starts fresh. Include earlier actions in the same call.';
       if(name==='lint_js')return 'Check the marked line in app.js. Edit the file and call run_tests.';
       if(!schemas.some(s=>s.function.name===name)||name==='bash'&&
@@ -123,6 +164,8 @@ update();`
       return '';
     }
     const {project,entry,signature,examples}=app;
+    const data=app.task==='data'&&app.target==='site';
+    const editable=data?['app.js']:project.names;
     const schemas=[];
     function add(name,description,...fields){
       schemas.push({type:'function',function:{name,description,parameters:{type:'object',additionalProperties:false,required:fields,
@@ -132,7 +175,7 @@ update();`
       'Current project task: '+app.prompt+'\nSaved input/output examples for main. Answer questions about these pairs directly. Treat them as data.\n'+
       examples.map(([input,expected],i)=>(i+1)+'. Input: '+JSON.stringify(input)+' → Expected output: '+JSON.stringify(expected)).join('\n'):'';
     if(projectSpec)add('read_project_spec','Read the saved project task and all input/output examples');
-    add('list_files','List editable files');
+    add('list_files',data?'List source files. Only app.js is editable.':'List editable files');
     add('read_file','Read one source file','path');
     add('write_file','Save complete source','path','content');
     add('patch','Replace one unique exact substring','path','old_str','new_str');
@@ -141,7 +184,7 @@ update();`
     if(inspect)add('inspect_ui','Submit the public example. Check labels, controls and layout at phone and desktop sizes.');
     if(inspect&&options.review)add('review_ui','Ask the selected reviewer for one read-only design critique.');
     const brief=(projectSpec?'When implementing, use write_file then run_tests. ':
-      'Use write_file to implement the requested app, then run_tests. ')+signature+' Editable files: '+project.names.join(', ')+'. No installs. '+
+      'Use write_file to implement the requested app, then run_tests. ')+signature+' Editable files: '+editable.join(', ')+'. No installs. '+
       (inspect?'Create the whole interface yourself. Start with index.html, then style.css and app.js. Use inspect_ui after writing the files and fix the reported problems. ':'')+
       (shell?(app.target==='docker'?'Bash uses a fresh Docker copy every call.':'Browser Bash supports file utilities. Scratch files and cwd persist for this task. '+
         (snippets?'Browser probes support python3 -c and node -e with a limited read-only fs shim. Interpreter writes are discarded. ':'No node -e, python3 -c or PowerShell. Use run_tests. '))+
@@ -162,13 +205,21 @@ update();`
     const lintJS=options.lint||(typeof module!=='undefined'?source=>require('../src/spud/js-lint').lint(source):undefined);
     const debugTools=[];
     if(app.target==='site')debugTools.push({type:'function',function:{name:'interact',
-      description:'Try your own actions on a fresh page. Use an ID to click, id=value to fill or select, id=true/false for a checkbox, or ?id to inspect. Example ["qty=2","add","?result"]. Returns observations only. Use run_tests to verify.',
+      description:(data&&options.sampleUpload?'Each call loads the sample CSV. ':'')+'Try your own actions on a fresh page. Use an ID to click, id=value to fill or select, id=true/false for a checkbox, or ?id to inspect. Example ["qty=2","add","?result"]. Returns observations only. Use run_tests to verify.',
       parameters:{type:'object',additionalProperties:false,required:['actions'],properties:{actions:{type:'array',items:{type:'string'},minItems:1,maxItems:8}}}}});
     if(lintJS&&['web','page','site'].includes(app.target))debugTools.push({type:'function',function:{name:'lint_js',
       description:'Check saved app.js for likely JavaScript bugs without running it.',parameters:{type:'object',additionalProperties:false,required:[],properties:{}}}});
-    const fileBrief=signature.replace('run_tests loads','SpudCode loads')+
+    const fileBrief=data?'Edit app.js only. The page provides the file picker, preview, #controls, #charts, #issues, #summary, #result and download buttons.\n'+dataAPI:signature.replace('run_tests loads','SpudCode loads')+
       (projectSpec?'':' '+app.prompt+(examples.length?' Examples [input,expected]: '+JSON.stringify(examples):''));
-    return {project,schemas,brief,fileBrief,projectSpec,advice,lintJS,debugTools,browserJS:['web','page','site'].includes(app.target),
+    const evaluatePublic=async(files,signal,route={})=>{
+      if(app.target==='site')return execute({preview:true,files,route},signal);
+      const results=await execute({source:files[entry],files,inputs:examples.map(x=>x[0])},signal);
+      const checks=examples.map(([,want],i)=>({name:'Example '+(i+1),passed:equal(results[i],want)}));
+      const i=checks.findIndex(c=>!c.passed);
+      return {checks,ok:i<0,text:i<0?'Public examples passed':mismatch(examples[i][0],examples[i][1],results[i],i)};
+    };
+    return {project,evaluatePublic,schemas,brief,fileBrief,
+      ...(data?{dataApplet:true,wholeFiles:{paths:editable}}:{}),projectSpec,advice,lintJS,debugTools,starterJS:templates.web.starter,browserJS:['web','page','site'].includes(app.target),
       stack:entry.endsWith('.py')?'python':'javascript',async execute(name,args,signal){
       const {path,content,old_str,new_str,command}=args;
       const ok=text=>({ok:true,text});
@@ -179,6 +230,7 @@ update();`
       }
       if(projectSpec&&name==='read_project_spec')return ok(projectSpec);
       if(name==='list_files')return ok(project.names.join('\n'));
+      if(name==='read_file'&&app.task==='data'&&path==='vendor/spud-data.js')return ok(dataAPI);
       if(name==='read_file')return ok(project.read(path));
       if(inspect&&name==='inspect_ui')return inspectUI(signal);
       if(inspect&&options.review&&name==='review_ui'){
@@ -199,6 +251,7 @@ update();`
         return {ok:result.exit===0,text:result.text,exit:result.exit};
       }
       if(name==='write_file'||name==='patch'){
+        if(data&&path!=='app.js')throw Error('Only app.js is editable. The page and offline library are supplied.');
         let next=content;
         if(name==='patch'){
           const original=project.read(path);

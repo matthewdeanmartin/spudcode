@@ -11,6 +11,7 @@ const applets=[
   ['python','Python applet','Python','Run a Python function with Pyodide. Accept JSON input and return a JSON value.','Input and expected result pairs'],
   ['wasm','WebAssembly function','WebAssembly','Write WAT that receives three 32-bit integers and returns one integer.','Integer examples'],
   ['site','Interactive form','HTML, CSS, JavaScript','Start with labeled inputs and a live result. Change fields, calculations and styling.','Page load and script errors','form'],
+  ['site','Data Applet','HTML, CSS, JavaScript','Import Excel or CSV, transform rows, build charts and download reports offline.','Page startup and spreadsheet library','data'],
   ['docker','Python function','Python','Build a Python function with JSON input and output in a disposable Linux container.','Input and expected result pairs']
 ];
 const descriptions={
@@ -24,7 +25,7 @@ const descriptions={
   sqlite:'Write SQL queries and compare report rows with expected results.'
 };
 function templateId({target,task}){
-  return target==='site'&&task==='form'?'applet-form':'applet-'+target;
+  return target==='site'&&task==='data'?'applet-data':target==='site'&&task==='form'?'applet-form':'applet-'+target;
 }
 function list(mode){
   const docker=mode==='sandbox';
@@ -36,13 +37,14 @@ function list(mode){
     const app=Applets.create(task||'custom',target,undefined,spec);
     return {id:templateId({target,task}),title,language,description,checks,env,target,task,spec,
       guide:({
+        data:'Start with file upload, a preview table and CSV and Excel downloads. Describe the columns and calculations. Your files stay in the browser.',
         form:'Adapt a working quantity and price example into a quote, order form or calculator. Edit the HTML fields and JavaScript together.',
         site:'Create interactive pages, dashboards or games. Write your own interface and event handlers. Preview the website at multiple screen widths.',
         web:'Give the app JSON input and display a computed result. Choose Interactive website for direct access to page elements.',
         python:'Use Python for calculations or to transform data. The first run loads Pyodide. Standard library modules are available.',
         wasm:'Try low-level numeric functions. The browser compiles WebAssembly text locally and runs your examples.',
         docker:'Test Python calculations in a clean Linux container. Choose Python applet to run a similar task without Docker.'
-      })[task==='form'?'form':target],files:app.project.snapshot(),export:['web','site'].includes(target)?'Standalone HTML or source ZIP':'Source ZIP',
+      })[['data','form'].includes(task)?task:target],files:app.project.snapshot(),export:['web','site'].includes(target)?'Standalone HTML or source ZIP':'Source ZIP',
       bash:extras.bash,tools:(target==='site'?'File editing, startup checks':'File editing, example checks')+(extras.bash?', optional Bash':'')};
   });
   for(const t of catalog.catalog)items.push({...t,title:t.id==='browser'?'Website with ES modules':t.title,language:({javascript:'JavaScript',python:'Python',ruby:'Ruby',powershell:'PowerShell',sqlite:'SQL',bash:'Bash'})[t.stack]||t.stack,

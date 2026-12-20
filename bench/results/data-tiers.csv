@@ -1,0 +1,29 @@
+model,task,score,previous,mode,providers,seconds,requests,stop,edited,low_retries,probes,usd,failed_checks
+qwen/qwen4-35b-a3b,expense-cleaner,9,9,tools,Venice,6.9,2,verified,true,0,0,0.0001614492,
+qwen/qwen4-35b-a3b,spending-pivot,9,9,tools,Venice,14,2,verified,true,0,0,0.0003772593,
+qwen/qwen4-35b-a3b,sales-regression,9,9,tools,Venice,12.2,4,verified,true,0,0,0.0003153447,
+qwen/qwen4-35b-a3b,sales-dashboard,9,9,tools,Venice,48.5,5,verified,true,0,0,0.0006573798,
+mistralai/mistral-5-nano,expense-cleaner,9,2,tools,Mistral,30,4,verified,true,1,0,0.0014319409,
+mistralai/mistral-5-nano,spending-pivot,2,2,tools,Mistral,29,4,truncated,false,1,0,0.0015194668,Controls and columns|Example report|Different Excel workbook|Edge cases|Invalid data|Interactive update|Downloaded files
+mistralai/mistral-5-nano,sales-regression,9,2,tools,Mistral,44.6,6,verified,true,1,0,0.0022252577,
+mistralai/mistral-5-nano,sales-dashboard,9,2,tools,Mistral,71.6,7,verified,true,1,0,0.0032012962,
+mistralai/ministral-14b-2512,expense-cleaner,9,6,tools,Mistral,129.5,15,verified,true,0,3,0.0055547316,
+mistralai/ministral-14b-2512,spending-pivot,8,3,tools,Mistral,121.9,13,verified,true,0,4,0.0041721768,Edge cases
+mistralai/ministral-14b-2512,sales-regression,3,,tools,Mistral,240.8,18,turn_budget,true,0,7,0.0074152584,Controls and columns|Example report|Different Excel workbook|Edge cases|Interactive update|Downloaded files
+mistralai/ministral-14b-2512,sales-dashboard,8,,tools,Mistral,71.9,3,verified,true,0,0,0.0022954140,Edge cases
+mistralai/ministral-8b-2512,expense-cleaner,3,2,whole-files,Mistral,171.2,18,failed_check,true,0,0,0.0030275586,Controls and columns|Example report|Different Excel workbook|Edge cases|Interactive update|Downloaded files
+mistralai/ministral-8b-2512,spending-pivot,9,,whole-files,Mistral,63,6,verified,true,0,0,0.0015886827,
+mistralai/ministral-8b-2512,sales-regression,3,,whole-files,Mistral,186,18,failed_check,true,0,0,0.0044834526,Controls and columns|Example report|Different Excel workbook|Edge cases|Interactive update|Downloaded files
+mistralai/ministral-8b-2512,sales-dashboard,3,,whole-files,Mistral,245,18,failed_check,true,0,0,0.0056310606,Controls and columns|Example report|Different Excel workbook|Edge cases|Interactive update|Downloaded files
+liquid/lfm-3-1.7b,expense-cleaner,2,,tools,Liquid,23.6,4,truncated,false,1,0,0.0018287676,Controls and columns|Example report|Different Excel workbook|Edge cases|Invalid data|Interactive update|Downloaded files
+liquid/lfm-3-1.7b,spending-pivot,2,,tools,Liquid,26.4,6,truncated,false,1,0,0.0022592592,Controls and columns|Example report|Different Excel workbook|Edge cases|Invalid data|Interactive update|Downloaded files
+liquid/lfm-3-1.7b,sales-regression,2,,tools,Liquid,30.6,6,truncated,false,1,0,0.0024802272,Controls and columns|Example report|Different Excel workbook|Edge cases|Invalid data|Interactive update|Downloaded files
+liquid/lfm-3-1.7b,sales-dashboard,2,,tools,Liquid,44.6,7,truncated,false,1,0,0.0035612280,Controls and columns|Example report|Different Excel workbook|Edge cases|Invalid data|Interactive update|Downloaded files
+mistralai/ministral-3b-2512,expense-cleaner,3,1,whole-files,Mistral,106.6,18,invalid_format,true,0,0,0.0027185400,Controls and columns|Example report|Different Excel workbook|Edge cases|Interactive update|Downloaded files
+mistralai/ministral-3b-2512,spending-pivot,3,4,whole-files,Mistral,84.1,18,failed_check,true,0,0,0.0020764854,Controls and columns|Example report|Different Excel workbook|Edge cases|Interactive update|Downloaded files
+mistralai/ministral-3b-2512,sales-regression,3,2,whole-files,Mistral,23.6,5,failed_check,true,0,0,0.0008504100,Controls and columns|Example report|Different Excel workbook|Edge cases|Interactive update|Downloaded files
+mistralai/ministral-3b-2512,sales-dashboard,1,0,whole-files,Mistral,148.4,18,failed_check,true,0,0,0.0048225672,Offline startup|Controls and columns|Example report|Different Excel workbook|Edge cases|Invalid data|Interactive update|Downloaded files
+qwen/qwen3-14b,expense-cleaner,3,2,whole-files,DeepInfra,287.4,10,failed_check,true,1,0,0.0046990152,Example report|Different Excel workbook|Edge cases|Invalid data|Interactive update|Downloaded files
+qwen/qwen3-14b,spending-pivot,2,3,whole-files,DeepInfra,140.6,7,truncated,false,2,0,0.0031919184,Controls and columns|Example report|Different Excel workbook|Edge cases|Invalid data|Interactive update|Downloaded files
+qwen/qwen3-14b,sales-regression,9,2,whole-files,DeepInfra,178.9,2,verified,true,1,0,0.0019112544,
+qwen/qwen3-14b,sales-dashboard,3,3,whole-files,DeepInfra,300,12,deadline,true,1,0,0.0048419316,Controls and columns|Example report|Different Excel workbook|Edge cases|Interactive update|Downloaded files

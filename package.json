@@ -44,6 +44,7 @@
     "web:docker": "npm run web -- --mode sandbox",
     "bench:applets": "node bench/applets.js",
     "bench:office": "node bench/office/web/run.js",
+    "test:data": "node test/data-browser.cjs",
     "test:office": "node test/office-browser.cjs",
     "test:continuation": "node test/continuation-browser.cjs",
     "test:applets": "node test/applet-browser.cjs",
@@ -65,13 +66,19 @@
     "media": "npm run record:cli && npm run demos:record && npm run demos:guide"
   },
   "dependencies": {
+    "@e965/xlsx": "0.20.3",
     "acorn": "8.19.2",
+    "chart.js": "4.6.3",
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "fflate": "0.8.2",
     "globals": "17.15.0",
+    "ml-regression-multivariate-linear": "2.0.4",
+    "papaparse": "5.7.2",
     "parse5": "7.3.0",
-    "smol-toml": "1.9.1"
+    "simple-statistics": "8.0.0",
+    "smol-toml": "1.9.1",
+    "sql.js": "1.17.0"
   },
   "bin": {
     "spud": "bin/spud.js"

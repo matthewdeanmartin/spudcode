@@ -41,19 +41,21 @@ Our website benchmark asked each model to build the same ten small HTML, CSS and
 
 Both use the default settings. Nano cost slightly less per passing app, including the failed attempt. A frontier model can still be cheaper per completed task if it avoids enough retries. Prices and speed vary by provider.
 
-### Local models
+For spreadsheet work, start with **Qwen4 35B-A3B**. We asked seven hosted models to build four offline apps that clean expenses, summarize spending, fit a regression and chart sales. Qwen4 passed all 36 checks for about $0.0015 total. Mistral 5 Nano passed 29, up from 8 in the previous run. Each model had one attempt per task and a 4,096-token limit per reply.
 
-For CPU inference, count **free RAM** after your usual apps are open. For GPU inference, count **free VRAM**. These are starting estimates for 4-bit GGUF models with short contexts. Hosted benchmark scores help shortlist models, but local speed and accuracy depend on the hardware and model file.
+### Try a model before downloading
 
-| Free memory | Model | What to expect |
+Count **free RAM** after opening your usual apps, or **free VRAM** for a GPU. The memory estimates assume a 4-bit download and a short context. You can try any hosted model on any machine. The middle column gives a benchmark candidate in each size class. Hosted scores come from the ten websites above. Local speed and accuracy depend on the model file, settings and hardware.
+
+| Free memory | Try on OpenRouter | Download in SpudCode |
 |---|---|---|
-| 2–3 GB | Qwen2.5-Coder 1.5B Instruct | Best for tiny edits. It can struggle to call tools. |
-| 4–7 GB | Ministral 3 3B Instruct | Our CPU laptop pick. Try having it return complete files in its reply instead of calling editing tools. |
-| 6–8 GB VRAM | Qwen2.5-Coder 7B Instruct or Ministral 3 8B Instruct | Qwen used about 5 GiB in a memory test. At 8 GB, Ministral is our website pick with 81/90 on the hosted benchmark. |
-| 12–16 GB | Qwen3 14B or Ministral 3 14B Instruct | In a separate hosted test of two websites, Qwen passed 18/18 checks and Ministral passed 17/18. |
-| 40+ GB | Qwen4 35B-A3B | Only 3B parameters are active per token, but the recommended 4-bit download totals about 33 GB. |
+| 2–3 GB | [Liquid LFM3 1.7B](https://openrouter.ai/liquid/lfm-3-1.7b) · 53/90 | Qwen2.5-Coder 1.5B Instruct for tiny edits. This is a different model. It can struggle with tool calls. |
+| 4–7 GB | [Ministral 3 3B](https://openrouter.ai/mistralai/ministral-3b-2512) · 64/90 | Ministral 3 3B Instruct, our CPU laptop pick. Try having it return complete files in its reply instead of calling editing tools. |
+| 6–8 GB VRAM | [Ministral 3 8B](https://openrouter.ai/mistralai/ministral-8b-2512) · 81/90 | Ministral 3 8B Instruct at 8 GB. With less room, Qwen2.5-Coder 7B Instruct used about 5 GiB in our memory test. |
+| 12–16 GB | [Qwen3 14B](https://openrouter.ai/qwen/qwen3-14b) · 69/90 or [Ministral 3 14B](https://openrouter.ai/mistralai/ministral-14b-2512) | Both are available locally. Try the 8B model first for websites. It beat Qwen3 14B in this test. |
+| 40+ GB | [Qwen4 35B-A3B](https://openrouter.ai/qwen/qwen4-35b-a3b) · 90/90 | Qwen4 35B-A3B if you need offline use. The download is about 33 GB even though only 3B parameters are active per token. |
 
-The installed app can download these local models. For supported OpenRouter models it applies recommended settings automatically. You can choose any compatible model and override its settings.
+Use synthetic data for hosted trials. [Liquid’s OpenRouter listing](https://openrouter.ai/liquid/lfm-3-1.7b) says prompts and outputs may be retained for training. Check your provider’s data policy before sending work files. SpudCode applies recommended settings when available and lets you override them.
 
 ## Documentation
 
@@ -61,7 +63,7 @@ The installed app includes a searchable offline handbook.
 
 - **Get started** — [Installation](docs/install.md) · [Browser demo](https://matthewdeanmartin.github.io/spudcode/) · [Video tours](https://matthewdeanmartin.github.io/spudcode/docs/tour.html) · [Offline installation](docs/offline.md) · [Windows HTTPS setup](docs/local-https.md)
 - **Build an app** — [User guide](docs/index.md) · [Write a spec](docs/author-projects.md) · [Browser projects](docs/browser-projects.md) · [Projects and checks](docs/projects.md) · [CLI](docs/cli.md) · [Review a failed run](docs/kiosk-review.md)
-- **Compare models** — [Benchmarks](docs/benchmarks.md) · [Website results](bench/results/small-web.md) · [Local memory measurements](bench/results/local-coding-models.md) · [Model tuning results](bench/results/web-presets.md)
+- **Compare models** — [Benchmarks](docs/benchmarks.md) · [Website results](bench/results/small-web.md) · [Spreadsheet results](bench/results/data-tiers.md) · [Local memory measurements](bench/results/local-coding-models.md) · [Model tuning results](bench/results/web-presets.md)
 - **For agents** — [Agent guides](docs/agents/overview.md) · [Operator skill](operator-skills/spudcode-operator/SKILL.md) · [Machine-readable index](llms.txt)
 - **Design and development** — [Design goals](Design.md) · [Roadmap](spec/ROADMAP.md) · [Model presets](spec/SPRINTS_MODEL_PRESETS.md) · [Component guide](spec/COMPONENT_COVERAGE.md) · [USWDS](spec/USWDS.md)
 

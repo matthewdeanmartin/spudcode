@@ -34,6 +34,8 @@ test('both limits and consent are mandatory',()=>{
     assert.throws(()=>search.authorize({...approved,...patch},false));
   assert.throws(()=>search.authorize(approved,true));
   assert.throws(()=>search.pricing({}));
+  const fractional=search.pricing({context_length:1048576,pricing:{prompt:'0.000000042',completion:'1.2e-7'}});
+  assert.deepEqual(fractional.limits.provider.max_price,{prompt:0.042,completion:0.12,request:0});
 });
 test('full response reserved before dispatch, missing cost stops all further requests',async()=>{
   const price=search.pricing({context_length:1000,pricing:{prompt:'0.000001',completion:'0.000002'}});

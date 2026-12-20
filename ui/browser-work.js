@@ -57,7 +57,8 @@ async function browserTurn(s,task,controller,notify){
       lint:async(source,signal)=>(await request(prefix+'lint-js',{source},null,signal)).text});
     if(!tools.projectSpec)tools.brief+=' Original task: '+app.prompt;
     const model={id:s.model,provider:s.provider,graniteTps:start.graniteTps,connect:async()=>s.model,
-      chat:(messages,tools,abort)=>request(prefix+'browser-chat',{id,messages,tools,events:events.splice(0)},null,abort)};
+      chat:(messages,tools,abort,sampling)=>request(prefix+'browser-chat',{id,messages,tools,
+        lowEffortRetry:sampling?.reasoning?.effort==='low',events:events.splice(0)},null,abort)};
     const session=new SpudHarness.Session({model,tools,temporary:true,record:true,inspect:true,sink:event,
       strategy:start.strategy,tuning:start.tuning,adaptive:start.adaptive});
     session.options=start.options;

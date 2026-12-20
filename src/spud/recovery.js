@@ -119,4 +119,4 @@ class BrowserRepair {
       '\nMake a concrete edit before testing again, or explain the blocker.';
   }
 }
-module.exports={Recovery,FailureTracker,BrowserRepair};
+module.exports={Recovery,FailureTracker,BrowserRepair,syntaxError};

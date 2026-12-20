@@ -22,7 +22,7 @@ async function runner(parent){
       const item=sites.get(req.url);
       if(!item||item.until<Date.now())return res.writeHead(404).end();
       sites.delete(req.url);
-      res.setHeader('Content-Security-Policy',"sandbox allow-scripts; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors "+parent);
+      res.setHeader('Content-Security-Policy',"sandbox allow-scripts"+(item.downloads?" allow-downloads":"")+"; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors "+parent);
       return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer'}).end(item.html);
     }
     if(req.url==='/')return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end('<!doctype html><body><script src="/render.js"></script><script src="/frame.js"></script>');
@@ -41,11 +41,11 @@ async function runner(parent){
     }
     fs.createReadStream(path.resolve(__dirname,'../..',asset)).on('error',()=>res.writeHead(500).end()).pipe(res);
   });
-  server.publish=html=>{
+  server.publish=(html,downloads=false)=>{
     const key='/site/'+require('node:crypto').randomUUID();
     for(const [id,item] of sites)if(item.until<Date.now())sites.delete(id);
     if(sites.size>=32)throw Error('Too many pending previews');
-    sites.set(key,{html,until:Date.now()+60000});
+    sites.set(key,{html,downloads,until:Date.now()+60000});
     return server.origin+key;
   };
   return server;

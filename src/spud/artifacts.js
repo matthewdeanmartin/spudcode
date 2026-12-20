@@ -57,13 +57,14 @@ function serviceFor(parent,resources={editors:new Map()}){
     const a=validate(input);
     const {files,info}=a;
     switch(input.action){
-      case 'zip':return {zip:zip(files)};
+      case 'dependencies':return {files:require('./data-vendor').resources(files)===files?{}:require('./data-vendor').vendor()};
+      case 'zip':return {zip:zip(require('./data-vendor').resources(files))};
       case 'html':
       case 'preview':{
         if(input.action==='html'&&info.kind==='applet'&&['page','web'].includes(a.target))return {html:standalone(a)};
         if(info.kind!=='browser')throw Error('Choose an index.html website');
         const html=await site(files,input.action==='preview');
-        return input.action==='html'?{html}:{url:(await getAssets()).publish(preview(html,input.actions))};
+        return input.action==='html'?{html}:{url:(await getAssets()).publish(preview(html,input.actions,files['app.js']),input.task==='data'&&!input.actions)};
       }
       case 'run':{
         if(mode!=='sandbox')throw Error('Open the Docker workspace to run this artifact');

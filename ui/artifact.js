@@ -23,7 +23,7 @@ const Artifact=(()=>{
     const id=Object.hasOwn(templates,a.template)?a.template:has('index.html')?'browser':has('main.py')?'python-cli':undefined;
     if(id){
       const [title,entry,kind,stack]=templates[id];
-      if(has(entry))return {title,entry,kind,stack,id};
+      if(has(entry))return {title:a.task==='data'?'Data Applet':title,entry,kind,stack,id};
     }
     for(const entry of ['game.py','app.py','main.js','main.mjs','main.rb','main.sh','main.ps1']){
       if(!has(entry))continue;

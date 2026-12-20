@@ -264,7 +264,7 @@ pages.bench={setup(){
         h('p','Uses a fresh project in '+(applet()&&applet().target!=='docker'?'a local headless browser':'Docker')+'. Your open files are excluded. Run logs include code and tool arguments.'),
         h('div',{class:'columns'},[
           dropdown('Challenge',taskChoice,[['meeting','Meeting calculator'],
-            ...(officeTasks.value.length?[['office-sites','Office · Interactive websites'],['office-functions','Office · JavaScript functions']]:[]),
+            ...(officeTasks.value.length?[['office-data','Office · Data Applets'],['office-sites','Office · Interactive websites'],['office-functions','Office · JavaScript functions']]:[]),
             ...Object.entries(challengeTitles).filter(([id])=>!appletCatalog.some(a=>a.id===id))]),
           projectTypes(),
           office()?editingMenu():applet()?dropdown('Tools',appletShell,Object.entries(appletMenus).filter(([k])=>['ui','vision'].includes(k)?applet().target==='page':k!=='probes'||applet().target!=='docker')):hunt()?h('p','Scavenger hunt · inspect a small project and cite the exact file and line for nine questions. The tool menu is fixed.'):snippet()?h('p','Fixed interpreter · two public samples and nine unseen ledgers. Only the last explicit submission is graded.'):dropdown('Strategy',strategy,[['agent','Agent tools only'],['guided','Guided checks'],['template','Guided with starter'],['tdd','Test first with starter']])
@@ -276,7 +276,11 @@ pages.bench={setup(){
           webPreset&&webPreset.id!==siteProfile.value?button('Use recommended website preset',()=>siteProfile.value=webPreset.id,false,'usa-button--outline'):null
         ]):null,
         applet()&&appletShell.value==='vision'?h('p','Choose a model that accepts images and tools. Each inspection sends two screenshots of the generated form to that model. Image charges may apply.'):null,
-        office()?h('p',editingMode.value==='whole-files'?'SpudCode supplies the current files and runs public checks. The model returns complete files without calling tools.':office().target==='site'?
+        office()?.task==='office-data'?h('div',[
+          h('p','The starter handles CSV and Excel offline. The grader checks real uploads, calculations, controls and downloads on synthetic data.'),
+          button('Download sample CSV',()=>downloadArtifact(office().id+'.csv',office().sample,'text/csv'),false,'usa-button--outline'),
+          disclosure('Read the task',[h('p',{style:'white-space:pre-wrap;overflow-wrap:anywhere'},office().brief)],{key:'data-task'})
+        ]):office()?h('p',editingMode.value==='whole-files'?'SpudCode supplies the current files and runs public checks. The model returns complete files without calling tools.':office().target==='site'?
           '18 turns and 32 tool calls. Deliver HTML, CSS and JavaScript. Scoring covers the files, controls, layout and six interactions.':
           '10 turns and 18 tool calls. Scoring covers one public example and eight hidden cases.'):
         applet()?h('p','Applet trial · Eight model turns and 16 tool calls. The grader uses nine unseen cases.'):h('div',{class:'columns'},[

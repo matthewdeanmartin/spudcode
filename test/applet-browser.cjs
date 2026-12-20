@@ -23,6 +23,18 @@ async function engines(){
         const results=await grade('meeting',inputs=>page.execute({source,inputs}));
         assert.equal(results.filter(r=>r.passed).length,9,target);
         console.log(target,'9/9',page.metrics);
+        if(target==='wasm'){
+          for(const [bad,why] of [
+            ['(module (func (export "other")))','must export'],
+            ['(module (func (export "main") (result i32) i32.const 0))','param i32'],
+            ['(module (import "env" "f" (func)))','Remove imports'],
+            ['(module (func (export "main") (param i32 i32 i32) (result i32) unreachable))','trapped']
+          ])await assert.rejects(page.execute({source:bad,inputs:[[1,2,3]]}),new RegExp(why));
+        }
+        if(target==='python'){
+          for(const [bad,why] of [['def main(): return 1','one positional'],['def main(x): return set()','JSON compatible'],['def main(x): return missing','app.py:1 NameError']])
+            await assert.rejects(page.execute({source:bad,inputs:[1]}),new RegExp(why));
+        }
         if(target!=='web')continue;
         const files={'app.js':source};
         const shell=command=>page.execute({files,command});

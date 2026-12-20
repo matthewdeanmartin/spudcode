@@ -9,6 +9,22 @@ const {Session}=require('../src/spud/session');
 const Applets=require('../ui/applets');
 const presets=require('../src/spud/website-presets.json');
 
+test('browser data recovery can lower effort for one request without replacing server settings',async()=>{
+  const broker=require('../src/spud/browser-turn').turns(),seen=[];
+  const session={name:'report',threads:{active:'one'},runtime:{task:'data',target:'site'},
+    tools:Applets.toolbox(Applets.create('data','site')),history:[],diskToken:()=>1,
+    tuning:{hints:true,sampling:{temperature:0.2}},
+    model:{id:'mock',provider:'openrouter',async chat(m,t,s,sampling){seen.push(sampling)}}};
+  const {id}=broker.start(session,{name:'report',active:'one',provider:'openrouter',selected:'mock'});
+  const chat=lowEffortRetry=>broker.handle(session,'/browser-chat',{id,events:[],messages:[],tools:[],lowEffortRetry});
+  await chat(true);
+  await chat(false);
+  session.tuning.sampling={reasoning:{effort:'high'}};
+  await chat(true);
+  await broker.handle(session,'/browser-abort',{id});
+  assert.deepEqual(seen,[{temperature:0.2,reasoning:{effort:'low'}},{temperature:0.2},{reasoning:{effort:'high'}}]);
+});
+
 test('OpenRouter website recommendations reach browser requests on project and model changes',async t=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'spud-presets-'));
   const requests=[];

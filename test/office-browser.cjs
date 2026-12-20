@@ -12,8 +12,9 @@ async function main(){
     async function verify(){
       while(queue.length){
         const task=queue.shift();
-        const examples=await gradeSite(browser,task,fixture(task),undefined,true);
-        assert.equal(examples.length,5);
+        const invariant=require('../bench/office/web/invariants').invariant(task.id);
+        const examples=await gradeSite(browser,task,fixture(task),undefined,true,{diagnostics:true,invariant});
+        assert.equal(examples.length,invariant?6:5);
         for(const c of examples.filter(c=>!c.passed))failures.push([task.id,'public',c.name,c.error]);
         const checks=await gradeSite(browser,task,fixture(task));
         assert.equal(checks.length,9);
@@ -50,6 +51,11 @@ async function main(){
     assert.match(listChecks[3].error,/Expected 2 li elements inside #result, found 0.*contains text/);
     const cart=fixture(suites.sites.find(task=>task.id==='stock-cart'));
     await browser.website(cart,undefined,async frame=>{
+      const evidence=require('../src/spud/dom-evidence');
+      assert.match(await frame.evaluate(evidence.inspect,{refs:evidence.references("document.getElementById('ghost')")}),/app.js:1 #ghost matches 0/);
+      await frame.evaluate(()=>document.getElementById('add').style.pointerEvents='none');
+      assert.match(await frame.evaluate(evidence.inspect,{id:'add'}),/pointer-events:none/);
+      await frame.evaluate(()=>document.getElementById('add').style.removeProperty('pointer-events'));
       const probe=require('../src/spud/site-probe');
       const result=await frame.evaluate(probe,['qty=2','add','?sku']);
       assert.equal(result.ok,true);

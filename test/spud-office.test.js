@@ -2,11 +2,26 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {suites,gradeFunction}=require('../bench/office/web/run');
-const {create}=require('../ui/applets');
+const {create,toolbox}=require('../ui/applets');
+
+test('data applets expose a read-only library guide only to data projects',async()=>{
+  const tools=toolbox(create('data','site'));
+  const path='vendor/spud-data.js';
+  const guide=await tools.execute('read_file',{path});
+  assert.match(guide.text,/D\.start\(calculate, onLoad\)/);
+  assert.match(guide.text,/weights\.flat\(\)/);
+  await assert.rejects(tools.execute('write_file',{path,content:'overwrite'}));
+  for(const path of ['style.css','index.html']){
+    await assert.rejects(tools.execute('write_file',{path,content:'overwrite'}),/Only app.js/);
+    await assert.rejects(tools.execute('patch',{path,old_str:'a',new_str:'b'}),/Only app.js/);
+  }
+  assert.match(tools.brief,/Editable files: app.js\./);
+  await assert.rejects(toolbox(create('meeting','web')).execute('read_file',{path}));
+});
 
 test('office catalog has two distinct 50-task progressions',()=>{
   const ids=new Set();
-  for(const tasks of Object.values(suites)){
+  for(const tasks of [suites.functions,suites.sites]){
     assert.equal(tasks.length,50);
     for(const [i,t] of tasks.entries()){
       assert.equal(t.level,Math.floor(i/10)+1);
@@ -78,5 +93,5 @@ test('installed office benchmarks restrict tools and accept the longer website b
   const {id}=start({});
   await bench.done;
   assert.equal(bench.read(id).seconds,300);
-  assert.equal(require('../bench/office/web/catalog').catalog.length,100);
+  assert.equal(require('../bench/office/web/catalog').catalog.length,104);
 });

@@ -1,7 +1,7 @@
 'use strict';
 // Serialized into the sandbox. Observe only this fresh document. The caller
 // supplies no test cases, expected values, credentials or parent handles.
-async function probe(actions){
+async function probe(actions,inspectTarget){
   const lines=[];
   const brief=s=>String(s).slice(0,100);
   function describe(el){
@@ -33,6 +33,10 @@ async function probe(actions){
         if(el.matches(':disabled'))throw Error('#'+id+' is disabled');
         if(i<0){
           if(!el.matches('button,input[type=button],input[type=submit],input[type=checkbox],input[type=radio]'))throw Error('Click a button or checkbox, or use ?id to inspect');
+          if(typeof inspectTarget==='function'&&document.visibilityState==='visible'){
+            const cause=inspectTarget({id});
+            if(cause&&/covered by|pointer-events/.test(cause))throw Error(cause);
+          }
           el.click();
         }else{
           const value=action.slice(i+1);

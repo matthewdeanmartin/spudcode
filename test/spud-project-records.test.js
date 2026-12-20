@@ -94,6 +94,22 @@ test('project examples follow every session while the workflow can differ per se
   assert.equal((await post('project-spec',{...input,name,token:library.read(name).token})).ok,false);
 });
 
+test('offline Data Applets reopen with the same editable files and library reference',async t=>{
+  const {library,ok}=await fixture(t);
+  const data=(await ok('project-types')).items.find(x=>x.id==='applet-data');
+  assert.equal(data.task,'data');
+  await ok('switch',{name:'Reports',id:data.id});
+  const saved=library.read('Reports');
+  assert.equal(saved.template,data.id);
+  assert.deepEqual(saved.files,data.files);
+  assert.match(saved.files['index.html'],/vendor\/spud-data\.js/);
+  await ok('switch',{name,open:true});
+  await ok('switch',{name:'Reports',open:true});
+  assert.equal((await ok('state')).runtime.task,'data');
+  await ok('save-recording',{name:'Copies',record:{title:'ETL',artifact:{schemaVersion:2,...saved.runtime,files:saved.files},events:record.events}});
+  assert.equal(library.read('Copies').template,data.id);
+});
+
 test('interactive forms keep their starter identity through reopen and recovery',async t=>{
   const {library,ok}=await fixture(t);
   const {items}=await ok('project-types');

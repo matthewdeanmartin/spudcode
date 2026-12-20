@@ -12,6 +12,7 @@ export const Recent=page('Recent sessions','viewer');
 export const Saved=page('Saved session','workspace/Trip/2');
 export const History=page('Benchmark history','bench');
 export const BenchmarkSetup=page('Benchmark setup','bench/new');
+export const OfficeData=page('Office data benchmark','bench/new?app=office-expense-cleaner');
 export const OfficeWebsite=page('Office website benchmark','bench/new?app=office-desk-counter');
 export const Analytics=page('Data selection','analytics');
 export const Frontier=page('Model frontier','analytics/frontier');

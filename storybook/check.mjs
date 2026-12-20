@@ -61,6 +61,15 @@ try{
       const triggers={'event-inspector':'Open X-ray','save-candidate':'Save to project',
         'save-temporary':'Save to project','session-tools':'Export session',harness:'New profile',profiles:'New profile',website:'Export options',
         licenses:'SpudCode',practice:'Eliza · 0B',home:'Try a file review'};
+      if(story==='office-data'){
+        await frame.getByRole('button',{name:'Read the task'}).click();
+        await frame.getByText('Remove duplicate expense IDs and total the rows.').waitFor();
+        assert.ok(await frame.getByRole('button',{name:'Download sample CSV'}).isVisible());
+      }
+      if(story==='credits')for(const author of ['jukefr','ghtkuhn','mebassett','fredespi','rancidone']){
+        const repo=author==='jukefr'?'itsy':'smallcode';
+        assert.equal(await frame.getByRole('link',{name:new RegExp(author)}).getAttribute('href'),'https://github.com/'+author+'/'+repo);
+      }
       if(story==='website'){
         await frame.getByRole('button',{name:'Preview website'}).click();
         await frame.getByLabel('Width').waitFor();
