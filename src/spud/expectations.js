@@ -32,8 +32,8 @@ function validate(field,value){
     return;
   }
   if(field==='actions'){
-    if(!Array.isArray(value)||!value.length||value.length>8||value.some(s=>typeof s!=='string'||!s||s.length>300))
-      throw Error('Use 1–8 actions of up to 300 characters each.');
+    if(!Array.isArray(value)||!value.length||value.length>24||value.some(s=>typeof s!=='string'||!s||s.length>300))
+      throw Error('Use 1–24 actions of up to 300 characters each. Each call resets the page. Remove redundant inspections and keep the setup in this call.');
     return;
   }
   if(field==='steps'){

@@ -51,7 +51,7 @@ async function run(phase,file,usd,minutes){
       const j=init(model);
       if(j.cells.some(c=>c.effort!=='default'))throw Error('Reasoning effort now available. Recheck calibration.');
       state.profiles[id]=j.base;
-      state.prices[id]=pricing(model);
+      state.prices[id]=pricing(model,j.base.sampling?.max_tokens);
     }
     if(state.forks){
       // Freeze the winners from the held-out Itsy calibration.

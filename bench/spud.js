@@ -17,6 +17,10 @@ async function run(model,sink=()=>{},app='dating',options={}){
 }
 async function attempt(model,sink,app,options){
   const office=require('./office/web/catalog').find(app);
+  if(options.profile===undefined){
+    const profile=new (require('../src/spud/tuning').Presets)().recommend(model.id,model.provider||'local',model.endpoint,office?.journey||office?.data?'site':undefined);
+    if(profile)options={...options,profile,...(!options.editingMode&&(office||options.mode==='template')?{editingMode:profile.editingMode}:{})};
+  }
   if(office)return require('./office/web/run').single(office,model,sink,options);
   const applet=require('../ui/applets').catalog.find(a=>a.id===app);
   if(applet)return require('./applets').single(applet,model,sink,options);

@@ -76,7 +76,11 @@ test('website debugging tools appear only after failure and cannot substitute fo
   assert.ok(events.some(e=>e.kind==='tool'&&e.issue==='lint'&&e.text.includes('no-undef')));
   assert.deepEqual(jobs.at(-1).actions,['qty=2','add','?result']);
   assert.equal(result.reason,'failed_check');
-  assert.throws(()=>require('../src/spud/expectations').validate('actions',Array(9).fill('x')));
+  const actions=menus[1].includes('interact')&&tools.debugTools.find(s=>s.function.name==='interact').function.parameters.properties.actions;
+  assert.equal(actions.maxItems,24);
+  const {validate}=require('../src/spud/expectations');
+  validate('actions',Array(24).fill('x'));
+  assert.throws(()=>validate('actions',Array(25).fill('x')));
 });
 test('JavaScript syntax feedback preserves the save and requires the bot to patch and retest',async()=>{
   const events=[],broken='function main(){\n  return Math.floor(42\n}';

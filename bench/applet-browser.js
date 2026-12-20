@@ -74,10 +74,9 @@ async function open(){
         f.setAttribute('sandbox','allow-scripts');
         f.width='900';f.height='700';f.src=src;document.body.append(f);
       },url)]);
-      // The embedded spreadsheet libraries can take longer to parse than an
+      // Under parallel load even a small page can take longer to parse than an
       // interaction. Keep the ordinary action and overall deadlines intact.
-      const hasData=files['index.html']?.includes(require('../src/spud/data-vendor').asset);
-      await frame.waitForLoadState('load',{timeout:hasData?6000:1800});
+      await frame.waitForLoadState('load',{timeout:6000});
       // Frame navigation can precede the first layout of the embedded page.
       await frame.waitForFunction(()=>document.readyState==='complete'&&innerWidth===900);
       await frame.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));

@@ -115,7 +115,7 @@ const ProjectSummary={setup(){
           h('p','Blank fields use defaults. A request may cross the spend threshold. When enabled, missing cost data stops further OpenRouter requests. Local models ignore this setting.'),
           h('label',[formControl('input',{type:'checkbox',checked:!!o.browser.compact,onChange:e=>o.browser.compact=e.target.checked}),' Compact tools · limit model tools to list, read, write, patch and test. This also hides script tools.']),
           d.runtime.target==='site'?h('label',['Interaction check (optional JSON)',formControl('textarea',{rows:3,placeholder:'["add","!result=1"]',value:o.browser.checks||'',onInput:e=>o.browser.checks=e.target.value}),
-            h('span',{class:'usa-hint'},'Use up to eight actions. Use id=value to fill, id to click, and !id=expected to compare text or a value. Checks run on a fresh page.')]):null
+            h('span',{class:'usa-hint'},'Use up to 24 actions. Use id=value to fill, id to click, and !id=expected to compare text or a value. Checks run on a fresh page.')]):null
         ]):null,
         d.runtime?.task==='modular'?h('p','Modular websites use model tools for file changes.'):['site','web','page'].includes(d.runtime?.target)?h('div',[
           h('label',['Editing mode ',formControl('select',{'aria-label':'Editing mode',value:o.editingMode,onChange:e=>o.editingMode=e.target.value},[
@@ -355,15 +355,17 @@ const ProfilePicker={props:['scope'],setup(props){
       h('h3',p.id?'Edit profile':'New profile'),
       h('label',['Profile name',formControl('input',{required:true,maxlength:50,value:p.name,onInput:e=>p.name=e.target.value})]),
       ...sampling?[
-      h('p','Leave a field empty for the provider default. Local servers may ignore unsupported options. OpenRouter receives only temperature and top p.'),
-      h('div',{class:'tuneGrid'},[numeric('Temperature','temperature',0,2,0.01),numeric('Top p','top_p',0.001,1,0.001),
+      h('p','Leave a field empty for the provider default. Local servers may ignore unsupported options. OpenRouter receives temperature, top p and the response limit.'),
+      h('div',{class:'tuneGrid'},[numeric('Maximum response tokens','max_tokens',1,131072,1),numeric('Temperature','temperature',0,2,0.01),numeric('Top p','top_p',0.001,1,0.001),
         numeric('Top k · local','top_k',0,1000,1),numeric('Min p · local','min_p',0,1,0.001),numeric('Seed · local','seed',0,2147483647,1)]),
       ]:[
       h('label',['Editing mode',formControl('select',{value:p.editingMode||'tools',onChange:e=>p.editingMode=e.target.value},[
         h('option',{value:'tools'},'Model tools'),h('option',{value:'whole-files'},'Whole files where supported')])]),
       h('p','Command settings apply when using tools. Whole files are available in browser projects and supported benchmarks.'),
+      h('label',['OpenRouter reasoning effort',formControl('select',{value:p.effort||'default',onChange:e=>p.effort=e.target.value},
+        ['default','none','low','high'].map(value=>h('option',{value},value)))]),
       toggle('Include sampling settings in this preset','includeSampling'),
-      p.includeSampling?h('div',{class:'tuneGrid'},[numeric('Preset temperature','temperature',0,2,0.01),numeric('Preset top p','top_p',0.001,1,0.001)]):null,
+      p.includeSampling?h('div',{class:'tuneGrid'},[numeric('Maximum response tokens','max_tokens',1,131072,1),numeric('Preset temperature','temperature',0,2,0.01),numeric('Preset top p','top_p',0.001,1,0.001)]):null,
       h('label',[formControl('input',{type:'checkbox',checked:p.shell==='auto',onChange:e=>p.shell=e.target.checked?'auto':'tools'}),' Automatic · Bash, or PowerShell for PowerShell projects']),
       h('div',{class:'tuneGrid'},options.map(([id,label])=>h('label',[formControl('input',{type:'checkbox',checked:chosen.includes(id),onChange:e=>{
         const next=options.map(o=>o[0]).filter(k=>k===id?e.target.checked:chosen.includes(k));

@@ -140,13 +140,13 @@ pages.bench={setup(){
   const office=()=>officeTasks.value.find(a=>a.id===app.value);
   const applet=()=>office()||appletCatalog.find(a=>a.id===app.value);
   const appletLimit=()=>office()?.target==='site'?300:150;
-  const editingMode=ref('tools'),appletShell=ref('tools'),campaign=ref('');
+  const editingMode=ref('auto'),appletShell=ref('tools'),campaign=ref('');
   const siteProfile=ref('');
   const suiteStarter=()=>!applet()&&!snippet()&&strategy.value==='template';
-  Vue.watch(profileId,id=>{const p=context.value.profiles?.items?.find(x=>x.id===id);if(suiteStarter()&&p?.editingMode)editingMode.value=p.editingMode});
-  Vue.watch(siteProfile,id=>{const p=context.value.profiles?.items?.find(x=>x.id===id);if(p?.editingMode)editingMode.value=p.editingMode});
+  Vue.watch(profileId,id=>{const p=context.value.profiles?.items?.find(x=>x.id===id);if(suiteStarter())editingMode.value=p?.editingMode||'auto'});
+  Vue.watch(siteProfile,id=>{const p=context.value.profiles?.items?.find(x=>x.id===id);editingMode.value=p?.editingMode||'auto'});
   const editMode=()=>office()||suiteStarter()?editingMode.value:'tools';
-  const editingMenu=()=>dropdown('Editing mode',editingMode,[['tools','File tools and public checks'],['whole-files','Whole files · no model tools']]);
+  const editingMenu=()=>dropdown('Editing mode',editingMode,[['auto','Use preset editing mode'],['tools','File tools and public checks'],['whole-files','Whole files · no model tools']]);
   const taskChoice=Vue.computed({
     get:()=>applet()?.task||app.value,
     set:task=>{
@@ -272,7 +272,7 @@ pages.bench={setup(){
         hunt()?dropdown('Investigation layout',layout,[['a','A · original paths'],['b','B · alternate paths and reversed mixed menu']]):null,
         suiteStarter()?editingMenu():null,
         office()?.target==='site'?h('div',[
-          dropdown('Website preset',siteProfile,[['','Benchmark defaults'],...(state.profiles?.items||[]).filter(p=>p.scope==='harness').map(p=>[p.id,p.name+' v'+p.version])]),
+          dropdown('Website preset',siteProfile,[['','Automatic · recommended preset'],['startup','Startup defaults'],...(state.profiles?.items||[]).filter(p=>p.scope==='harness').map(p=>[p.id,p.name+' v'+p.version])]),
           webPreset&&webPreset.id!==siteProfile.value?button('Use recommended website preset',()=>siteProfile.value=webPreset.id,false,'usa-button--outline'):null
         ]):null,
         applet()&&appletShell.value==='vision'?h('p','Choose a model that accepts images and tools. Each inspection sends two screenshots of the generated form to that model. Image charges may apply.'):null,
@@ -284,9 +284,9 @@ pages.bench={setup(){
           '18 turns and 32 tool calls. Deliver HTML, CSS and JavaScript. Scoring covers the files, controls, layout and six interactions.':
           '10 turns and 18 tool calls. Scoring covers one public example and eight hidden cases.'):
         applet()?h('p','Applet trial · Eight model turns and 16 tool calls. The grader uses nine unseen cases.'):h('div',{class:'columns'},[
-          dropdown('Model tuning',sampleId,[['','Provider defaults'],...(context.value.profiles?.items||[]).filter(p=>p.scope==='sampling').map(p=>[p.id,p.name])]),
+          dropdown('Model tuning',sampleId,[['','Use harness sampling or provider defaults'],...(context.value.profiles?.items||[]).filter(p=>p.scope==='sampling').map(p=>[p.id,p.name])]),
           editMode()==='whole-files'?h('p','SpudCode runs checks in Docker after saving each batch of files. The model receives no tools.'):null,
-          dropdown('Harness',profileId,[['','Benchmark defaults'],...(context.value.profiles?.items||[]).filter(p=>p.scope!=='sampling').map(p=>[p.id,p.name+(p.version?' v'+p.version:'')+(p.scope?'':' · legacy combined')])])
+          dropdown('Harness',profileId,[['','Automatic · recommended preset'],['startup','Startup defaults'],...(context.value.profiles?.items||[]).filter(p=>p.scope!=='sampling').map(p=>[p.id,p.name+(p.version?' v'+p.version:'')+(p.scope?'':' · legacy combined')])])
         ]),
         suiteStarter()&&recommended&&recommended!==profileId.value?button('Use recommended preset',()=>{sampleId.value='';profileId.value=recommended},false,'usa-button--outline'):null,
         !applet()&&editMode()==='tools'&&profileId.value?h('p',snippet()?'The challenge fixes the command menu.':'The harness profile supplies the command tools.'):null,
@@ -354,6 +354,9 @@ pages.bench={setup(){
             !demoSite&&r.status!=='recorded'?button('Benchmark X-ray',()=>inspection.value={title:r.model,source:'viewer/bench/'+encodeURIComponent(r.id),events:r.events.slice()},false,'usa-button--unstyled'):null
           ]),
           h('p',[runVariant(r),r.status,r.rubric||"v1",r.stopReason,r.elapsedMs?Math.round(r.elapsedMs/1000)+'s':null].filter(Boolean).join(' · ')),
+          r.diagnostics?h('p',[r.diagnostics.output!=null?r.diagnostics.output+' output tokens':null,
+            r.diagnostics.reasoning!=null?r.diagnostics.reasoning+' reasoning tokens':null,
+            r.diagnostics.cutoffs?r.diagnostics.cutoffs+' length cutoffs':null,...r.diagnostics.issues].filter(Boolean).join(' · ')):null,
           r.mode==='applet'?h('div',[
             h('p',r.target==='site'?'Three delivery checks and six interactions on the rendered website.':r.target==='page'?'Nine cases submitted through the generated form.':'Nine behavior checks on the entry function.'),
             r.originalScore!=null?h('p','Rechecked saved files · Original score '+r.originalScore+'/9'):null,

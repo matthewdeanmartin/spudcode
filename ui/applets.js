@@ -215,7 +215,7 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     }
     if(inspect)add('inspect_ui','Submit the public example. Check labels, controls and layout at phone and desktop sizes.');
     if(inspect&&options.review)add('review_ui','Ask the selected reviewer for one read-only design critique.');
-    const stateGuide='For stateful UIs keep one source of truth. Validate a proposed change before committing. Render from state after each action. Check a failed action followed by a valid one and a repeated action on the same page. Check boundary values and rounding. Use interact for your own examples when offered.';
+    const stateGuide='For stateful UIs keep one source of truth. Validate a proposed change before committing. Render from state after each action. Check a failed action followed by a valid one and a repeated action on the same page. Check boundary values and rounding. For undo/redo, record the visible result before and after a successful action, then confirm undo and redo restore those two results. Use interact for your own examples when offered.';
     const brief=(projectSpec?'When implementing, use write_file then run_tests. ':
       'Use write_file to implement the requested app, then run_tests. ')+signature+pathsHint+' No installs. '+
       (inspect?'Create the whole interface yourself. Start with index.html, then style.css and app.js. Use inspect_ui after writing the files and fix the reported problems. ':'')+
@@ -238,8 +238,8 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     const lintJS=options.lint||(typeof module!=='undefined'?source=>require('../src/spud/js-lint').lint(source,modular):undefined);
     const debugTools=[];
     if(app.target==='site')debugTools.push({type:'function',function:{name:'interact',
-      description:(data&&options.sampleUpload?'Each call loads the sample CSV. ':'')+'Try your own actions on a fresh page. Use ?* to list IDs, an ID to click, id=value to fill or select, id=true/false for a checkbox, or ?id to inspect. Example ["qty=2","add","?result"]. Returns observations only. Use run_tests to verify.',
-      parameters:{type:'object',additionalProperties:false,required:['actions'],properties:{actions:{type:'array',items:{type:'string'},minItems:1,maxItems:8}}}}});
+      description:(data&&options.sampleUpload?'Each call loads the sample CSV. ':'')+'Use 1–24 actions on a fresh page. Each call resets state. Use ?* to list IDs, an ID to click, id=value to fill or select, id=true/false for a checkbox, or ?id to inspect. Example ["qty=2","add","?result"]. Returns observations only. Use run_tests to verify.',
+      parameters:{type:'object',additionalProperties:false,required:['actions'],properties:{actions:{type:'array',items:{type:'string'},minItems:1,maxItems:24}}}}});
     if(lintJS&&['web','page','site'].includes(app.target))debugTools.push({type:'function',function:{name:'lint_js',
       description:'Check saved app.js for likely JavaScript bugs without running it.',parameters:{type:'object',additionalProperties:false,required:[],properties:{}}}});
     const fileBrief=data?'Edit app.js only. The page provides the file picker, preview, #controls, #charts, #issues, #summary, #result and download buttons.\n'+dataAPI:signature.replace('run_tests loads','SpudCode loads')+
@@ -257,8 +257,8 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
         (data?' Read vendor/spud-data.js for the spreadsheet API.':'')+
         (!projectSpec&&examples.length?' Public examples: '+JSON.stringify(examples):''),
       scriptBrief:modular&&!options.agentScripts?'Use transform to persist scripted edits.':(modular?'Only transform can persist scripted edits. ':'')+(app.target==='docker'?'Bash runs in a fresh Docker copy each call.':
-        'Virtual Bash with node -e and python3 -c. Scratch files last for this task. Interpreter writes are discarded.'),
-      ...(data?{dataApplet:true,wholeFiles:{paths:editable}}:{}),projectSpec,advice,lintJS,debugTools,starterJS:templates.web.starter,browserJS:['web','page','site'].includes(app.target),
+        'Virtual Bash with node -e and python3 -c. JavaScript runs in a browser worker without Node process, global or a DOM. Use globalThis for JavaScript globals and interact for page behavior. Scratch files last for this task. Interpreter writes are discarded.'),
+      websiteApplet:app.target==='site',...(data?{dataApplet:true,wholeFiles:{paths:editable}}:{}),projectSpec,advice,lintJS,debugTools,starterJS:templates.web.starter,browserJS:['web','page','site'].includes(app.target),
       stack:entry.endsWith('.py')?'python':'javascript',async execute(name,args,signal,strategy){
       const {path,content,old_str,new_str,command}=args;
       const ok=text=>({ok:true,text});
@@ -313,7 +313,10 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
       }
       if(name==='bash'&&strategy!=='agent'&&(shell||strategy==='agent-scripts'&&options.agentScripts)){
         const result=await execute({command,files:project.snapshot()},signal);
-        return {ok:result.exit===0,text:result.text,exit:result.exit};
+        const unavailable=browser&&result.exit!==0&&/\b(global|process|document|window) is not defined\b/.test(result.text);
+        const note=unavailable?'\nBrowser worker: node -e supports JavaScript and a limited fs shim. Node process and global are unavailable.'+
+          (app.target==='site'?' Use interact for DOM checks.':''):'';
+        return {ok:result.exit===0,text:result.text+note,exit:result.exit};
       }
       if(name==='write_file'||name==='patch'){
         if(data&&path!=='app.js')throw Error('Only app.js is editable. The page and offline library are supplied.');

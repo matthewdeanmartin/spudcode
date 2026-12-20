@@ -41,7 +41,7 @@ class Benchmarks{
     const suiteStarter=mode==='template'&&['dating','kiosk','password','reader'].includes(app);
     if(editingMode!=='tools'&&(!(office||suiteStarter)||editingMode!=='whole-files'))throw Error('Choose a supported editing mode.');
     const limit=office?.target==='site'?300:150;
-    if(applet&&(profile&&office?.target!=='site'||office&&shell!=='tools'||!['tools','bash','probes','ui','vision'].includes(shell)||['ui','vision'].includes(shell)&&applet.target!=='page'||shell==='probes'&&applet.target==='docker'||mode!=='applet'||seconds>limit))throw Error('Choose a supported applet tool menu and up to '+limit+' seconds');
+    if(applet&&(office&&shell!=='tools'||!['tools','bash','probes','ui','vision'].includes(shell)||['ui','vision'].includes(shell)&&applet.target!=='page'||shell==='probes'&&applet.target==='docker'||mode!=='applet'||seconds>limit))throw Error('Choose a supported applet tool menu and up to '+limit+' seconds');
     if(profile&&!snippet&&!applet)shell=profile.shell;
     if(hunt){
       if(!['a','b'].includes(variant))throw Error('Choose hunt layout A or B');

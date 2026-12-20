@@ -21,11 +21,18 @@ function render(e) {
     case 'edit':case 'restore':return clean([e.text,e.diff].filter(Boolean).join('\n'));
     case 'check':return (e.ok?'Passed':'Failed')+' · '+(e.gate||'checks')+' · '+e.text;
     case 'model':return 'Model · '+e.id;
-    case 'usage':return 'Model · '+(Number.isFinite(e.ms)?(e.ms/1000).toFixed(2)+' s · ':'')+(e.input??'?')+' in / '+(e.output??'?')+' out'+
+    case 'usage':return 'Model · '+(Number.isFinite(e.ms)?(e.ms/1000).toFixed(2)+' s · ':'')+(e.input??'?')+' in / '+(e.output??'?')+' out'+(Number.isFinite(e.reasoning)?' · '+e.reasoning+' reasoning':'')+
       (Number.isFinite(e.output)&&e.ms>0?' · '+(1000*e.output/e.ms).toFixed(1)+' tokens/s':'');
     case 'stop':return 'Stopped · '+e.reason+(!e.granite?'':e.granite.missing?' · Granite estimate unavailable':
       ' · Granite estimate '+(e.granite.ms/60000).toFixed(2)+' min at '+e.granite.rate.toFixed(2)+' effective tokens/s');
     default:return e.text||'';
   }
 }
-module.exports={clean,journal,render};
+function lengthCause(tokens,reasoning,limit){
+  if(Number.isFinite(tokens)&&Number.isFinite(reasoning)){
+    if(reasoning>tokens||reasoning<0)return 'inconsistent counters';
+    if(tokens>0&&reasoning>=tokens*0.9)return 'reasoning dominated';
+  }
+  return limit&&tokens>=limit?'response limit':'length (limit unknown)';
+}
+module.exports={clean,journal,render,lengthCause};

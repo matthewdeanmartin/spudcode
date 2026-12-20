@@ -1,5 +1,27 @@
 # Office browser challenges
 
+## Calibrated comparison and fresh-context repairs
+
+[Results](../../results/cart-tuned.md) and [attempts](../../results/cart-tuned.csv) distinguish calibration, scored tasks and repairs. The original 4K campaign remains a separate control. A campaign name beginning with `tuned-` uses a shared $0.54 allowance. Leave SPUD_CART_LIVE unset for dry runs. Use one process at a time. Select the same tool-capable model IDs for both calibration commands.
+
+```sh
+node bench/office/web/cart-campaign.js tuned-demo invoice all MODEL_ID
+node bench/office/web/cart-campaign.js tuned-demo conflict all MODEL_ID
+node bench/office/web/cart-campaign.js tuned-demo stock all MODEL_ID
+node bench/office/web/cart-campaign.js tuned-demo hard all MODEL_ID
+node bench/office/web/cart-campaign.js tuned-demo returns all MODEL_ID
+node bench/office/web/cart-campaign.js tuned-demo repair agent-scripts MODEL_ID
+node bench/office/web/regrade-cart.js tuned-demo
+node bench/office/web/cart-report.js tuned-demo --csv
+node bench/office/web/replay-history.js tuned-demo
+```
+
+The last three commands are offline. Regrading checks timed-out warehouse submissions with saved scripts twice and records a separate local score file only if both replays agree. The report preserves the first scores.
+
+The first scored command freezes a preset per model in the ledger. Calibration tries two tool-based settings on Invoice Editor and Conflict Desk. Rank by completed grades, then total points, then reported dollars and time. Whole-file preferences remain available for general projects. This experiment requires file tools. The richer workflows expose their respective menus even when the baseline selects compact tools.
+
+The version 2 briefs in lot-brief.js retain the original final grader. The repair challenge starts with a Qwen4 35B Lot Desk submission that passed 21/21. It asks for the returns feature. Each fresh session gets only the goal, current website and most recent public reproduction. A separate acceptance journey checks refunds, history and error handling. Stop on acceptance, provider failure or three sessions. Report the latest grade and the trajectory, never the best private grade. Only the repair task enables the new inverse check in this campaign. Replay it on prior files offline to measure extra failure detection.
+
 ## Stock Cart and Lot Desk pilot
 
 [Compare the three workflows](../../results/cart-pilot.md). The runner uses the existing browser sandbox, synthetic prompts and a separate final grader. No paid requests are needed for the fixtures.

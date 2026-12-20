@@ -22,7 +22,7 @@ Choose **New project → In browser → Modular website**. Keep the installed se
 3. Ask the model to implement the change. Run checks again and open **Files → Preview website**. Click twice and verify the output reaches 4.
 4. Download standalone HTML to run the bundled app offline. Download source ZIP to keep separate files.
 
-The browser loads a fresh page for each check. Supply up to eight actions in one JSON array. Each action names an HTML ID. Use `quantity=4` to fill a control, `add` to click, `?result` to inspect, `?*` to list IDs and `!result=8` to compare a value or trimmed text exactly. Include at least one comparison. Use fictional values because the model can see the check. A passing example covers only the behavior it exercises.
+The browser loads a fresh page for each check. Supply up to 24 actions in one JSON array. Each action names an HTML ID. Use `quantity=4` to fill a control, `add` to click, `?result` to inspect, `?*` to list IDs and `!result=8` to compare a value or trimmed text exactly. Include at least one comparison. Use fictional values because the model can see the check. A passing example covers only the behavior it exercises.
 
 The starter keeps `index.html`, `style.css` and `app.js`. Use relative ES module imports and link local stylesheets from the HTML. Extra JS, MJS, CSS, JSON, MD, CSV and TXT files can live up to seven directories deep. The limits are 128 files, 128 KiB each, and 1 MiB for the serialized tree. The saved project including revisions and conversations still has a 32 MiB limit.
 

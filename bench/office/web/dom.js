@@ -144,6 +144,12 @@ async function gradeSite(browser,task,files,signal,publicOnly=false,route={}){
   const evidence=publicOnly&&route.diagnostics?require('../../../src/spud/dom-evidence'):null;
   const refs=evidence?evidence.references(files['app.js']):[];
   const steps=publicOnly?[task.journey[0],task.followup]:task.journey.slice(0,6);
+  // An opt-in inverse check for any published two-action sequence. Only compare
+  // displayed results, because form fields need not be part of undo history.
+  if(publicOnly&&route.reversible){
+    for(const [id,prior] of [['undo',steps[0]],['redo',steps[1]]])
+      steps.push({actions:[{id}],result:prior.result,state:{}});
+  }
   if(publicOnly&&route.invariant)steps.push(route.invariant);
   const checks=[check('Three linked files',delivery(files))];
   try{

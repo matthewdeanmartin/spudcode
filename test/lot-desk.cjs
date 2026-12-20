@@ -66,6 +66,15 @@ const files={'index.html':'<!doctype html><link rel="stylesheet" href="style.css
 (async()=>{
   const browser=await open();
   try{
+    const {starter,acceptance}=require('../bench/office/web/ralph');
+    assert.ok((await grade(browser,task,starter())).every(c=>c.passed));
+    assert.match(await acceptance(browser,starter()),/refund/);
+    assert.equal(await acceptance(browser,files),'');
+    const reversible={reversible:true};
+    assert.ok((await grade(browser,returns,files,null,true,reversible)).every(c=>c.passed));
+    const noUndo={...files,'app.js':files['app.js'].replace('btn.onclick=()=>run(btn.id)','btn.onclick=()=>btn.id!=="undo"&&run(btn.id)')};
+    assert.ok((await grade(browser,returns,noUndo,null,true)).every(c=>c.passed));
+    assert.ok((await grade(browser,returns,noUndo,null,true,reversible)).some(c=>!c.passed));
     const good=await grade(browser,task,files);
     assert.equal(good.length,21);
     assert.deepEqual(good.filter(c=>!c.passed),[]);

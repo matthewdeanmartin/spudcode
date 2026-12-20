@@ -19,7 +19,7 @@ function defaults(shell='auto'){
   return {name:'Startup defaults',shell,adaptive:process.env.SPUD_BATCH_MODE!=='all',
     teach:process.env.SPUD_TEACH==='1',...settings(),sampling:{}};
 }
-const ranges={temperature:[0,2],top_p:[0.001,1],top_k:[0,1000,true],min_p:[0,1],seed:[0,2147483647,true]};
+const ranges={max_tokens:[1,131072,true],temperature:[0,2],top_p:[0.001,1],top_k:[0,1000,true],min_p:[0,1],seed:[0,2147483647,true]};
 function sampling(values={},cloud=false){
   const safe={};
   for(const [key,[low,high,integer]] of Object.entries(ranges)){

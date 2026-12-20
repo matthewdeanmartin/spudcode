@@ -71,7 +71,7 @@ function authorize({minutes,usd,approved,goal,count},cloud){
 }
 // Reserve a full advertised context at the allowed rates before every call.
 // Do not assume that a cancellation or a missing usage report costs zero.
-function pricing(model){
+function pricing(model,requested=16384){
   const p=model?.pricing,ctx=model?.context_length;
   const rates=['prompt','completion'].map(k=>Number(p?.[k]));
   if(!Number.isSafeInteger(ctx)||ctx<=0||rates.some(x=>!Number.isFinite(x)||x<0)||
@@ -84,7 +84,7 @@ function pricing(model){
     const [digits,power='0']=String(rate).split('e');
     return Number(digits+'e'+(Number(power)+6));
   }
-  const max_tokens=Math.min(ctx,4096,model.top_provider?.max_completion_tokens||4096);
+  const max_tokens=Math.min(ctx,requested,model.top_provider?.max_completion_tokens??requested);
   if(!Number.isSafeInteger(max_tokens)||max_tokens<1)throw Error('Unknown output limit.');
   return {reserve:Math.ceil((ctx*rates[0]+max_tokens*rates[1])*1e9)/1e9,
     limits:{max_tokens,provider:{allow_fallbacks:false,require_parameters:true,

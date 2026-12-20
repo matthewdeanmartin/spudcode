@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Warehouse Reservation Desk</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Warehouse Reservation Desk</h1>
+  <form id="desk" autocomplete="off">
+    <div class="field">
+      <label for="order">Order ID</label>
+      <input type="text" id="order" name="order" placeholder="e.g. x1">
+    </div>
+    <div class="field">
+      <label for="qty">Quantity</label>
+      <input type="number" id="qty" name="qty" min="1" max="14" step="1">
+    </div>
+    <div class="buttons">
+      <button type="button" id="save">Save</button>
+      <button type="button" id="cancel">Cancel</button>
+      <button type="button" id="ship">Ship</button>
+      <button type="button" id="undo">Undo</button>
+      <button type="button" id="redo">Redo</button>
+    </div>
+  </form>
+  <h2>Result</h2>
+  <div id="result">4,3,2,5|0|-</div>
+</main>
+</body>
+</html>

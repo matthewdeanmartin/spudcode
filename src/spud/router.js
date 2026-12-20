@@ -8,15 +8,24 @@ function disabled(env){return !!(env.CI || env.GITHUB_ACTIONS || env.GITHUB_RUN_
 function adapter(id,key,send=fetch,limits={}){
   const trace=[];
   return {id,provider:"openrouter",endpoint,trace,connect:async()=>id,async chat(messages,tools,signal,sampling){
-    const response=await send('https://openrouter.ai/api/v1/chat/completions',{
+    const params={...require('./tuning').sampling(sampling,true),...limits};
+    let response;
+    try{response=await send('https://openrouter.ai/api/v1/chat/completions',{
       method:'POST',redirect:'error',signal,
       headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
-      body:JSON.stringify({...require('./tuning').sampling(sampling,true),...limits,model:id,messages,...(tools.length?{tools}:{}),stream:false})
+      body:JSON.stringify({...params,model:id,messages,...(tools.length?{tools}:{}),stream:false})
     });
-    const body=await response.json().catch(()=>({}));
+    }catch(e){
+      trace.push({failure:signal?.aborted?'aborted':'network'});
+      if(signal?.aborted)throw e;
+      throw Error('OpenRouter connection interrupted');
+    }
+    const body=await response.json().catch(()=>({}))||{};
     if(response.ok&&JSON.stringify(body).includes(key))throw Error('Credential in provider response. Discarded.');
     const choice=body.choices?.[0];
-    trace.push({status:response.status,provider:body.provider,generationId:body.id,finish:choice?.finish_reason,
+    trace.push({status:response.status,...(params.max_tokens?{limit:params.max_tokens}:{}),
+      ...(params.reasoning?.effort?{effort:params.reasoning.effort}:{}),
+      ...(!response.ok||choice?.finish_reason==='error'?{failure:'provider'}:!choice?.message?{failure:'invalid response'}:{}),provider:body.provider,generationId:body.id,finish:choice?.finish_reason,
       tokens:body.usage?.completion_tokens,cost:body.usage?.cost,
       ...(Number.isFinite(body.usage?.completion_tokens_details?.reasoning_tokens)?
         {reasoningTokens:body.usage.completion_tokens_details.reasoning_tokens}:{})});

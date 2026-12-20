@@ -24,7 +24,7 @@ function archive(root){
           if(!item||item.mtime!==stat.mtimeMs||item.review!==review){
             const r=require('../../bench/hunt').corrected(require('../../bench/applet-review').read(file));
             // The nine-point dashboard cannot compare Lot Desk's 21/39-check rubrics.
-            if(['lot-desk-v1','lot-returns-v1'].includes(r.rubric))continue;
+            if(/^lot-(desk|returns|returns-repair)-v\d+/.test(r.rubric))continue;
             if(!r.model||!r.events?.length||!Array.isArray(r.details?.checks))continue;
             const app=r.app||(dir.name.startsWith('spud-router-')?'dating':null);
             if(!app)continue;

@@ -58,7 +58,7 @@ function summary(r){
   r=account(r);
   const {id,model,app,mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching}=r;
   return {id,model,app,hasArtifact:r.hasArtifact??!!require('../../ui/artifact').benchmark(r),campaign:r.campaign,milestones:r.events?.length&&!['hunt','shell'].includes(r.mode)?{...require('../../ui/milestones').measure(r),matchingSave:matchingSave(r)}:r.milestones,originalScore:r.originalScore,hunt:r.hunt??require('./hunt-metrics').evidence(r),shell:r.editingMode==='whole-files'?'whole-files':r.shell,wallMs:r.wallMs,evidence:evidence(r),tuning:r.tuning,rubric:r.rubric||'v1',mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching,
-    target:r.target,providerError:r.providerError,partialScore:r.partialScore,noResponse:r.noResponse,
+    target:r.target,diagnostics:r.diagnostics,providerError:r.providerError,partialScore:r.partialScore,noResponse:r.noResponse,
     outcome:outcome(r),editingMode:r.editingMode,hosts:r.hosts||[...new Set((r.trace||[]).map(t=>t.provider).filter(Boolean))].join(', '),
     cost:r.cost??costOf(r.trace),graniteMs:r.graniteMs??r.events?.at(-1)?.granite?.ms};
 }

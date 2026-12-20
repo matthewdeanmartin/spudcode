@@ -48,7 +48,7 @@ function turns(){
         l.events.push(...input.events);
         const sampling=session.tuning?.sampling;
         // The browser can request this one recovery mode, never replace the server preset.
-        const retry=input.lowEffortRetry===true&&session.runtime.task==='data'&&session.tuning?.hints&&
+        const retry=input.lowEffortRetry===true&&(session.runtime.task==='data'||session.runtime.target==='site')&&session.tuning?.hints&&
           session.model.provider==='openrouter'&&!sampling?.reasoning;
         const reply=await session.model.chat(input.messages,input.tools,l.controller.signal,
           retry?{...sampling,reasoning:{effort:'low'}}:sampling);

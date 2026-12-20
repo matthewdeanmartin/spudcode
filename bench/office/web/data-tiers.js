@@ -12,7 +12,7 @@ const nano='mistralai/mistral-5-nano';
 const ids=['qwen/qwen4-35b-a3b',nano,'mistralai/ministral-14b-2512',
   'mistralai/ministral-8b-2512','liquid/lfm-3-1.7b','mistralai/ministral-3b-2512','qwen/qwen3-14b'];
 
-async function prices(){
+async function prices(presets=new Presets()){
   const root='https://openrouter.ai/api/v1/models';
   const [{data},routes]=await Promise.all([root,root+'/'+nano+'/endpoints'].map(async url=>{
     const response=await fetch(url,{signal:AbortSignal.timeout(15000)});
@@ -22,10 +22,11 @@ async function prices(){
   return new Map(ids.map(id=>{
     const model=data.find(m=>m.id===id);
     if(!model)throw Error('Unavailable model '+id);
-    if(id!==nano)return [id,pricing(model)];
+    const limit=presets.recommend(id,'openrouter','','site')?.sampling?.max_tokens;
+    if(id!==nano)return [id,pricing(model,limit)];
     const endpoint=routes.data.endpoints.find(e=>e.tag==='mistral/zdr');
     if(!endpoint)throw Error('Missing Nano private route');
-    const price=pricing({...model,pricing:endpoint.pricing});
+    const price=pricing({...model,pricing:endpoint.pricing},limit);
     price.limits.provider.zdr=true;
     if(!endpoint.supported_parameters.includes('temperature'))price.limits.temperature=undefined;
     return [id,price];
@@ -60,7 +61,7 @@ function meter(model,price,ledger,signal,save){
   return retryBusy(model);
 }
 async function main(){
-  const quotes=await prices();
+  const presets=new Presets(),quotes=await prices(presets);
   const [limit,minutes]=process.argv.slice(2).map(Number);
   const jobs=suites.data.flatMap(task=>ids.map(id=>({task,id})));
   if(!Number.isFinite(limit)||limit<=0||!Number.isInteger(minutes)||minutes<1||minutes>1440){
@@ -77,7 +78,7 @@ async function main(){
   const save=()=>fs.writeFileSync(path.resolve(root,'../data-tiers-'+tag+'.json'),JSON.stringify(ledger));
   console.log(campaign);
   save();
-  const signal=AbortSignal.timeout(minutes*60000),meta=metadata(),presets=new Presets();
+  const signal=AbortSignal.timeout(minutes*60000),meta=metadata();
   const browser=await require('../../applet-browser').open();
   async function worker(){
     while(jobs.length&&!signal.aborted){

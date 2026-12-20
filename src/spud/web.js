@@ -327,18 +327,21 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         if(browserApp&&!types.extras.bench)throw Error(types.fullInstall);
         if(mode!=='sandbox'&&!browserApp||session.model.demo||process.env.CI||process.env.GITHUB_ACTIONS)throw Error('Requires an installed sandbox outside CI');
         if(changing||session.active)throw Error('Session busy');
-        const profile=input.profileId?presets.find(input.profileId):undefined;
-        if(input.profileId&&!profile)throw Error('Unknown profile');
+        const site=browserApp?.journey||browserApp?.data;
+        const recommended=input.profileId==='startup'?null:presets.recommend(input.model,input.provider||'local',input.endpoint,site?'site':undefined);
+        const profile=input.profileId&&input.profileId!=='startup'?presets.find(input.profileId):recommended;
+        if(input.profileId&&input.profileId!=='startup'&&!profile)throw Error('Unknown profile');
         const sampler=input.sampleId?presets.find(input.sampleId):null;
         if(input.sampleId&&sampler?.scope!=='sampling'||profile?.scope==='sampling')throw Error('Check benchmark profiles.');
-        const combined=sampler?{samplingId:sampler.id,samplingVersion:sampler.version,...(profile||tuning.defaults(input.shell)),sampling:sampler.sampling,name:[profile?.name,sampler.name].filter(Boolean).join(' + ')}:profile;
+        const combined=sampler?{samplingId:sampler.id,samplingVersion:sampler.version,...(profile||tuning.defaults(input.shell)),sampling:{...profile?.sampling,...sampler.sampling},name:[profile?.name,sampler.name].filter(Boolean).join(' + ')}:profile;
         const cloud=input.provider==='openrouter';
         if(cloud&&input.selected!==input.model)throw Error('Confirm the OpenRouter benchmark model.');
         if(!cloud&&!input.provider&&session.model.provider==='openrouter')throw Error('Choose a benchmark provider.');
         const client=cloud?router.client(input.model):localClient(input.endpoint);
-        if(cloud)await client.connect(new AbortController().signal,input.editingMode);
+        const editingMode=input.editingMode==='auto'?combined?.editingMode||'tools':input.editingMode;
+        if(cloud)await client.connect(new AbortController().signal,editingMode);
         if(changing||session.active||bench.active||optimizer.active)throw Error('Workspace busy');
-        return json(202,bench.start(client.endpoint,{...input,profile:combined},client));
+        return json(202,bench.start(client.endpoint,{...input,editingMode,profile:combined},client));
       }
       if(changing)return json(409,{error:'Loading project'});
       if(req.url==='/cancel'){session.cancel();return json(200,{})}

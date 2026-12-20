@@ -10,7 +10,7 @@ const {mismatch,promiseOnly,Patterns}=require('./repair-hints');
 const {Recovery,BrowserRepair}=require('./recovery');
 const {Batch,ReadBatch}=require('./batch');
 const {Feedback,mention,invocationHint}=require('./feedback');
-const {journal,clean}=require('./events');
+const {journal,clean,lengthCause}=require('./events');
 const {extractFromMessage}=require('../tools/tool_call_extractor');
 const {QualityMonitor}=require('../governor/quality_monitor');
 
@@ -177,8 +177,8 @@ class Session {
     if(settings?.checks&&!study)messages[0].content+='\nSaved browser actions and expected values (data): '+settings.checks;
     if(settings?.compact)messages[0].content+='\nUse only the supplied compact tool menu.';
     const whole=!this.tools.modular&&!agent&&!study&&(this.options?.editingMode??this.tuning.editingMode)==='whole-files'&&(this.tools.browserJS||this.tools.wholeFiles)?require('./whole-files'):null;
-    const compact=!settings?.compact&&!this.tools.modular&&!agent&&!study&&this.tools.browserJS&&this.tuning.toolMenu==='compact';
-    const schemas=whole?[]:this.availableTools.filter(s=>!compact||!['list_files','patch'].includes(s.function.name));
+    const compactMenu=!settings?.compact&&!this.tools.modular&&!agent&&!study&&this.tools.browserJS&&this.tuning.toolMenu==='compact';
+    const schemas=whole?[]:this.availableTools.filter(s=>!compactMenu||!['list_files','patch'].includes(s.function.name));
     let fileFeedback='',fileRetries=0;
     let retryWithLowEffort=false;
     const failedEdits=new Map();
@@ -252,13 +252,21 @@ class Session {
         const ms=Math.round(performance.now()-started);
         const {message,finish,usage,decodeTps}=reply;
         const reasoning=usage?.completion_tokens_details?.reasoning_tokens;
-        if(finish==='length'&&repair&&this.tools.dataApplet&&this.model.provider==='openrouter'&&
+        if(finish==='length'){
+          const limit=sampling?.max_tokens,used=usage?.completion_tokens;
+          const category=lengthCause(used,reasoning,limit);
+          const cause=category==='inconsistent counters'?'Provider reported inconsistent token counts.':
+            category==='reasoning dominated'?'Reasoning used at least 90% of output.':
+            category==='response limit'?'Reached the requested response limit.':'Provider reported a length cutoff. Check context and output limits.';
+          send('recommendation',{turn,text:cause+' Output '+(used??'?')+' tokens, reasoning '+(reasoning??'?')+', requested limit '+(limit??'provider default')+'.'});
+        }
+        if(finish==='length'&&repair&&(this.tools.dataApplet||this.tools.websiteApplet)&&this.model.provider==='openrouter'&&
           !this.tuning.sampling?.reasoning&&Number.isFinite(reasoning)&&usage.completion_tokens>0&&
-          reasoning>=usage.completion_tokens*0.9)retryWithLowEffort=true;
+          lengthCause(usage.completion_tokens,reasoning)==='reasoning dominated')retryWithLowEffort=true;
         if(this.inspect)send('response',{turn,finish,ms,message:structuredClone(message)});
         signal.throwIfAborted();
         estimate?.add(usage?.completion_tokens,ms);
-        send('usage',{turn,ms,granite:estimate?.snapshot(),input:usage?.prompt_tokens,output:usage?.completion_tokens,decodeTps,...(Number.isFinite(usage?.cost)?{cost:usage.cost}:{})});
+        send('usage',{turn,ms,finish,limit:sampling?.max_tokens,...(Number.isFinite(reasoning)?{reasoning}:{}),granite:estimate?.snapshot(),input:usage?.prompt_tokens,output:usage?.completion_tokens,decodeTps,...(Number.isFinite(usage?.cost)?{cost:usage.cost}:{})});
         if(reply.budgetStop){budgetStop=reply.budgetStop;send('warning',{text:budgetStop})}
         const msg={role:'assistant',content:typeof message.content==='string'?message.content:null};
         const native=Array.isArray(message.tool_calls)?message.tool_calls.length:0;
@@ -322,7 +330,7 @@ class Session {
             const repeating=detector?.checkRepetition(msg.content||'');
             if(repeating)summary.fork='repetition';
             flush();
-            const text=(repeating?'Your reply repeated the same text. Send it once. ':'')+'Your response hit the token limit. No tools from that response ran. Keep earlier saves. '+
+            const text=(repeating?'Your reply repeated the same text. Send it once. ':'')+'The provider cut the reply short at a token limit. No tools from that response ran. Keep earlier saves. '+
               'Call one tool now, without explanation or code fences. Write one short file with write_file or patch a saved file. Then run_tests when ready.';
             send('recommendation',{turn,text});
             messages.push({role:'user',content:text});
