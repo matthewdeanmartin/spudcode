@@ -2,6 +2,12 @@
 
 **Build a little app with a little local model.** SpudCode is a coding agent for underpowered or locked-down laptops. It’s designed for models under 8B parameters and small projects you can test, like a time-off calculator, a data cleanup script or a Flask service.
 
+UPDATE: After a week of hacking, if you use a coding harness with less than a 35B model, most of the time you will end up with a coding artifact that you will have to repair by hand, most of the time for most coding problems you can think of. This capability gap cannot be closed with a harness. At best you get a small, but real, uplift from harness features.
+
+I will keep hacking, but the main user journey (generate a code artifact that solves some problem), only works with Luna, Qwen35B, Haiku, etc. So there might be a niche solution for people who want an incredibly cheap coder, something that will provide uplift for Luna, Qwen, etc.
+
+This also has interesting features around "sandbox in a browser" for office workers who have access to inference and don't have docker desktop or a disposable cloud machine and can't run a model on bare metal.
+
 [![Watch SpudCode build a tip calculator with Granite](docs/public/media/tip.png)](https://matthewdeanmartin.github.io/spudcode/docs/tour.html)
 
 ## Just tell me what to pick
