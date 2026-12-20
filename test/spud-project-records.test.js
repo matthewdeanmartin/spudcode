@@ -94,6 +94,40 @@ test('project examples follow every session while the workflow can differ per se
   assert.equal((await post('project-spec',{...input,name,token:library.read(name).token})).ok,false);
 });
 
+test('temporary browser work keeps files across a local context reset and rejects stale tabs',async t=>{
+  const {library,ok,post}=await fixture(t);
+  await ok('temporary',{name});
+  const empty=await ok('state');
+  const start={id:'applet-site',temporary:true,environment:'browser',tempId:empty.tempId};
+  assert.equal((await post('switch',{...start,tempId:'stale'})).ok,false);
+  await ok('switch',start);
+  const state=await ok('state');
+  assert.equal(state.mode,'browser');
+  assert.equal((await ok('snapshot')).target,'site');
+  assert.ok(!state.name);
+  const input={tempId:state.tempId,provider:state.provider,selected:state.model,endpoint:state.endpoint};
+  const {id,files}=await ok('browser-start',input);
+  files['app.js']='const saved = 12;';
+  await ok('browser-save',{id,files,events:[{kind:'task',text:'First task',at:1}],
+    history:[{role:'user',content:'First task'},{role:'assistant',content:'Done'}]});
+  assert.equal((await ok('state')).hasContext,true);
+  await ok('thread',{op:'new',title:'Fresh',tempId:state.tempId});
+  const next=await ok('state');
+  assert.equal(next.hasContext,false);
+  assert.equal(next.hasWork,true);
+  assert.deepEqual(next.events,[]);
+  assert.equal((await post('browser-start',input)).ok,false);
+  assert.equal((await post('switch',start)).ok,false);
+  const fresh=await ok('browser-start',{...input,tempId:next.tempId});
+  assert.deepEqual(fresh.history,[]);
+  assert.deepEqual(fresh.files,files);
+  await ok('browser-abort',{id:fresh.id});
+  await ok('name',{name:'Browser work',tempId:next.tempId});
+  const saved=library.read('Browser work');
+  assert.deepEqual(saved.files,files);
+  assert.equal(saved.threads.items[0].events[0].text,'First task');
+  assert.equal(saved.threads.items[1].title,'Fresh');
+});
 test('offline Data Applets reopen with the same editable files and library reference',async t=>{
   const {library,ok}=await fixture(t);
   const data=(await ok('project-types')).items.find(x=>x.id==='applet-data');

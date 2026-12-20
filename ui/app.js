@@ -425,7 +425,15 @@ if(!demoSite)pages.jobs={setup(){
 pages.workspace={setup(){
   const state=ref({mode:'connecting',files:[],available:[]}),feed=ref([]),text=ref(''),error=ref('');
   const folder=ref(null),folderNotice=ref('');
-  const modelPending=ref(false),manage=ref(false),file=ref(''),code=ref(''),saving=ref(''),log=ref(null),waiting=ref(false);
+  const modelDialog=ref(false),applying=ref(false),kept=ref('');
+  const reviewKey=Vue.computed(()=>{
+    const s=state.value,p=s.override||s.projectPreference;
+    if(demoSite||!p||p.provider===s.provider&&p.id===s.model&&(p.provider==='openrouter'||p.endpoint===s.endpoint))return '';
+    return JSON.stringify([routes.identity(s),s.provider,s.endpoint,s.model,p.provider,p.endpoint,p.id]);
+  });
+  const review=Vue.computed(()=>!!reviewKey.value&&kept.value!==reviewKey.value);
+  const modelPending=Vue.computed(()=>applying.value||review.value);
+  const manage=ref(false),file=ref(''),code=ref(''),saving=ref(''),log=ref(null),waiting=ref(false);
   const projectName=ref(''),full=ref(false);
   const templates=ref([]),selection=ref(''),starting=ref(false);
   const attachment=ref(''),projects=ref([]),inspection=ref(null),follow=ref(!demoSite);
@@ -448,7 +456,7 @@ pages.workspace={setup(){
   const locked=ref(false);
   let timer,closed=false,generation=0;
   const moved=ref(false);
-  async function change(op,id){
+  async function change(op,id,clear=false){
     if(locked.value)return;
     const draft=text.value,attached=attachment.value;
     const discard=op!=='rename'&&!!draft.trim(),rename=op==='rename';
@@ -456,7 +464,9 @@ pages.workspace={setup(){
     // Replace the manager while asking a question. Keep one dialog active.
     if(managed&&(discard||rename)){manage.value=false;await nextTick()}
     let title;
-    if(op==='new'||rename){
+    if(clear){
+      title='Session '+((state.value.threads?.length??state.value.temporarySessions??1)+1);
+    }else if(op==='new'||rename){
       title=await SpudUI.sessionTitle({current:rename?state.value.threads.find(t=>t.id===id).title:undefined,discard});
       if(managed)manage.value=true;
       if(title===null)return;
@@ -467,7 +477,7 @@ pages.workspace={setup(){
     locked.value=true;
     try{
       generation++;clearTimeout(timer);
-      try{await api('thread',{op,id,title,name:state.value.name,active:state.value.active})}catch(e){await poll();throw e}
+      try{await api('thread',{op,id,title,name:state.value.name,active:state.value.active,tempId:state.value.tempId})}catch(e){await poll();throw e}
       text.value=op==='rename'?draft:'';attachment.value=op==='rename'?attached:'';feed.value=[];
       await poll(op!=='rename');
     }finally{locked.value=false}
@@ -490,7 +500,7 @@ pages.workspace={setup(){
     }finally{locked.value=false}
   }
   function conversations(s,busy){
-    if(!s.threads)return null;
+    if(!s.threads)return s.tempId&&feed.value.length?button('New session',()=>action(()=>change('new')),busy):null;
     const active=s.threads.find(t=>t.id===s.active);
     return h('section',{class:'conversations'},[
       h('label',['Session ',formControl('select',{disabled:busy,value:s.active,onChange:e=>{const id=Number(e.target.value);e.target.value=s.active;action(()=>change('open',id))}},
@@ -561,13 +571,18 @@ pages.workspace={setup(){
         if(!demoSite||data.model)fileRequest=null;
       }
       const identityChange=state.value.name!==data.name;
+      if(prior!==next){kept.value='';modelDialog.value=false}
+      if(!demoSite&&data.model==='Auto'&&state.value.model!=='Auto'&&data.provider==='local'&&!data.busy)
+        api('models').catch(()=>{});
       state.value=data;
       if(identityChange&&data.name)loadProjects();
       context.value=data;
       const hash=sessionHash(data);
       if(route.value==='workspace'&&(data.name||data.hasWork)&&data.sessionLinks&&hash&&location.hash!==hash){
-        if(deliberate)location.hash=hash;
-        else if(!destination.value.target||savingProject.value)history.replaceState(null,'',hash);
+        // A temporary session replaces a short-lived address. Remounting the
+        // workspace here can erase the first keystrokes in the fresh draft.
+        if(deliberate&&data.name)location.hash=hash;
+        else if(deliberate||!destination.value.target||savingProject.value)history.replaceState(null,'',hash);
       }
       if(prior!==next)savingProject.value=false;
       waiting.value=false;
@@ -601,7 +616,7 @@ pages.workspace={setup(){
   };
   function chooser(s,busy){
     if(demoSite||s.mode==='draft'||!templates.value.length)return null;
-    if(s.library&&!s.template&&!s.files.length&&!feed.value.length)return h('p',[
+    if(s.library&&!s.template&&!s.hasWork&&!feed.value.length)return h('p',[
       'Start with an empty '+s.stack+' workspace or ',link('projects?create=1','choose a project template'),'.'
     ]);
     const current=templates.value.find(t=>t.id===(s.template||selection.value));
@@ -675,7 +690,13 @@ pages.workspace={setup(){
     }
   }
   function send(background=false){
-    if(modelPending.value||!text.value.trim()||locked.value||waiting.value||starting.value||state.value.busy||selection.value&&!state.value.template&&!feed.value.length)return;
+    if(applying.value||!text.value.trim()||locked.value||waiting.value||starting.value||state.value.busy||selection.value&&!state.value.template&&!feed.value.length)return;
+    if(text.value.trim()==='/clear'&&(state.value.threads||state.value.tempId))
+      return action(()=>change('new',undefined,true));
+    if(text.value.trim()==='/model'&&!demoSite&&state.value.provider){
+      text.value='';modelDialog.value=true;return;
+    }
+    if(review.value){modelDialog.value=true;return}
     if(!demoSite&&state.value.mode==='browser')return action(()=>inBrowser());
     action(async()=>{
       waiting.value=true;
@@ -705,7 +726,16 @@ pages.workspace={setup(){
     if(s.detached)return panel('Background session',[h('p','This workspace was handed to a background worker. Check the saved session or reopen the latest project from Jobs.'),button('View jobs',()=>go('jobs'))]);
     if(demoSite&&!s.name)return panel('Workspace',[h('p','Create a project or start a conversation with Session Project.'),button('Choose a project',()=>go('projects'))]);
     const events=feed.value;
-    const focused=!!s.name||events.length>0;
+    const canStart=!!s.threads||!!s.tempId&&events.length>0;
+    const command=text.value.trim();
+    const clear=command==='/clear'&&(s.threads||s.tempId);
+    const pick=command==='/model'&&!demoSite&&s.provider;
+    const focused=!!s.name||!!s.runtime||events.length>0||s.temporarySessions>1;
+    const fresh=s.library&&!s.name&&!s.hasWork&&!s.template&&!s.demo;
+    const pickEnvironment=async env=>{
+      if(text.value.trim()&&!await SpudUI.decide({title:'Choose a workspace?',message:'Choosing a template discards your unsent message.',action:'Discard and choose'}))return;
+      go('projects',{create:1,temporary:1,env});
+    };
     const active=events.findLast(e=>!['transition','usage','model'].includes(e.kind));
     const stats=s.timing||modelTiming(events);
     return h('div',{class:focused?'shell focused':'shell'},[
@@ -714,6 +744,11 @@ pages.workspace={setup(){
           h('div',{class:'sessionbar'},[
           h('h1',s.name||(s.library?'Temporary workspace':'Workspace')),
           !demoSite?h('strong',{class:'execution'},s.environment==='docker'&&s.mode==='workspace'?'Edit only · Docker unavailable':Artifact.environment(s.mode,s.chat)):null,
+          fresh?toolPanel('workspaceChoices',[
+            button('In browser',()=>pickEnvironment('browser'),busy,'usa-button--outline'),
+            s.serverMode==='sandbox'?button('Docker',()=>pickEnvironment('sandbox'),busy,'usa-button--outline'):null,
+            button('Edit only',()=>pickEnvironment('workspace'),busy,'usa-button--outline')
+          ]):null,
           s.library&&s.name?h('label',{class:'projectPicker'},['Project ',formControl('select',{value:s.name,disabled:busy,
             onChange:e=>{const name=e.target.value;e.target.value=s.name;action(()=>switchProject(name))}},[
               ...new Set([s.name,...projects.value.map(p=>p.name)])
@@ -722,7 +757,7 @@ pages.workspace={setup(){
           conversations(s,busy),
           events.length?button('X-ray',()=>inspect(s.active),false,'usa-button--outline'):null,
           events.length?h('label',[formControl('input',{type:'checkbox',checked:follow.value,onChange:e=>{follow.value=e.target.checked;if(e.target.checked)latest()}}),' Follow']):null,
-          s.runtime?.task==='custom'?link('projects/'+encodeURIComponent(s.name)+'?tab=task','Task & examples ('+s.runtime.spec.examples.length+')'):null,
+          s.name&&s.runtime?.task==='custom'?link('projects/'+encodeURIComponent(s.name)+'?tab=task','Task & examples ('+s.runtime.spec.examples.length+')'):null,
           (s.tdd||s.investigate)?h('label',['Workflow ',formControl('select',{'aria-label':'Workflow',value:s.strategy,disabled:busy,onChange:e=>{
             const strategy=e.target.value;
             action(async()=>{await api('strategy',{strategy,name:s.name,active:s.active});s.strategy=strategy});
@@ -761,22 +796,49 @@ pages.workspace={setup(){
             !events.some(e=>e.kind==='task')?button('Start walkthrough',()=>{text.value='Export a title called Welcome. Update the test first.';send()},busy):null
           ]):h('div',{class:'compose'},[
             h('div',{class:'taskHeading'},[
-              h('label',{class:'usa-label',for:'task'},events.length?'Follow-up task':'Describe your task'),
-              demoSite?link('settings/models',s.model||'Models'):s.provider?h(ProviderPicker,{
-                key:routes.identity(s)+'/'+s.provider+'/'+s.model+'/'+s.endpoint,mode:'workspace',editingMode:s.editingMode,state:s,disabled:busy,
-                onPending:value=>modelPending.value=value,onConfirmed:async()=>{
-                  generation++;clearTimeout(timer);await poll();modelPending.value=false;
-                }
-              }):null
+              h('div',{class:'taskLabel'},[
+                h('label',{class:'usa-label',for:'task'},events.length?'Follow-up task':'Describe your task'),
+                events.length?h('span',{key:String(s.hasContext)},[infoTip('About follow-up tasks',
+                  (s.hasContext===false?'The next task starts without earlier messages. ': 'The next task continues this session using recent messages. ')+
+                  (s.chat?'':'Your current files stay in place. Manual edits and restores reset conversation context. ')+
+                  (s.threads||s.tempId?'Choose New session or send /clear by itself to start fresh.':''))]):null
+              ]),
+              demoSite?link('settings/models',s.model||'Models'):s.provider?h('div',{class:'workspaceModel'},[
+                h('span',{class:'modelProvider'},s.provider==='openrouter'?'OpenRouter':({ollama:'Ollama',llama:'llama.cpp'})[connectionKey(s)]||'Local'),
+                h('strong',{title:s.model},s.modelLabel||s.model||'Auto'),
+                actionButton(review.value?'Review model':'Change model',()=>modelDialog.value=true,
+                  {disabled:busy||applying.value,'aria-haspopup':'dialog'})
+              ]):null
             ]),
+            modelDialog.value?modal('Choose a workspace model',()=>modelDialog.value=false,[
+              h(ProviderPicker,{mode:'workspace',state:s,editingMode:s.editingMode,disabled:busy,review:review.value,
+                value:review.value?undefined:s,
+                onKeep:()=>{kept.value=reviewKey.value;modelDialog.value=false},
+                // Escape can unmount the picker while a connection is in flight.
+                onPending:async request=>{
+                  applying.value=true;
+                  try{
+                    if(!await request||closed)return;
+                    generation++;clearTimeout(timer);await poll();modelDialog.value=false;
+                  }finally{applying.value=false}
+                }
+              })
+            ]):null,
+            review.value?h('p',{class:'usa-hint'},'Review the saved model choice before sending a task.'):null,
             s.background&&!s.name&&s.canSave?h('p','Save to a project to enable background tasks.'):null,
-            h('div',{class:'usa-hint',id:'hint'},s.mode==='draft'?'Ask a question or describe the plan you need.':'Include the result you want and any files the assistant should use.'),
+            h('div',{class:'usa-hint',id:'hint'},pick?'Open the model picker. This command stays local.':clear?
+              'Start a new session with the current files. This command stays local.':s.mode==='draft'?'Ask a question or describe the plan you need.':'Include the result you want and any files the assistant should use.'),
             attachment.value?button('Attached · '+attachment.value+' ×',()=>attachment.value='',busy,'usa-button--outline'):null,
             formControl('textarea',{id:'task','aria-describedby':'hint',value:text.value,rows:focused?3:6,onInput:e=>text.value=e.target.value,
               onKeydown:e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}}}),
             h('div',{class:'actions'},[busy?
-              button('Stop',()=>controller?controller.abort():action(()=>api('cancel')),false,'usa-button--secondary'):button('Send task',send,modelPending.value||!text.value.trim()||!!selection.value&&!s.template&&!events.length),
-              s.background&&s.name&&!busy?button('Run in background',()=>send(true),modelPending.value||!text.value.trim()||!!s.saveError,'usa-button--outline'):null,
+              button('Stop',()=>controller?controller.abort():action(()=>api('cancel')),false,'usa-button--secondary'):button(pick?'Choose model':clear?'Start fresh':'Send task',send,applying.value||review.value&&!clear&&!pick||!command||!!selection.value&&!s.template&&!events.length),
+              canStart?h('span',{class:'sessionAction'},[
+                button('New session',()=>action(()=>change('new')),busy,'usa-button--outline'),
+                infoTip('About new sessions',s.chat?'Start a new conversation without earlier messages.':
+                  'Keep the current files and revisions. The new conversation starts without earlier messages. You can also send /clear.')
+              ]):null,
+              !pick&&!clear&&s.background&&s.name&&!busy?button('Run in background',()=>send(true),modelPending.value||!text.value.trim()||!!s.saveError,'usa-button--outline'):null,
               h('span',{class:'shortcut'},'Ctrl + Enter to send')])
           ]),
           s.verification?h('section',[h('strong',s.verification.gate==='smoke'?'Starter checks only':s.verification.gate==='scaffold'?'Scaffold ready':s.verification.ok?'Checks passed':'Checks failed'),h('pre',s.verification.text)]):null,

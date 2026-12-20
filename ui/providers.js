@@ -10,7 +10,7 @@ function connectionKey(c){
 function providerInput(key,endpoint){
   return key==='openrouter'?{provider:key}:{provider:'local',endpoint:localServices[key]||endpoint};
 }
-const ProviderPicker={props:['state','disabled','value','mode','editingMode'],emits:['choice','pending','confirmed'],setup(props,{emit}){
+const ProviderPicker={props:['state','disabled','value','mode','editingMode','review'],emits:['choice','pending','confirmed','keep'],setup(props,{emit}){
   const workspace=props.mode==='workspace',configuration=props.mode==='settings';
   const initial=props.value||(workspace&&(props.state.override||props.state.projectPreference))||props.state;
   const key=ref(connectionKey(initial)),endpoint=ref(initial.provider==='openrouter'?props.state.localEndpoint:initial.endpoint||props.state.localEndpoint);
@@ -22,8 +22,7 @@ const ProviderPicker={props:['state','disabled','value','mode','editingMode'],em
   const active=()=>props.state.provider===input().provider&&(key.value==='openrouter'||props.state.endpoint===input().endpoint)&&props.state.model===model.value;
   const localKey=()=>input().endpoint||key.value;
   function update(){
-    if(workspace)emit('pending',!active());
-    else emit('choice',model.value&&tested.value?input():null);
+    if(!workspace)emit('choice',model.value&&tested.value?input():null);
   }
   async function discover(preferred){
     const token=++ticket;
@@ -40,7 +39,7 @@ const ProviderPicker={props:['state','disabled','value','mode','editingMode'],em
       if(!r.ids.length)throw Error('No models available. Load a model and retry.');
       if(!r.ids.includes(model.value))throw Error('The saved model is unavailable. Choose another model.');
       tested.value=true;
-      if(auto&&r.ids.length===1)emit('confirmed');
+      if(auto&&r.ids.length===1)await refreshContext();
     }catch(e){if(token===ticket){error.value=e.message;if(!workspace)model.value=''}}
     finally{if(token===ticket){loading.value=false;update()}}
   }
@@ -50,26 +49,28 @@ const ProviderPicker={props:['state','disabled','value','mode','editingMode'],em
     if(next==='local')endpoint.value=props.state.localEndpoint;
     discover();
   }
-  async function apply(reset=false){
+  function apply(reset=false){
+    const request=connect(reset);
+    if(workspace)emit('pending',request);
+  }
+  async function connect(reset){
     const s=props.state;
     loading.value=true;error.value=saved.value='';
-    if(workspace)emit('pending',true);
     try{
       const result=await api('provider',{...input(),discovery:configuration?'text':undefined,graniteTps:configuration&&key.value==='openrouter'?Number(granite.value):undefined,
         ...(workspace?{name:s.name,active:s.active,tempId:s.tempId,reset}:{})});
       ids.value=result.ids;
       await refreshContext();
-      if(workspace)emit('pending',false);
       if(configuration)saved.value='Provider connected. The workspace can now use '+model.value+'.';
-      emit('confirmed',context.value);
-    }catch(e){error.value=e.message;if(workspace)update()}
+      if(!workspace)emit('confirmed',context.value);
+      return true;
+    }catch(e){error.value=e.message}
     finally{loading.value=false}
   }
   function choose(id){
     model.value=id;saved.value=error.value='';
     tested.value=ids.value.includes(id);
     memory.set(localKey(),id);update();
-    if(workspace&&tested.value&&props.state.provider===input().provider&&props.state.endpoint===input().endpoint&&key.value!=='openrouter')apply();
   }
   onMounted(async()=>{
     await discover(model.value);
@@ -86,7 +87,8 @@ const ProviderPicker={props:['state','disabled','value','mode','editingMode'],em
     const preference=s.override||s.projectPreference,offered=preference&&preference.id===model.value&&
       preference.provider===input().provider&&preference.endpoint===input().endpoint;
     const label=workspace?'Workspace model':'Model';
-    return h('div',{class:['connection',{'inlineConnection':workspace}]},[
+    return h('div',{class:['connection',{'modelForm':workspace}]},[
+      workspace?h('p',{class:'usa-hint'},'Choose a provider and a model, then click Use model. All tabs share this workspace. Saved sessions remember their model.'):null,
       h('label',['Provider ',formControl('select',{'aria-label':'Provider',value:key.value,disabled:locked,onChange:e=>changeProvider(e.target.value)},
         providerChoices().map(([value,title])=>h('option',{value},title)))]),
       configuration&&!cloud?h('label',['Endpoint ',formControl('input',{type:'url',value:input().endpoint,disabled:locked,onInput:e=>{
@@ -101,14 +103,14 @@ const ProviderPicker={props:['state','disabled','value','mode','editingMode'],em
       ids.value.length>20?h('label',['Filter ',formControl('input',{type:'search',placeholder:'Search models',value:filter.value,onInput:e=>filter.value=e.target.value})]):null,
       h('label',[label+' ',formControl('select',{ref:modelField,id:workspace?'model':undefined,'aria-label':label,value:model.value,disabled:locked||!ids.value.length,onChange:e=>choose(e.target.value)},
         [...new Set([model.value,...choices])].filter(Boolean).map(id=>h('option',{value:id,title:id},id)).concat(!model.value?h('option',{value:''},loading.value?'Looking up models…':'Choose model'):[]))]),
-      configuration||error.value?button(error.value?'Retry':'Refresh models',()=>discover(),locked,'usa-button--unstyled'):null,
-      configuration||dirty?button(configuration?'Connect provider':'Use model',()=>apply(),locked||!tested.value,'usa-button--outline'):null,
-      dirty?button('Keep current',()=>{key.value=connectionKey(s);endpoint.value=s.localEndpoint;discover(s.model)},locked,'usa-button--unstyled'):null,
+      configuration||workspace||error.value?button(error.value?'Retry':'Refresh models',()=>discover(),locked,'usa-button--unstyled'):null,
+      configuration||dirty?button(configuration?'Connect provider':'Use model',()=>apply(),locked||!tested.value,workspace?'':'usa-button--outline'):null,
+      dirty||props.review?button('Keep current',()=>emit('keep'),locked,'usa-button--unstyled'):null,
       workspace&&!dirty&&s.override&&s.projectPreference?button('Use project default',()=>{
         const p=s.projectPreference;key.value=connectionKey(p);endpoint.value=p.endpoint||s.localEndpoint;
-        discover(p.id).then(()=>{if(tested.value)apply(true)});
+        const lookup=discover(p.id),token=ticket;
+        lookup.then(()=>{if(token===ticket&&tested.value)apply(true)});
       },locked,'usa-button--unstyled'):null,
-      workspace?infoTip('How model selection works','Changing a model affects this running workspace. Named sessions remember their choice. A project preference is offered for new sessions.'):null,
       dirty&&offered?h('span',s.override?'Saved session choice':'Project preference'):null,
       workspace&&!cloud?link('settings/models','Download a model'):null,
       cloud?h('span',{class:'cloudNotice'},'OpenRouter sends prompts and tool results to external providers. Charges may apply.'):null,

@@ -164,6 +164,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       if(reserved)session.detached=reserved;
       const threads=session.threads;
       const events=(threads||session.temporary).current.events;
+      const hasWork=!!tools.project?.names.length||!!events.length||!!session.temporary?.items.some(t=>t.events.length);
       if(['/browser-chat','/browser-save','/browser-abort'].includes(req.url))return json(200,await turns.handle(session,req.url,input));
       if(req.url==='/recover'&&library)return json(200,records.recover(require('./schema').recording(input.record)));
       if(req.url==='/project-types')return json(200,{items:types.list(mode)});
@@ -214,10 +215,11 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         projectPreference:session.options?.preferred,override:threads?.current.connection,
         detached:session.detached,environment:session.environment,runtime:session.runtime,editingMode:session.options?.editingMode||session.tuning.editingMode,background:!!jobs&&!session.model.demo&&!session.runtime,
         provider:session.model.provider||'local',router:router.status(),localEndpoint,
-        tempId:session.name?undefined:session.tempId,hasEvents:!!events.length,hasArtifact:!!(threads||session.temporary)?.current.artifact,hasWork:!!events.length||!!tools.project?.names.length,
+        tempId:session.name?undefined:session.tempId,hasEvents:!!events.length,hasArtifact:!!(threads||session.temporary)?.current.artifact,hasWork,hasContext:!!session.history.length,temporarySessions:session.temporary?.items.length,
         timing:Threads.timing(events,session.active),sessionLinks:true,canSave:!!(library&&tools.project),
         profiles:tuningState(),shell:tools.shell||selectedShell,adaptive:session.adaptive,strategy:session.strategy,tdd:session.supportsTdd,investigate:session.canInvestigate,guidance:tools.guidance,teach:tools.teach,threads:threads?.list,active:threads?.active,chat:!!tools.chat,
         mode:projectMode(session),library:!!library,name:session.name,saveError:session.saveError,demo:!!session.model.demo,stack:tools.stack||stack,template:session.runtime?types.templateId(session.runtime):tools.contract?.id,verification:session.verification,revisions:session.revisions?.list(),undo:session.undoId,model:session.model.id||'Auto',endpoint:session.model.endpoint,
+        modelLabel:session.model.provider==='openrouter'?require('./model-picks')([session.model.id])[0]?.label:undefined,
         busy:changing||!!session.active,pending:!!session.pending,available:tools.schemas.map(t=>t.function.name).filter(n=>session.strategy!=='investigate'||require('./investigation').permitted(n)),
         events:Threads.page(events,input),files:tools.project?.names||[]
       });
@@ -400,8 +402,18 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         session.importTranscript(input.data);
         return json(200,{});
       }
+      if(req.url==='/thread'&&!threads&&session.temporary&&input.op==='new'){
+        if(session.name||!session.tempId||input.tempId!==session.tempId)throw Error('Temporary session changed. Refresh first.');
+        session.temporary.change({op:'new',title:input.title});
+        session.tempId=require('node:crypto').randomUUID();
+        session.history=[];
+        session.pending=null;
+        session.verification=null;
+        tools.notes?.clear();
+        return json(200,{});
+      }
       if(req.url==='/thread'&&threads){
-        if(input.active&&(session.name!==input.name||threads.active!==input.active))throw Error('Project or session changed. Refresh first.');
+        if(input.tempId||input.active&&(session.name!==input.name||threads.active!==input.active))throw Error('Project or session changed. Refresh first.');
         session.changeThread(input);
         return json(200,{});
       }
@@ -442,7 +454,9 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         }finally{changing=false}
       }
       if(req.url==='/switch'&&library&&tools.project){
-        if(session.saveError||(!session.name&&(tools.project.names.length||events.length)))throw Error('Save the current work before switching.');
+        if(session.saveError||(!session.name&&hasWork))throw Error('Save the current work before switching.');
+        if(input.temporary&&(input.open||session.name||!session.tempId||input.tempId!==session.tempId))
+          throw Error('Choose a template from an empty temporary workspace.');
         changing=true;
         try{
           const saved=input.open?library.read(input.name):null;
@@ -452,7 +466,8 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
             strategy:config.options?.workflow});
           nextSession.environment=config.environment;
           nextSession.options=config.options||{};
-          library.attach(nextSession,input.name,saved);
+          if(input.temporary)nextSession.runtime=config.runtime;
+          else library.attach(nextSession,input.name,saved);
           if(input.open&&input.thread!=null&&input.thread!==nextSession.threads.active)
             nextSession.changeThread({op:'open',id:input.thread});
           tools=next;session=nextSession;enterProject();
@@ -465,7 +480,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         return json(200,{});
       }
       if(req.url==='/template'){
-        if(session.name||!tools.project||tools.project.names.length||events.length||tools.contract)
+        if(session.name||!tools.project||hasWork||tools.contract)
           return json(409,{error:'Choose a template in a new, empty workspace.'});
         changing=true;
         try{
@@ -477,7 +492,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
           return json(200,{});
         }finally{changing=false}
       }
-      if(req.url==='/snapshot'&&tools.project)return json(200,{files:tools.project.snapshot(),template:tools.contract?.id,stack:tools.stack,name:session.name,version:require('./revisions').digest(tools.project.snapshot())});
+      if(req.url==='/snapshot'&&tools.project)return json(200,{files:tools.project.snapshot(),template:session.runtime?types.templateId(session.runtime):tools.contract?.id,...session.runtime,stack:tools.stack,name:session.name,version:require('./revisions').digest(tools.project.snapshot())});
       if(req.url==='/edit'&&tools.project&&!tools.chat){
         if(input.name&&input.name!==session.name)throw Error('Project changed. Refresh first.');
         if(input.version!==require('./revisions').digest(tools.project.snapshot()))throw Error('Project changed. Reopen before editing.');

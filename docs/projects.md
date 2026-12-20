@@ -15,6 +15,14 @@ A fresh installed workspace opens **Projects**. Choose **New project**, open a s
 
 [Inspect the actual layouts and gates](https://github.com/matthewdeanmartin/spudcode/blob/main/templates/README.md).
 
+In an empty temporary workspace, choose **In browser**, **Docker** (when available) or **Edit only** to pick a starter. You can also send a task directly to use the environment shown beside the heading. Save existing work before changing environments.
+
+## Start a fresh conversation
+
+A **Follow-up task** uses recent messages from the active session. The information button beside the label tells you whether the model has conversation context. Editing a file manually or restoring a revision resets that context.
+
+Choose **New session** to name the next conversation, or send `/clear` by itself to start immediately. The command stays local. Both options keep your files, revision history and project instructions. In a temporary workspace, save to a new project to revisit earlier sessions.
+
 ## Where files live
 
 A temporary project lives in memory until the server closes. Choose **Save to project** in Workspace, Projects or Files, or use `/name` in the terminal. The installed app autosaves named projects in `~/.spudcode/projects` with up to 12 revisions. The Pages demo saves only in browser storage. Use fictional examples there.
@@ -26,7 +34,7 @@ In a named workspace, the project name opens its summary. **Autosave folder** li
 Select a project name to open its overview. **Open workspace** continues its active conversation. **Browse files** opens a read-only snapshot if another project is active.
 
 - **Instructions** lets you include template guidance and write extra instructions for this project. Preview the system prompt before saving. These instructions apply on subsequent turns.
-- **Models** offers a preferred provider and model. The picker beside the prompt shows a saved session choice first, then the project preference, then the running model. Confirm a provider change with **Use model** or select **Keep current**. The running workspace is shared by tabs. The overview shows the last recorded model separately.
+- **Models** offers a preferred provider and model. In the installed workspace, click **Change model** or send `/model` by itself. Pick a provider, then choose a recommendation or browse the full list. Click **Use model** to switch or press Escape to cancel. If you see **Review model**, the saved session choice or project preference differs from the running model. Choose **Use model** or **Keep current**. The running workspace is shared by tabs. The overview shows the last recorded model separately.
 - **Execution** shows the project's environment. Browser projects keep their browser runtime. On a Docker server, you can restrict a project to editing only. A server started in edit-only mode cannot enable Docker commands from this menu.
 
 ## Task and examples

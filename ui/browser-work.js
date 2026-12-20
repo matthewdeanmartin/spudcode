@@ -35,7 +35,7 @@ async function checkWebsite(files,signal,actions){
 }
 async function browserTurn(s,task,controller,notify){
   const check=task===null,signal=controller.signal;
-  const start=await api('browser-start',{name:s.name,active:s.active,provider:s.provider,selected:s.model,endpoint:s.endpoint,check});
+  const start=await api('browser-start',{name:s.name,active:s.active,tempId:s.tempId,provider:s.provider,selected:s.model,endpoint:s.endpoint,check});
   const {id,runtime:r}=start;
   let runner,committed=false;
   const abandon=()=>fetch(prefix+'browser-abort',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id}),keepalive:true}).catch(()=>{});

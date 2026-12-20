@@ -32,7 +32,7 @@ const SaveWork={props:['state','disabled'],setup(props){
         h('h2','Save to project'),
         s.sessionLinks?h('p','Save this conversation and its files together. Saving a new project also preserves revision history.'):
           feedback('This older server can only save files. Saving also downloads the available conversation as X-ray JSON. Keep the download before restarting.','warning'),
-        list.value.length&&s.sessionLinks?h('label',['Destination',formControl('select',{value:target.value,onChange:e=>target.value=e.target.value},[
+        !s.runtime&&!(s.temporarySessions>1)&&list.value.length&&s.sessionLinks?h('label',['Destination',formControl('select',{value:target.value,onChange:e=>target.value=e.target.value},[
           h('option',{value:''},'New project'),...list.value.map(p=>h('option',{value:p.name},p.name))
         ])]):null,
         target.value?h('p','Add a new session. Compatible files are added without replacing existing files. Conflicting names stop the save.'):null,
@@ -115,7 +115,7 @@ const ProjectSummary={setup(){
           ])]),
           h('p','SpudCode sends the current files with each request, saves complete replacements and runs checks automatically. Investigate stays read-only and uses tools.')
         ]):null,
-        h('p',[d.template||d.stack,' · ',Artifact.environment(d.mode,d.template==='session')]),
+        h('p',[d.template||d.stack,' ',h('strong',{class:'execution'},Artifact.environment(d.mode,d.template==='session'))]),
         d.runtime?h('p','This project keeps its runtime when reopened. Use Files to edit, preview and export the application.'):
         d.template==='session'?h('p','Conversation only. Open a saved candidate to continue its files in a new project.'):
         context.value.serverMode==='sandbox'?h('label',['Execution environment ',formControl('select',{value:o.editOnly?'workspace':'sandbox',onChange:e=>o.editOnly=e.target.value==='workspace'},[
@@ -141,7 +141,7 @@ const ProjectSummary={setup(){
       ]),
       feedback(error.value),
       !d?null:tab!=='overview'?settings(d):h('section',[
-        h('p',[(d.template||d.stack||'Project'),demoSite?'':' · '+Artifact.environment(d.mode,d.template==='session')]),
+        h('p',[(d.template||d.stack||'Project'),demoSite?null:[' ',h('strong',{class:'execution'},Artifact.environment(d.mode,d.template==='session'))]]),
         draft.value?h('p',[d.runtime.spec.prompt,' · ',link(path+'?tab=task',d.runtime.spec.examples.length+' saved examples')]):null,
         d.lastModel?h('p',['Last model used · ',h('strong',d.lastModel.id),' · '+new Date(d.lastModel.at).toLocaleString()]):null,
         d.options?.preferred?h('p','Preferred model · '+d.options.preferred.id):null,
@@ -213,7 +213,8 @@ pages.projects={setup(){
       ...list.value.map(p=>h('div',{class:'recordRow'},[
         h('div',[h('strong',p.invalid?p.name:link('projects/'+encodeURIComponent(p.name),p.name)),
           h('small',p.invalid?'Unreadable project':[templates.value.find(t=>t.id===p.template)?.title||p.template||p.stack||'Project',
-            ({browser:'In browser',docker:'Docker',edit:'Edit only'})[p.environment],new Date(p.updated).toLocaleString()].filter(Boolean).join(' · '))]),
+            p.environment?[' ',h('strong',{class:'execution'},({browser:'In browser',docker:'Docker',edit:'Edit only',conversation:'Conversation only'})[p.environment]||p.environment)]:null,
+            ' · '+new Date(p.updated).toLocaleString()])]),
         button('Open workspace',()=>activate(p.name,true),pending.value||p.invalid||s.busy,'usa-button--outline')
       ])),
       creating.value?modal('New project',()=>creating.value=false,[

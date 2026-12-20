@@ -68,7 +68,7 @@ The calculator replays a real Granite file write. The installed examples use iso
 
 <div class="lesson">
 
-**Installed · 22 seconds** · Create an Interactive website. In Workspace choose OpenRouter and confirm the model. Ask for a live 20% tip, then open Files and preview → Preview website. Change the bill from $50 to $80 and check for $16. This replays a reviewed Granite 4.2 8B file write. Connection and closing reply are simulated.
+**Installed · 20 seconds** · Create an Interactive website. In Workspace choose Change model, select OpenRouter and confirm the model. Ask for a live 20% tip, then open Files and preview → Preview website. Change the bill from $50 to $80 and check for $16. This replays a reviewed Granite 4.2 8B file write. Connection and closing reply are simulated.
 
 <div class="film"><video controls playsinline preload="none" width="1280" height="800" aria-label="Build a tip calculator with Granite" poster="./public/media/tip.png" src="./public/media/tip.webm"></video></div>
 
@@ -192,7 +192,7 @@ The calculator replays a real Granite file write. The installed examples use iso
 
 <div class="lesson">
 
-**Installed · 12 seconds** · Send a task, then start a new session called Testing. Open Manage sessions and transcripts and read the first conversation. Sessions share project files but have separate conversation histories.
+**Installed · 10 seconds** · Send a task, then start a new session called Testing. Open Manage sessions and transcripts and read the first conversation. Sessions share project files but have separate conversation histories.
 
 <div class="film"><video controls playsinline preload="none" width="1280" height="800" aria-label="Keep two conversations in one project" poster="./public/media/sessions.png" src="./public/media/sessions.webm"></video></div>
 
@@ -216,7 +216,7 @@ The calculator replays a real Granite file write. The installed examples use iso
 
 <div class="lesson">
 
-**Installed · 12 seconds** · In Workspace switch the provider to OpenRouter and choose Use model. Check the external provider notice before sending another task. The existing conversation stays in the session.
+**Installed · 13 seconds** · In Workspace choose Change model, switch to OpenRouter and choose Use model. Check the external provider notice before sending another task. The existing conversation stays in the session.
 
 <div class="film"><video controls playsinline preload="none" width="1280" height="800" aria-label="Change models in a session" poster="./public/media/switch.png" src="./public/media/switch.webm"></video></div>
 

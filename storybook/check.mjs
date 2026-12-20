@@ -61,6 +61,27 @@ try{
       const triggers={'event-inspector':'Open X-ray','save-candidate':'Save to project',
         'save-temporary':'Save to project','session-tools':'Export session',harness:'New profile',profiles:'New profile',website:'Export options',
         licenses:'SpudCode',practice:'Eliza · 0B',home:'Try a file review'};
+      if(story==='workspace'){
+        const tip=frame.getByRole('button',{name:'About follow-up tasks'});
+        await tip.focus();
+        const help=frame.getByRole('tooltip').filter({hasText:'/clear'});
+        await help.waitFor();
+        await tip.press('Escape');
+        await help.waitFor({state:'hidden'});
+        await frame.getByRole('button',{name:'Change model'}).click();
+        const picker=frame.locator('dialog[open]');
+        await picker.getByLabel('Provider',{exact:true}).selectOption('openrouter');
+        await picker.getByRole('button',{name:'Pear',exact:true}).click();
+        assert.equal(await picker.getByLabel('Workspace model',{exact:true}).inputValue(),'orchard/pear');
+        await audit('dialog[open]',frame);
+        await page.keyboard.press('Escape');
+        await picker.waitFor({state:'hidden'});
+      }
+      if(story==='temporary-browser'){
+        await frame.getByRole('button',{name:'Start workspace'}).waitFor();
+        assert.equal(await frame.locator('#new-name').count(),0);
+        assert.equal(await frame.locator('.typeDetail .execution').innerText(),'In browser');
+      }
       if(story==='office-data'){
         await frame.getByRole('button',{name:'Read the task'}).click();
         await frame.getByText('Remove duplicate expense IDs and total the rows.').waitFor();

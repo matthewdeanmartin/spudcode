@@ -18,7 +18,8 @@ function turns(){
   }
   function start(session,input){
     if(lease||session.active||session.saveError||!session.runtime||session.runtime.target==='docker'||
-       !session.threads||session.name!==input.name||input.active!==session.threads.active||
+       session.name!==input.name||(session.threads?input.active!==session.threads.active:
+         !session.temporary||!session.tempId||input.tempId!==session.tempId)||
        !input.check&&((session.model.provider||'local')!==input.provider||session.model.id!==input.selected||
        !session.model.id||input.endpoint!==session.model.endpoint))throw Error('Refresh the browser session and select a model.');
     const files=session.tools.project.snapshot();
@@ -26,7 +27,7 @@ function turns(){
     const id=randomUUID(),timer=setTimeout(release,16*60*1000);
     timer.unref();
     controller.signal.addEventListener('abort',release,{once:true});
-    lease={id,session,check:!!input.check,timer,controller,hash:digest(files),token:session.diskToken(),events:[],busy:false};
+    lease={id,session,check:!!input.check,timer,controller,hash:digest(files),token:session.diskToken?.(),events:[],busy:false};
     return {id,files,runtime:session.runtime,history:messages(session.history),strategy:session.strategy,
       options:session.options,tuning:session.tuning,adaptive:session.adaptive,graniteTps:session.model.graniteTps};
   }
@@ -51,17 +52,17 @@ function turns(){
     }
     try{
       const {project}=session.tools,r=session.runtime;
-      if(l.hash!==digest(project.snapshot())||l.token!==session.diskToken())throw Error('Project changed during this turn');
+      if(l.hash!==digest(project.snapshot())||l.token!==session.diskToken?.())throw Error('Project changed during this turn');
       const files=Applets.create(r.task,r.target,input.files,r.spec).project.snapshot();
       const before=session.revisions.capture('Before browser turn');
       project.replace(files);
       if(session.revisions.capture('Browser turn').hash!==before.hash)session.undoId=before.id;
-      const threads=session.threads;
+      const threads=session.threads||session.temporary;
       for(const event of l.events.concat(input.events))threads.append(event);
       if(!l.check)session.history=messages(input.history);
       threads.current.artifact={schemaVersion:2,...r,files,at:Date.now(),model:session.model.id,
         origin:'Final session files',execution:'Browser',event:threads.current.events.at(-1)?.seq};
-      session.persist();
+      session.persist?.();
       if(session.saveError)throw Error(session.saveError);
       return {};
     }finally{release()}

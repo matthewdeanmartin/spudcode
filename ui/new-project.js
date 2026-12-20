@@ -45,7 +45,9 @@ function functionFields(d,target){
   ]);
 }
 const NewProject={setup(){
-  const all=ref([]),selected=ref(null),filter=ref(''),env=ref(destination.value.params.env==='browser'?'browser':'all'),language=ref(''),name=ref(''),shell=ref('tools');
+  const {params}=destination.value,temporary=params.temporary==='1';
+  let tempId=context.value.tempId;
+  const all=ref([]),selected=ref(null),filter=ref(''),env=ref(['browser','sandbox','workspace'].includes(params.env)?params.env:'all'),language=ref(''),name=ref(''),shell=ref('tools');
   const draft=ref(null),error=ref(''),busy=ref(false),editing=ref(false);
   const choose=t=>{
     selected.value=t;error.value='';
@@ -59,14 +61,17 @@ const NewProject={setup(){
     [t.title,t.description,t.language,t.environment,t.guide].join(' ').toLowerCase().includes(filter.value.trim().toLowerCase())));
   Vue.watch(visible,list=>choose(list.includes(selected.value)?selected.value:list[0]));
   onMounted(async()=>{
-    try{all.value=(await api('project-types')).items}catch(e){error.value=e.message}
+    try{
+      if(temporary&&!tempId)tempId=(await api('state')).tempId;
+      all.value=(await api('project-types')).items;
+    }catch(e){error.value=e.message}
   });
   async function create(){
     busy.value=true;error.value='';
     const t=selected.value;
     try{
       const spec=t.spec?readFunction(draft.value):undefined;
-      await api('switch',{id:t.id,name:name.value.trim(),environment:editing.value?'workspace':t.env,spec,workflow:draft.value?.workflow,shell:shell.value});
+      await api('switch',{id:t.id,...(temporary?{temporary,tempId}:{name:name.value.trim()}),environment:editing.value?'workspace':t.env,spec,workflow:draft.value?.workflow,shell:shell.value});
       await refreshContext();go('workspace');
     }catch(e){error.value=e.message}
     finally{busy.value=false}
@@ -76,7 +81,7 @@ const NewProject={setup(){
     return h('section',{class:'typeDetail','aria-label':'Template details'},[
       h('h2',t.title),h('p',t.guide||t.description),
       t.editable&&t.available?h('label',['Agent environment ',formControl('select',{value:edit?'workspace':'sandbox',onChange:e=>editing.value=e.target.value==='workspace'},[
-        h('option',{value:'sandbox'},'Docker · Linux'),h('option',{value:'workspace'},'Edit only')])]):h('strong',edit?'Edit only':t.environment),
+        h('option',{value:'sandbox'},'Docker · Linux'),h('option',{value:'workspace'},'Edit only')])]):h('strong',{class:'execution'},edit?'Edit only':t.environment),
       !t.available?feedback(t.install||'Docker execution is unavailable on this server. '+(edit?'You can still edit the source.':'Start a Docker workspace to create this project.'),'warning'):null,
       h('dl',Object.entries({'Starter files':Object.keys(t.files).join(', ')||'None',Tools:edit?'File editing':t.tools,
         Checks:edit?'Requires Docker':t.checks,Export:t.export}).flatMap(([k,v])=>[h('dt',k),h('dd',v)])),
@@ -85,14 +90,14 @@ const NewProject={setup(){
         ...t.target==='page'?[['ui','Layout inspection'],['vision','Layout inspection with screenshots']]:[]]):null,
       shell.value==='vision'?h('p','Inspection sends screenshots to the selected model. Choose one that accepts images.'):null,
       t.spec?functionFields(draft.value,t.target):null,
-      h('label',{for:'new-name'},'Project name'),
-      formControl('input',{id:'new-name',value:name.value,maxlength:60,onInput:e=>name.value=e.target.value}),
-      button('Create project',create,busy.value||!name.value.trim()||!t.available&&!edit),
+      temporary?h('p','This workspace is temporary. Save it to a project before closing the server.'):h('label',{for:'new-name'},'Project name'),
+      temporary?null:formControl('input',{id:'new-name',value:name.value,maxlength:60,onInput:e=>name.value=e.target.value}),
+      button(temporary?'Start workspace':'Create project',create,busy.value||(!temporary&&!name.value.trim())||!t.available&&!edit),
       feedback(error.value),
       Object.keys(t.files).length?disclosure('Review starter source',[...Object.entries(t.files).flatMap(([path,content])=>[h('strong',path),h('pre',content)])],{key:t.id,level:3}):null
     ]);
   }
-  return ()=>panel('New project',[
+  return ()=>panel(temporary?'Choose a temporary workspace':'New project',[
     toolPanel('typeFilters',[
       link('projects','All projects'),
       h('a',{target:'_blank',rel:'noopener',href:'./docs/author-projects.html'},'Project authoring guide'),
@@ -103,7 +108,7 @@ const NewProject={setup(){
     !selected.value?feedback(error.value)||h('p','No matching templates.'):h('div',{class:'typePicker'},[
       h('section',{'aria-label':'Templates',class:'typeList'},visible.value.map(t=>h('button',{type:'button',key:t.id,
         'aria-pressed':selected.value===t,onClick:()=>choose(t)},[
-        h('strong',t.title),h('span',t.environment+(t.available?'':' · unavailable')+(t.editable?' · Edit only available':'')),
+        h('strong',t.title),h('span',{class:t.env==='browser'?'execution':''},t.environment+(t.available?'':' · unavailable')+(t.editable?' · Edit only available':'')),
         h('small',t.description)
       ]))),detail(selected.value)
     ])

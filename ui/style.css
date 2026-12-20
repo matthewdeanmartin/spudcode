@@ -21,6 +21,17 @@ p{margin:.5rem 0 0}
 .usa-select{appearance:auto;padding-right:.5rem}
 .usa-textarea{height:auto;resize:vertical;min-height:6rem;line-height:1.5;margin-top:.625rem}
 .actions{margin-top:1.25rem;justify-content:flex-start}
+.compose .actions{margin-top:.8rem;flex-wrap:wrap;gap:.6rem 1rem}
+.sessionAction,.workspaceModel{display:inline-flex;align-items:center;gap:.4rem;min-width:0;max-width:100%}
+.workspaceModel{flex-wrap:wrap;gap:.3rem .65rem;font-size:var(--font-size-sm)}
+.workspaceModel strong{color:var(--navy);overflow-wrap:anywhere}
+.modelProvider{color:var(--muted)}
+.compose :is(.workspaceModel,.sessionAction,.actions,.modalHeading) .usa-button{width:auto;margin:0;font-size:var(--font-size-sm)}
+.compose .modelForm label{display:block;margin-block:1rem}
+.compose .modelForm .usa-button{width:auto;margin:0 1rem .45rem 0}
+.compose .modelPicks .usa-button{margin:0}
+.compose .modelPicks{display:grid;gap:.45rem;padding:.8rem}
+.compose .modelForm .cloudNotice{margin-top:.75rem}
 .shortcut,.endpoint,.tokens,.event small{font-size:1rem;color:var(--muted)}
 .examples{border-top:1px solid var(--border);margin-top:2rem;padding-top:1.5rem}
 .examples ul{padding-left:1.4rem;margin:.75rem 0}
@@ -237,7 +248,7 @@ nav+div>.wrap:first-child{padding-top:1.6rem}
 .focused .compose{scroll-margin-bottom:1rem}
 .focused .compose{margin-top:.6rem}.focused .compose textarea{min-height:4rem;height:5.2rem}
 .focused .compose .usa-label{font-size:1rem;margin-top:.35rem}
-.focused .compose .usa-hint{display:none}
+.focused .compose>#hint{display:none}
 .xray{width:min(75rem,96vw);height:90vh}
 .xray pre{background:var(--panel);padding:.8rem}
 .tracebar{position:sticky;top:0;background:var(--surface);padding-block:.8rem}
@@ -504,18 +515,18 @@ main.wrap.panel,.preferences{padding-block:1rem}
 .preferences aside,.preferences main.wrap.panel{padding-top:0}
 .panel :is(h1,h2),.preferences aside h1,.modalHeading h2{font:700 1.2rem/1.4 var(--font-ui);color:var(--navy);margin:0 0 .65rem}
 .panel h2{font-size:1.1rem;margin-top:1rem}
-.toolPanel,.modalHeading,.recordRow,.inlineConnection{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem 1rem;min-width:0}
+.toolPanel,.modalHeading,.recordRow{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem 1rem;min-width:0}
 .toolPanel{font-size:1rem;background:var(--panel);border-block:1px solid #a9b8c6;padding:.55rem .75rem;margin-bottom:1rem}
 .toolPanel:empty{display:none}
 .toolPanel a[aria-current]{color:var(--navy);font-weight:bold;text-underline-offset:.25rem;text-decoration-thickness:3px}
-.panel :is(.toolPanel,.recordRow,.modalHeading,.connection) .usa-button,.inlineConnection .usa-button{margin:0;width:auto;font-size:1rem;padding:.55rem .85rem}
-.panel :is(.toolPanel,.recordRow,.modalHeading,.connection) .usa-button--unstyled,.inlineConnection .usa-button--unstyled{padding:0}
+.panel :is(.toolPanel,.recordRow,.modalHeading,.connection) .usa-button{margin:0;width:auto;font-size:1rem;padding:.55rem .85rem}
+.panel :is(.toolPanel,.recordRow,.modalHeading,.connection) .usa-button--unstyled{padding:0}
 .recordRow{justify-content:space-between;padding:.65rem .35rem;border-bottom:1px solid var(--line)}
 .recordRow small{display:block;color:#475b70}
 .modalHeading{justify-content:space-between;margin-bottom:1rem}
 .modalHeading h2,.panel .modalHeading h2{margin:0}
 .modalHeading~label :is(select,input:not([type=file])),.modalHeading~:is(select,input){display:block;width:100%;margin:.3rem 0 .6rem}
-.projectOptions,.connection:not(.inlineConnection){max-width:46rem}
+.projectOptions,.connection{max-width:46rem}
 .projectOptions pre{background:var(--panel);padding:1rem;max-height:25rem;overflow:auto}
 .connection label,.connection select,.connection input{font:inherit;max-width:100%;min-width:0}
 .connection label{font-weight:600}
@@ -526,12 +537,8 @@ main.wrap.panel,.preferences{padding-block:1rem}
 .modelDownload label{display:block;margin-top:1rem}
 .downloadResult{margin-top:1rem}
 .connection :is(select,input){background:var(--surface);border:1px solid #687884;color:var(--navy);font-weight:400;padding:.45rem}
-.connection:not(.inlineConnection) :is(select,input){display:block;width:100%;margin-top:.2rem}
-.panel .connection:not(.inlineConnection) .usa-button{margin:.65rem .8rem .4rem 0}
-.inlineConnection{gap:.4rem .75rem;font-size:1rem}
-.inlineConnection label{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem}
-.inlineConnection select{width:min(16rem,100%)}
-.inlineConnection select[aria-label=Provider]{width:min(12rem,100%)}
+.connection :is(select,input){display:block;width:100%;margin-top:.2rem}
+.panel .connection .usa-button{margin:.65rem .8rem .4rem 0}
 .connection .error,.cloudNotice{display:block;flex-basis:100%;overflow-wrap:anywhere}
 .cloudNotice{background:var(--attention-light);color:#392c00;font-size:1rem;padding:.3rem .5rem;margin-top:.3rem}
 .artifact.fileView{margin:0;padding:0;border:none}
@@ -539,8 +546,6 @@ main.wrap.panel,.preferences{padding-block:1rem}
 .artifactTools .artifactRow{display:contents}
 .fileContext{font-size:1rem;margin:0 0 .5rem}
 @media(max-width:38rem){
-  .inlineConnection,.inlineConnection label,.inlineConnection select,.inlineConnection select[aria-label=Provider]{width:100%}
-  .inlineConnection label{display:grid;grid-template-columns:6rem minmax(0,1fr)}
   .recordRow>*{min-width:0;max-width:100%}
 }
 
@@ -560,7 +565,10 @@ main.wrap.panel,.preferences{padding-block:1rem}
 .typeList button[aria-pressed=true]{border-left-color:var(--primary);background:var(--info)}
 .typeList button:focus-visible{outline-offset:-3px}
 .typeList span,.typeList small{display:block;font-size:1rem}
-.typeList span{color:var(--primary);font-weight:600}
+.typeList span:not(.execution){color:var(--primary);font-weight:600}
+.typeList .execution{width:fit-content;margin-block:.25rem;font-weight:700}
+.recordRow .execution{display:inline-block;margin-block:.2rem}
+.taskHeading .taskLabel{display:inline-flex;gap:var(--space-1);align-items:center}
 .typeDetail{min-width:0;font-size:1rem;padding:1rem 1.25rem;background:#f6f8fb;border-top:4px solid var(--primary)}
 .typeDetail h2{margin-top:0;font-size:1.35rem}
 .typeDetail dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.4rem 1rem}
@@ -596,7 +604,7 @@ main.wrap.demoHome {display:block;width:100%;padding-block:clamp(1rem,4vw,3.5rem
 .taskSummary code{display:block;font-size:.95rem;overflow:auto;max-height:5rem}
 
 /* Preserve compact layouts inside toolbars, tables and side panels. */
-:is(.sessionbar,.inlineConnection,.tracebar,.historyFilters,.toolPanel,.artifactRow) :is(.usa-input,.usa-select){
+:is(.sessionbar,.tracebar,.historyFilters,.toolPanel,.artifactRow) :is(.usa-input,.usa-select){
   display:inline-block;width:auto;max-width:100%;height:auto;margin:0
 }
 .panel .reportTabs .usa-button,.panel .usa-button.reportLink{margin:0;width:auto;font-size:inherit}

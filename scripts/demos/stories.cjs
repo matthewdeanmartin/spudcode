@@ -25,7 +25,7 @@ const files=()=>button('Files and preview');
 const preview=()=>[files(),button('Preview website'),wait('iframe[title="Website preview"]'),pause(.8)];
 const site='applet-site',web='applet-web',cli='python-cli';
 const frame='iframe[title="Website preview"] >> internal:control=enter-frame >> ';
-const cloud=[choose('Provider','openrouter'),button('Use model'),wait('#model:enabled')];
+const cloud=[button('Change model'),choose('Provider','openrouter'),button('Use model'),wait('.workspaceModel .modelProvider:text-is("OpenRouter")')];
 const create=(title,name)=>[button('New project'),choose('Environment','browser'),click('.typeList button:has-text("'+title+'")'),
   type('#new-name',name),button('Create project'),wait('#task')];
 const review=[click('button:text-is("Try a file review")'),button('Open sample'),button('Review'),button('Send task'),wait('text=Turn ended · answered >> nth=0')];
@@ -47,7 +47,7 @@ story('template','Choose a starter and its sandbox','In Projects choose New proj
 story('ollama','Connect to Ollama','Start Ollama with a tool-capable model. In Settings → Providers check the Ollama preset and port, refresh models, choose a model and connect. The practice models here come from a simulated endpoint.',[
   nav('Settings'),button('Refresh models'),choose('Model','practice-b'),button('Connect provider'),wait('text=Provider connected.')
 ]);
-story('tip','Build a tip calculator with Granite','Create an Interactive website. In Workspace choose OpenRouter and confirm the model. Ask for a live 20% tip, then open Files and preview → Preview website. Change the bill from $50 to $80 and check for $16. This replays a reviewed Granite 4.2 8B file write. Connection and closing reply are simulated.',[
+story('tip','Build a tip calculator with Granite','Create an Interactive website. In Workspace choose Change model, select OpenRouter and confirm the model. Ask for a live 20% tip, then open Files and preview → Preview website. Change the bill from $50 to $80 and check for $16. This replays a reviewed Granite 4.2 8B file write. Connection and closing reply are simulated.',[
   create('Interactive website','Tip calculator'),cloud,ask(granite.prompt),preview(),wait(frame+'#tip-amount:text-is("$10.00")'),
   fill(frame+'#bill','80'),wait(frame+'#tip-amount:text-is("$16.00")')
 ]);
@@ -61,7 +61,7 @@ story('examples','Change examples and start a new session','Open Task & examples
   project(web,'Double'),click('a:has-text("Task & examples")'),button('Add example'),
   fill('[aria-label="Input 2"]','7'),fill('[aria-label="Expected output 2"]','14'),
   select('.functionFields select','investigate'),button('Save task & examples'),wait('text=Saved. All sessions'),
-  button('Open workspace'),button('New session'),type('dialog .usa-input','Review examples'),button('Create session'),
+  button('Open workspace'),click('.compose button:text-is("New session")'),type('dialog .usa-input','Review examples'),button('Create session'),
   wait('.taskSummary code:text-is("7 → 14")'),wait('select[aria-label="Workflow"] option[value="investigate"]:checked >> xpath=..')
 ]);
 story('repair','Fix a failing JavaScript example','Start a JavaScript function with the default example. Run checks before editing. Ask for the missing implementation and rerun checks. The example 2 → 4 should now pass.',[
@@ -71,12 +71,12 @@ story('edit','Edit a project file yourself','In Files and preview open app.js an
   project(web),files(),click('.tree :text-is("app.js")'),button('Edit file'),fill('textarea','function main(data) { return data * 2 }'),button('Save edit'),wait('text=Saved to project'),button('Run artifact'),wait('.artifactOutput:text-is("4")')
 ]);
 story('sessions','Keep two conversations in one project','Send a task, then start a new session called Testing. Open Manage sessions and transcripts and read the first conversation. Sessions share project files but have separate conversation histories.',[
-  project(web),ask('Review the starter.'),button('New session'),type('dialog .usa-input','Testing'),button('Create session'),wait('.conversations select'),button('Manage sessions and transcripts'),click('dialog a:text-is("View transcript")'),wait('.sessionViewer article >> nth=0')
+  project(web),ask('Review the starter.'),click('.compose button:text-is("New session")'),type('dialog .usa-input','Testing'),button('Create session'),wait('.conversations select'),button('Manage sessions and transcripts'),click('dialog a:text-is("View transcript")'),wait('.sessionViewer article >> nth=0')
 ]);
 story('instructions','Give a project its own conventions','Open the project name and choose Instructions. Save a rule for currency, then check its wording in the instruction preview. Other projects keep their own rules.',[
   project(site),click('.projectContext'),click('a:text-is("Instructions")'),type('.projectOptions textarea','Display prices with two decimal places.'),button('Save settings'),wait('text=Project settings saved.'),button('Preview instructions'),wait('pre:has-text("Display prices")'),{scroll:{to:'pre:has-text("Display prices")'}}
 ]);
-story('switch','Change models in a session','In Workspace switch the provider to OpenRouter and choose Use model. Check the external provider notice before sending another task. The existing conversation stays in the session.',[
+story('switch','Change models in a session','In Workspace choose Change model, switch to OpenRouter and choose Use model. Check the external provider notice before sending another task. The existing conversation stays in the session.',[
   project(web),ask('Read the starter.'),cloud,ask('Suggest one extra test.'),wait('text=Suggest one extra test. >> nth=0')
 ]);
 story('compare','Compare two recorded attempts','In public Benchmarks filter the run list to Neutral. Open one attempt and choose Compare greeting starter. Read the side-by-side table before assuming a change helped.',[

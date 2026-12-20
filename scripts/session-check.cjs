@@ -67,7 +67,11 @@ async function main(){
     assert.ok(!saved.includes(new URL(app.url).hash.slice(1)));
     await page.reload();
     await page.getByText('Plan complete').waitFor();
-    await click('New session');
+    assert.equal(await page.getByRole('button',{name:'New session',exact:true}).count(),2);
+    await click('About new sessions');
+    await page.getByRole('tooltip').filter({hasText:'current files'}).waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('.compose').getByRole('button',{name:'New session',exact:true}).click();
     const title=page.getByLabel('Session title');
     await title.fill('Follow-up');
     await title.press('Enter');

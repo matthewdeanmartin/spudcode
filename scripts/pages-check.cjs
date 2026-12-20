@@ -82,7 +82,7 @@ async function check(){
     assert.match(await page.locator('#task').inputValue(),/^Review /);
     await page.getByText('Send task',{exact:true}).click();
     await page.getByText(/Turn ended · answered/).waitFor();
-    await page.getByText('New session',{exact:true}).click();
+    await page.locator('.conversations').getByText('New session',{exact:true}).click();
     await page.getByLabel('Session title').fill('Tests');
     await page.getByText('Create session',{exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('.conversations select')?.selectedOptions[0].text==='Tests');

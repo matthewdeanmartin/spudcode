@@ -24,6 +24,9 @@ function helpContent(h,link,demoSite){
         {nodes:[['Project','Meeting cost calculator']]},
         {edge:'keeps',nodes:[['Files and revisions','One shared copy of the calculator'],['Sessions','Separate conversation histories']]}
       ]),
+      demoSite?null:paragraph('In an empty temporary workspace, choose In browser, Docker (when available) or Edit only to pick a starter. Use Save to project to keep your files and conversations.'),
+      heading('How do I start fresh with the same files?'),
+      paragraph('Follow-up tasks use recent messages from this session. Choose New session to name a new conversation, or send /clear by itself to start one immediately. Your files and revisions stay in place. The model does not receive the command or the old conversation.'),
       heading('What changes when I switch sessions?'),
       paragraph('In “Build the calculator” you add an hourly rate. In “Check rounding” you fix a formula. Switch back to the first session and the fix is still in the file. The second conversation stays in its own history.'),
       paragraph('For two independent versions, start separate projects. For a new conversation without code, choose Session Project in ',link('projects','Projects'),'.'),
@@ -33,7 +36,7 @@ function helpContent(h,link,demoSite){
         ['Jobs',demoSite?'The installed app can run a task in the background for a named project. The demo only runs in this tab.':'Send a task to the background from a named project. The job tracks progress and keeps the project busy until it finishes. Reopen the project to continue.'],
         ['Session viewer','Inspect what happened in a conversation or recorded attempt. Opening a recording leaves the active files alone.']
       ]),
-      demoSite?null:paragraph('Choose a provider and model beside the task. A saved session choice takes priority over a project preference. Confirm provider changes before sending. Tabs share one running workspace. A benchmark has its own provider and model.'),
+      demoSite?null:paragraph('Click Change model or send /model to see recommendations and all available models. Select Use model to switch. A saved session choice takes priority over a project preference. Tabs share one running workspace. A benchmark has its own provider and model.'),
       demoSite?null:paragraph('Open the project name for Instructions, Models and Execution. Use ',link('settings/sampling','Model tuning'),' for sampling and ',link('settings/harness','Harness'),' for command tools, repairs and checks.'),
       paragraph('Workspace mode has a narrower meaning. It lets you edit files without running commands. You can also use the Workspace screen in sandbox mode.')
     ],

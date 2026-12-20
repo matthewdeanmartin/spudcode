@@ -40,5 +40,6 @@ export const TaskSettings=page('Project specification','projects/Trip?tab=task')
 export const Capabilities=page('Evidence and timing','analytics/capabilities');
 export const Shells=page('Command reports','analytics/shells');
 export const Hunt=page('Scavenger hunt','analytics/hunt');
+export const TemporaryBrowser=page('Temporary browser template','projects?create=1&temporary=1&env=browser','index','?empty=1');
 export const EmptyWorkspace=page('First session','workspace','index','?empty=1');
 export const NoPairs=page('No pairs available','analytics/gains','index','?single=1');

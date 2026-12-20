@@ -26,10 +26,11 @@ async function main(){
   try{
     server=await launch();await p.goto(server.url);await click('New project');
     await p.locator('.typeList button').first().waitFor();
-    assert.equal(await p.locator('.typeList button').count(),15);
+    assert.equal(await p.locator('.typeList button').count(),16);
     if(process.env.SPUD_PICKER)await p.screenshot({path:process.env.SPUD_PICKER});
     await p.getByLabel('Environment',{exact:true}).selectOption('browser');
-    assert.equal(await p.locator('.typeList button').count(),5);
+    assert.equal(await p.locator('.typeList button').count(),6);
+    assert.equal(await p.locator('.typeList .execution').filter({hasText:'In browser'}).count(),6);
     for(const width of [390,1366]){
       await p.setViewportSize({width,height:900});
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
@@ -155,7 +156,7 @@ async function main(){
     await p.getByText('Public example 1 input 17. Expected number 51, got').first().waitFor();
     server.close();server=await launch();await p.goto(server.url);
     await p.locator('.recordRow').filter({hasText:'Quotes'}).getByRole('button').click();
-    await click('New session');
+    await p.locator('.conversations').getByRole('button',{name:'New session',exact:true}).click();
     await p.getByLabel('Session title').fill('Review');
     await click('Create session');
     await p.getByText('7 → 21').waitFor();
@@ -166,6 +167,38 @@ async function main(){
     assert.match(requests.at(-1)[0].content,/Compute the updated quote/);
     assert.match(requests.at(-1)[0].content,/Input: 7 → Expected output: 21/);
     assert.doesNotMatch(JSON.stringify(requests.at(-1)),/What examples are in the project/);
+    await click('About follow-up tasks');
+    await p.getByRole('tooltip').filter({hasText:'/clear'}).waitFor();
+    await p.keyboard.press('Escape');
+    await p.fill('#task','/clear');
+    await click('Start fresh');
+    await p.getByText('Describe your task',{exact:true}).waitFor();
+    assert.equal(requests.length,9);
+    assert.deepEqual(library.read('Quotes').files,updated.files);
+    await p.getByRole('link',{name:'Projects',exact:true}).click();
+    await p.locator('.recordRow').filter({hasText:'Quotes'}).locator('.execution').filter({hasText:'In browser'}).waitFor();
+    await click('Start temporary workspace');
+    await click('In browser');
+    await p.getByRole('button',{name:/Interactive website/}).click();
+    await click('Start workspace');
+    await p.locator('.sessionbar .execution').filter({hasText:'In browser'}).waitFor();
+    await p.fill('#task','Temporary question');
+    await click('Send task');
+    await p.getByText('All finished 10',{exact:true}).first().waitFor();
+    await p.fill('#task','/clear');
+    await click('Start fresh');
+    await p.getByText('Describe your task',{exact:true}).waitFor();
+    await p.fill('#task','Fresh question');
+    await click('Send task');
+    await p.getByText('All finished 11',{exact:true}).first().waitFor();
+    assert.doesNotMatch(JSON.stringify(requests.at(-1)),/Temporary question|All finished 10|\/clear/);
+    await click('Save to project');
+    await p.getByLabel('New project name').fill('Temporary site');
+    await click('Save project');
+    await p.waitForURL(/workspace\/Temporary%20site\/2/);
+    const savedSite=library.read('Temporary site');
+    assert.equal(savedSite.runtime.target,'site');
+    assert.equal(savedSite.threads.items.length,2);
     assert.deepEqual(errors,[]);
     console.log('Catalog, browser-only session and checks, v2 continuation, restart, history and file editing passed.');
   }catch(e){console.error(errors,(await p.locator('body').innerText()).slice(-980));throw e}
