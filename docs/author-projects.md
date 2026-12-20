@@ -6,6 +6,7 @@ Start here if you have a task and want SpudCode to build something you can check
 
 | Deliverable | Choose | Evidence to collect |
 | --- | --- | --- |
+| A browser app with separate modules | [Modular website](./browser-projects.md#build-a-modular-website) | A saved result check, a manual workflow and an offline export |
 | A calculation on JSON data | JavaScript function or Python applet | Input and expected output pairs |
 | A spreadsheet report or chart | [Data Applet](./browser-projects.md#build-a-spreadsheet-app) | Sample input, calculated rows and reopened downloads |
 | A page with buttons and fields | Interactive form or Interactive website | Startup check and manual interactions at two widths |

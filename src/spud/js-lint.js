@@ -4,10 +4,11 @@ const {Linter}=require('eslint');
 const globals=require('globals');
 const linter=new Linter();
 const rules=Object.fromEntries(['no-undef','no-const-assign','no-func-assign','no-unreachable','no-dupe-keys'].map(id=>[id,'error']));
-function lint(source){
-  if(typeof source!=='string'||Buffer.byteLength(source)>65536)throw Error('Expected app.js up to 64 KiB');
+function lint(source,modular=false){
+  const limit=modular?128:64;
+  if(typeof source!=='string'||Buffer.byteLength(source)>limit*1024)throw Error('Expected app.js up to '+limit+' KiB');
   const messages=linter.verify(source,{
-    languageOptions:{ecmaVersion:'latest',sourceType:'script',globals:globals.browser},
+    languageOptions:{ecmaVersion:'latest',sourceType:modular?'module':'script',globals:globals.browser},
     rules
   },{filename:'app.js',allowInlineConfig:false});
   const lines=source.split(/\r\n?|\n|\u2028|\u2029/);

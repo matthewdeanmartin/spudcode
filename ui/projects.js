@@ -53,7 +53,7 @@ const ProjectSummary={setup(){
     const item=await api('project',{name});
     data.value=item;
     if(item.runtime?.task==='custom')draft.value=functionDraft(item.runtime.spec,item.options?.workflow);
-    options.value={presetId:item.options?.presetId||'',editingMode:item.options?.editingMode||'',teach:!!item.options?.teach,instructions:item.options?.instructions||'',preferred:item.options?.preferred||null,editOnly:!!item.options?.editOnly};
+    options.value={...(item.runtime&&item.runtime.target!=='docker'?{browser:{...item.options?.browser}}:{}),presetId:item.options?.presetId||'',editingMode:item.options?.editingMode||'',teach:!!item.options?.teach,instructions:item.options?.instructions||'',preferred:item.options?.preferred||null,editOnly:!!item.options?.editOnly};
     usePreferred.value=!!options.value.preferred;
   };
   async function act(fn){
@@ -108,7 +108,16 @@ const ProjectSummary={setup(){
         h('label',['Project preset',formControl('select',{value:o.presetId,onChange:e=>o.presetId=e.target.value},[
           h('option',{value:''},'Follow model settings'),...(context.value.profiles?.items||[]).filter(p=>p.scope==='harness').map(p=>h('option',{value:p.id},p.name+' v'+p.version))
         ])]),
-        ['site','web','page'].includes(d.runtime?.target)?h('div',[
+        o.browser?h('div',[
+          h('h3','Browser task limits'),
+          ...[['turns','Model turns',24,1,100],['minutes','Minutes','12 min 46 s',1,120],['cost','OpenRouter spend threshold (USD)','Off',0.001,100],['context','Context target (KiB of text)',d.runtime.task==='modular'?48:'Off',8,256]].map(([key,label,placeholder,min,max])=>
+            h('label',[label,formControl('input',{type:'number',min,max,step:key==='cost'?'any':1,placeholder:String(placeholder),value:o.browser[key]??'',onInput:e=>o.browser[key]=e.target.value===''?'':e.target.valueAsNumber})])),
+          h('p','Blank fields use defaults. A request may cross the spend threshold. When enabled, missing cost data stops further OpenRouter requests. Local models ignore this setting.'),
+          h('label',[formControl('input',{type:'checkbox',checked:!!o.browser.compact,onChange:e=>o.browser.compact=e.target.checked}),' Compact tools · limit model tools to list, read, write, patch and test. This also hides script tools.']),
+          d.runtime.target==='site'?h('label',['Interaction check (optional JSON)',formControl('textarea',{rows:3,placeholder:'["add","!result=1"]',value:o.browser.checks||'',onInput:e=>o.browser.checks=e.target.value}),
+            h('span',{class:'usa-hint'},'Use up to eight actions. Use id=value to fill, id to click, and !id=expected to compare text or a value. Checks run on a fresh page.')]):null
+        ]):null,
+        d.runtime?.task==='modular'?h('p','Modular websites use model tools for file changes.'):['site','web','page'].includes(d.runtime?.target)?h('div',[
           h('label',['Editing mode ',formControl('select',{'aria-label':'Editing mode',value:o.editingMode,onChange:e=>o.editingMode=e.target.value},[
             h('option',{value:''},'Follow preset'),h('option',{value:'tools'},'Model tools'),
             h('option',{value:'whole-files'},'Whole files · no model tools')
@@ -122,7 +131,7 @@ const ProjectSummary={setup(){
           h('option',{value:'sandbox'},'Docker · Linux'),h('option',{value:'workspace'},'Edit only')
         ])]):h('p','This server allows editing only. Start a Docker workspace to use command tools.')
       ],
-      tab!=='execution'||['site','web','page'].includes(d.runtime?.target)||context.value.serverMode==='sandbox'&&!d.runtime&&d.template!=='session'?button(tab==='task'?'Save task & examples':'Save settings',()=>act(save),working.value):null,
+      tab!=='execution'||o.browser||['site','web','page'].includes(d.runtime?.target)||context.value.serverMode==='sandbox'&&!d.runtime&&d.template!=='session'?button(tab==='task'?'Save task & examples':'Save settings',()=>act(save),working.value):null,
       message.value?h('p',{role:'status'},message.value):null,
       tab==='instructions'&&preview.value?.preview?h('section',[h('h3','Instruction preview'),
         !preview.value.live?h('p','Preview for edit-only tools. Open this workspace to include its active command tools.'):null,

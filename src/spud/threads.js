@@ -2,7 +2,7 @@
 // A transcript belongs to a conversation. Files and revisions belong to its project.
 class Threads{
   static timing(rows,busy){
-    let ms=0,calls=0,tokens=0,timed=0,lastRate,waitingSince,last;
+    let cost,ms=0,calls=0,tokens=0,timed=0,lastRate,waitingSince,last;
     for(const e of rows){
       if(e.kind==='input')waitingSince=e.at;
       if(e.kind==='response'||e.kind==='stop'){
@@ -12,6 +12,7 @@ class Threads{
         }else last=null;
       }
       if(e.kind==='usage'){
+        if(Number.isFinite(e.cost))cost=(cost||0)+e.cost;
         const duration=e.ms??last?.ms;
         if(!last&&Number.isFinite(duration)){ms+=duration;calls++}
         if(Number.isFinite(e.output)&&duration>0){
@@ -21,7 +22,7 @@ class Threads{
         last=null;
       }
     }
-    return {ms,calls,tokens,timed,lastRate,waitingSince:busy?waitingSince:undefined};
+    return {...(cost===undefined?{}:{cost}),ms,calls,tokens,timed,lastRate,waitingSince:busy?waitingSince:undefined};
   }
   static page(rows,{before,after,all}){
     const range=before?rows.filter(e=>e.seq<before):after?rows.filter(e=>e.seq>after):rows;

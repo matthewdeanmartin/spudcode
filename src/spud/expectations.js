@@ -20,6 +20,17 @@ properties.steps={type:'array',minItems:1,maxItems:5,description:'Same script an
   items:{type:'object',additionalProperties:false,properties:stepFields}};
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 function validate(field,value){
+  if(field==='operations'){
+    if(!Array.isArray(value)||!value.length||value.length>256)throw Error('Use 1–256 file operations.');
+    const fields={write:['content'],move:['to'],remove:[],patch:['from','to']};
+    for(const item of value){
+      if(!object(item)||typeof item.op!=='string'||!Object.hasOwn(fields,item.op))throw Error('Use write, patch, move or remove.');
+      const keys=['op','path',...fields[item.op]];
+      if(keys.some(k=>typeof item[k]!=='string')||Object.keys(item).some(k=>!keys.includes(k)))
+        throw Error('Expected text fields for '+item.op+' including '+keys.join(', '));
+    }
+    return;
+  }
   if(field==='actions'){
     if(!Array.isArray(value)||!value.length||value.length>8||value.some(s=>typeof s!=='string'||!s||s.length>300))
       throw Error('Use 1–8 actions of up to 300 characters each.');

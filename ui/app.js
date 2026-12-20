@@ -7,19 +7,20 @@ function duration(ms){
 }
 const rate=(tokens,ms)=>Number.isFinite(tokens)&&ms>0?(tokens*1000/ms).toFixed(1)+' tokens/s':'rate unavailable';
 function modelTiming(events){
-  let ms=0,calls=0,tokens=0,timed=0,waitingSince,last,lastRate;
+  let cost,ms=0,calls=0,tokens=0,timed=0,waitingSince,last,lastRate;
   for(const e of events){
     if(e.kind==='input')waitingSince=e.at;
     if(e.kind==='response'){last=e;waitingSince=null;ms+=e.ms||0;calls++}
     if(e.kind==='stop'){last=null;waitingSince=null}
     if(e.kind==='usage'){
+      if(Number.isFinite(e.cost))cost=(cost||0)+e.cost;
       const time=e.ms??last?.ms;
       if(Number.isFinite(e.output)&&time>0){tokens+=e.output;timed+=time}
       lastRate=e.decodeTps;
       last=null;
     }
   }
-  return {ms,calls,tokens,timed,lastRate,waitingSince};
+  return {ms,calls,tokens,timed,lastRate,waitingSince,cost};
 }
 function timingStrip(stats,busy){
   const {ms,calls,tokens,timed,lastRate,waitingSince}=stats;
@@ -28,6 +29,7 @@ function timingStrip(stats,busy){
   const wait=pending?Math.max(0,Date.now()-waitingSince):0;
   return h('div',{class:'timing'},[
     pending?h('strong',{class:'waiting'},'Waiting for model · '+duration(wait)):null,
+    Number.isFinite(stats.cost)?h('span','Reported cost $'+stats.cost.toFixed(5)):null,
     h('span','Model time '+duration(ms+wait)),
     h('span',calls+' completed '+(calls===1?'call':'calls')),
     h('span',timed?tokens.toLocaleString()+' output tokens':'Token count unavailable'),
@@ -759,7 +761,7 @@ pages.workspace={setup(){
           events.length?h('label',[formControl('input',{type:'checkbox',checked:follow.value,onChange:e=>{follow.value=e.target.checked;if(e.target.checked)latest()}}),' Follow']):null,
           s.name&&s.runtime?.task==='custom'?link('projects/'+encodeURIComponent(s.name)+'?tab=task','Task & examples ('+s.runtime.spec.examples.length+')'):null,
           (s.tdd||s.investigate||s.agent)?h(WorkflowPicker,{label:'Workflow',value:s.strategy,disabled:busy,
-            tdd:s.tdd,investigate:s.investigate,agent:s.agent,scripts:s.scripts,browser:s.mode==='browser',
+            tdd:s.tdd,investigate:s.investigate,agent:s.agent,scripts:s.scripts,browser:s.mode==='browser',modular:s.runtime?.task==='modular',
             onChange:strategy=>action(async()=>{
               const result=await api('strategy',{strategy,name:s.name,active:s.active});
               s.strategy=strategy;s.available=result.available||s.available;

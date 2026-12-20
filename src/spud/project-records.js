@@ -7,7 +7,28 @@ const {digest}=require('./revisions');
 const {validate}=require('./artifacts');
 const {localPort}=require('../../containers/run');
 
-function options({instructions='',teach=false,preferred=null,editOnly=false,editingMode,presetId}){
+function browserOptions(input){
+  if(input===undefined)return {};
+  if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Invalid browser project settings.');
+  const browser={compact:input.compact===true};
+  for(const [key,min,max] of [['turns',1,100],['minutes',1,120],['cost',0.001,100],['context',8,256]]){
+    const value=input[key];
+    if(value==null||value==='')continue;
+    if(!Number.isFinite(value)||value<min||value>max||key!=='cost'&&!Number.isInteger(value))
+      throw Error('Choose '+key+' from '+min+' to '+max+'.');
+    browser[key]=value;
+  }
+  if(input.checks){
+    if(typeof input.checks!=='string'||input.checks.length>8192)throw Error('Use up to 8192 characters of interaction checks.');
+    let actions;
+    try{actions=JSON.parse(input.checks)}catch{throw Error('Use a JSON array of actions such as ["add","!result=1"].')}
+    require('./expectations').validate('actions',actions);
+    if(!actions.some(a=>/^![^=]+=/.test(a)))throw Error('Include an expected value such as !result=1.');
+    browser.checks=JSON.stringify(actions);
+  }
+  return {browser};
+}
+function options({browser,instructions='',teach=false,preferred=null,editOnly=false,editingMode,presetId}){
   if(typeof instructions!=='string'||Buffer.byteLength(instructions)>8192||instructions.includes('\0')||
     typeof teach!=='boolean'||typeof editOnly!=='boolean')throw Error('Use project instructions up to 8 KiB.');
   if(preferred){
@@ -18,7 +39,7 @@ function options({instructions='',teach=false,preferred=null,editOnly=false,edit
   }
   if(presetId&&(typeof presetId!=='string'||presetId.length>150))throw Error('Invalid preset');
   if(editingMode&&!['tools','whole-files'].includes(editingMode))throw Error('Choose a supported editing mode.');
-  return {instructions,teach,preferred,editOnly,...(editingMode?{editingMode}:{}),...(presetId?{presetId}:{})};
+  return {...browserOptions(browser),instructions,teach,preferred,editOnly,...(editingMode?{editingMode}:{}),...(presetId?{presetId}:{})};
 }
 function update(library,session,saved,changes){
   if(session.name===saved.name){

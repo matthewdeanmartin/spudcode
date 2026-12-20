@@ -23,6 +23,11 @@ const Applets=(()=>{
     docker:{...python,title:'Docker Python'}
   };
   function create(task,target,initial,spec){
+    if(target==='site'&&task==='modular'){
+      const source=typeof module!=='undefined'?require('./modular'):Modular;
+      return {task,target,...templates.site,title:'Modular website',prompt:'Build the requested application.',examples:[],
+        signature:source.signature,project:source.project(initial)};
+    }
     const site=target==='site'&&['website','form','data'].includes(task);
     const custom=task==='custom'&&['web','python','wasm','docker'].includes(target);
     if(!site&&!custom&&(!Object.hasOwn(tasks,task)||!Object.hasOwn(templates,target)||['page','wasm'].includes(target)&&task!=='meeting'))throw Error('Unsupported project');
@@ -164,8 +169,10 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
       return '';
     }
     const {project,entry,signature,examples}=app;
+    const modular=app.task==='modular';
     const data=app.task==='data'&&app.target==='site';
     const editable=data?['app.js']:project.names;
+    const pathsHint=modular?' Use list_files for current paths.':' Editable files: '+editable.join(', ')+'.';
     const schemas=[];
     function add(name,description,...fields){
       schemas.push({type:'function',function:{name,description,parameters:{type:'object',additionalProperties:false,required:fields,
@@ -177,6 +184,19 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     if(projectSpec)add('read_project_spec','Read the saved project task and all input/output examples');
     add('list_files',data?'List source files. Only app.js is editable.':'List editable files');
     add('read_file','Read one source file','path');
+    let note='';
+    if(modular){
+      const properties=schemas.at(-1).function.parameters.properties;
+      Object.assign(properties,{start:{type:'integer',description:'First line, starting at 1'},end:{type:'integer',description:'Last line, inclusive'}});
+      add('memory_remember','Replace the task working note (up to 1200 characters). Retained when older tool results are dropped.','content');
+      add('memory_load','Read the task working note.');
+      add('search','Find literal text in project files, up to 30 hits with line numbers.','query');
+      add('edit_files','Apply all edits together. Use write with content, patch with from and to, move with to, or remove.','operations');
+      const text={type:'string'};
+      schemas.at(-1).function.parameters.properties.operations={type:'array',minItems:1,maxItems:256,
+        items:{type:'object',additionalProperties:false,required:['op','path'],
+          properties:{op:{type:'string',enum:['write','patch','move','remove']},path:text,content:text,from:text,to:text}}};
+    }
     add('write_file','Save complete source','path','content');
     add('patch','Replace one unique exact substring','path','old_str','new_str');
     add('run_tests',app.target==='site'?'Load the site and check the rendered page':'Check public examples');
@@ -186,10 +206,14 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
       scriptSchemas.push(schemas.at(-1));
       if(!shell)schemas.pop();
     }
+    if(modular){
+      add('transform','Run synchronous JavaScript in a disposable browser worker. Use project.list(), read(path), search(query), write(path,text), patch(path,from,to), move(path,to), remove(path) on project. Return summary. Successful edits persist together.','source');
+      scriptSchemas.push(schemas.pop());
+    }
     if(inspect)add('inspect_ui','Submit the public example. Check labels, controls and layout at phone and desktop sizes.');
     if(inspect&&options.review)add('review_ui','Ask the selected reviewer for one read-only design critique.');
     const brief=(projectSpec?'When implementing, use write_file then run_tests. ':
-      'Use write_file to implement the requested app, then run_tests. ')+signature+' Editable files: '+editable.join(', ')+'. No installs. '+
+      'Use write_file to implement the requested app, then run_tests. ')+signature+pathsHint+' No installs. '+
       (inspect?'Create the whole interface yourself. Start with index.html, then style.css and app.js. Use inspect_ui after writing the files and fix the reported problems. ':'')+
       (shell?(app.target==='docker'?'Bash uses a fresh Docker copy every call.':'Browser Bash supports file utilities. Scratch files and cwd persist for this task. '+
         (snippets?'Browser probes support python3 -c and node -e with a limited read-only fs shim. Interpreter writes are discarded. ':'No node -e, python3 -c or PowerShell. Use run_tests. '))+
@@ -207,10 +231,10 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
       }
       return {ok:reports.every(r=>!r.error&&!r.findings.length),text:JSON.stringify(reports).slice(0,3200),images};
     }
-    const lintJS=options.lint||(typeof module!=='undefined'?source=>require('../src/spud/js-lint').lint(source):undefined);
+    const lintJS=options.lint||(typeof module!=='undefined'?source=>require('../src/spud/js-lint').lint(source,modular):undefined);
     const debugTools=[];
     if(app.target==='site')debugTools.push({type:'function',function:{name:'interact',
-      description:(data&&options.sampleUpload?'Each call loads the sample CSV. ':'')+'Try your own actions on a fresh page. Use an ID to click, id=value to fill or select, id=true/false for a checkbox, or ?id to inspect. Example ["qty=2","add","?result"]. Returns observations only. Use run_tests to verify.',
+      description:(data&&options.sampleUpload?'Each call loads the sample CSV. ':'')+'Try your own actions on a fresh page. Use ?* to list IDs, an ID to click, id=value to fill or select, id=true/false for a checkbox, or ?id to inspect. Example ["qty=2","add","?result"]. Returns observations only. Use run_tests to verify.',
       parameters:{type:'object',additionalProperties:false,required:['actions'],properties:{actions:{type:'array',items:{type:'string'},minItems:1,maxItems:8}}}}});
     if(lintJS&&['web','page','site'].includes(app.target))debugTools.push({type:'function',function:{name:'lint_js',
       description:'Check saved app.js for likely JavaScript bugs without running it.',parameters:{type:'object',additionalProperties:false,required:[],properties:{}}}});
@@ -223,13 +247,13 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
       const i=checks.findIndex(c=>!c.passed);
       return {checks,ok:i<0,text:i<0?'Public examples passed':mismatch(examples[i][0],examples[i][1],results[i],i)};
     };
-    return {project,evaluatePublic,schemas,brief,fileBrief,scriptSchemas,
-      agentBrief:signature+' Editable files: '+editable.join(', ')+'. Offline sandbox.'+
+    return {project,modular,workingNote:()=>note,evaluatePublic,schemas,brief,fileBrief,scriptSchemas,
+      agentBrief:signature+pathsHint+' Offline sandbox.'+
         (app.target==='site'?' run_tests checks startup. Use interact to exercise the page.':'')+
         (data?' Read vendor/spud-data.js for the spreadsheet API.':'')+
         (!projectSpec&&examples.length?' Public examples: '+JSON.stringify(examples):''),
-      scriptBrief:app.target==='docker'?'Bash runs in a fresh Docker copy each call.':
-        'Virtual Bash with node -e and python3 -c. Scratch files last for this task. Interpreter writes are discarded.',
+      scriptBrief:modular&&!options.agentScripts?'Use transform to persist scripted edits.':(modular?'Only transform can persist scripted edits. ':'')+(app.target==='docker'?'Bash runs in a fresh Docker copy each call.':
+        'Virtual Bash with node -e and python3 -c. Scratch files last for this task. Interpreter writes are discarded.'),
       ...(data?{dataApplet:true,wholeFiles:{paths:editable}}:{}),projectSpec,advice,lintJS,debugTools,starterJS:templates.web.starter,browserJS:['web','page','site'].includes(app.target),
       stack:entry.endsWith('.py')?'python':'javascript',async execute(name,args,signal,strategy){
       const {path,content,old_str,new_str,command}=args;
@@ -240,6 +264,24 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
         return text?{ok:false,text}:ok('No ESLint findings.');
       }
       if(projectSpec&&name==='read_project_spec')return ok(projectSpec);
+      if(modular){
+        if(name==='memory_load')return ok(note||'No note yet.');
+        if(name==='memory_remember'){
+          if(args.content.length>1200)throw Error('Use up to 1200 characters.');
+          note=args.content;return ok('Note saved for this task.');
+        }
+        if(name==='list_files')return ok(project.list());
+        if(name==='read_file')return ok(project.range(path,args.start,args.end));
+        if(name==='search')return ok(project.search(args.query).join('\n')||'No matches');
+        if(name==='edit_files'||name==='transform'&&strategy==='agent-scripts'){
+          const result=name==='transform'?await execute({transform:args.source,files:project.snapshot()},signal):
+            {ops:args.operations,text:'Batch'};
+          signal?.throwIfAborted();
+          if(!Array.isArray(result.ops))throw Error('Expected an array of operations.');
+          const paths=result.ops.length?project.apply(result.ops):[];
+          return {...ok(String(result.text).slice(0,2000)+(paths.length?' · Saved '+paths.join(', '):' · No changes')),changed:!!paths.length};
+        }
+      }
       if(name==='list_files')return ok(project.names.join('\n'));
       if(name==='read_file'&&app.task==='data'&&path==='vendor/spud-data.js')return ok(dataAPI);
       if(name==='read_file')return ok(project.read(path));
@@ -257,7 +299,7 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
         return i<0?ok('Public examples passed'):
           {ok:false,text:mismatch(examples[i][0],examples[i][1],results[i],i)};
       }
-      if(name==='bash'&&strategy!=='agent'&&(shell||strategy==='agent-scripts'&&scriptSchemas.length)){
+      if(name==='bash'&&strategy!=='agent'&&(shell||strategy==='agent-scripts'&&options.agentScripts)){
         const result=await execute({command,files:project.snapshot()},signal);
         return {ok:result.exit===0,text:result.text,exit:result.exit};
       }

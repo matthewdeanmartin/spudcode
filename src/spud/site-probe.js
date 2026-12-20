@@ -22,12 +22,22 @@ async function probe(actions,inspectTarget){
   }
   for(const action of actions){
     try{
-      const inspect=action.startsWith('?'),i=action.indexOf('=');
+      if(action==='?*'){
+        lines.push(Array.from(document.querySelectorAll('[id]')).slice(0,24).map(el=>el.localName+'#'+brief(el.id)).join(' '));
+        continue;
+      }
+      const expect=action.startsWith('!'),inspect=expect||action.startsWith('?'),i=action.indexOf('=');
       const id=action.slice(inspect?1:0,i<0?undefined:i).replace(/^#/,'');
       const el=document.getElementById(id);
       if(!el){
         const ids=Array.from(document.querySelectorAll('[id]')).slice(0,16).map(n=>n.id);
         throw Error('Missing #'+brief(id)+'. Available IDs '+ids.join(', ').slice(0,220));
+      }
+      if(expect){
+        if(i<0||el.type==='password'||el.type==='file')throw Error('Use !id=expected on a public result.');
+        const actual=el.type==='checkbox'||el.type==='radio'?String(el.checked):String(el.value??el.innerText).trim();
+        if(actual!==action.slice(i+1))throw Error('#'+id+' expected '+brief(action.slice(i+1))+' but got '+brief(actual));
+        lines.push('#'+id+' matched '+brief(actual));continue;
       }
       if(!inspect){
         if(el.matches(':disabled'))throw Error('#'+id+' is disabled');

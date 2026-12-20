@@ -46,7 +46,9 @@ window.sample=(()=>{
       case 'bootstrap':return {prefix:'/fixture/'};
       case 'about':return {licenses:{SpudCode:'Sample license text.'}};
       case 'state':return {...state,events:params.has('empty')?[]:events.filter(e=>e.seq>(data.after||0))};
-      case 'project':case 'snapshot':return {...state,...artifact,runtime:{task:'custom',spec}};
+      case 'project':case 'snapshot':return data.name==='Modules'?
+        {...state,...artifact,name:'Modules',template:'applet-modular',runtime:{task:'modular',target:'site'},options:{browser:{cost:0.1,checks:'["add","!result=1"]'}}}:
+        {...state,...artifact,runtime:{task:'custom',spec}};
       case 'auto-tune':return params.get('tuning')==='finished'?{
         state:'finished',id:'fixture',goal:'quality',count:5,rows:Array(14).fill({valid:true}),spent:0,winner:1,
         message:'Candidate 2 beat the baseline on the selected objective.',

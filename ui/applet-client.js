@@ -23,7 +23,7 @@ async function appletRunner(origin,measure=()=>{},mount=document.body){
         port1.postMessage({id,cancel:true});
         finish({error:signal?.aborted?'Cancelled':'Worker timed out'});
       }
-      const timer=setTimeout(cancel,job.target==='python'||job.target==='python-cli'||job.snippets&&job.command?90000:30000);
+      const timer=setTimeout(cancel,job.transform!==undefined?5000:job.target==='python'||job.target==='python-cli'||job.snippets&&job.command?90000:30000);
       function finish({result,metrics,error}){
         clearTimeout(timer);
         pending.delete(id);

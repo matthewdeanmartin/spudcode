@@ -66,8 +66,8 @@ function writeEnvelope(text,names){
 }
 function syntaxGuard(tools,previous,next){
   if(!tools.browserJS||!previous?.trim()||previous===tools.starterJS||next===previous||typeof next!=='string')return;
-  const error=syntaxError(next);
-  if(error&&!syntaxError(previous))return error+'\nRejected the proposed app.js. The saved file still parses and is unchanged. Correct the proposed code and resubmit it.';
+  const error=syntaxError(next,tools.modular);
+  if(error&&!syntaxError(previous,tools.modular))return error+'\nRejected the proposed app.js. The saved file still parses and is unchanged. Correct the proposed code and resubmit it.';
 }
 function preview(tools,name,args){
   if(!tools.browserJS||args.path!=='app.js'||!['write_file','patch'].includes(name))return;

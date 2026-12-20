@@ -5,7 +5,7 @@ function colorLine(line){
 }
 function fileTree(names,active,visit,disabled=false){
   const groups=[...new Set(names.map(n=>n.includes('/')?n.split('/')[0]:''))];
-  const item=n=>button(n.split('/').at(-1),()=>visit(n),disabled,'usa-button--unstyled '+(n===active?'selected':''));
+  const item=n=>button(n.includes('/')?n.slice(n.indexOf('/')+1):n,()=>visit(n),disabled,'usa-button--unstyled '+(n===active?'selected':''));
   return h('div',{class:'tree'},groups.map(dir=>h('section',[
     h('strong',dir||'Project root'),...names.filter(n=>dir?n.startsWith(dir+'/'):!n.includes('/')).map(item)
   ])));

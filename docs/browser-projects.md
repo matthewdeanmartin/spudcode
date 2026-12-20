@@ -13,6 +13,29 @@ You can start directly with your own task. For a benchmark-first workflow, choos
 
 For a function project, [edit the task and examples](./projects.md#task-and-examples) from Workspace. Your next session receives them automatically.
 
+## Build a modular website
+
+Choose **New project → In browser → Modular website**. Keep the installed server and workspace tab open. Start with the working counter and ask the model to change the increment to two. A tool-capable model can split the app into modules without installing packages. Use a local endpoint for private source. In an isolated office, the installed service connects to a numeric loopback address. A shared internal model needs an approved local gateway that exposes the compatible endpoint.
+
+1. Open **Projects**, select your project, choose **Execution**, and set the interaction check to `["add","!result=2"]`. Save settings.
+2. Choose **Open workspace → Run checks**. The original counter fails this check because one click produces 1.
+3. Ask the model to implement the change. Run checks again and open **Files → Preview website**. Click twice and verify the output reaches 4.
+4. Download standalone HTML to run the bundled app offline. Download source ZIP to keep separate files.
+
+The browser loads a fresh page for each check. Supply up to eight actions in one JSON array. Each action names an HTML ID. Use `quantity=4` to fill a control, `add` to click, `?result` to inspect, `?*` to list IDs and `!result=8` to compare a value or trimmed text exactly. Include at least one comparison. Use fictional values because the model can see the check. A passing example covers only the behavior it exercises.
+
+The starter keeps `index.html`, `style.css` and `app.js`. Use relative ES module imports and link local stylesheets from the HTML. Extra JS, MJS, CSS, JSON, MD, CSV and TXT files can live up to seven directories deep. The limits are 128 files, 128 KiB each, and 1 MiB for the serialized tree. The saved project including revisions and conversations still has a 32 MiB limit.
+
+**Unguided Agent, bounded tools** can search text, read line ranges and apply a batch of file edits. **Unguided Agent, tools and scripts** also offers `transform`. One synchronous JavaScript helper can read and edit multiple files in a disposable browser worker. For example, `project.patch("src/count.js", "value + 1", "value + 2"); return project.list()` changes the starter. The controller validates the returned operations before saving them together. Errors, cancellation and the five-second worker timeout discard that helper’s edits. Bash scratch edits stay temporary. Undo restores the files from before the task.
+
+## Limit browser tasks
+
+Open **Projects → your project → Execution**. Set model turns and minutes per task. The default is 24 turns and 12 minutes 46 seconds. **Compact tools** limits tool-based runs to listing, reading, writing, patching and testing where available. It hides script tools even in scripts mode. Investigate remains read-only. The smaller fixed-file projects also support their existing editing presets.
+
+Modular websites use a 48 KiB text target by default. When the message history grows beyond the target, SpudCode drops older exchanges together and keeps the goal, the latest exchange and a short model working note if present. The target excludes tool definitions and can be exceeded by the goal or latest exchange. It is measured in serialized bytes, independent of a provider’s token count.
+
+For an occasional OpenRouter job, choose a model and set a USD threshold per task. SpudCode totals reported costs after each response and blocks the next request when the threshold is reached or cost is missing. The last response can exceed the amount. Starting another task resets the threshold. Leave it blank to disable this check. The timing strip shows reported costs across the conversation. Local models ignore the USD threshold.
+
 ## Build a spreadsheet app
 
 In **Projects → New project → In browser**, choose **Data Applet**. The starter works before you send a prompt. Open **Files → Preview website**, choose a CSV or XLSX file and try both download buttons. The starter copies the input rows. Try a request like this one.
@@ -32,6 +55,7 @@ The project includes HTML, CSS and JavaScript. SpudCode supplies the page and st
 | Type | Editable files | What runs |
 | --- | --- | --- |
 | Data Applet | index.html, style.css, app.js | Local spreadsheet upload, previews, reports, charts and CSV or Excel downloads. |
+| Modular website | index.html, style.css, app.js and nested sources | ES modules, page startup and optional interaction checks. |
 | Interactive website | index.html, style.css, app.js | HTML, styling and DOM event handlers run together in the isolated website preview. |
 | JavaScript function | index.html, style.css, app.js | Static text and styles above trusted controls. The worker calls a synchronous main(data) with a JSON value. |
 | Interactive form | index.html, style.css, app.js | A working price and quantity example with live updates. Edit the fields, styles and handler together. |

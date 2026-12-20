@@ -12,6 +12,7 @@ const assets=new Map([
   ['/routes.js',['routes.js','text/javascript']],
   ['/shell.js',['shell.js','text/javascript']],
   ['/help.js',['help.js','text/javascript']],
+  ['/modular.js',['modular.js','text/javascript']],
   ['/applets.js',['applets.js','text/javascript']],
   ['/projects.js',['projects.js','text/javascript']],
   ...['artifact','artifacts','applet-client','providers','gallery','browser-work','new-project'].map(file=>['/'+file+'.js',[file+'.js','text/javascript']]),
@@ -155,7 +156,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         chunks.push(part);
       }
       const input=JSON.parse(Buffer.concat(chunks).toString());
-      if(req.url==='/lint-js')return json(200,{text:require('./js-lint').lint(input.source)});
+      if(req.url==='/lint-js')return json(200,{text:require('./js-lint').lint(input.source,!!tools.modular)});
       if(req.url==='/about')return json(200,info);
       if(jobs&&req.url==='/jobs')return json(200,{items:jobs.list()});
       if(jobs&&req.url==='/stop-job'){jobs.cancel(input.id);return json(200,{})}
@@ -227,7 +228,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       if(req.url==='/state')return json(200,{
         benchmark:bench.active?bench.current?.id:undefined,serverMode:mode,browserStart,extras:types.extras,
         projectPreference:session.options?.preferred,override:threads?.current.connection,
-        detached:session.detached,environment:session.environment,runtime:session.runtime,editingMode:session.unguided?'tools':session.options?.editingMode||session.tuning.editingMode,background:!!jobs&&!session.model.demo&&!session.runtime,
+        detached:session.detached,environment:session.environment,runtime:session.runtime,editingMode:session.unguided||tools.modular?'tools':session.options?.editingMode||session.tuning.editingMode,background:!!jobs&&!session.model.demo&&!session.runtime,
         provider:session.model.provider||'local',router:router.status(),localEndpoint,
         tempId:session.name?undefined:session.tempId,hasEvents:!!events.length,hasArtifact:!!(threads||session.temporary)?.current.artifact,hasWork,hasContext:!!session.history.length,temporarySessions:session.temporary?.items.length,
         timing:Threads.timing(events,session.active),sessionLinks:true,canSave:!!(library&&tools.project),
@@ -583,7 +584,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         const cloud=input.provider==='openrouter';
         const client=cloud?router.client(input.id):localClient(input.endpoint);
         const previous=session.model,owner=session,thread=threads?.current;
-        const ids=await client.models(new AbortController().signal,input.discovery==='text'?'whole-files':session.unguided?'tools':session.options?.editingMode||presets.recommend(input.id,client.provider,client.endpoint,session.runtime?.target)?.editingMode);
+        const ids=await client.models(new AbortController().signal,input.discovery==='text'?'whole-files':session.unguided||tools.modular?'tools':session.options?.editingMode||presets.recommend(input.id,client.provider,client.endpoint,session.runtime?.target)?.editingMode);
         if(session.model!==previous||session.active||changing||bench.active||optimizer.active)throw Error('Session changed');
         if(owner!==session||thread!==session.threads?.current||input.tempId&&input.tempId!==session.tempId||input.active&&(threads?.active!==input.active||session.name!==input.name))throw Error('Session changed.');
         if((cloud||input.id)&&!ids.includes(cloud?client.id:input.id))throw Error('Choose an available model.');

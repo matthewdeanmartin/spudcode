@@ -49,10 +49,10 @@ class FailureTracker {
   }
 }
 
-function syntaxError(source){
+function syntaxError(source,modular=false){
   const open=[];
   try{
-    require('acorn').parse(source,{ecmaVersion:'latest',sourceType:'script',onToken(token){
+    require('acorn').parse(source,{ecmaVersion:'latest',sourceType:modular?'module':'script',onToken(token){
       const label=token.type.label;
       if(['(','[','{','${'].includes(label))open.push(token);
       else if([')',']','}'].includes(label))open.pop();
@@ -79,9 +79,9 @@ class BrowserRepair {
     this.remaining=2;
     this.pending=false;
   }
-  saved(source){
+  saved(source,modular=false){
     const previous=this.syntax;
-    this.syntax=syntaxError(source);
+    this.syntax=syntaxError(source,modular);
     if(this.syntax){
       this.pending=true;
       this.recheck=false;

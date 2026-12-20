@@ -11,6 +11,9 @@ function validate(input){
     throw Error('No files retained for this artifact');
   const {files,task,target,template}=input;
   const info=describe({files,task,target,template});
+  if(task==='modular'&&target==='site'&&info.kind==='browser'){
+    return {files:require('../../ui/modular').project(files).snapshot(),task,target,info};
+  }
   if(info.kind==='applet'){
     const app=require('../../ui/applets').create(task,target,files,input.spec);
     return {files:app.project.snapshot(),task,target,spec:input.spec,info};

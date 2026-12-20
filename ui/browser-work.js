@@ -1,8 +1,8 @@
 'use strict';
 // Each turn gets its own execution frame and scratch shell. Only inference and
 // the project commit cross the authenticated workspace boundary.
-async function checkWebsite(files,signal,actions){
-  const {url}=await request(prefix+'artifact',{action:'preview',files,actions},null,signal);
+async function checkWebsite(files,signal,actions,runtime){
+  const {url}=await request(prefix+'artifact',{action:'preview',files,actions,...(runtime?.task==='modular'?{target:'site',task:'modular'}:{})},null,signal);
   const frame=document.createElement('iframe');
   frame.setAttribute('sandbox','allow-scripts');
   frame.hidden=true;
@@ -45,22 +45,29 @@ async function browserTurn(s,task,controller,notify){
   try{
     signal.throwIfAborted();
     const app=Applets.create(r.task,r.target,start.files,r.spec);
+    const settings=start.options?.browser||{};
     const scripts=start.strategy==='agent-scripts';
     async function execute(job,abort){
-      if(job.preview)return checkWebsite(job.files,abort,job.actions);
+      if(job.preview){
+        const result=await checkWebsite(job.files,abort,job.actions,r);
+        if(!result.ok||job.actions||!settings.checks)return result;
+        return checkWebsite(job.files,abort,JSON.parse(settings.checks),r);
+      }
       if(!runner){
         const {origin}=await api('artifact',{action:'runtime'});
         runner=await appletRunner(origin,m=>notify({kind:'runtime',text:m.ms+' ms · '+Math.round(m.transfer/1024)+' KiB transferred'}));
       }
       return runner.execute({...job,target:r.target,snippets:scripts||r.shell==='probes'},abort);
     }
-    const tools=Applets.toolbox(app,execute,['bash','probes'].includes(r.shell),r.shell==='probes',{agentScripts:scripts,inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision',
+    const tools=Applets.toolbox(app,execute,['bash','probes'].includes(r.shell),r.shell==='probes',{agentScripts:scripts&&!!(s.extras?.bash&&s.extras?.python),inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision',
       lint:async(source,signal)=>(await request(prefix+'lint-js',{source},null,signal)).text});
     if(!tools.projectSpec)tools.brief+=' Original task: '+app.prompt;
     const model={id:s.model,provider:s.provider,graniteTps:start.graniteTps,connect:async()=>s.model,
       chat:(messages,tools,abort,sampling)=>request(prefix+'browser-chat',{id,messages,tools,
         lowEffortRetry:sampling?.reasoning?.effort==='low',events:events.splice(0)},null,abort)};
     const session=new SpudHarness.Session({model,tools,temporary:true,record:true,inspect:true,sink:event,
+      ...(settings.turns?{maxTurns:settings.turns,maxTools:Math.max(48,settings.turns*2)}:{}),
+      ...(settings.minutes?{budgetMs:settings.minutes*60000}:{}),
       strategy:start.strategy,tuning:start.tuning,adaptive:start.adaptive});
     session.options=start.options;
     session.history=start.history;

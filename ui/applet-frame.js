@@ -80,12 +80,20 @@ addEventListener('message',({source,ports})=>{
         e=>port.postMessage({id,reply:{error:e.message}}));
       return;
     }
-    const worker=command?(shell??=new Worker('/worker.js')):new Worker('/worker.js');
+    const worker=command?(shell??=new Worker('/worker.js')):new Worker(job.transform!==undefined?'/transform.js':'/worker.js');
     workers.set(id,worker);
     function finish(reply){
       workers.delete(id);
       if(!command)worker.terminate();
       port.postMessage({id,reply});
+    }
+    if(job.transform!==undefined){
+      // The script cannot commit by sending a forged global postMessage.
+      const channel=new MessageChannel();
+      channel.port1.onmessage=e=>{channel.port1.close();finish(e.data)};
+      worker.onerror=e=>{channel.port1.close();finish({error:e.message||'Worker failed'})};
+      worker.postMessage(job,[channel.port2]);
+      return;
     }
     worker.onmessage=e=>finish(e.data);
     worker.onerror=e=>finish({error:e.message||'Worker failed'});

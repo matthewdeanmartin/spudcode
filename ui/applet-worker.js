@@ -8,9 +8,12 @@ async function shell({files,command,snippets}){
     if(snippets)importScripts('/snippets.js');
     bash=new Bash({cwd,files:{'/tmp/project/.start':''},customCommands:snippets?snippetCommands():[]});
   }
+  for(const name of Object.keys(synced))if(!Object.hasOwn(files,name)){
+    await bash.fs.rm('/tmp/project/'+name,{force:true});
+  }
   for(const [name,text] of Object.entries(files)){
     if(synced[name]!==text){
-      await bash.fs.mkdir('/tmp/project',{recursive:true});
+      await bash.fs.mkdir('/tmp/project/'+name.split('/').slice(0,-1).join('/'),{recursive:true});
       await bash.fs.writeFile('/tmp/project/'+name,text);
     }
   }

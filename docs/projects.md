@@ -6,6 +6,7 @@ A fresh installed workspace opens **Projects**. Choose **New project**, open a s
 
 | Project | Verification |
 | --- | --- |
+| [Modular website](./browser-projects.md#build-a-modular-website) | Browser startup and saved interaction checks |
 | Python CLI or Flask service | pytest |
 | Browser ES modules or Hono API | node:test |
 | Ruby Sinatra service | Minitest |
@@ -63,7 +64,7 @@ Choose an existing destination and **Attach candidate** to keep a submission alo
 
 Project format v2 keeps the environment, template version, sessions and original evidence. A file digest ties recent model context to the version of the files it describes. SpudCode reads earlier projects in memory and writes the current format on save. A session export can contain private prompts, files, answers, notes and tool output. Review it before sharing. A project and its candidates share a 32 MiB storage limit.
 
-**Files** supports browsing, search and manual edits. A project can hold 32 text files in its root and approved template directories, 64 KiB each and 512 KiB serialized. Use `--include NAME` once per current-directory input. Include only files the model may read.
+**Files** supports browsing, search and manual edits. A [Modular website](./browser-projects.md#build-a-modular-website) can hold 128 files in nested directories, 128 KiB each and 1 MiB serialized. Other browser applets use fixed layouts. CLI and Docker projects can hold 32 text files in the root and approved template directories, 64 KiB each and 512 KiB serialized. Use `--include NAME` once per current-directory input. Include only files the model may read.
 
 ## Try and keep an artifact
 
@@ -98,7 +99,7 @@ Use **Workflow** when creating a project or in Workspace. The information button
 
 Both unguided options require a model that returns tool calls. They use the project instructions and constraints. The model chooses what to read, when to test and when to answer. SpudCode checks edited files after the answer when checks are available. A failed check stays visible without sending the model back for repairs. Time, tool and sandbox limits still apply. Open **X-ray** to review the actual calls.
 
-In the full browser install, the scripts option supports virtual Bash with Python and JavaScript snippets. Scratch files last for one task. Docker commands start from a fresh copy each time. Use the file tools to save changes. Edit-only projects have no script execution. In the CLI, use `/strategy agent` or `/strategy agent-scripts`.
+In the full browser install, the scripts option supports virtual Bash with Python and JavaScript snippets. Scratch files last for one task. Docker commands start from a fresh copy each time. Use the file tools to save changes. Modular websites also support the browser-only `transform` tool for saving several scripted edits together. Edit-only projects have no script execution. In the CLI, use `/strategy agent` or `/strategy agent-scripts`.
 
 ## What the guided harness does
 

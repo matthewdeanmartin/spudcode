@@ -7,6 +7,7 @@ const fullInstall='Stop SpudCode and run make web or npm run web for the full in
 const titles={sandbox:'Docker · Linux',browser:'In browser',workspace:'Edit only',conversation:'Conversation only'};
 const applets=[
   ['site','Interactive website','HTML, CSS, JavaScript','Build a complete website with DOM events and styling. Preview it at desktop and phone widths.','Page load and script errors','website'],
+  ['site','Modular website','HTML, CSS, JavaScript','Build an offline application with ES modules and nested source folders.','Page startup and saved interaction checks','modular'],
   ['web','JavaScript function','JavaScript','Turn JSON input into a result in a browser worker. Includes a simple input page.','Input and expected result pairs'],
   ['python','Python applet','Python','Run a Python function with Pyodide. Accept JSON input and return a JSON value.','Input and expected result pairs'],
   ['wasm','WebAssembly function','WebAssembly','Write WAT that receives three 32-bit integers and returns one integer.','Integer examples'],
@@ -25,6 +26,7 @@ const descriptions={
   sqlite:'Write SQL queries and compare report rows with expected results.'
 };
 function templateId({target,task}){
+  if(target==='site'&&task==='modular')return 'applet-modular';
   return target==='site'&&task==='data'?'applet-data':target==='site'&&task==='form'?'applet-form':'applet-'+target;
 }
 function list(mode){
@@ -37,6 +39,7 @@ function list(mode){
     const app=Applets.create(task||'custom',target,undefined,spec);
     return {id:templateId({target,task}),title,language,description,checks,env,target,task,spec,
       guide:({
+        modular:'Start with a working counter. Split your app across up to 128 local files. Set interaction checks and request limits under Project → Agent execution.',
         data:'Start with file upload, a preview table and CSV and Excel downloads. Describe the columns and calculations. Your files stay in the browser.',
         form:'Adapt a working quantity and price example into a quote, order form or calculator. Edit the HTML fields and JavaScript together.',
         site:'Create interactive pages, dashboards or games. Write your own interface and event handlers. Preview the website at multiple screen widths.',
@@ -44,7 +47,7 @@ function list(mode){
         python:'Use Python for calculations or to transform data. The first run loads Pyodide. Standard library modules are available.',
         wasm:'Try low-level numeric functions. The browser compiles WebAssembly text locally and runs your examples.',
         docker:'Test Python calculations in a clean Linux container. Choose Python applet to run a similar task without Docker.'
-      })[['data','form'].includes(task)?task:target],files:app.project.snapshot(),export:['web','site'].includes(target)?'Standalone HTML or source ZIP':'Source ZIP',
+      })[['data','form','modular'].includes(task)?task:target],files:app.project.snapshot(),export:['web','site'].includes(target)?'Standalone HTML or source ZIP':'Source ZIP',
       bash:extras.bash,tools:(target==='site'?'File editing, startup checks':'File editing, example checks')+(extras.bash?', optional Bash':'')};
   });
   for(const t of catalog.catalog)items.push({...t,title:t.id==='browser'?'Website with ES modules':t.title,language:({javascript:'JavaScript',python:'Python',ruby:'Ruby',powershell:'PowerShell',sqlite:'SQL',bash:'Bash'})[t.stack]||t.stack,

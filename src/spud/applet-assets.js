@@ -25,6 +25,11 @@ async function runner(parent){
       res.setHeader('Content-Security-Policy',"sandbox allow-scripts"+(item.downloads?" allow-downloads":"")+"; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors "+parent);
       return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer'}).end(item.html);
     }
+    if(req.url==='/transform.js'){
+      res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-eval'; worker-src 'none'; connect-src 'none'");
+      res.setHeader('Content-Type','text/javascript');
+      return res.end(['modular','transform-worker'].map(name=>fs.readFileSync(path.resolve(__dirname,'../../ui/'+name+'.js'),'utf8')).join('\n'));
+    }
     if(req.url==='/')return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end('<!doctype html><body><script src="/render.js"></script><script src="/frame.js"></script>');
     const asset=assets.get(req.url);
     if(!asset)return res.writeHead(404).end();

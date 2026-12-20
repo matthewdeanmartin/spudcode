@@ -27,6 +27,12 @@ function responses(id){
     wasm:[write('app.wat','(module (func (export "main") (param i32 i32 i32) (result i32) local.get 0 local.get 1 i32.add local.get 2 i32.add))')],
     repair:[write('app.js','function main(data) { return data * 2 }')],
     challenge:[write('app.js',meeting)],
+    modular:[
+      ['edit_files',{operations:[{op:'write',path:'src/plan.txt',content:'use 2'},{op:'move',path:'src/plan.txt',to:'plan.txt'}]}],
+      ['transform',{source:"project.write('src/lib/fail.js','bad'); throw Error('discard me')"}],
+      ['transform',{source:"if(project.read('plan.txt')!=='use 2')throw Error('missing plan');project.write('src/lib/step.js','export const step=2;');project.write('src/count.js',\"import {step} from './lib/step.js'; export const next = x => x + step;\");return project.search('step')"}],
+      ['interact',{actions:['?*','add','!result=2']}]
+    ],
     unguided:[['bash',{command:'node -e "console.log(6*7)"'}],write('app.js','function main(x){return x*2}')],
     gallery:[write('app.js',`function onLoad(){
       const input=document.createElement('input');

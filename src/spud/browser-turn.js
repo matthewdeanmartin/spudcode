@@ -24,10 +24,11 @@ function turns(){
        !session.model.id||input.endpoint!==session.model.endpoint))throw Error('Refresh the browser session and select a model.');
     const files=session.tools.project.snapshot();
     const controller=session.active=new AbortController();
-    const id=randomUUID(),timer=setTimeout(release,16*60*1000);
+    const settings=session.options?.browser||{};
+    const id=randomUUID(),timer=setTimeout(release,settings.minutes?(settings.minutes+3)*60000:16*60*1000);
     timer.unref();
     controller.signal.addEventListener('abort',release,{once:true});
-    lease={id,session,check:!!input.check,timer,controller,hash:digest(files),token:session.diskToken?.(),events:[],busy:false};
+    lease={id,session,settings,requests:0,spent:0,check:!!input.check,timer,controller,hash:digest(files),token:session.diskToken?.(),events:[],busy:false};
     return {id,files,runtime:session.runtime,history:messages(session.history),strategy:session.strategy,
       options:session.options,tuning:session.tuning,adaptive:session.adaptive,graniteTps:session.model.graniteTps};
   }
@@ -39,6 +40,9 @@ function turns(){
     if(!Array.isArray(input.events)||input.events.some(e=>typeof e?.kind!=='string'||!Number.isFinite(e.at)))throw Error('Invalid browser events');
     if(path==='/browser-chat'){
       if(l.check||!Array.isArray(input.messages)||!Array.isArray(input.tools))throw Error('Invalid browser request');
+      if(l.stop)throw Error(l.stop);
+      if(l.requests>=(l.settings.turns||24))throw Error('Task turn limit reached.');
+      l.requests++;
       l.busy=true;
       try{
         l.events.push(...input.events);
@@ -46,8 +50,14 @@ function turns(){
         // The browser can request this one recovery mode, never replace the server preset.
         const retry=input.lowEffortRetry===true&&session.runtime.task==='data'&&session.tuning?.hints&&
           session.model.provider==='openrouter'&&!sampling?.reasoning;
-        return await session.model.chat(input.messages,input.tools,l.controller.signal,
+        const reply=await session.model.chat(input.messages,input.tools,l.controller.signal,
           retry?{...sampling,reasoning:{effort:'low'}}:sampling);
+        if(session.model.provider==='openrouter'&&l.settings.cost){
+          const cost=reply.usage?.cost;
+          if(!Number.isFinite(cost)||cost<0)l.stop='OpenRouter did not report cost. Further requests stopped.';
+          else if((l.spent+=cost)>=l.settings.cost)l.stop='OpenRouter task spend limit reached ($'+l.spent.toFixed(5)+').';
+        }
+        return l.stop?{...reply,budgetStop:l.stop}:reply;
       }finally{l.busy=false}
     }
     try{

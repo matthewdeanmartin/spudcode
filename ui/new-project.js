@@ -1,5 +1,5 @@
 'use strict';
-const WorkflowPicker={props:['label','value','disabled','agent','scripts','investigate','tdd','browser'],emits:['change'],setup(props,{emit}){
+const WorkflowPicker={props:['label','value','disabled','agent','scripts','investigate','tdd','browser','modular'],emits:['change'],setup(props,{emit}){
   const open=ref(false);
   return ()=>{
     const items=[
@@ -8,8 +8,9 @@ const WorkflowPicker={props:['label','value','disabled','agent','scripts','inves
       ...(props.investigate?[['investigate','Investigate · no saved edits','Inspect the project and answer questions. Changes cannot be saved.']]:[]),
       ...(props.agent?[['agent','Unguided Agent, bounded tools','The model chooses when to inspect, edit, run project checks and finish. It cannot issue shell commands or run separate scripts. Project code and tests can still execute in the sandbox.']]:[]),
       ...(props.scripts?[['agent-scripts','Unguided Agent, tools and scripts','Adds arbitrary scripts in the sandbox. '+
-        (props.browser?'Virtual Bash supports Python and JavaScript snippets. Scratch files last for this task.':'Each command starts from a fresh Docker copy.')+
-        ' Only file tools save project changes.']]:[])
+        (props.modular?'Use transform to save several files from one JavaScript helper. Optional virtual Bash keeps changes in scratch storage for this task.':
+          (props.browser?'Virtual Bash supports Python and JavaScript snippets. Scratch files last for this task.':'Each command starts from a fresh Docker copy.')+
+          ' Only file tools save project changes.')]]:[])
     ];
     return h('div',{class:'workflowPicker'},[
       choice(props.label,props.value,items,v=>emit('change',v),{disabled:props.disabled}),
@@ -110,9 +111,9 @@ const NewProject={setup(){
         ...t.target==='page'?[['ui','Layout inspection'],['vision','Layout inspection with screenshots']]:[]]):null,
       shell.value==='vision'?h('p','Inspection sends screenshots to the selected model. Choose one that accepts images.'):null,
       t.spec?functionFields(draft.value,t.target,context.value.extras):t.env!=='conversation'?h(WorkflowPicker,{
-        label:'Workflow',value:workflow.value,onChange:v=>workflow.value=v,agent:true,investigate:true,
+        label:'Workflow',value:workflow.value,modular:t.task==='modular',onChange:v=>workflow.value=v,agent:true,investigate:true,
         tdd:!edit&&t.env==='sandbox'&&['python','javascript'].includes(t.stack),browser:t.env==='browser',
-        scripts:!edit&&(t.env==='sandbox'||!!(context.value.extras?.bash&&context.value.extras?.python))
+        scripts:!edit&&(t.task==='modular'||t.env==='sandbox'||!!(context.value.extras?.bash&&context.value.extras?.python))
       }):null,
       temporary?h('p','This workspace is temporary. Save it to a project before closing the server.'):h('label',{for:'new-name'},'Project name'),
       temporary?null:formControl('input',{id:'new-name',value:name.value,maxlength:60,onInput:e=>name.value=e.target.value}),

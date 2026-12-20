@@ -7,6 +7,7 @@ export const Projects=page('Project library','projects');
 export const Workspace=page('Workspace','workspace');
 export const Settings=page('Provider settings','settings/models');
 export const Jobs=page('Background jobs','jobs');
+export const BrowserLimits=page('Browser task limits','projects/Modules?tab=execution');
 export const ProjectFiles=page('Files and preview','projects/Trip/files/index.html');
 export const Recent=page('Recent sessions','viewer');
 export const Saved=page('Saved session','workspace/Trip/2');
