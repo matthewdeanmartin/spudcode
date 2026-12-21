@@ -38,6 +38,8 @@ async function check(){
     await page.getByText('New bench',{exact:true}).click();
     await input.setInputFiles(await file.path());
     await page.waitForFunction(()=>document.querySelector('input[maxlength="60"]')?.value==='Twice copy');
+    await page.getByText('Publish locally').click();
+    await page.getByText('Published version 1 to the local library.').waitFor();
     await page.getByText('Open in new project',{exact:true}).click();
     await page.locator('#task').waitFor();
     assert.deepEqual(await page.evaluate(async()=>(await api('state')).runtime.spec.examples),[[2,4],[-1,-2]]);

@@ -21,3 +21,15 @@ test('website actions require an assertion and TOML drops private code',()=>{
   assert.deepEqual(load(bench).spec.examples,[[0,0],[3,6]]);
   assert.throws(()=>load(bench.replace('assert double(0)','print(1)')),/equality/);
 });
+
+test('published versions are immutable and stale writers cannot overwrite',t=>{
+  const fs=require('node:fs'),root=fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'spud-publish-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const run=input=>require('../src/spud/bench-pack').handle(input,root);
+  const save=bench=>run({action:'publish',bench});
+  assert.equal(save(b).revision,1);
+  assert.equal(save(b).revision,1);
+  assert.equal(save({...b,name:'Updated'}).revision,2);
+  assert.throws(()=>save({...b,name:'Stale'}),/newer/);
+  assert.deepEqual(run({action:'read',id:b.id,revision:1}),b);
+});

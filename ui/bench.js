@@ -443,9 +443,33 @@ if(!demoSite)pages.benchStudio={setup(){
     }catch(e){throw Error(controller.signal.aborted?'Stopped.':'Private grading failed. Check the function signature and runtime.')}
     finally{controller=null}
   }
+  const candidates=ref([]),scoreboard=ref([]);
+  async function loadCandidates(){
+    const {items}=await api('projects');
+    candidates.value=items.filter(p=>p.runtime?.target===editor.value.target);
+    if(!candidates.value.length)throw Error('No matching saved function projects.');
+  }
+  async function score(name){
+    const b=await api('bench-pack',{action:'validate',bench:manifest()});
+    const project=await api('project',{name});
+    const file=b.target==='web'?'app.js':'app.py';
+    const submission=project.files[file];
+    if(typeof submission!=='string'||project.runtime.target!==b.target)throw Error('Choose a compatible project.');
+    controller=new AbortController();
+    try{
+      const rows=await evaluate(b.target,submission,b.spec.examples,controller.signal);
+      const count=rows.filter(r=>r.ok).length;
+      if(JSON.stringify(b)===JSON.stringify(manifest()))scoreboard.value=[
+        ...scoreboard.value.filter(row=>row.name!==name),
+        {name,text:name+' · '+(project.lastModel?.id||'Unknown model')+' · '+count+'/'+rows.length+' passed · '+project.version.slice(0,8)}];
+    }finally{controller=null}
+  }
   function evaluationPanel(e){
     return h('section',[
       h('h2','Check a submission'),
+      button('Compare saved projects',()=>act(loadCandidates),busy.value,'usa-button--outline'),
+      ...candidates.value.map(p=>button('Grade '+p.name,()=>act(()=>score(p.name)),busy.value,'usa-button--unstyled')),
+      ...scoreboard.value.map(row=>h('p',row.text)),
       h('p','Only the browser runs this function. Private examples stay in this tab and are omitted from exports, prompts and project files. Each case starts fresh.'),
       h('label',['Submission source',formControl('textarea',{rows:4,value:source.value,disabled:busy.value,
         placeholder:e.target==='web'?'function main(n) { return n * 2 }':'def main(n): return n * 2',
@@ -470,7 +494,7 @@ if(!demoSite)pages.benchStudio={setup(){
     if(saved?.draft&&Array.isArray(saved.draft.rows))editor.value=saved;
   }catch{error.value='Could not restore the local draft.'}
   Vue.watch(editor,()=>{
-    notice.value='';report.value=[];
+    notice.value='';report.value=[];difference.value='';scoreboard.value=[];candidates.value=[];
     try{
       savedDrafts.value[activeDraft.value]=editor.value;
       localStorage.setItem(key,JSON.stringify({drafts:savedDrafts.value,active:activeDraft.value}));
@@ -511,9 +535,31 @@ if(!demoSite)pages.benchStudio={setup(){
     await nextTick();
     notice.value=toml?'Converted public equality examples to main(data). Hidden tests and command settings were excluded.':'Loaded public bench.';
   }
+  const versions=ref([]),difference=ref('');
+  async function updateVersions(){
+    const id=editor.value.id;
+    versions.value=[];difference.value='';
+    if(!id)return;
+    const list=await api('bench-pack',{action:'versions',id});
+    if(editor.value.id===id)versions.value=list;
+  }
+  onMounted(()=>act(updateVersions));
+  Vue.watch(()=>editor.value.id,()=>updateVersions().catch(e=>error.value=e.message));
+  async function publish(){
+    const b=await api('bench-pack',{action:'publish',bench:manifest()});
+    editor.value.revision=b.revision;
+    await updateVersions();
+    notice.value='Published version '+b.revision+' to the local library.';
+    return b;
+  }
+  async function compare(revision){
+    const current=manifest(),old=await api('bench-pack',{action:'read',id:current.id,revision});
+    difference.value=['name','target','spec'].filter(k=>!Applets.equal(old[k],current[k]))
+      .map(k=>k+' in version '+revision+'\n'+JSON.stringify(old[k],null,2)+'\nDraft\n'+JSON.stringify(current[k],null,2)).join('\n')||'This draft matches version '+revision+'.';
+  }
   async function create(){
-    const b=await api('bench-pack',{action:'validate',bench:manifest()});
-    await api('switch',{id:'applet-'+b.target,name:b.name.trim(),...(b.target==='site'?{siteBench:b}:{spec:b.spec}),workflow:editor.value.draft.workflow});
+    const b=await publish();
+    await api('switch',{id:'applet-'+b.target,name:b.name.trim(),benchVersion:{id:b.id,revision:b.revision},...(b.target==='site'?{siteBench:b}:{spec:b.spec}),workflow:editor.value.draft.workflow});
     await refreshContext();go('workspace');
   }
   return ()=>{
@@ -548,6 +594,9 @@ if(!demoSite)pages.benchStudio={setup(){
         else e.draft=functionDraft(b.spec,e.draft.workflow);
       })})]),
       feedback(error.value),notice.value?h('p',{role:'status'},notice.value):null,
+      button('Publish locally',()=>act(publish),busy.value,'usa-button--outline'),
+      versions.value.length?choice('Compare draft with','',[['','Select published version'],...versions.value.map(n=>[String(n),'Version '+n])],v=>{if(v)act(()=>compare(+v))}):null,
+      difference.value?h('pre',difference.value):null,
       button('Open in new project',()=>act(create),busy.value||!e.name.trim()),
       link('bench','Benchmark history'),
       e.target!=='site'?evaluationPanel(e):null

@@ -159,7 +159,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         chunks.push(part);
       }
       const input=JSON.parse(Buffer.concat(chunks).toString());
-      if(req.url==='/bench-pack')return json(200,require('./bench-pack').handle(input));
+      if(req.url==='/bench-pack')return json(200,require('./bench-pack').handle(input,library?.root));
       if(req.url==='/lint-js')return json(200,{text:require('./js-lint').lint(input.source,!!tools.modular)});
       if(req.url==='/about')return json(200,info);
       if(jobs&&req.url==='/jobs')return json(200,{items:jobs.list()});
@@ -398,6 +398,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         const options=records.options(input.options);
         if(options.presetId&&presets.find(options.presetId)?.scope!=='harness')throw Error('Select an available harness preset.');
         if(saved.options?.workflow)options.workflow=saved.options.workflow;
+        if(saved.options?.benchVersion)options.benchVersion=saved.options.benchVersion;
         if(req.url==='/project-prompt'){
           const source=live?tools:await types.prepare('workspace',saved,selectedShell);
           if(!live)source.project.replace(saved.files);
@@ -495,6 +496,12 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
             const b=require('./bench-pack').validate(input.siteBench);
             if(b.target!=='site')throw Error('Choose a website bench.');
             Object.assign(config.options,records.options({instructions:b.spec.prompt,browser:{checks:JSON.stringify(b.spec.examples)}}));
+          }
+          if(!saved&&input.benchVersion){
+            const b=require('./bench-pack').handle({...input.benchVersion,action:'read'},library.root);
+            if(config.runtime?.target!==b.target||JSON.stringify(b.spec)!==JSON.stringify(b.target==='site'?input.siteBench.spec:input.spec))
+              throw Error('Published bench changed. Refresh before creating a project.');
+            config.options.benchVersion={id:b.id,revision:b.revision};
           }
           const next=await types.prepare(mode,config,selectedShell);
           const nextSession=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback,temporary:true,

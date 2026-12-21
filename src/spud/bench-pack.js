@@ -65,7 +65,38 @@ function fromToml(text){
   return validate({format:'spud-bench',version:1,target:'python',spec:{
     prompt:doc.specification.replaceAll(doc.symbol+'(','main('),examples}});
 }
-function handle({action,bench,zip}){
+function versions(root,id){
+  if(typeof id!=='string'||!/^[-a-zA-Z0-9_]{1,80}$/.test(id))throw Error('Invalid bench ID');
+  const fs=require('node:fs'),path=require('node:path');
+  const dir=path.join(root,'benches','bench-'+id);
+  function list(){
+    if(!fs.existsSync(dir))return [];
+    return fs.readdirSync(dir).filter(f=>/^[1-9][0-9]*\.json$/.test(f)).map(f=>Number(f.split('.')[0])).sort((a,b)=>b-a);
+  }
+  function read(rev){
+    if(!Number.isSafeInteger(rev)||rev<1)throw Error('Invalid revision');
+    return validate(JSON.parse(fs.readFileSync(path.join(dir,rev+'.json'),'utf8')));
+  }
+  function publish(b){
+    const next=validate(b);
+    if(next.id!==id)throw Error('Bench ID changed.');
+    const previous=list()[0];
+    if(previous){
+      const old=read(previous);
+      if(JSON.stringify({...next,revision:previous})===JSON.stringify(old))return old;
+      if(next.revision!==previous)throw Error('A newer version exists. Reopen it or duplicate your draft.');
+    }
+    next.revision=(previous||0)+1;
+    fs.mkdirSync(dir,{recursive:true,mode:0o700});
+    fs.writeFileSync(path.join(dir,next.revision+'.json'),JSON.stringify(next),{flag:'wx',mode:0o600});
+    return next;
+  }
+  return {list,read,publish};
+}
+function handle({action,bench,zip,id,revision},root){
+  if(action==='publish'&&root)return versions(root,bench?.id).publish(bench);
+  if(action==='versions'&&root)return versions(root,id).list();
+  if(action==='read'&&root)return versions(root,id).read(revision);
   if(action==='toml')return fromToml(bench);
   if(action==='pack')return {zip:pack(bench)};
   if(action==='unpack')return unpack(zip);

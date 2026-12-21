@@ -165,6 +165,7 @@ const ProjectSummary={setup(){
       feedback(error.value),
       !d?null:tab!=='overview'?settings(d):h('section',[
         h('p',[(d.template||d.stack||'Project'),demoSite?null:[' ',h('strong',{class:'execution'},Artifact.environment(d.mode,d.template==='session'))]]),
+        d.options?.benchVersion?h('p','Created from bench '+d.options.benchVersion.id+' · version '+d.options.benchVersion.revision):null,
         draft.value?h('p',[d.runtime.spec.prompt,' · ',link(path+'?tab=task',d.runtime.spec.examples.length+' saved examples')]):null,
         d.lastModel?h('p',['Last model used · ',h('strong',d.lastModel.id),' · '+new Date(d.lastModel.at).toLocaleString()]):null,
         d.options?.preferred?h('p','Preferred model · '+d.options.preferred.id):null,
