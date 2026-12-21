@@ -1,3 +1,5 @@
+.DEFAULT_GOAL := help
+
 .PHONY: help start setup web demo docs site test media storybook storybook-check design-check
 storybook:
 	@npm run storybook
