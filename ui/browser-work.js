@@ -85,7 +85,7 @@ async function browserTurn(s,task,controller,notify,loop){
     const settings=start.options?.browser||{};
     const scripts=start.strategy==='agent-scripts';
     runtime=browserRuntime(r,settings,scripts,notify);
-    const tools=Applets.toolbox(app,runtime.execute,['bash','probes'].includes(r.shell),r.shell==='probes',{stateful:settings.stateful,agentScripts:scripts&&'js',inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision',
+    const tools=Applets.toolbox(app,runtime.execute,['bash','probes'].includes(r.shell),r.shell==='probes',{skills:start.skills,lite:settings.compact,stateful:settings.stateful,agentScripts:scripts&&'js',inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision',
       lint:async(source,signal)=>(await request(prefix+'lint-js',{source},null,signal)).text});
     if(!tools.projectSpec)tools.brief+=' Original task: '+app.prompt;
     const model={id:s.model,provider:s.provider,graniteTps:start.graniteTps,connect:async()=>s.model,

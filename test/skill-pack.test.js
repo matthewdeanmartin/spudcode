@@ -12,3 +12,16 @@ test('portable skills preserve inert assets, scripts and selective references',(
   assert.throws(()=>handle({source:'no header'}));
   assert.throws(()=>handle({source:source+'a'.repeat(65536)}));
 });
+
+test('browser skill requests fetch one guide and opt into a named reference',async()=>{
+  const Applets=require('../ui/applets');
+  const skill=handle({source,files:{'references/demo.md':'YWJj'}});
+  const skills=require('../src/spud/skills').browserSkills({skill:skill.files});
+  const tools=Applets.toolbox(Applets.create('modular','site'),null,false,false,{skills});
+  const get=args=>tools.execute('use_skill',{name:'test-pack',...args});
+  const r=await get({lite:true});
+  assert.match(r.text,/Lite unavailable/);
+  assert.doesNotMatch(r.text,/abc/);
+  assert.match((await get({reference:'references/demo.md'})).text,/abc/);
+  await assert.rejects(get({reference:'scripts/run.js'}));
+});

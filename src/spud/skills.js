@@ -28,4 +28,9 @@ function lookup(name,schemas,contract){
   if(!names.includes(name))throw Error('Choose one of '+names.join(', '));
   return name==='operating'?operating(schemas,contract):guide(name);
 }
-module.exports={names,micro,guide,lookup};
+function browserSkills(settings={}){
+  const bundled=micro.map(name=>({name,description:'SpudCode '+name,version:'1',body:guide(name),lite:guide(name)}));
+  if(settings.skill)bundled.push(require('./skill-pack').validate(settings.skill));
+  return bundled.map(({name,description,version,body,lite,references})=>({name,description,version,body,lite,references}));
+}
+module.exports={names,micro,guide,lookup,browserSkills};

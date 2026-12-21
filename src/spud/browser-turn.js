@@ -30,7 +30,7 @@ function turns(){
     timer.unref();
     controller.signal.addEventListener('abort',release,{once:true});
     lease={id,session,settings,loop,attempt:1,requests:0,spent:0,check:!!input.check,timer,controller,hash:digest(files),token:session.diskToken?.(),events:[],busy:false};
-    return {id,files,loop,runtime:session.runtime,history:messages(session.history),strategy:session.strategy,
+    return {id,files,loop,skills:require('./skills').browserSkills(settings),runtime:session.runtime,history:messages(session.history),strategy:session.strategy,
       options:session.options,tuning:session.tuning,adaptive:session.adaptive,graniteTps:session.model.graniteTps};
   }
   async function handle(session,path,input){

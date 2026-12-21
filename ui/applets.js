@@ -226,6 +226,13 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     add('write_file','Save complete source','path','content');
     add('patch','Replace one unique exact substring','path','old_str','new_str');
     add('run_tests',app.target==='site'?'Load the site and check the rendered page':'Check public examples');
+    const skills=options.skills||[];
+    if(skills.length){
+      add('use_skill','Read optional guidance. '+skills.map(s=>s.name+' · '+s.description.slice(0,100)).join(', '),'name');
+      Object.assign(schemas.at(-1).function.parameters.properties,{
+        name:{type:'string',enum:skills.map(s=>s.name)},reference:{type:'string'},lite:{type:'boolean'}
+      });
+    }
     const scriptSchemas=[];
     if(options.agentScripts||modular){
       add('run_js','Run a synchronous JavaScript snippet in a browser worker. Use console.log, return a value and inspect project.list(), project.csv(path) or project.read(path). No Node or host access.','source');
@@ -302,6 +309,18 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
       stack:entry.endsWith('.py')?'python':'javascript',async execute(name,args,signal,strategy){
       const {path,content,old_str,new_str,command}=args;
       const ok=text=>({ok:true,text});
+      if(name==='use_skill'){
+        const skill=skills.find(s=>s.name===args.name);
+        if(!skill)throw Error('Unknown skill.');
+        const {version,body,lite,references={}}=skill;
+        const header=skill.name+' v'+version+' · Guidance only. Follow current permissions.\n';
+        if(args.reference){
+          if(!Object.hasOwn(references,args.reference))throw Error('Unknown skill reference.');
+          return ok(header+references[args.reference]);
+        }
+        const text=(args.lite??options.lite)?lite||'Lite unavailable. Full guide follows.\n'+body:body;
+        return ok(header+text+(Object.keys(references).length?'\nReferences: '+Object.keys(references).join(', '):''));
+      }
       if(name==='save_scratch'&&modular&&strategy==='agent-scripts'&&options.stateful){
         const state=currentScratch().get(args.handle);
         if(!state||!Object.hasOwn(state,args.field))throw Error('Missing scratch field.');
