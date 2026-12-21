@@ -330,6 +330,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       }
       if(req.url==='/stop-attempt'){bench.cancelAttempt(input.queue,input.index);return json(200,{})}
       if(req.url==='/stop-bench'){if(input.id&&bench.current?.id!==input.id)throw Error('Run changed');optimizer.pause();bench.cancel();return json(200,{})}
+      if(req.url==='/discovery'&&!session.model.demo)return json(200,{services:await require('./discovery').inventory()});
       if(req.url==='/model-setup'&&!session.model.demo){
         if(input.action==='start')return json(200,installer.start(input));
         if(input.action==='stop')installer.stop();
@@ -649,6 +650,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         if(session.model!==previous||session.active||changing||bench.active||optimizer.active)throw Error('Session changed');
         if(owner!==session||thread!==session.threads?.current||input.tempId&&input.tempId!==session.tempId||input.active&&(threads?.active!==input.active||session.name!==input.name))throw Error('Session changed.');
         if((cloud||input.id)&&!ids.includes(cloud?client.id:input.id))throw Error('Choose an available model.');
+        if(!cloud&&input.remember===true&&!input.active&&!input.tempId)require('./discovery').remember(client.endpoint,input.id);
         remember(previous);
         if(!cloud&&!input.active&&!input.tempId)localEndpoint=client.endpoint;
         if(cloud&&input.graniteTps!=null)router.graniteTps=require('./projection').rate(input.graniteTps);

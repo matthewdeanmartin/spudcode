@@ -14,7 +14,7 @@ function options(args){
 async function start(args){
   const v=options(args);
   const router=new (require('../src/spud/router').Router)();
-  const model=v.provider==='openrouter'?browserRouter(router,v.model):new LocalModel(v.endpoint,v.model);
+  const model=v.provider==='openrouter'?browserRouter(router,v.model):args.some(x=>/^--(?:endpoint|model)(?:=|$)/.test(x))?new LocalModel(v.endpoint,v.model):await require('../src/spud/discovery').initial();
   const launch=v['no-browser']||process.env.CI?undefined:require('../src/spud/browser').openBrowser;
   const app=await browserLibrary({model,launch,router});
   if(launch)launch(app.url).catch(()=>console.warn('Use the launch link above.'));

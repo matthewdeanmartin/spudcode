@@ -41,14 +41,19 @@ function localProcess(provider,file,run=spawn){
   child.once('exit',()=>{state.error=name+' stopped. Check the terminal for details.'});
   return state;
 }
-async function start({launch,endpoints=services(process.env),scan=probe,run=localProcess,
+async function start({launch,endpoints,scan=probe,run=localProcess,
   routerFactory=()=>new Router(),open=browserLibrary,library,tuningFile}={}){
+  const discovery=require('./discovery');
+  const saved=endpoints?{}:discovery.read();
+  endpoints??=await discovery.candidates();
   const rows=()=>Promise.all(Object.entries(endpoints).map(async([id,endpoint])=>{
     const ids=await scan(endpoint);
-    return {id,endpoint,count:ids?.length??null,model:ids?.length===1?ids[0]:undefined};
+    return {id,endpoint,count:ids?.length??null,model:endpoint===saved.endpoint&&ids?.includes(saved.id)?saved.id:ids?.length===1?ids[0]:undefined};
   }));
   const ready=(await rows()).filter(r=>r.count);
   const workspace=(model,router=routerFactory())=>open({model,router,launch,library,tuningFile});
+  const preferred=ready.find(r=>r.endpoint===discovery.endpoint(process.env,saved)&&r.model===saved.id&&saved.id);
+  if(preferred)return workspace(new LocalModel(preferred.endpoint,preferred.model));
   if(ready.length===1)return workspace(new LocalModel(ready[0].endpoint,ready[0].model));
   const owned=new Map();
   let busy=false,app,closed=false;

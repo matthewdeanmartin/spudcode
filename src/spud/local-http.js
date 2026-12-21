@@ -6,10 +6,10 @@ function localPort(base) {
   return Number(match[1]);
 }
 
-function request(port, data, signal) {
+function request(port, data, signal, path) {
   return new Promise((resolve,reject) => {
     const req = http.request({hostname:'127.0.0.1',port,signal,agent:false,
-      path:data ? '/v1/chat/completions' : '/v1/models',
+      path:data ? '/v1/chat/completions' : path||'/v1/models',
       method:data ? 'POST' : 'GET',headers:{'content-type':'application/json'}}, res => {
       let raw = '';
       res.setEncoding('utf8');

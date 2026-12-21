@@ -34,7 +34,7 @@ async function start({launch=openBrowser,open=true}={}){
   const browser=access(origin,launch);
   const mode='workspace';
   const tools=await require('../src/spud/tools').toolbox({mode});
-  const model=new (require('../src/spud/model').LocalModel)(process.env.SPUD_ENDPOINT||process.env.SMALLCODE_BASE_URL||'http://127.0.0.1:18800/v1');
+  const model=await require('../src/spud/discovery').initial();
   const watched=['src','skills','ui','bench'].map(folder=>path.join(root,folder));
   const live=reloadable(previous=>{
     if(previous){
