@@ -6,7 +6,7 @@ const shellTitles={'shell-bash':'Bash','shell-powershell':'PowerShell','shell-py
 const huntTitles={'hunt-bash':'Hunt · Bash','hunt-powershell':'Hunt · PowerShell','hunt-python':'Hunt · Python -c','hunt-node':'Hunt · Node -e','hunt-tools':'Hunt · Structured tools','hunt-all':'Hunt · All tools'};
 const appletCatalog=demoSite?[]:Applets.catalog.filter(a=>!['wasm','docker'].includes(a.target));
 const challengeTitles={kiosk:'Kiosk blog',dating:'Second Date',password:'Password generator',reader:'Text reader',...(demoSite?{}:{...shellTitles,...huntTitles,...Object.fromEntries(appletCatalog.map(a=>[a.id,a.title]))})};
-const appletMenus={tools:'File tools and checks',bash:'File tools, checks and Bash',probes:'Bash with browser Python and JS probes',ui:'File tools, checks and layout inspection',vision:'Layout inspection with screenshots'};
+const appletMenus={tools:'File tools and checks',bash:'Browser Bash (simulated)',probes:'Browser Bash with Python and JavaScript snippets',ui:'File tools, checks and layout inspection',vision:'Layout inspection with screenshots'};
 const runVariant=r=>r.editingMode==='whole-files'?'Whole files':r.mode==='applet'?appletMenus[r.shell]:r.mode;
 function downloadApplet(r){
   const spec=Artifact.benchmarkSpec(r);
@@ -267,7 +267,7 @@ pages.bench={setup(){
             ...(officeTasks.value.length?[['office-data','Office · Data Applets'],['office-sites','Office · Interactive websites'],['office-functions','Office · JavaScript functions'],['office-classics','Office · Original tasks and fixtures']]:[]),
             ...Object.entries(Applets.tasks).filter(([id])=>id!=='meeting').map(([id,t])=>[id,t.title])]),
           projectTypes(),
-          office()?editingMenu():applet()?dropdown('Tools',appletShell,Object.entries(appletMenus).filter(([k])=>k==='tools'||applet().target==='page'&&['ui','vision'].includes(k))):hunt()?h('p','Scavenger hunt · inspect a small project and cite the exact file and line for nine questions. The tool menu is fixed.'):snippet()?h('p','Fixed interpreter · two public samples and nine unseen ledgers. Only the last explicit submission is graded.'):dropdown('Strategy',strategy,[['agent','Agent tools only'],['guided','Guided checks'],['template','Guided with starter'],['tdd','Test first with starter']])
+          office()?editingMenu():applet()?dropdown('Tools',appletShell,Object.entries(appletMenus).filter(([k])=>k==='tools'||state.extras?.bash&&['bash','probes'].includes(k)||applet().target==='page'&&['ui','vision'].includes(k))):hunt()?h('p','Scavenger hunt · inspect a small project and cite the exact file and line for nine questions. The tool menu is fixed.'):snippet()?h('p','Fixed interpreter · two public samples and nine unseen ledgers. Only the last explicit submission is graded.'):dropdown('Strategy',strategy,[['agent','Agent tools only'],['guided','Guided checks'],['template','Guided with starter'],['tdd','Test first with starter']])
         ]),
         hunt()?dropdown('Investigation layout',layout,[['a','A · original paths'],['b','B · alternate paths and reversed mixed menu']]):null,
         suiteStarter()?editingMenu():null,

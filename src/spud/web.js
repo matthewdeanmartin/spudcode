@@ -350,7 +350,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       if(req.url==='/start-bench'){
         const browserApp=require('../../bench/office/web/catalog').find(input.app)||
           require('../../ui/applets').catalog.some(a=>a.id===input.app&&a.target!=='docker');
-        if(browserStart&&(!browserApp||['meeting-wasm','meeting-docker'].includes(input.app)||['bash','probes'].includes(input.shell)))throw Error('Choose a browser benchmark.');
+        if(browserStart&&(!browserApp||['meeting-wasm','meeting-docker'].includes(input.app)||!types.extras.bash&&['bash','probes'].includes(input.shell)))throw Error('Choose a browser benchmark.');
         if(browserApp&&!types.extras.bench)throw Error(types.fullInstall);
         if(mode!=='sandbox'&&!browserApp||session.model.demo||process.env.CI||process.env.GITHUB_ACTIONS)throw Error('Requires an installed sandbox outside CI');
         if(changing||session.active)throw Error('Session busy');

@@ -114,9 +114,9 @@ const NewProject={setup(){
       !t.available?feedback(t.install||'Install the browser runtime to use this project.','warning'):null,
       h('dl',Object.entries({'Starter files':Object.keys(t.files).join(', ')||'None',Tools:edit?'File editing':t.tools,
         Checks:t.checks,Export:t.export}).flatMap(([k,v])=>[h('dt',k),h('dd',v)])),
-      unguided?null:t.target&&!t.bash?h('p','Optional Bash tools are included with make web.'):t.target?dropdown('Agent tools',shell,[['tools','File tools and checks'],['bash','Include Bash'],
-        ...t.target!=='docker'?[['probes','Bash with Python and JavaScript snippets']]:[],
-        ...t.target==='page'?[['ui','Layout inspection'],['vision','Layout inspection with screenshots']]:[]]):null,
+      (draft.value?.workflow||workflow.value)==='agent'||(draft.value?.workflow||workflow.value)==='investigate'?null:t.target&&t.bash?h('div',[dropdown('Agent tools',shell,[['tools',unguided?'File tools and JavaScript':'File tools and checks'],['bash','Browser Bash (simulated)'],
+        ['probes','Browser Bash with Python and JavaScript snippets'],
+        ...t.target==='page'?[['ui','Layout inspection'],['vision','Layout inspection with screenshots']]:[]]),infoTip('About browser tools','Browser Bash uses a virtual filesystem in a browser worker. Scratch changes stay in the task. Use file tools to save edits. Snippets support limited node -e and python3 -c commands. No host shell or PowerShell.')]):null,
       shell.value==='vision'?h('p','Inspection sends screenshots to the selected model. Choose one that accepts images.'):null,
       t.spec?functionFields(draft.value,t.target,context.value.extras):t.env!=='conversation'?h(WorkflowPicker,{
         methods:t.env==='browser',label:'Workflow',value:workflow.value,modular:t.task==='modular',onChange:v=>workflow.value=v,agent:true,investigate:true,
