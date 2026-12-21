@@ -226,6 +226,11 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     add('write_file','Save complete source','path','content');
     add('patch','Replace one unique exact substring','path','old_str','new_str');
     add('run_tests',app.target==='site'?'Load the site and check the rendered page':'Check public examples');
+    if(options.consult){
+      add('call_llm','Ask the current model a question in a separate context without tools. Choose up to three public project paths. Results are advice.','role','question');
+      Object.assign(schemas.at(-1).function.parameters.properties,{role:{type:'string',enum:['advisor']},
+        paths:{type:'array',items:{type:'string'},maxItems:3},limit:{type:'integer',minimum:64,maximum:2048}});
+    }
     const skills=options.skills||[];
     let operating='';
     function updateOperating(menu,phase,compact){
@@ -324,6 +329,13 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
       stack:entry.endsWith('.py')?'python':'javascript',async execute(name,args,signal,strategy){
       const {path,content,old_str,new_str,command}=args;
       const ok=text=>({ok:true,text});
+      if(name==='call_llm'&&options.consult&&strategy!=='investigate'){
+        const {paths=[],role,question,limit}=args;
+        if(!Array.isArray(paths)||paths.length>3)throw Error('Select up to three public paths.');
+        const context=Object.fromEntries(paths.map(p=>[p,project.read(p)]));
+        const reply=await options.consult({role,question,limit,context},signal);
+        return ok(JSON.stringify(reply));
+      }
       if(name==='use_skill'){
         if(args.name==='operating'&&operating)return ok(operating);
         if(strategy==='investigate')throw Error('Read only the operating guide during investigation.');

@@ -48,6 +48,11 @@ function turns(){
     if(path==='/browser-chat'){
       if(l.check||!Array.isArray(input.messages)||!Array.isArray(input.tools))throw Error('Invalid browser request');
       if(l.stop)throw Error(l.stop);
+      const child=input.consult?require('./consult').prepare(input.consult,l.settings,session.model.provider):null;
+      if(child){
+        if((l.children||0)>=3)throw Error('Three consultations already used.');
+        l.children=(l.children||0)+1;
+      }
       if(l.loop){
         const n=input.attempt;
         if(!Number.isInteger(n)||n<l.attempt||n>l.loop.tries)throw Error('Invalid Ralph try.');
@@ -61,17 +66,19 @@ function turns(){
       l.idle=new Promise(resolve=>{done=resolve});
       try{
         l.events.push(...input.events);
-        const sampling=session.tuning?.sampling;
+        const sampling=session.tuning?.sampling,started=Date.now();
         // The browser can request this one recovery mode, never replace the server preset.
         const retry=input.lowEffortRetry===true&&(session.runtime.task==='data'||session.runtime.target==='site')&&session.tuning?.hints&&
           session.model.provider==='openrouter'&&!sampling?.reasoning;
-        const reply=await session.model.chat(input.messages,input.tools,AbortSignal.any([l.controller.signal,l.interrupt.signal]),
-          retry?{...sampling,reasoning:{effort:'low'}}:sampling);
+        const reply=await session.model.chat(child?child.messages:input.messages,child?[]:input.tools,AbortSignal.any([l.controller.signal,l.interrupt.signal]),
+          child?{...sampling,max_tokens:Math.min(sampling?.max_tokens||2048,child.limit)}:retry?{...sampling,reasoning:{effort:'low'}}:sampling);
         if(session.model.provider==='openrouter'&&l.settings.cost){
           const cost=reply.usage?.cost;
           if(!Number.isFinite(cost)||cost<0)l.stop='OpenRouter did not report cost. Further requests stopped.';
           else if((l.spent+=cost)>=l.settings.cost)l.stop='OpenRouter task spend limit reached ($'+l.spent.toFixed(5)+').';
         }
+        if(child)return {model:session.model.id,usage:reply.usage,ms:Date.now()-started,status:reply.finish||'unknown',
+          answer:String(reply.message?.content||'').slice(0,10000),budgetStop:l.stop};
         return l.stop?{...reply,budgetStop:l.stop}:reply;
       }finally{
         if(l.interrupt.signal.aborted&&l.settings.cost&&session.model.provider==='openrouter')l.stop='Interrupted request cost unknown. Further requests stopped.';

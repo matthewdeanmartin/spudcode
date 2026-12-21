@@ -11,6 +11,10 @@ function browserOptions(input){
   if(input===undefined)return {};
   if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Invalid browser project settings.');
   const browser={compact:input.compact===true};
+  if(['ask','allowed'].includes(input.consult)){
+    browser.consult=input.consult;
+    browser.localOnly=input.localOnly!==false;
+  }
   if(input.method){
     if(!require('./web-methods').choices.some(([key])=>key===input.method))throw Error('Choose a supported method.');
     browser.method=input.method;

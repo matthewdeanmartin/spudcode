@@ -85,7 +85,12 @@ async function browserTurn(s,task,controller,notify,loop){
     const settings=start.options?.browser||{};
     const scripts=start.strategy==='agent-scripts';
     runtime=browserRuntime(r,settings,scripts,notify);
-    const tools=Applets.toolbox(app,runtime.execute,['bash','probes'].includes(r.shell),r.shell==='probes',{skills:start.skills,lite:settings.compact,stateful:settings.stateful,agentScripts:scripts&&'js',inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision',
+    async function consult(query,abort){
+      const reply=await request(prefix+'browser-chat',{id,attempt,consult:query,messages:[],tools:[],events:events.splice(0)},null,abort);
+      event({kind:'usage',at:Date.now(),ms:reply.ms,input:reply.usage?.prompt_tokens,output:reply.usage?.completion_tokens,cost:reply.usage?.cost,finish:reply.status});
+      return reply;
+    }
+    const tools=Applets.toolbox(app,runtime.execute,['bash','probes'].includes(r.shell),r.shell==='probes',{consult:settings.consult&&!settings.compact&&(!settings.localOnly||s.provider==='local')?consult:null,skills:start.skills,lite:settings.compact,stateful:settings.stateful,agentScripts:scripts&&'js',inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision',
       lint:async(source,signal)=>(await request(prefix+'lint-js',{source},null,signal)).text});
     if(!tools.projectSpec)tools.brief+=' Original task: '+app.prompt;
     const model={id:s.model,provider:s.provider,graniteTps:start.graniteTps,connect:async()=>s.model,
