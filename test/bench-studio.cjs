@@ -10,7 +10,7 @@ async function check(){
   page.on('pageerror',e=>errors.push(e.message));
   try{
     await page.goto(server.url);
-    await page.getByText('Bench Studio',{exact:true}).first().click();
+    await page.getByText('Benchmark Studio',{exact:true}).first().click();
     const name=page.getByLabel('Project name',{exact:true});
     await name.fill('Twice');
     await page.getByLabel('Expected output 1').fill('4');

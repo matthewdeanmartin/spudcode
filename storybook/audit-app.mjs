@@ -4,7 +4,7 @@ import {chromium} from 'playwright-core';
 import fixtures from '../scripts/demos/server.cjs';
 
 const common={
-  projects:'Projects','settings/models':null,bench:'Benchmark history',
+  projects:'Projects','settings/models':null,bench:'Benchmark Runs',
   analytics:'Benchmark analytics',help:'Projects and sessions'
 };
 const installed={...common,gallery:'App Gallery','projects?create=1':'New project','projects/Workshop?tab=task':'Workshop',

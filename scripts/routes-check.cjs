@@ -160,14 +160,14 @@ async function check(){
     await goto('bench');
     assert.equal(await header.locator('.projectContext').count(),0);
     assert.equal(await header.locator('a.brand').getAttribute('href'),'https://github.com/matthewdeanmartin/spudcode');
-    await page.getByRole('link',{name:'New benchmark'}).click();
+    await page.getByRole('link',{name:'New Benchmark Run'}).click();
     await page.waitForURL(/#\/bench\/new/);
     await page.locator('.chooser [aria-label=Provider]').waitFor();
     assert.equal(await page.locator('.runGrid').count(),0);
     await page.getByLabel('Provider',{exact:true}).selectOption('openrouter');
     await page.waitForFunction(()=>document.querySelector('[aria-label=Model]')?.value==='example/cloud');
     assert.equal((await ok('state')).provider,'local');
-    await page.getByRole('link',{name:'Benchmark history'}).click();
+    await page.getByRole('link',{name:'Benchmark Runs'}).click();
     await page.locator('.historyFilters').getByLabel('Challenge').selectOption('kiosk');
     await page.locator('.runItem').first().click();
     await page.waitForURL(/#\/bench\/[^?]+/);

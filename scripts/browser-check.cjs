@@ -57,7 +57,7 @@ async function main(){
     await other.locator('.runItem').first().waitFor();
     assert.ok(await other.locator('.historyFilters').getByLabel('Model').locator('option').count()>1);
     assert.equal(await other.getByText('Start benchmark').count(),0);
-    await other.getByRole('link',{name:'New benchmark'}).click();
+    await other.getByRole('link',{name:'New Benchmark Run'}).click();
     await other.getByText('Provider settings',{exact:true}).waitFor();
     assert.equal(await other.locator('.historyFilters').getByLabel('Model').count(),0);
     model.models=previousModels;

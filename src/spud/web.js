@@ -20,6 +20,7 @@ const assets=new Map([
   ['/tool-report.js',['tool-report.js','text/javascript']],
   ['/milestone-report.js',['milestone-report.js','text/javascript']],
   ['/analytics.js',['analytics.js','text/javascript']],
+  ['/bench-studio.js',['bench-studio.js','text/javascript']],
   ['/bench.js',['bench.js','text/javascript']],
   ['/viewer.css',['viewer.css','text/css']],
   ['/viewer.js',['viewer.js','text/javascript']],

@@ -97,7 +97,7 @@ story('candidates','Keep alternative solutions together','Continue one attempt i
 story('phone','Preview a form at phone width','Open an Interactive form in Files and preview. Preview the website, switch Width to Phone and confirm the total still updates. Check labels and spacing at narrow widths.',[
   project('applet-form'),preview(),select('.artifactTools select','375px'),fill(frame+'#quantity','4'),wait(frame+'output:text-is("$48.00")')
 ]);
-story('challenge','Run a browser benchmark','In Benchmarks choose New benchmark, Meeting calculator and the HTML / CSS / JavaScript function. Keep file tools, start the run and read the nine behavior checks. The model here is scripted to teach the workflow.',[
+story('challenge','Run a browser benchmark','In Benchmarks choose New Benchmark Run, Meeting calculator and the HTML / CSS / JavaScript function. Keep file tools, start the run and read the nine behavior checks. The model here is scripted to teach the workflow.',[
   nav('Benchmarks'),click('.newBenchmark'),choose('Challenge','meeting'),choose('Project type','meeting-web'),choose('Tools','tools'),button('Start benchmark'),wait('.inspect:has-text("finished")'),wait('.inspect:has-text("9/9")')
 ]);
 story('docker','Run a Python command line project','Start Python command line in Docker. Open Files and preview, enter ["--help"] for Arguments and run the artifact. Verify the usage output and a zero exit status.',[
