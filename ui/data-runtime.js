@@ -9,7 +9,7 @@ function limit(rows){
   if(rows.length>10001||rows.some(r=>r.length>100)||rows.reduce((n,r)=>n+r.length,0)>200000)
     throw Error('Use up to 10,000 rows, 100 columns and 200,000 cells.');
 }
-async function read(file){
+async function read(file,sheetIndex=0,onSheets){
   if(!file||!file.size||file.size>4*1024*1024)throw Error('Choose a nonempty CSV or XLSX file up to 4 MB.');
   let grid;
   if(/\.csv$/i.test(file.name)){
@@ -28,9 +28,10 @@ async function read(file){
       if(++count>512||size>16*1024*1024)throw Error('Workbook too large when expanded.');
       return false;
     }});
-    const wb=XLSX.read(bytes,{type:'array',sheets:0,cellFormula:false,cellHTML:false,sheetRows:10002});
-    const sheet=wb.Sheets[wb.SheetNames[0]];
-    if(!sheet?.['!ref'])throw Error('The first worksheet is empty.');
+    const wb=XLSX.read(bytes,{type:'array',sheets:sheetIndex,cellFormula:false,cellHTML:false,sheetRows:10002});
+    onSheets?.(wb.SheetNames);
+    const sheet=wb.Sheets[wb.SheetNames[sheetIndex]];
+    if(!sheet?.['!ref'])throw Error('The selected worksheet is empty.');
     const {s,e}=XLSX.utils.decode_range(sheet['!fullref']||sheet['!ref']);
     if(e.r-s.r>10000||e.c-s.c>=100||(1+e.c-s.c)*(1+e.r-s.r)>200000)throw Error('Worksheet exceeds the size limit.');
     grid=XLSX.utils.sheet_to_json(sheet,{header:1,raw:false,defval:'',blankrows:false});
@@ -111,7 +112,9 @@ function start(transform,onLoad){
       status.textContent=source.length+' input rows · '+rows.length+' output rows'+(rows.length>100?' · First 100 shown':'');
     }catch(e){if(id===revision)status.textContent='Check data. '+e.message}
   }
-  async function load(input){
+  async function load(input,sheetIndex=0){
+    const sheet=get('worksheet');
+    if(sheet){sheet.replaceChildren();sheet.parentElement.hidden=true}
     const id=++revision;
     source=[];
     clear();
@@ -119,7 +122,13 @@ function start(transform,onLoad){
     // Controls, canvas nodes, listeners and chart instances belong to the app.
     status.textContent='Reading…';
     try{
-      const rows=await read(input);
+      const rows=await read(input,sheetIndex,names=>{
+        if(!sheet||id!==revision)return;
+        sheet.replaceChildren(...names.map((name,i)=>new Option(name,String(i))));
+        sheet.selectedIndex=sheetIndex;
+        sheet.parentElement.hidden=names.length<2;
+        sheet.onchange=()=>load(input,sheet.selectedIndex);
+      });
       if(id!==revision)return;
       table('#preview',rows);
       if(onLoad)await onLoad(structuredClone(rows));

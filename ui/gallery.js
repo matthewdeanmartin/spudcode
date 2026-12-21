@@ -87,6 +87,10 @@ if(!demoSite)pages.gallery={setup(){
   }
   onMounted(async()=>{
     try{
+      if(entry.app==='spreadsheet'){
+        reference.value=await api('gallery',{app:entry.app});
+        return;
+      }
       const data=await api('gallery');
       items.value=data.items;
       rows.value=data.rows;
@@ -112,6 +116,11 @@ if(!demoSite)pages.gallery={setup(){
     try{await api('stop-bench',{id:entry.run})}catch(e){error.value=e.message}
   }
   return ()=>{
+    if(entry.app==='spreadsheet')return panel('Excel and CSV',[
+      link('home','Home'),feedback(error.value),
+      h('p','Filter, sort and summarize a worksheet locally. Use Export options to save the tool for offline use.'),
+      reference.value?h('div',{class:'galleryResult'},[h(ArtifactPanel,{artifact:reference.value,preview:true})]):null
+    ]);
     const state=context.value,item=selected.value,c=connection.value;
     const defaults=JSON.stringify([state.provider,state.endpoint,state.model]);
     if(galleryDefault!==defaults){galleryDefault=defaults;gallerySelection=undefined}
