@@ -22,6 +22,33 @@ async function probe(actions,inspectTarget){
   }
   for(const action of actions){
     try{
+      if(action==='?console'){lines.push(JSON.stringify(window.previewErrors||[]));continue}
+      if(action==='?phone'){lines.push('Width '+innerWidth);continue}
+      if(action==='?layout'||action==='?tree'){
+        const report=[],tree=action==='?tree';
+        if(!tree&&document.documentElement.scrollWidth>innerWidth)report.push('Horizontal overflow');
+        const controls=document.querySelectorAll('button,a[href],input,textarea,select,[role],[tabindex],[onclick],h1,h2,main,nav');
+        for(const n of [...controls].slice(0,80)){
+          const box=n.getBoundingClientRect(),id=n.localName+(n.id?'#'+n.id:'');
+          if(!box.width||!box.height||getComputedStyle(n).visibility==='hidden')continue;
+          if(tree){
+            const name=n.getAttribute('aria-label')||n.labels?.[0]?.innerText||n.innerText||n.title||'';
+            report.push([id,n.getAttribute('role')||n.type||n.localName,brief(name),'tab='+n.tabIndex].join(' '));
+          }else if(!n.disabled&&n.matches('button,a,input,textarea,select,[role=button],[onclick]')){
+            if(n.tabIndex<0)report.push(id+' skipped by Tab');
+            if(box.right>innerWidth||box.left<0||n.scrollWidth>n.clientWidth+1)report.push(id+' clipped');
+            const top=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
+            if(top&&!n.contains(top))report.push(id+' covered by '+top.localName+'#'+top.id);
+          }
+        }
+        lines.push(report.join('\n').slice(0,1400)||'No issues detected');continue;
+      }
+      if(action.startsWith('?style:')){
+        const node=document.getElementById(action.slice(7));
+        if(!node)throw Error('Missing #'+action.slice(7));
+        const style=getComputedStyle(node);
+        lines.push(JSON.stringify(Object.fromEntries(['display','visibility','color','backgroundColor','fontSize','width','height','overflow','position','pointerEvents'].map(k=>[k,style[k]]))));continue;
+      }
       if(action==='?*'){
         lines.push(Array.from(document.querySelectorAll('[id]')).slice(0,24).map(el=>el.localName+'#'+brief(el.id)).join(' '));
         continue;

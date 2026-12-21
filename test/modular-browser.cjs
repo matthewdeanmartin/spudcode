@@ -87,6 +87,11 @@ async function test(){
     assert.equal(result.original['src/lib/step.js'],undefined);
     assert.match(result.stop,/Cancelled/);
     assert.match(result.timeout,/timed out/);
+    const layout=await page.evaluate(files=>checkWebsite({...files,
+      'index.html':'<button id="add" style="width:500px" tabindex="-1">Add</button><output id="result"></output><script src="app.js"></script>',
+      'app.js':'console.error("broken")'},new AbortController().signal,
+      ['?phone','?tree','?layout','?style:add','?console'],{task:'modular'}),result.files);
+    for(const item of ['Width 375','button#add','skipped by Tab','clipped','500px','broken'])assert.ok(layout.text.includes(item),layout.text);
     const exported=await browser.newPage();
     await exported.setContent(result.html);
     await exported.locator('#add').click();

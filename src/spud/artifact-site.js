@@ -62,6 +62,12 @@ async function site(files,debug=false){
 // Previews are distinct from exported HTML. Diagnostics only reach the embedding
 // page as text. The response's sandbox policy assigns an opaque security origin.
 function instrumentPreview(inspect,refs){
+  const errors=[],log=console.error.bind(console);
+  console.error=(...args)=>{
+    if(errors.length<8)errors.push(args.map(a=>String(a).slice(0,100)).join(' ').slice(0,180));
+    log(...args);
+  };
+  window.previewErrors=errors;
   for(const type of ['error','unhandledrejection'])addEventListener(type,e=>{
     const where=e.filename?.endsWith('spud-app.js')?'app.js:'+e.lineno+':'+e.colno+' ':'';
     const text=String(e.message||e.reason||type);

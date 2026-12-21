@@ -14,7 +14,10 @@ async function checkWebsite(files,signal,actions,runtime){
   const {url}=await request(prefix+'artifact',{action:'preview',files,actions,...(runtime?.task==='modular'?{target:'site',task:'modular'}:{})},null,signal);
   const frame=document.createElement('iframe');
   frame.setAttribute('sandbox','allow-scripts');
-  frame.hidden=true;
+  // Offscreen frames still need layout, focus order and hit testing.
+  frame.style.cssText='position:fixed;top:0;left:-2000px;border:none;height:800px;width:'+
+    (actions?.includes('?phone')?375:1024)+'px';frame.tabIndex=-1;
+  frame.setAttribute('aria-hidden','true');
   return new Promise(resolve=>{
     function finish(result){
       clearTimeout(timer);

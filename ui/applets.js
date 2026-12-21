@@ -278,7 +278,7 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     const lintJS=options.lint||(typeof module!=='undefined'?source=>require('../src/spud/js-lint').lint(source,modular):undefined);
     const debugTools=[];
     if(app.target==='site')debugTools.push({type:'function',function:{name:'interact',
-      description:(data&&options.sampleUpload?'Each call loads the sample CSV. ':'')+'Use 1–24 actions on a fresh page. Each call resets state. Use ?* to list IDs, an ID to click, id=value to fill or select, id=true/false for a checkbox, or ?id to inspect. Example ["qty=2","add","?result"]. Returns observations only. Use run_tests to verify.',
+      description:(data&&options.sampleUpload?'Each call loads the sample CSV. ':'')+'Use 1–24 actions on a fresh page. Each call resets state. Use ?* to list IDs, an ID to click, id=value to fill or select, id=true/false for a checkbox, or ?id to inspect. Use ?phone for 375px, ?layout for clipping and keyboard issues, ?tree for roles, ?style:id or ?console for errors. Example ["qty=2","add","?result"]. Returns observations only. Use run_tests to verify.',
       parameters:{type:'object',additionalProperties:false,required:['actions'],properties:{actions:{type:'array',items:{type:'string'},minItems:1,maxItems:24}}}}});
     if(lintJS&&['web','page','site'].includes(app.target))debugTools.push({type:'function',function:{name:'lint_js',
       description:'Check saved app.js for likely JavaScript bugs without running it.',parameters:{type:'object',additionalProperties:false,required:[],properties:{}}}});

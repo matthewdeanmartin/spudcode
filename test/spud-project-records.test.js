@@ -31,10 +31,10 @@ test('project workflows restore the selected permissions across sessions and reo
   await ok('switch',{id:'applet-web',name:project,workflow:'agent'});
   const initial=await ok('state');
   assert.equal(initial.strategy,'agent');
-  assert.ok(!initial.available.includes('bash'));
+  assert.ok(!initial.available.includes('run_js'));
   if(extras.bash&&extras.python){
     const change=await ok('strategy',{name:project,active:1,strategy:'agent-scripts'});
-    assert.ok(change.available.includes('bash'));
+    assert.ok(change.available.includes('run_js'));
     await ok('thread',{op:'new',name:project,title:'New',active:1});
     assert.equal((await ok('state')).strategy,'agent');
     await ok('thread',{op:'open',id:1,name:project,active:2});
@@ -45,7 +45,7 @@ test('project workflows restore the selected permissions across sessions and reo
   await ok('switch',{name:project,open:true});
   const resumed=await ok('state');
   assert.equal(resumed.strategy,extras.bash&&extras.python?'agent-scripts':'agent');
-  assert.equal(resumed.available.includes('bash'),extras.bash&&extras.python);
+  assert.equal(resumed.available.includes('run_js'),extras.bash&&extras.python);
 });
 const record={schemaVersion:2,title:'Meeting calculator',events:[{kind:'task',text:'Calculate',at:50}],
   artifact:{schemaVersion:2,template:'browser',id:'meeting-1',files:{'index.html':'<p>Result</p>'},cost:0.03},
