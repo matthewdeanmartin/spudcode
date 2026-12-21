@@ -67,7 +67,8 @@
     "simple-statistics": "8.0.0",
     "smol-toml": "1.9.1",
     "sql.js": "1.17.0",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "just-bash": "3.6.5",

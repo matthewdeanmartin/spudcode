@@ -159,6 +159,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         chunks.push(part);
       }
       const input=JSON.parse(Buffer.concat(chunks).toString());
+      if(req.url==='/skill-pack')return json(200,require('./skill-pack').handle(input));
       if(req.url==='/bench-pack')return json(200,require('./bench-pack').handle(input,library?.root));
       if(req.url==='/lint-js')return json(200,{text:require('./js-lint').lint(input.source,!!tools.modular)});
       if(req.url==='/about')return json(200,info);
