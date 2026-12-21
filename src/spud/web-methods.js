@@ -1,6 +1,6 @@
 'use strict';
 const {execute}=require('./graph');
-const choices=[['behavior','Behavior-driven development'],['acceptance','Acceptance test-driven development']];
+const choices=[['contract','Design by contract'],['behavior','Behavior-driven development'],['acceptance','Acceptance test-driven development']];
 async function run(method,ctx){
   const {signal,trace,goal,examples,checks}=ctx;
   const definitions=choices.find(([name])=>name===method);
@@ -33,6 +33,19 @@ async function run(method,ctx){
         'Approved scenarios '+scenarios.scenarios.join('; ')+'\nInitial result '+starter.text
     }));
     inputs.push('journeys');
+  }
+  if(method==='contract'){
+    const invalid=y=>y===null||y===false||y===-1||typeof y==='object'&&y.error||typeof y==='string'&&/error|invalid/i.test(y);
+    for(const key of ['ordinary','exceptions']){
+      add(key,['contract'],({contract})=>({
+        type:'cases',pairs:contract.examples.filter(([,y])=>Boolean(invalid(y))===(key==='exceptions'))
+      }));
+    }
+    add('invariants',['ordinary','exceptions','starter'],({ordinary,exceptions,starter})=>({
+      type:'plan',text:'Derive preconditions and postconditions from the user contract. Check boundaries before mutation. Verify the previous valid state remains unchanged after rejected input. '+
+        'Approved cases grouped by possible error sentinels (confirm against the goal) '+JSON.stringify({ordinary,exceptions,actions:checks})+' '+starter.text
+    }));
+    inputs.push('invariants');
   }
   add('implementation',inputs,async(data,abort)=>{
     const advice=Object.values(data).filter(d=>d?.type==='plan').map(d=>d.text).join('\n');

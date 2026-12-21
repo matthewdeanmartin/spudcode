@@ -36,3 +36,9 @@ test('behavior checks the button journey and reports a wrong result',async()=>{
     implement(text){assert.match(text,/Given qty=1; When add; Then result=1/)}});
   assert.equal(r.ok,false);
 });
+
+test('contract joins valid and invalid cases and catches changed state after rejection',async()=>{
+  const r=await methods.run('contract',{examples:[[4,4],[-1,null]],checks:'["qty=-1","add","!result=4"]',
+    check:()=>({ok:false,text:'expected 4 got 3'}),implement(text){assert.match(text,/ordinary.*4,4.*exceptions.*-1,null/)}});
+  assert.equal(r.ok,false);assert.match(r.text,/expected 4/);
+});
