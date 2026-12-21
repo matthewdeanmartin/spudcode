@@ -19,6 +19,14 @@
     const id=service.value;
     const row=data.services.find(r=>r.id===id);
     const start=row?.count===null&&['ollama','llama'].includes(id);
+    const needsSetup=start&&data.installed?.[id]===false||row?.count===0;
+    el('setup').hidden=needsSetup;
+    if(needsSetup){
+      el('modelPath').hidden=true;
+      connect.textContent='Set up a model';
+      el('description').textContent=start?'No '+label(id)+' installation detected. Find an existing model or download one.':'The server is running without any models. Choose a file or download a model.';
+      return false;
+    }
     el('modelPath').hidden=!(start&&id==='llama');
     el('gguf').placeholder=data.gguf?'Use SPUD_GGUF or enter a different path':'Full path to an existing .gguf file';
     connect.textContent=id==='openrouter'?'Use OpenRouter':(start?'Start ':'Connect to ')+label(id);
@@ -56,7 +64,7 @@
     finally{controls.forEach(c=>c.disabled=!data)}
   }
   async function open(later,setup=false){
-    if(!later&&service.value==='openrouter'&&!data.cloud)later=setup=true;
+    if(!later&&(el('setup').hidden||service.value==='openrouter'&&!data.cloud))later=setup=true;
     const start=!later&&selected();
     const provider=later?'later':service.value;
     const file=start&&provider==='llama'?el('gguf').value.trim().replace(/^"(.+)"$/,'$1'):'';

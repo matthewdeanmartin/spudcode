@@ -32,10 +32,11 @@ function command(provider,file,server){
 }
 // Only these two fixed commands can be started. Existing servers are never owned.
 function localProcess(provider,file,run=spawn){
-  const [name,...args]=command(provider,file,process.env.SPUD_LLAMA_SERVER);
+  const installed=run===spawn?require('./model-setup').tools(path.join(require('./discovery').root,'models')):{};
+  const [name,...args]=command(provider,file,process.env.SPUD_LLAMA_SERVER||installed.llama);
   const env={...process.env,OLLAMA_HOST:'127.0.0.1:11434'};
   delete env.OPENROUTER_API_KEY;delete env.OPENROUTER;
-  const child=run(name,args,{env,windowsHide:true,stdio:['ignore','ignore','inherit']});
+  const child=run(provider==='ollama'&&installed.ollama||name,args,{env,windowsHide:true,stdio:['ignore','ignore','inherit']});
   const state={child};
   child.once('error',e=>{state.error=e.code==='ENOENT'?'Install '+name+' and put it on PATH, then retry.':'Cannot start '+name+'. Check permissions.'});
   child.once('exit',()=>{state.error=name+' stopped. Check the terminal for details.'});
@@ -44,7 +45,8 @@ function localProcess(provider,file,run=spawn){
 async function start({launch,endpoints,scan=probe,run=localProcess,
   routerFactory=()=>new Router(),open=browserLibrary,library,tuningFile}={}){
   const discovery=require('./discovery');
-  const saved=endpoints?{}:discovery.read();
+  const detected=!endpoints;
+  const saved=detected?discovery.read():{};
   endpoints??=await discovery.candidates();
   const rows=()=>Promise.all(Object.entries(endpoints).map(async([id,endpoint])=>{
     const ids=await scan(endpoint);
@@ -66,7 +68,12 @@ async function start({launch,endpoints,scan=probe,run=localProcess,
       const [name,type]=files[req.url];
       return res.writeHead(200,{'Content-Type':'text/'+type+'; charset=utf-8'}).end(fs.readFileSync(path.join(__dirname,'../../ui',name)));
     }
-    if(req.url==='/status')return json(200,{services:await rows(),cloud:routerFactory().status().ready,gguf:!!process.env.SPUD_GGUF});
+    if(req.url==='/status'){
+      if(detected)endpoints=await discovery.candidates();
+      const installed=require('./model-setup').tools(path.join(discovery.root,'models'));
+      return json(200,{services:await rows(),cloud:routerFactory().status().ready,gguf:!!process.env.SPUD_GGUF,
+        installed:{ollama:!!installed.ollama,llama:!!installed.llama}});
+    }
     if(req.url!=='/open'||busy||closed)throw Error('Setup is busy. Try again shortly.');
     if(app)return json(200,{url:app.issue()});
     busy=true;
@@ -75,7 +82,7 @@ async function start({launch,endpoints,scan=probe,run=localProcess,
       const router=routerFactory();
       let model;
       if(provider==='openrouter')model=browserRouter(router);
-      else if(provider==='later')model=new LocalModel(endpoints.local||endpoints.ollama);
+      else if(provider==='later')model=new LocalModel(detected?discovery.endpoint():endpoints.local||endpoints.ollama);
       else{
         if(typeof provider!=='string'||!Object.hasOwn(endpoints,provider))throw Error('Select a listed provider.');
         const endpoint=endpoints[provider];

@@ -210,4 +210,4 @@ function setup({root=path.join(os.homedir(),'.spudcode','models'),detect=tools,e
   }
   return {start,status,scanFiles,shutdown,stop,close(){stop();for(const child of owned.values())child.kill()}};
 }
-module.exports={setup};
+module.exports={setup,tools};

@@ -334,9 +334,6 @@ pages.models={setup(){
     ]),
     context.value.provider?h(ProviderPicker,{key:selection.value,value:selected.value,state:context.value,mode:'settings'}):null,
     context.value.profiles?.canTune?link('settings/harness',context.value.profiles.recommendation?'Review recommended preset':'Tune this model'):null,
-    !demoSite&&context.value.provider?h(ModelDownload,{onReady:v=>{
-      selected.value=v;
-      selection.value++;
-    }}):null
+    !demoSite&&context.value.provider?h(ModelDownload,{onReady:v=>{choose(v);scan()}}):null
   ]);
 }};

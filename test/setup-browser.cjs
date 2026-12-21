@@ -15,15 +15,25 @@ async function main(){
     const message=calls++?{tool_calls:[{function:{name:'write_file',arguments:JSON.stringify(args)}}]}:{content:'READY'};
     return Response.json({choices:[{message}],usage:{completion_tokens:5,cost:.01}});
   });
-  const app=await require('../src/spud/applet-web').browserLibrary({model:new LocalModel('http://127.0.0.1:18800/v1'),router});
+  let workspace;
+  require('../src/spud/discovery').inventory=async()=>[];
+  const local=new LocalModel('http://127.0.0.1:18800/v1');
+  local.models=async()=>['garden/seed'];
+  const app=await require('../src/spud/start').start({
+    endpoints:{ollama:'http://127.0.0.1:11434/v1'},scan:async()=>null,routerFactory:()=>router,
+    open:async()=>workspace=await require('../src/spud/applet-web').browserLibrary({model:local,router})
+  });
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge'});
   try{
     const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];
     page.setDefaultTimeout(7000);
     page.on('pageerror',e=>errors.push(e.message));
     const origin=new URL(app.url).origin;
-    await page.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
-    await page.goto(app.url+'/openrouter');
+    await page.route('**/*',route=>[origin,workspace&&new URL(workspace.url).origin].includes(new URL(route.request().url()).origin)?route.continue():route.abort());
+    await page.goto(app.url);
+    await page.getByLabel('Provider',{exact:true}).selectOption('openrouter');
+    await page.getByRole('button',{name:'Use OpenRouter'}).click();
+    await page.waitForURL('**/#/settings/models?service=openrouter');
     const secret='synthetic-credential-for-testing';
     await page.getByLabel('Existing API key').fill(secret);
     await page.getByText('Use API key',{exact:true}).click();
