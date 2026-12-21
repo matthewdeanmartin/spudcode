@@ -32,6 +32,7 @@
     "web:browser": "npm run web",
     "bench:applets": "node bench/applets.js",
     "bench:office": "node bench/office/web/run.js",
+    "prepare:offline": "node scripts/prepare-offline.cjs",
     "test:setup": "node test/setup-browser.cjs",
     "test:studio-runs": "node test/studio-runs.cjs",
     "test:studio": "node test/bench-studio.cjs && node test/web-refocus.cjs && node test/artifact-browser.cjs",
