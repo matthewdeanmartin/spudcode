@@ -43,7 +43,7 @@ async function check(){
     await link('Benchmarks');
     await page.locator('.timeline button').first().waitFor();
     assert.equal(await page.locator('.runItem').count(),138);
-    const history=page.getByLabel('Recorded model');
+    const history=page.locator('.historyFilters').getByLabel('Model');
     await history.selectOption('qwen/qwen3-14b');
     const count=await page.locator('.runItem').count();
     assert.ok(count>0&&count<138);

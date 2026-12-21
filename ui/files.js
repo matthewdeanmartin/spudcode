@@ -3,9 +3,14 @@ function colorLine(line){
   const parts=line.split(/("[^"]*"|'[^']*'|#.*|\/\/.*|\b(?:const|let|return|export|from|import|function|if|else|def|class|async|await|test|SELECT|WHERE|FROM|end)\b)/g);
   return parts.map((p,i)=>i%2?h('span',{class:/^['"]/.test(p)?'literal':/^[#/]/.test(p)?'comment':'keyword'},p):p);
 }
-function fileTree(names,active,visit,disabled=false){
+function fileLabel(files,n,short=false){
+  const name=short&&n.includes('/')?n.slice(n.indexOf('/')+1):n;
+  const text=files[n];
+  return typeof text!=='string'||text.trim()?name:[name,h('strong',{class:'emptyFile'},text.length?' · Whitespace only':' · Empty')];
+}
+function fileTree(names,active,visit,disabled=false,files={}){
   const groups=[...new Set(names.map(n=>n.includes('/')?n.split('/')[0]:''))];
-  const item=n=>button(n.includes('/')?n.slice(n.indexOf('/')+1):n,()=>visit(n),disabled,'usa-button--unstyled '+(n===active?'selected':''));
+  const item=n=>button(fileLabel(files,n,true),()=>visit(n),disabled,'usa-button--unstyled '+(n===active?'selected':''));
   return h('div',{class:'tree'},groups.map(dir=>h('section',[
     h('strong',dir||'Project root'),...names.filter(n=>dir?n.startsWith(dir+'/'):!n.includes('/')).map(item)
   ])));
@@ -96,9 +101,9 @@ pages.files={setup(){
       !names.length?h('p',['No files available. ',link('projects','Open a project')]):null,
       !demoSite&&names.length&&!editing.value?h(ArtifactPanel,{artifact:data.value,filesView:true,key:data.value.version}):null,
       names.length?h('div',{class:'explorer'},[
-        fileTree(names,active.value,visit,editing.value),
+        fileTree(names,active.value,visit,editing.value,files),
         h('div',{class:'source'},[
-          h('div',{class:'tabs'},tabs.value.map(n=>button(n,()=>visit(n),editing.value,n===active.value?'':'usa-button--outline'))),
+          h('div',{class:'tabs'},tabs.value.map(n=>button(fileLabel(files,n),()=>visit(n),editing.value,n===active.value?'':'usa-button--outline'))),
           !active.value?null:editing.value?h('div',[
             !demoSite&&/\.m?js$/.test(active.value)&&window.SpudHarness?.refactor?toolPanel('refactoring',[
               h('strong','JavaScript refactoring'),

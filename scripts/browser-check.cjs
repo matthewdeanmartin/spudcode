@@ -55,11 +55,11 @@ async function main(){
     assert.equal((await settings.boundingBox()).y,top);
     await other.getByRole('link',{name:'Benchmarks',exact:true}).click();
     await other.locator('.runItem').first().waitFor();
-    assert.ok(await other.getByLabel('Recorded model').locator('option').count()>1);
+    assert.ok(await other.locator('.historyFilters').getByLabel('Model').locator('option').count()>1);
     assert.equal(await other.getByText('Start benchmark').count(),0);
     await other.getByRole('link',{name:'New benchmark'}).click();
     await other.getByText('Provider settings',{exact:true}).waitFor();
-    assert.equal(await other.getByLabel('Recorded model').count(),0);
+    assert.equal(await other.locator('.historyFilters').getByLabel('Model').count(),0);
     model.models=previousModels;
     await other.getByText('Retry',{exact:true}).click();
     await other.waitForFunction(()=>document.querySelector('.chooser [aria-label=Model]')?.value==='demo');

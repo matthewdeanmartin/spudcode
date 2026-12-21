@@ -616,6 +616,13 @@ main.wrap.demoHome {display:block;width:100%;padding-block:clamp(1rem,4vw,3.5rem
 .panel .reportTabs .usa-button[aria-pressed=true]{color:var(--surface);background:var(--primary)}
 .panel .reportTabs .usa-button:hover{text-decoration:underline}
 
+.benchHistory .historyFilters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end}
+.benchHistory .historyFilters label{display:grid;gap:.375rem}
+.benchHistory .historyFilters select.usa-select{width:100%;min-width:0;height:2.75rem}
+@media(max-width:60rem){.benchHistory .historyFilters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:28rem){.benchHistory .historyFilters{grid-template-columns:1fr}}
+.emptyFile{font-weight:bold;text-decoration:underline;text-underline-offset:.18em}
+.tree .emptyFile{color:var(--danger,currentColor)}
 .workflowPicker{display:flex;align-items:center;max-width:100%;min-width:0}
 .workflowPicker label{min-width:0}
 .workflowPicker select{max-width:100%}

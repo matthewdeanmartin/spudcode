@@ -164,6 +164,7 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
       props.gallery?null:props.filesView?[h('strong',info.title),h('span',names.length+(names.length===1?' file':' files'))]:
       h('div',{class:'artifactRow'},[h('strong',info.title),h('span',[a.origin||'Current project',a.model,a.execution&&'Agent environment · '+a.execution,Number.isFinite(a.score)&&a.score+'/9',Number.isFinite(a.cost)&&'$'+a.cost.toFixed(4),
         a.at&&new Date(a.at).toLocaleString(),names.length+(names.length===1?' file':' files')].filter(Boolean).join(' · '))]),
+      names.some(n=>!a.files[n].trim())?feedback('Blank files · '+names.filter(n=>!a.files[n].trim()).join(', ')+'. Check any entry files before previewing.','warning'):null,
       a.starter?h('span',['Unchanged starter ',infoTip('About unchanged starter',site&&!['form','data'].includes(a.task)?'A blank page is expected until the app adds content.':'This run kept the original files.')]):null,
       a.task==='meeting'?h('p','Meeting calculator · People, minutes and hourly rate in cents. The result is in cents.'):null,
       !local&&!python?h('p','Archived layout. You can read or download the source.'):
@@ -221,7 +222,7 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
         feedback(error.value)
       ]):null,
       props.filesView?null:h('div',{class:'explorer'},[
-        fileTree(names,file.value,path=>{file.value=path;search.value=''}),
+        fileTree(names,file.value,path=>{file.value=path;search.value=''},false,a.files),
         h('div',{class:'source'},[h('strong',file.value),...sourceView(file.value,a.files[file.value],search)])
       ])
     ]);

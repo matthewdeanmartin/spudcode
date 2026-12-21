@@ -168,7 +168,7 @@ async function check(){
     await page.waitForFunction(()=>document.querySelector('[aria-label=Model]')?.value==='example/cloud');
     assert.equal((await ok('state')).provider,'local');
     await page.getByRole('link',{name:'Benchmark history'}).click();
-    await page.getByLabel('Recorded challenge').selectOption('kiosk');
+    await page.locator('.historyFilters').getByLabel('Challenge').selectOption('kiosk');
     await page.locator('.runItem').first().click();
     await page.waitForURL(/#\/bench\/[^?]+/);
     const peer=page.getByLabel('Compare with');

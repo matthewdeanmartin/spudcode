@@ -331,7 +331,7 @@ pages.bench={setup(){
       h('div',{class:'historyFilters'},[...filters.map(([key,f])=>{
         const label={model:'model',mode:'strategy',app:'challenge'}[key];
         const choices=[...new Set(runs.value.map(row=>row[key]))].sort();
-        return dropdown('Recorded '+label,f,[['','All'],...choices.map(value=>[value,key==='app'?challenge(value):value])]);
+        return dropdown(label[0].toUpperCase()+label.slice(1),f,[['','All'],...choices.map(value=>[value,key==='app'?challenge(value):value])]);
       }),
         dropdown('Recording detail',evidence,[['','All recordings'],...demoSite?[]:[['zero','Zero scores'],['ungraded','Empty replies and provider errors'],['websites','Passing websites'],['artifact','With final artifacts']],...Object.entries(recordingLabels).filter(([k])=>k!=='scores')])
       ]),
