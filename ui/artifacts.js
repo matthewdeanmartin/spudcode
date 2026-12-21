@@ -27,9 +27,25 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
     catch(e){error.value=e.message}
   }
   const data={files:a.files,template:a.template,target:a.target,task:a.task,spec:a.spec,shell:a.shell};
+  const recording=ref(false),steps=ref(''),replaying=ref(false);
+  function record(value){
+    const frame=mount.value?.firstElementChild;
+    recording.value=value;
+    frame?.contentWindow?.postMessage({recordSteps:value},'*');
+    if(value)steps.value='[]';
+  }
+  async function replay(){
+    const controller=new AbortController();
+    replaying.value=true;error.value=output.value='';
+    try{
+      const result=await checkWebsite(data.files,controller.signal,JSON.parse(steps.value),a);
+      if(!result.ok)throw Error(result.text);
+      output.value=result.text;
+    }catch(e){error.value=e.message}finally{replaying.value=false}
+  }
   let runner,operation;
   function stop(){
-    operation?.abort();operation=null;
+    recording.value=false;operation?.abort();operation=null;
     runner?.close();runner=null;
     mount.value?.replaceChildren();
     running.value=show.value=busy.value=false;
@@ -37,6 +53,11 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
   }
   function diagnostic(e){
     const frame=mount.value?.firstElementChild;
+    if(frame&&e.source===frame.contentWindow&&recording.value&&typeof e.data?.step==='string'){
+      const list=JSON.parse(steps.value);
+      if(list.length<24)steps.value=JSON.stringify([...list,e.data.step.slice(0,300)],null,2);
+      if(list.length>=23)record(false);
+    }
     if(frame&&e.source===frame.contentWindow&&typeof e.data?.previewError==='string')
       error.value=e.data.previewError.slice(0,500);
   }
@@ -151,6 +172,13 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
           button('Reset example',()=>{input.value=JSON.stringify(sample[0]);output.value=error.value=''},busy.value,'usa-button--unstyled'),
           h('p',['Expected for example ',h('code',JSON.stringify(sample[1]))])
         ]):null
+      ]):null,
+      site&&show.value&&!props.gallery?h('section',[
+        button(recording.value?'Stop recording':'Record steps',()=>record(!recording.value),replaying.value,'usa-button--outline'),
+        recording.value?h('p','Recording clicks and changed fields with IDs. Use public data only. Passwords are skipped and files use sample text.'):null,
+        steps.value&&!recording.value?field('Replay steps · JSON',steps,true):null,
+        steps.value?h('p','Edit after recording. Add !result=value to assert text, @file=sample for CSV or !download=name.csv to check a download. Copy these steps into Bench Studio to check another version.'):null,
+        steps.value?button('Replay on fresh page',replay,recording.value||replaying.value):null
       ]):null,
       !dialog.value?feedback(error.value):null,
       h('div',{ref:mount,class:['previewMount',{intro:web}],style:{width:width.value}}),

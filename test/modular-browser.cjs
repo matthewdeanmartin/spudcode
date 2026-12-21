@@ -92,6 +92,15 @@ async function test(){
       'app.js':'console.error("broken")'},new AbortController().signal,
       ['?phone','?tree','?layout','?style:add','?console'],{task:'modular'}),result.files);
     for(const item of ['Width 375','button#add','skipped by Tab','clipped','500px','broken'])assert.ok(layout.text.includes(item),layout.text);
+    const replay=await page.evaluate(async files=>{
+      const run=expected=>checkWebsite({...files,
+        'index.html':'<input id="upload" type="file"><output id="result"></output><script src="app.js"></script>',
+        'app.js':'upload.onchange=async()=>result.textContent=await upload.files[0].text()'},new AbortController().signal,
+        ['@upload=public','!result='+expected],{task:'modular'});
+      return [await run('public'),await run('other')];
+    },result.files);
+    assert.ok(replay[0].ok,replay[0].text);
+    assert.match(replay[1].text,/Step 2 .*expected other but got public/);
     const exported=await browser.newPage();
     await exported.setContent(result.html);
     await exported.locator('#add').click();

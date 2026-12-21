@@ -68,6 +68,26 @@ function instrumentPreview(inspect,refs){
     log(...args);
   };
   window.previewErrors=errors;
+  let recording=false;
+  addEventListener('message',e=>{
+    if(e.source===parent&&typeof e.data?.recordSteps==='boolean')recording=e.data.recordSteps;
+  });
+  const send=step=>{if(recording&&step.length<=300)parent.postMessage({step},'*')};
+  addEventListener('click',e=>{
+    const link=e.target.closest?.('a[download]');
+    if(link){
+      window.lastDownload=link.download;
+      send('!download='+link.download);return;
+    }
+    const node=e.target.closest?.('button,input[type=submit],input[type=button]');
+    if(e.isTrusted&&node?.id)send(node.id);
+  },true);
+  addEventListener('change',e=>{
+    const n=e.target;
+    if(!e.isTrusted||!n.id||!n.matches('input,textarea,select')||n.type==='password')return;
+    if(n.type==='file')send('@'+n.id+'=column\nexample');
+    else send(n.id+'='+(/^(checkbox|radio)$/.test(n.type)?n.checked:n.value));
+  },true);
   for(const type of ['error','unhandledrejection'])addEventListener(type,e=>{
     const where=e.filename?.endsWith('spud-app.js')?'app.js:'+e.lineno+':'+e.colno+' ':'';
     const text=String(e.message||e.reason||type);

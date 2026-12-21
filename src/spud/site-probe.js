@@ -20,8 +20,25 @@ async function probe(actions,inspectTarget){
     else if(el.innerText)state.text=brief(el.innerText);
     return JSON.stringify(state).slice(0,240);
   }
+  let step=0;
   for(const action of actions){
+    step++;
     try{
+      if(action.startsWith('!download=')){
+        const name=action.slice(10);
+        if(window.lastDownload!==name)throw Error('Expected download '+brief(name)+' but got '+brief(window.lastDownload||'none'));
+        lines.push('Download '+brief(name));continue;
+      }
+      if(action.startsWith('@')&&action.includes('=')){
+        const i=action.indexOf('='),node=document.getElementById(action.slice(1,i));
+        if(node?.type!=='file')throw Error('Expected file input');
+        const transfer=new DataTransfer();
+        transfer.items.add(new File([action.slice(i+1)],'example.csv',{type:'text/csv'}));
+        node.files=transfer.files;
+        node.dispatchEvent(new Event('change',{bubbles:true}));
+        await new Promise(resolve=>setTimeout(resolve,80));
+        lines.push('Selected example.csv');continue;
+      }
       if(action==='?console'){lines.push(JSON.stringify(window.previewErrors||[]));continue}
       if(action==='?phone'){lines.push('Width '+innerWidth);continue}
       if(action==='?layout'||action==='?tree'){
@@ -91,7 +108,7 @@ async function probe(actions,inspectTarget){
       await new Promise(resolve=>setTimeout(resolve,20));
       const result=document.getElementById('result');
       lines.push('#'+id+' '+describe(el)+(result&&result!==el?' → #result '+describe(result):''));
-    }catch(e){return {ok:false,text:[...lines,String(e.message).slice(0,360)].join('\n').slice(-2000)}}
+    }catch(e){return {ok:false,text:[...lines,'Step '+step+' · '+String(e.message).slice(0,360)].join('\n').slice(-2000)}}
   }
   return {ok:true,text:lines.join('\n').slice(-2000)};
 }
