@@ -464,6 +464,16 @@ const elapsed=(r,e)=>Math.round((r.status==='recorded'?e.at:e.at-(r.events[0]?.a
 function eventName(e){
   return [e.kind==='tool'?e.ok?e.changed?'Edited':'OK':'Failed':e.kind,e.stage,e.name,e.target,e.issue,e.kind==='usage'?'Turn '+e.turn+' · '+(e.output??'?')+' tokens':''].filter(Boolean).join(' · ');
 }
+function replayCaption(r,e){
+  if(e.kind==='stop')return 'Finished · '+scoreText(r)+' checks passed';
+  if(e.kind==='stage')return ({work:'Start building the app',verify:'Check the result',recover:'Work through a failure',deliver:'Prepare the final answer'})[e.stage]||eventName(e);
+  if(e.kind==='usage')return 'Turn '+e.turn+' · generated '+e.output+' tokens';
+  if(e.kind==='tool'){
+    const action={write_file:'Write',read_file:'Read',patch:'Patch',run_tests:'Run tests',run:'Run',list_files:'List files',bash:'Run Bash command'}[e.name];
+    return [action||e.name,e.target,e.ok===false?'· failed':e.name==='run_tests'?'· passed':''].filter(Boolean).join(' ');
+  }
+  return eventName(e);
+}
 function metrics(r){
   const tools=r.events.filter(e=>e.kind==='tool');
   const tokens=r.events.reduce((n,e)=>n+(e.kind==='usage'&&Number.isFinite(e.output)?e.output:0),0);
@@ -472,15 +482,15 @@ function metrics(r){
     r.events.filter(e=>e.stage==='recover'||e.kind==='recommendation').length,
     edits.length?elapsed(r,edits.at(-1))+'s':'—',tokens||'—',r.elapsedMs&&tokens?(1000*tokens/r.elapsedMs).toFixed(1):'—'];
 }
-if(typeof window!=='undefined')window.replay={props:['run','peer'],setup(props){
-  const cursor=ref(-1),playing=ref(false);
+if(typeof window!=='undefined')window.replay={props:['run','peer','featured'],setup(props){
+  const cursor=ref(props.featured?0:-1),playing=ref(false);
   let timer;
   function jump(i){cursor.value=i;clearInterval(timer);playing.value=false}
   function play(){
     if(playing.value)return jump(cursor.value);
     if(cursor.value<0||cursor.value>=props.run.events.length-1)cursor.value=0;
     playing.value=true;
-    timer=setInterval(()=>{if(cursor.value+1>=props.run.events.length)jump(cursor.value);else cursor.value++},displayDelay.value);
+    timer=setInterval(()=>{if(cursor.value+1>=props.run.events.length)jump(cursor.value);else cursor.value++},props.featured?Math.min(displayDelay.value,800):displayDelay.value);
   }
   onUnmounted(()=>clearInterval(timer));
   return ()=>{
@@ -491,6 +501,18 @@ if(typeof window!=='undefined')window.replay={props:['run','peer'],setup(props){
     const frame=row&&['usage','warning','response','request','tool'].includes(e.kind)?
       sessionTrace.describe(r.status==='recorded'?{...row,e:{...e,publicReplay:true}}:row):null;
     const a=metrics(r),b=props.peer?metrics(props.peer):null;
+    if(props.featured)return h('div',{class:'featuredPlayer'},[
+      h('div',{class:'playbar'},[
+        button(playing.value?'Pause':i===len-1?'Replay':'Play',play),
+        button('Previous',()=>jump(i-1),i<=0,'usa-button--outline'),
+        button('Next',()=>jump(i+1),i+1>=len,'usa-button--outline')
+      ]),
+      formControl('input',{type:'range',min:0,max:len-1,value:i,'aria-label':'Recorded event',onInput:event=>jump(Number(event.target.value))}),
+      h('p','Event '+(i+1)+' of '+len+' · '+elapsed(r,e)+'s elapsed'),
+      h('ol',{start:Math.max(1,i-3)},before.slice(-5).map((x,j,items)=>h('li',{
+        'aria-current':j===items.length-1?'step':null,class:x.ok===false?'bad':''
+      },replayCaption(r,x))))
+    ]);
     return h('div',[
       r.status==='recorded'?h('p',{class:'storageNote'},r.recording?'Compact playback. Open Session Viewer above for the private recording.':'Real OpenRouter run · '+(r.tag||(r.mode==='baseline'?'spud-s7':'spud-s9'))+'. Tool names and timing retained. Source, prompts and raw output omitted.'):null,
       h('section',[h('h3','Run statistics'),

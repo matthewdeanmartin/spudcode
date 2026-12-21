@@ -90,7 +90,9 @@ window.sample=(()=>{
     throw Error('This example only previews the interface. Changes stay disabled.');
   }
   if(location.pathname.endsWith('/demo-fixture.html')){
-    window.datasetSpud={durations:window.tourDurations};
+    window.datasetSpud={durations:window.tourDurations,runs:['kiosk-10','baseline-0','dating-24'].map((id,i)=>({
+      ...rows[i],id,status:'recorded',events:events.map(e=>({...e,at:e.at-at}))
+    }))};
     window.SpudDemo=async(path,data)=>respond(path,data);
   }
   window.fetch=async(path,init={})=>{

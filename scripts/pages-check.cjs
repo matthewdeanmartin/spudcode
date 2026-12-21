@@ -19,6 +19,20 @@ async function check(){
     assert.equal(await page.locator('.demoHome video[preload=none]').count(),1);
     assert.equal(await page.locator('.demoHome details').count(),0);
     assert.equal(await page.getByText('Install SpudCode').getAttribute('href'),'./docs/install.html');
+    const player=page.locator('.featuredRun');
+    await player.getByRole('button',{name:'Play',exact:true}).click();
+    await player.getByText(/Event 2 of/).waitFor();
+    await player.getByText('Pause').click();
+    for(const id of ['baseline-0','dating-24','kiosk-10']){
+      await player.getByLabel('Recording',{exact:true}).selectOption(id);
+      await player.getByText(/Event 1 of/).waitFor();
+      await player.getByLabel('Recorded event').press('End');
+      await player.getByText(/Finished/).waitFor();
+      await player.getByRole('link').click();
+      await page.getByRole('heading',{name:'Session viewer',exact:true}).first().waitFor();
+      await page.getByText(/Public replay\. Prompts/).first().waitFor();
+      await page.goBack();
+    }
     await page.getByText('Try a file review').click();
     await page.getByRole('dialog').getByText('Cancel').click();
     assert.equal(await page.evaluate(()=>localStorage.getItem('spudcode.pages.v1')),null);
@@ -68,7 +82,7 @@ async function check(){
     await page.locator('.runItem').first().click();
     await page.getByText('Compare neutral starter').click();
     await page.getByText(/Compared with .*Neutral/).waitFor();
-    await filter.fill('CLI reader');
+    await filter.fill('Text reader');
     assert.equal(await page.locator('.runItem').count(),12);
     await page.locator('.runItem').filter({hasText:'granite-4.2-8b'}).click();
     await page.locator('.checkResults').waitFor();
@@ -215,11 +229,14 @@ async function check(){
     await link('Credits');
     await page.getByText('SmallCode · Doorman11991').waitFor();
     await link('Licenses');
-    assert.equal(await page.locator('.credit').count(),6);
+    await page.getByRole('button',{name:'Material Icons'}).waitFor();
+    assert.equal(await page.locator('.credit').count(),Object.keys(require('../src/spud/public').about(true).licenses).length);
     await page.getByRole('button',{name:'Material Icons'}).click();
     await page.getByRole('dialog',{name:'Material Icons'}).getByText('Close license').click();
     await page.setViewportSize({width:390,height:800});
     for(const name of ['Home','Projects','Workspace','Files','Settings','Benchmarks','Analytics','Credits']){
+      const menu=page.getByRole('button',{name:'Menu',exact:true});
+      if(await menu.isVisible()&&await menu.getAttribute('aria-expanded')==='false')await menu.click();
       await link(name);await page.waitForTimeout(120);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,name);
       assert.ok(await page.locator('details, .usa-accordion__button').count()<=3,name);
