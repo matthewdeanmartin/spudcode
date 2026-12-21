@@ -381,6 +381,57 @@ pages.bench={setup(){
 
 if(!demoSite)pages.benchStudio={setup(){
   const key='spudcode.studio.draft.v1';
+  const held=Vue.shallowRef([]),grade=ref(''),source=ref(''),report=ref([]);
+  let controller;
+  onUnmounted(()=>controller?.abort());
+  async function privatePack(event){
+    const file=event.target.files[0];event.target.value='';
+    if(!file)return;
+    if(file.size>16384)throw Error('Use a private JSON file under 16 KiB.');
+    const examples=JSON.parse(await file.text());
+    if(!Array.isArray(examples)||!examples.length||examples.length>64||
+      examples.some(pair=>!Array.isArray(pair)||pair.length!==2))
+      throw Error('Choose up to 64 private [input, expected] pairs.');
+    held.value=examples;grade.value='';
+  }
+  async function evaluate(target,text,pairs,signal){
+    const {origin}=await api('artifact',{action:'runtime'});
+    const results=[];
+    for(const [input,expected] of pairs){
+      signal.throwIfAborted();
+      const runner=await appletRunner(origin);
+      try{
+        const actual=await runner.execute({target,source:text,inputs:[input]},signal);
+        if(!Array.isArray(actual)||actual.length!==1)throw Error('Invalid response from runner.');
+        results.push({ok:Applets.equal(actual[0],expected),actual:actual[0]});
+      }finally{runner.close()}
+    }
+    return results;
+  }
+  async function checkPrivate(){
+    const revision=source.value,target=editor.value.target,fixtures=held.value;
+    grade.value='';
+    controller=new AbortController();
+    try{
+      const rows=await evaluate(target,revision,fixtures,controller.signal);
+      if(revision===source.value&&fixtures===held.value&&target===editor.value.target)
+        grade.value=rows.filter(r=>r.ok).length+' of '+rows.length+' private checks passed.';
+    }catch(e){throw Error(controller.signal.aborted?'Stopped.':'Private grading failed. Check the function signature and runtime.')}
+    finally{controller=null}
+  }
+  function evaluationPanel(e){
+    return h('section',[
+      h('h2','Check a submission'),
+      h('p','Only the browser runs this function. Private examples stay in this tab and are omitted from exports, prompts and project files. Each case starts fresh.'),
+      h('label',['Submission source',formControl('textarea',{rows:4,value:source.value,disabled:busy.value,
+        placeholder:e.target==='web'?'function main(n) { return n * 2 }':'def main(n): return n * 2',
+        onInput:ev=>{source.value=ev.target.value;grade.value='';report.value=[]}})]),
+      h('label',['Private checks · JSON pairs',formControl('input',{key:e.id+e.target,type:'file',accept:'.json',disabled:busy.value,onChange:ev=>act(()=>privatePack(ev))})]),
+      button('Run private checks',()=>act(checkPrivate),busy.value||!held.value.length||!source.value.trim()),
+      busy.value?button('Stop checks',()=>controller?.abort()):null,
+      h('p',{role:'status'},grade.value||held.value.length+' private cases loaded')
+    ]);
+  }
   const fresh=()=>({id:crypto.randomUUID(),revision:1,name:'',target:'web',draft:functionDraft({prompt:'Double the supplied number.',examples:[[2,4],[-1,-2]]})});
   const editor=ref(fresh()),error=ref(''),notice=ref(''),busy=ref(false);
   const savedDrafts=ref([]),activeDraft=ref(0);
@@ -398,6 +449,9 @@ if(!demoSite)pages.benchStudio={setup(){
     }
     catch{error.value='Draft storage is unavailable. Export your bench before leaving.'}
   },{deep:true});
+  Vue.watch(()=>[activeDraft.value,editor.value.target],()=>{
+    controller?.abort();held.value=[];source.value='';grade.value='';report.value=[];
+  });
   function addDraft(next){
     savedDrafts.value[activeDraft.value]=editor.value;
     activeDraft.value=savedDrafts.value.length;
@@ -467,7 +521,8 @@ if(!demoSite)pages.benchStudio={setup(){
       })})]),
       feedback(error.value),notice.value?h('p',{role:'status'},notice.value):null,
       button('Open in new project',()=>act(create),busy.value||!e.name.trim()),
-      link('bench','Benchmark history')
+      link('bench','Benchmark history'),
+      e.target!=='site'?evaluationPanel(e):null
     ]);
   };
 }};

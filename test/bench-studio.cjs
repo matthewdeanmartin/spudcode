@@ -22,7 +22,13 @@ async function check(){
     await input.setInputFiles({name:'wrong.json',mimeType:'application/json',buffer:Buffer.from('{}')});
     await page.getByText(/Choose a version/).waitFor();
     assert.equal(await name.inputValue(),'Twice copy');
+    await page.getByLabel('Submission source').fill('function main(n){return 2*n}');
+    await page.getByLabel(/Private checks/).setInputFiles({name:'private.json',mimeType:'application/json',buffer:Buffer.from('[[71234,142468],[-2,-4]]')});
+    await page.getByText('Run private checks').click();
+    await page.getByText('2 of 2 private checks passed.').waitFor();
+    assert.ok(!await page.evaluate(()=>JSON.stringify(localStorage).includes('71234')));
     const [file]=await Promise.all([page.waitForEvent('download'),page.getByText('Export bench',{exact:true}).click()]);
+    assert.ok(!require('fs').readFileSync(await file.path(),'utf8').includes('71234'));
     await page.getByText('New bench',{exact:true}).click();
     await input.setInputFiles(await file.path());
     await page.waitForFunction(()=>document.querySelector('input[maxlength="60"]')?.value==='Twice copy');
