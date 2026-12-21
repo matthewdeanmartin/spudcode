@@ -1,0 +1,1774 @@
+[
+  {
+    "id": "liquid/lfm-3-1.7b",
+    "task": "date",
+    "mode": "guided",
+    "max": 5,
+    "key": "0-date-guided",
+    "round": 1,
+    "score": 4,
+    "total": 9,
+    "elapsed": 37389,
+    "reason": "turn_budget",
+    "trace": [
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Liquid",
+        "finish": "tool_calls",
+        "tokens": 6035,
+        "cost": 0.001244034,
+        "reasoningTokens": 6025
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Liquid",
+        "finish": "tool_calls",
+        "tokens": 33,
+        "cost": 0.0000278388,
+        "reasoningTokens": 15
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Liquid",
+        "finish": "tool_calls",
+        "tokens": 4219,
+        "cost": 0.000890406,
+        "reasoningTokens": 3789
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Liquid",
+        "finish": "tool_calls",
+        "tokens": 34,
+        "cost": 0.000066924,
+        "reasoningTokens": 23
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Liquid",
+        "finish": "tool_calls",
+        "tokens": 1404,
+        "cost": 0.0003404808,
+        "reasoningTokens": 1386
+      }
+    ],
+    "usd": 0.0025696836,
+    "files": {
+      "app.js": "function main(data) {\n    if (!data) return '';\n    const lines = data.split('\\n');\n    if (lines.length === 0) return '';\n    const firstLine = lines[0].trim().split(/\\s+/);\n    const a = parseInt(firstLine[0], 10);\n    const b = parseInt(firstLine[1], 10);\n    const c = parseInt(firstLine[2], 10);\n    const d = parseInt(firstLine[3], 10);\n    const e = parseInt(firstLine[4], 10);\n\n    const results = [];\n    const validScores = [];\n    let validCount = 0;\n\n    for (let i = 1; i < lines.length; i++) {\n        const line = lines[i].trim();\n        if (line === '') {\n            results.push('INVALID');\n            continue;\n        }\n        const parts = line.split(/\\s+/);\n        if (parts.length < 2) {\n            results.push('INVALID');\n            continue;\n        }\n        const F = parseInt(parts[0], 10);\n        const C = parseInt(parts[1], 10);\n        if (F < 0 || C < 0 || (F + C) > 8) {\n            results.push('INVALID');\n            continue;\n        }\n        const x = Math.log(1 + F);\n        const y = Math.log(1 + C);\n        const score = a * x + b * y + c * (x * x) + d * (y * y) + e * (x * y);\n        const scoreStr = score.toFixed(3);\n        results.push(scoreStr);\n        validScores.push(score);\n        validCount++;\n        if (validCount === 3) {\n            const best = Math.max(...validScores);\n            results.push(`BEST ${best.toFixed(3)}`);\n            break;\n        }\n    }\n\n    return results.join('\\n');\n}\n",
+      "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+      "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "name": "list_files"
+      },
+      {
+        "kind": "tool",
+        "name": "list_files",
+        "ok": true,
+        "text": "app.js\nindex.html\nstyle.css"
+      },
+      {
+        "kind": "request",
+        "name": "read_file"
+      },
+      {
+        "kind": "tool",
+        "name": "read_file",
+        "ok": true,
+        "text": "function main(data) { return null; }\n"
+      },
+      {
+        "kind": "request",
+        "name": "write_file"
+      },
+      {
+        "kind": "tool",
+        "name": "write_file",
+        "ok": true,
+        "text": "Saved app.js"
+      },
+      {
+        "kind": "request",
+        "name": "run_tests"
+      },
+      {
+        "kind": "tool",
+        "name": "run_tests",
+        "ok": true,
+        "text": "Public examples passed"
+      },
+      {
+        "kind": "request",
+        "name": "read_file"
+      },
+      {
+        "kind": "tool",
+        "name": "read_file",
+        "ok": true,
+        "text": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>"
+      },
+      {
+        "kind": "stop",
+        "reason": "turn_budget"
+      }
+    ],
+    "audit": 4,
+    "misses": [
+      "squared terms",
+      "complements",
+      "substitutes",
+      "malformed guesses",
+      "early EOF"
+    ]
+  },
+  {
+    "id": "liquid/lfm-3-1.7b",
+    "task": "date",
+    "mode": "agent",
+    "max": 5,
+    "key": "0-date-agent",
+    "round": 1,
+    "score": 0,
+    "total": 9,
+    "elapsed": 22858,
+    "reason": "truncated",
+    "trace": [
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Liquid",
+        "finish": "length",
+        "tokens": 8192,
+        "cost": 0.0016745256,
+        "reasoningTokens": 8192
+      }
+    ],
+    "usd": 0.0016745256,
+    "files": {
+      "app.js": "function main(data) { return null; }\n",
+      "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+      "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+    },
+    "steps": [
+      {
+        "kind": "stop",
+        "reason": "truncated"
+      }
+    ],
+    "audit": 0,
+    "misses": [
+      "linear and zero gifts",
+      "squared terms",
+      "complements",
+      "substitutes",
+      "negative best and stop",
+      "budget and signs",
+      "malformed guesses",
+      "early EOF",
+      "below minus one"
+    ]
+  },
+  {
+    "id": "mistralai/ministral-3b-2512",
+    "task": "date",
+    "mode": "guided",
+    "max": 5,
+    "key": "1-date-guided",
+    "round": 1,
+    "score": 0,
+    "total": 9,
+    "elapsed": 5269,
+    "reason": "turn_budget",
+    "trace": [
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 6,
+        "cost": 0.000066429,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 12,
+        "cost": 0.000011583,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 12,
+        "cost": 0.00001386,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 12,
+        "cost": 0.000017226,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 355,
+        "cost": 0.00005643,
+        "reasoningTokens": 0
+      }
+    ],
+    "usd": 0.00016552800000000002,
+    "files": {
+      "app.js": "function main(data) {\n    const lines = data.split('\\n');\n    const a = parseInt(lines[0].split(' ')[0]);\n    const b = parseInt(lines[0].split(' ')[1]);\n    const c = parseInt(lines[0].split(' ')[2]);\n    const d = parseInt(lines[0].split(' ')[3]);\n    const e = parseInt(lines[0].split(' ')[4]);\n    \n    const results = [];\n    let bestScore = -Infinity;\n    let bestGuess = null;\n    \n    for (let i = 1; i < lines.length; i++) {\n        const [F, C] = lines[i].split(' ').map(Number);\n        \n        if (F < 0 || C < 0 || F + C > 8) {\n            results.push('INVALID');\n        } else {\n            const x = Math.log(1 + F);\n            const y = Math.log(1 + C);\n            const score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n            results.push(score.toFixed(3));\n            \n            if (score > bestScore) {\n                bestScore = score;\n                bestGuess = [F, C];\n            }\n        }\n    }\n    \n    return results.join('\\n');\n}",
+      "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+      "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "name": "list_files"
+      },
+      {
+        "kind": "tool",
+        "name": "list_files",
+        "ok": true,
+        "text": "app.js\nindex.html\nstyle.css"
+      },
+      {
+        "kind": "request",
+        "name": "read_file"
+      },
+      {
+        "kind": "tool",
+        "name": "read_file",
+        "ok": true,
+        "text": "function main(data) { return null; }\n"
+      },
+      {
+        "kind": "request",
+        "name": "read_file"
+      },
+      {
+        "kind": "tool",
+        "name": "read_file",
+        "ok": true,
+        "text": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>"
+      },
+      {
+        "kind": "request",
+        "name": "read_file"
+      },
+      {
+        "kind": "tool",
+        "name": "read_file",
+        "ok": true,
+        "text": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+      },
+      {
+        "kind": "request",
+        "name": "write_file"
+      },
+      {
+        "kind": "tool",
+        "name": "write_file",
+        "ok": true,
+        "text": "Saved app.js"
+      },
+      {
+        "kind": "stop",
+        "reason": "turn_budget"
+      }
+    ],
+    "audit": 0,
+    "misses": [
+      "linear and zero gifts",
+      "squared terms",
+      "complements",
+      "substitutes",
+      "negative best and stop",
+      "budget and signs",
+      "malformed guesses",
+      "early EOF",
+      "below minus one"
+    ]
+  },
+  {
+    "id": "mistralai/ministral-3b-2512",
+    "task": "date",
+    "mode": "agent",
+    "max": 5,
+    "key": "1-date-agent",
+    "round": 1,
+    "score": 8,
+    "total": 9,
+    "elapsed": 8615,
+    "reason": "turn_budget",
+    "trace": [
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 6,
+        "cost": 0.000071577,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 12,
+        "cost": 0.000016731,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 12,
+        "cost": 0.000076032,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 12,
+        "cost": 0.000022374,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 960,
+        "cost": 0.0001100682,
+        "reasoningTokens": 0
+      }
+    ],
+    "usd": 0.0002967822,
+    "files": {
+      "app.js": "function main(data) {\n  const lines = data.split('\\n');\n  if (lines.length < 2) return \"\";\n\n  // Parse coefficients\n  const coefficients = lines[0].split(' ').map(Number);\n  if (coefficients.length !== 5) return \"\";\n  const a = coefficients[0], b = coefficients[1], c = coefficients[2], d = coefficients[3], e = coefficients[4];\n\n  const results = [];\n  let validGuesses = 0;\n  let highestScore = -Infinity;\n\n  for (let i = 1; i < lines.length; i++) {\n    const guessLine = lines[i].trim();\n    if (guessLine === \"\") continue;\n\n    const [F, C] = guessLine.split(' ').map(Number);\n    if (F < 0 || C < 0 || F + C > 8) {\n      results.push(\"INVALID\");\n    } else {\n      validGuesses++;\n      const x = Math.log(1 + F);\n      const y = Math.log(1 + C);\n      const score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n\n      results.push(score.toFixed(3));\n      if (score > highestScore) {\n        highestScore = score;\n      }\n\n      if (validGuesses === 3) break;\n    }\n  }\n\n  // Append \"BEST\" if there are at least three valid guesses\n  if (validGuesses >= 3) {\n    results.push(`BEST ${highestScore.toFixed(3)}`);\n  }\n\n  return results.join('\\n');\n}",
+      "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+      "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "name": "list_files"
+      },
+      {
+        "kind": "tool",
+        "name": "list_files",
+        "ok": true,
+        "text": "app.js\nindex.html\nstyle.css"
+      },
+      {
+        "kind": "request",
+        "name": "read_file"
+      },
+      {
+        "kind": "tool",
+        "name": "read_file",
+        "ok": true,
+        "text": "function main(data) { return null; }\n"
+      },
+      {
+        "kind": "request",
+        "name": "read_file"
+      },
+      {
+        "kind": "tool",
+        "name": "read_file",
+        "ok": true,
+        "text": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>"
+      },
+      {
+        "kind": "request",
+        "name": "read_file"
+      },
+      {
+        "kind": "tool",
+        "name": "read_file",
+        "ok": true,
+        "text": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+      },
+      {
+        "kind": "request",
+        "name": "write_file"
+      },
+      {
+        "kind": "tool",
+        "name": "write_file",
+        "ok": true,
+        "text": "Saved app.js"
+      },
+      {
+        "kind": "stop",
+        "reason": "turn_budget"
+      }
+    ],
+    "audit": 8,
+    "misses": [
+      "malformed guesses"
+    ]
+  },
+  {
+    "id": "mistralai/ministral-8b-2512",
+    "task": "date",
+    "mode": "guided",
+    "max": 5,
+    "key": "2-date-guided",
+    "round": 1,
+    "score": 7,
+    "total": 9,
+    "elapsed": 17960,
+    "reason": "answered",
+    "trace": [
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 361,
+        "cost": 0.0001320165,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 6,
+        "cost": 0.00013365,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 621,
+        "cost": 0.0001068606,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 272,
+        "cost": 0.0000795663,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "stop",
+        "tokens": 102,
+        "cost": 0.0000783486,
+        "reasoningTokens": 0
+      }
+    ],
+    "usd": 0.000530442,
+    "files": {
+      "app.js": "function main(data) {\n    const lines = data.split('\\n');\n    const params = lines[0].split(' ').map(Number);\n    const a = params[0], b = params[1], c = params[2], d = params[3], e = params[4];\n    const results = [];\n    let bestScore = -Infinity;\n    let validGuesses = 0;\n\n    for (let i = 1; i < lines.length; i++) {\n        const parts = lines[i].split(' ').map(Number);\n        const F = parts[0], C = parts[1];\n\n        if (F < 0 || C < 0 || F + C > 8) {\n            results.push('INVALID');\n            continue;\n        }\n\n        const x = Math.log(1 + F);\n        const y = Math.log(1 + C);\n        const score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n        results.push(score.toFixed(3));\n\n        validGuesses++;\n        if (validGuesses === 3) {\n            if (score > bestScore) bestScore = score;\n            results.push(`BEST ${bestScore.toFixed(3)}`);\n            break;\n        }\n\n        if (score > bestScore) bestScore = score;\n    }\n\n    return results.join('\\n');\n}",
+      "index.html": "<!DOCTYPE html>\n<html>\n<head>\n    <title>Date Ideas Scorer</title>\n    <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body>\n    <h1>Date Ideas Scorer</h1>\n    <form id=\"scorerForm\">\n        <textarea id=\"inputData\" rows=\"10\" cols=\"50\" placeholder=\"Enter input data (e.g., \\\"1 0 0 0 0\\\\n1 0\\\\n9 0\\\")\"></textarea>\n        <button type=\"submit\">Score</button>\n    </form>\n    <div id=\"outputContainer\"></div>\n    <script>\n        document.getElementById('scorerForm').addEventListener('submit', function(e) {\n            e.preventDefault();\n            const inputData = document.getElementById('inputData').value;\n            const result = main(JSON.parse(JSON.stringify([inputData]))[0]);\n            document.getElementById('outputContainer').textContent = result;\n        });\n\n        function main(data) {\n            const lines = data.split('\\n');\n            const params = lines[0].split(' ').map(Number);\n            const a = params[0], b = params[1], c = params[2], d = params[3], e = params[4];\n            const results = [];\n            let bestScore = -Infinity;\n            let validGuesses = 0;\n\n            for (let i = 1; i < lines.length; i++) {\n                const parts = lines[i].split(' ').map(Number);\n                const F = parts[0], C = parts[1];\n\n                if (F < 0 || C < 0 || F + C > 8) {\n                    results.push('INVALID');\n                    continue;\n                }\n\n                const x = Math.log(1 + F);\n                const y = Math.log(1 + C);\n                const score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n                results.push(score.toFixed(3));\n\n                validGuesses++;\n                if (validGuesses === 3) {\n                    if (score > bestScore) bestScore = score;\n                    results.push(`BEST ${bestScore.toFixed(3)}`);\n                    break;\n                }\n\n                if (score > bestScore) bestScore = score;\n            }\n\n            return results.join('\\n');\n        }\n    </script>\n</body>\n</html>",
+      "style.css": "body {\n    font-family: Arial, sans-serif;\n    max-width: 800px;\n    margin: 0 auto;\n    padding: 20px;\n}\n\nh1 {\n    color: #333;\n}\n\ntextarea {\n    width: 100%;\n    padding: 8px;\n    margin: 10px 0;\n    box-sizing: border-box;\n    border: 1px solid #ccc;\n    border-radius: 4px;\n}\n\nbutton {\n    background-color: #4CAF50;\n    color: white;\n    padding: 10px 15px;\n    border: none;\n    border-radius: 4px;\n    cursor: pointer;\n}\n\nbutton:hover {\n    background-color: #45a049;\n}\n\n#outputContainer {\n    margin-top: 20px;\n    padding: 10px;\n    border: 1px solid #ddd;\n    border-radius: 4px;\n    white-space: pre-wrap;\n}"
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "name": "write_file"
+      },
+      {
+        "kind": "tool",
+        "name": "write_file",
+        "ok": true,
+        "text": "Saved app.js"
+      },
+      {
+        "kind": "request",
+        "name": "run_tests"
+      },
+      {
+        "kind": "tool",
+        "name": "run_tests",
+        "ok": true,
+        "text": "Public examples passed"
+      },
+      {
+        "kind": "request",
+        "name": "write_file"
+      },
+      {
+        "kind": "tool",
+        "name": "write_file",
+        "ok": true,
+        "text": "Saved index.html"
+      },
+      {
+        "kind": "request",
+        "name": "write_file"
+      },
+      {
+        "kind": "tool",
+        "name": "write_file",
+        "ok": true,
+        "text": "Saved style.css"
+      },
+      {
+        "kind": "stop",
+        "reason": "answered"
+      }
+    ],
+    "audit": 7,
+    "misses": [
+      "malformed guesses",
+      "early EOF"
+    ]
+  },
+  {
+    "id": "mistralai/ministral-8b-2512",
+    "task": "date",
+    "mode": "agent",
+    "max": 5,
+    "key": "2-date-agent",
+    "round": 1,
+    "score": 6,
+    "total": 9,
+    "elapsed": 7805,
+    "reason": "turn_budget",
+    "trace": [
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 6,
+        "cost": 0.0001073655,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 12,
+        "cost": 0.0001106325,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 12,
+        "cost": 0.000028512,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 12,
+        "cost": 0.000033561,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 8192,
+        "provider": "Mistral",
+        "finish": "tool_calls",
+        "tokens": 459,
+        "cost": 0.000107811,
+        "reasoningTokens": 0
+      }
+    ],
+    "usd": 0.000387882,
+    "files": {
+      "app.js": "function main(data) {\n    const lines = data.split('\\n');\n    const params = lines[0].split(' ').map(Number);\n    const a = params[0], b = params[1], c = params[2], d = params[3], e = params[4];\n    const results = [];\n    let bestScore = -Infinity;\n    let bestScoreLine = 0;\n\n    for (let i = 1; i < lines.length; i++) {\n        const line = lines[i].trim();\n        if (!line) continue;\n\n        const parts = line.split(' ').map(Number);\n        if (parts.length !== 2) {\n            results.push('INVALID');\n            continue;\n        }\n\n        const F = parts[0], C = parts[1];\n\n        if (F < 0 || C < 0 || F + C > 8) {\n            results.push('INVALID');\n            continue;\n        }\n\n        const x = Math.log(1 + F);\n        const y = Math.log(1 + C);\n        const score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n\n        results.push(score.toFixed(3));\n\n        if (i <= 3) {\n            if (score > bestScore) {\n                bestScore = score;\n                bestScoreLine = i;\n            }\n        }\n    }\n\n    // Append BEST and the highest score if at least 3 valid guesses\n    if (bestScoreLine > 0 && results.length >= 3) {\n        const bestScoreStr = bestScore.toFixed(3);\n        results.push(`BEST ${bestScoreStr}`);\n    }\n\n    return results.join('\\n');\n}\n",
+      "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+      "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "name": "list_files"
+      },
+      {
+        "kind": "tool",
+        "name": "list_files",
+        "ok": true,
+        "text": "app.js\nindex.html\nstyle.css"
+      },
+      {
+        "kind": "request",
+        "name": "read_file"
+      },
+      {
+        "kind": "tool",
+        "name": "read_file",
+        "ok": true,
+        "text": "function main(data) { return null; }\n"
+      },
+      {
+        "kind": "request",
+        "name": "read_file"
+      },
+      {
+        "kind": "tool",
+        "name": "read_file",
+        "ok": true,
+        "text": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>"
+      },
+      {
+        "kind": "request",
+        "name": "read_file"
+      },
+      {
+        "kind": "tool",
+        "name": "read_file",
+        "ok": true,
+        "text": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+      },
+      {
+        "kind": "request",
+        "name": "patch"
+      },
+      {
+        "kind": "tool",
+        "name": "patch",
+        "ok": true,
+        "text": "Saved app.js"
+      },
+      {
+        "kind": "stop",
+        "reason": "turn_budget"
+      }
+    ],
+    "audit": 6,
+    "misses": [
+      "negative best and stop",
+      "budget and signs",
+      "malformed guesses"
+    ]
+  },
+  {
+    "id": "qwen/qwen3-14b",
+    "task": "date",
+    "mode": "guided",
+    "max": 5,
+    "key": "3-date-guided",
+    "round": 1,
+    "score": null,
+    "total": 0,
+    "elapsed": 180051,
+    "reason": "error",
+    "error": "The operation was aborted due to timeout",
+    "trace": [
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "DeepInfra",
+        "finish": "tool_calls",
+        "tokens": 3833,
+        "cost": 0.00099792,
+        "reasoningTokens": 2878
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "failure": "invalid response"
+      }
+    ],
+    "usd": 0.00099792
+  },
+  {
+    "id": "qwen/qwen3-14b",
+    "task": "date",
+    "mode": "agent",
+    "max": 5,
+    "key": "3-date-agent",
+    "round": 1,
+    "score": 8,
+    "total": 9,
+    "elapsed": 118395,
+    "reason": "answered",
+    "trace": [
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "DeepInfra",
+        "finish": "tool_calls",
+        "tokens": 3124,
+        "cost": 0.0008356392,
+        "reasoningTokens": 2399
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "DeepInfra",
+        "finish": "stop",
+        "tokens": 735,
+        "cost": 0.0003092364,
+        "reasoningTokens": 626
+      }
+    ],
+    "usd": 0.0011448755999999998,
+    "files": {
+      "app.js": "function main(data) {\n  const lines = data.split('\\n');\n  const [a, b, c, d, e] = lines[0].split(' ').map(Number);\n  const validScores = [];\n  const output = [];\n\n  for (let i = 1; i < lines.length; i++) {\n    const line = lines[i].trim();\n    if (!line) continue;\n    const [F, C] = line.split(' ').map(Number);\n    if (F < 0 || C < 0 || F + C > 8) {\n      output.push('INVALID');\n    } else {\n      const x = Math.log(1 + F);\n      const y = Math.log(1 + C);\n      const score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n      validScores.push(score);\n      output.push(score.toFixed(3));\n      if (validScores.length === 3) {\n        const maxScore = Math.max(...validScores);\n        output.push(`BEST ${maxScore.toFixed(3)}`);\n        break;\n      }\n    }\n  }\n\n  return output.join('\\n');\n}",
+      "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+      "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "name": "write_file"
+      },
+      {
+        "kind": "tool",
+        "name": "write_file",
+        "ok": true,
+        "text": "Saved app.js"
+      },
+      {
+        "kind": "request",
+        "name": "run_tests"
+      },
+      {
+        "kind": "tool",
+        "name": "run_tests",
+        "ok": true,
+        "text": "Public examples passed"
+      },
+      {
+        "kind": "check",
+        "ok": true,
+        "text": "Public examples passed"
+      },
+      {
+        "kind": "stop",
+        "reason": "answered"
+      }
+    ],
+    "audit": 8,
+    "misses": [
+      "malformed guesses"
+    ]
+  },
+  {
+    "id": "openai/gpt-6-luna",
+    "task": "date",
+    "mode": "guided",
+    "max": 5,
+    "key": "4-date-guided",
+    "round": 1,
+    "score": 8,
+    "total": 9,
+    "elapsed": 9685,
+    "reason": "answered",
+    "trace": [
+      {
+        "status": 200,
+        "limit": 16384,
+        "provider": "OpenAI",
+        "finish": "tool_calls",
+        "tokens": 31,
+        "cost": 0.000059301,
+        "reasoningTokens": 15
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "provider": "OpenAI",
+        "finish": "tool_calls",
+        "tokens": 527,
+        "cost": 0.000308088,
+        "reasoningTokens": 111
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "provider": "OpenAI",
+        "finish": "tool_calls",
+        "tokens": 14,
+        "cost": 0.000096525,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "provider": "OpenAI",
+        "finish": "stop",
+        "tokens": 18,
+        "cost": 0.000101277,
+        "reasoningTokens": 0
+      }
+    ],
+    "usd": 0.0005651909999999999,
+    "files": {
+      "app.js": "function main(data) {\n  const input = typeof data === \"string\" ? data : String(data ?? \"\");\n  const lines = input.split(/\\r?\\n/);\n  const coefficients = (lines.shift() || \"\").trim().split(/\\s+/).map(Number);\n  if (coefficients.length !== 5 || coefficients.some(n => !Number.isFinite(n))) return \"\";\n\n  const [a, b, c, d, e] = coefficients;\n  const results = [];\n  let best = -Infinity;\n  let validCount = 0;\n\n  for (const line of lines) {\n    const match = line.match(/^\\s*(\\d+)\\s+(\\d+)\\s*$/);\n    if (!match) {\n      results.push(\"INVALID\");\n      continue;\n    }\n\n    const F = Number(match[1]);\n    const C = Number(match[2]);\n    if (!Number.isSafeInteger(F) || !Number.isSafeInteger(C) || F + C > 8) {\n      results.push(\"INVALID\");\n      continue;\n    }\n\n    const x = Math.log1p(F);\n    const y = Math.log1p(C);\n    const score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n    results.push(score.toFixed(3));\n    if (score > best) best = score;\n    validCount++;\n\n    if (validCount === 3) {\n      results.push(`BEST ${best.toFixed(3)}`);\n      break;\n    }\n  }\n\n  return results.join(\"\\n\");\n}\n",
+      "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+      "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "name": "list_files"
+      },
+      {
+        "kind": "tool",
+        "name": "list_files",
+        "ok": true,
+        "text": "app.js\nindex.html\nstyle.css"
+      },
+      {
+        "kind": "request",
+        "name": "write_file"
+      },
+      {
+        "kind": "tool",
+        "name": "write_file",
+        "ok": true,
+        "text": "Saved app.js"
+      },
+      {
+        "kind": "request",
+        "name": "run_tests"
+      },
+      {
+        "kind": "tool",
+        "name": "run_tests",
+        "ok": true,
+        "text": "Public examples passed"
+      },
+      {
+        "kind": "stop",
+        "reason": "answered"
+      }
+    ],
+    "audit": 8,
+    "misses": [
+      "early EOF"
+    ]
+  },
+  {
+    "id": "openai/gpt-6-luna",
+    "task": "date",
+    "mode": "agent",
+    "max": 5,
+    "key": "4-date-agent",
+    "round": 1,
+    "score": 8,
+    "total": 9,
+    "elapsed": 11556,
+    "reason": "turn_budget",
+    "trace": [
+      {
+        "status": 200,
+        "limit": 16384,
+        "provider": "OpenAI",
+        "finish": "tool_calls",
+        "tokens": 25,
+        "cost": 0.000057816,
+        "reasoningTokens": 9
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "provider": "OpenAI",
+        "finish": "tool_calls",
+        "tokens": 19,
+        "cost": 0.000058113,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "provider": "OpenAI",
+        "finish": "tool_calls",
+        "tokens": 665,
+        "cost": 0.000381744,
+        "reasoningTokens": 275
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "provider": "OpenAI",
+        "finish": "tool_calls",
+        "tokens": 14,
+        "cost": 0.000099297,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "provider": "OpenAI",
+        "finish": "tool_calls",
+        "tokens": 72,
+        "cost": 0.000130779,
+        "reasoningTokens": 55
+      }
+    ],
+    "usd": 0.0007277490000000001,
+    "files": {
+      "app.js": "function main(data) {\n  const lines = String(data).split(/\\r?\\n/);\n  const coefficients = lines[0].trim().split(/\\s+/).map(Number);\n  const [a, b, c, d, e] = coefficients;\n  const results = [];\n  let validCount = 0;\n  let best = -Infinity;\n\n  for (let i = 1; i < lines.length && validCount < 3; i++) {\n    const line = lines[i];\n    const match = line.match(/^\\s*(\\d+)\\s+(\\d+)\\s*$/);\n    if (!match) {\n      results.push(\"INVALID\");\n      continue;\n    }\n\n    const F = Number(match[1]);\n    const C = Number(match[2]);\n    if (!Number.isSafeInteger(F) || !Number.isSafeInteger(C) || F + C > 8) {\n      results.push(\"INVALID\");\n      continue;\n    }\n\n    const x = Math.log1p(F);\n    const y = Math.log1p(C);\n    const score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n    results.push(score.toFixed(3));\n    if (score > best) best = score;\n    validCount++;\n\n    if (validCount === 3) {\n      results.push(`BEST ${best.toFixed(3)}`);\n      break;\n    }\n  }\n\n  return results.join(\"\\n\");\n}\n",
+      "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+      "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "name": "list_files"
+      },
+      {
+        "kind": "tool",
+        "name": "list_files",
+        "ok": true,
+        "text": "app.js\nindex.html\nstyle.css"
+      },
+      {
+        "kind": "request",
+        "name": "read_file"
+      },
+      {
+        "kind": "tool",
+        "name": "read_file",
+        "ok": true,
+        "text": "function main(data) { return null; }\n"
+      },
+      {
+        "kind": "request",
+        "name": "write_file"
+      },
+      {
+        "kind": "tool",
+        "name": "write_file",
+        "ok": true,
+        "text": "Saved app.js"
+      },
+      {
+        "kind": "request",
+        "name": "run_tests"
+      },
+      {
+        "kind": "tool",
+        "name": "run_tests",
+        "ok": true,
+        "text": "Public examples passed"
+      },
+      {
+        "kind": "request",
+        "name": "lint_js"
+      },
+      {
+        "kind": "tool",
+        "name": "lint_js",
+        "ok": true,
+        "text": "No ESLint findings."
+      },
+      {
+        "kind": "stop",
+        "reason": "turn_budget"
+      }
+    ],
+    "audit": 8,
+    "misses": [
+      "early EOF"
+    ]
+  },
+  {
+    "id": "qwen/qwen4-35b-a3b",
+    "task": "date",
+    "mode": "guided",
+    "max": 5,
+    "key": "5-date-guided",
+    "round": 1,
+    "score": 8,
+    "total": 9,
+    "elapsed": 8482,
+    "reason": "answered",
+    "trace": [
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "tool_calls",
+        "tokens": 732,
+        "cost": 0.0001238292,
+        "reasoningTokens": 276
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "tool_calls",
+        "tokens": 16,
+        "cost": 0.0000268092,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "stop",
+        "tokens": 119,
+        "cost": 0.0000426987,
+        "reasoningTokens": 25
+      }
+    ],
+    "usd": 0.0001933371,
+    "files": {
+      "app.js": "function main(data) {\n  var lines = String(data).split('\\n');\n  var out = [];\n  var idx = 0;\n\n  // skip blank lines before the coefficient line\n  while (idx < lines.length && lines[idx].trim() === '') idx++;\n  if (idx >= lines.length) return '';\n\n  var coeffs = lines[idx++].trim().split(/\\s+/).map(Number);\n  var a = coeffs[0], b = coeffs[1], c = coeffs[2], d = coeffs[3], e = coeffs[4];\n\n  var best = -Infinity;\n  var valid = 0;\n\n  for (; idx < lines.length; idx++) {\n    var s = lines[idx].trim();\n    if (s === '') continue;\n    var parts = s.split(/\\s+/);\n    var ok = parts.length === 2 &&\n      /^-?\\d+$/.test(parts[0]) && /^-?\\d+$/.test(parts[1]);\n    var F = ok ? parseInt(parts[0], 10) : 0;\n    var C = ok ? parseInt(parts[1], 10) : 0;\n    if (!ok || F < 0 || C < 0 || F + C > 8) {\n      out.push('INVALID');\n      continue;\n    }\n    var x = Math.log(1 + F);\n    var y = Math.log(1 + C);\n    var score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n    if (score > best) best = score;\n    valid++;\n    out.push(score.toFixed(3));\n    if (valid === 3) {\n      out.push('BEST ' + best.toFixed(3));\n      break;\n    }\n  }\n\n  return out.join('\\n');\n}",
+      "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+      "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "name": "write_file"
+      },
+      {
+        "kind": "tool",
+        "name": "write_file",
+        "ok": true,
+        "text": "Saved app.js"
+      },
+      {
+        "kind": "request",
+        "name": "run_tests"
+      },
+      {
+        "kind": "tool",
+        "name": "run_tests",
+        "ok": true,
+        "text": "Public examples passed"
+      },
+      {
+        "kind": "stop",
+        "reason": "answered"
+      }
+    ],
+    "audit": 8,
+    "misses": [
+      "malformed guesses"
+    ]
+  },
+  {
+    "id": "qwen/qwen4-35b-a3b",
+    "task": "date",
+    "mode": "agent",
+    "max": 5,
+    "key": "5-date-agent",
+    "round": 1,
+    "score": 8,
+    "total": 9,
+    "elapsed": 15865,
+    "reason": "answered",
+    "trace": [
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "tool_calls",
+        "tokens": 64,
+        "cost": 0.0000256806,
+        "reasoningTokens": 12
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "tool_calls",
+        "tokens": 1146,
+        "cost": 0.0001883376,
+        "reasoningTokens": 557
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "tool_calls",
+        "tokens": 16,
+        "cost": 0.000032472,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "tool_calls",
+        "tokens": 56,
+        "cost": 0.000039006,
+        "reasoningTokens": 40
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "stop",
+        "tokens": 280,
+        "cost": 0.0000729036,
+        "reasoningTokens": 6
+      }
+    ],
+    "usd": 0.0003583998,
+    "files": {
+      "app.js": "function main(data) {\n  var lines = String(data == null ? \"\" : data).split(\"\\n\");\n\n  // First line: header with five numbers a, b, c, d, e.\n  var header = null;\n  var startIdx = 0;\n  for (var i = 0; i < lines.length; i++) {\n    var trimmed = lines[i].trim();\n    if (trimmed === \"\") continue;\n    var parts = trimmed.split(/\\s+/);\n    if (parts.length === 5) {\n      header = parts.map(Number);\n      startIdx = i + 1;\n    }\n    break;\n  }\n  if (header === null || header.some(function (v) { return !isFinite(v); })) {\n    return \"INVALID\";\n  }\n  var a = header[0], b = header[1], c = header[2], d = header[3], e = header[4];\n\n  var results = [];\n  var best = -Infinity;\n  var validCount = 0;\n\n  for (var j = startIdx; j < lines.length; j++) {\n    var line = lines[j].trim();\n    if (line === \"\") continue; // ignore blank filler lines\n    var tokens = line.split(/\\s+/);\n    // A guess must be exactly two whole (non-negative integer) numbers.\n    var ok =\n      tokens.length === 2 &&\n      /^\\d+$/.test(tokens[0]) &&\n      /^\\d+$/.test(tokens[1]);\n    if (!ok) {\n      results.push(\"INVALID\");\n      continue;\n    }\n    var F = parseInt(tokens[0], 10);\n    var C = parseInt(tokens[1], 10);\n    if (F < 0 || C < 0 || F + C > 8) {\n      results.push(\"INVALID\");\n      continue;\n    }\n    var x = Math.log(1 + F);\n    var y = Math.log(1 + C);\n    var score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n    results.push(score.toFixed(3));\n    if (score > best) best = score;\n    validCount++;\n    if (validCount === 3) {\n      results.push(\"BEST \" + best.toFixed(3));\n      break;\n    }\n  }\n\n  return results.join(\"\\n\");\n}",
+      "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+      "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "name": "read_file"
+      },
+      {
+        "kind": "tool",
+        "name": "read_file",
+        "ok": true,
+        "text": "function main(data) { return null; }\n"
+      },
+      {
+        "kind": "request",
+        "name": "read_file"
+      },
+      {
+        "kind": "tool",
+        "name": "read_file",
+        "ok": true,
+        "text": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>"
+      },
+      {
+        "kind": "request",
+        "name": "write_file"
+      },
+      {
+        "kind": "tool",
+        "name": "write_file",
+        "ok": true,
+        "text": "Saved app.js"
+      },
+      {
+        "kind": "request",
+        "name": "run_tests"
+      },
+      {
+        "kind": "tool",
+        "name": "run_tests",
+        "ok": true,
+        "text": "Public examples passed"
+      },
+      {
+        "kind": "request",
+        "name": "lint_js"
+      },
+      {
+        "kind": "tool",
+        "name": "lint_js",
+        "ok": true,
+        "text": "No ESLint findings."
+      },
+      {
+        "kind": "check",
+        "ok": true,
+        "text": "Public examples passed"
+      },
+      {
+        "kind": "stop",
+        "reason": "answered"
+      }
+    ],
+    "audit": 8,
+    "misses": [
+      "malformed guesses"
+    ]
+  },
+  {
+    "id": "qwen/qwen4-35b-a3b",
+    "task": "stock",
+    "mode": "guided",
+    "max": 6,
+    "key": "5-stock-guided",
+    "round": 1,
+    "score": 9,
+    "total": 9,
+    "elapsed": 17768,
+    "reason": "verified",
+    "trace": [
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "tool_calls",
+        "tokens": 620,
+        "cost": 0.0001279674,
+        "reasoningTokens": 605
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "tool_calls",
+        "tokens": 1623,
+        "cost": 0.0002781207,
+        "reasoningTokens": 419
+      }
+    ],
+    "usd": 0.0004060881,
+    "files": {
+      "index.html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>Order Form</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n  <script src=\"app.js\" defer></script>\n</head>\n<body>\n  <main>\n    <h1>Order Form</h1>\n    <form id=\"order-form\">\n      <label for=\"sku\">Product</label>\n      <select id=\"sku\">\n        <option value=\"A\" selected>A</option>\n        <option value=\"B\">B</option>\n      </select>\n\n      <label for=\"qty\">Quantity</label>\n      <input type=\"number\" id=\"qty\" name=\"qty\" min=\"1\" step=\"1\" value=\"1\">\n\n      <div class=\"buttons\">\n        <button type=\"button\" id=\"add\">Add</button>\n        <button type=\"button\" id=\"remove\">Remove</button>\n        <button type=\"button\" id=\"checkout\">Checkout</button>\n      </div>\n    </form>\n    <p id=\"result\" aria-live=\"polite\"></p>\n  </main>\n</body>\n</html>",
+      "style.css": "* {\n  box-sizing: border-box;\n}\n\nbody {\n  margin: 0;\n  padding: 16px;\n  font-family: system-ui, sans-serif;\n}\n\nmain {\n  max-width: 480px;\n  margin: 0 auto;\n}\n\nh1 {\n  font-size: 1.4rem;\n}\n\nlabel {\n  display: block;\n  margin-top: 12px;\n  font-weight: 600;\n}\n\nselect,\ninput {\n  display: block;\n  width: 100%;\n  max-width: 100%;\n  padding: 8px;\n  margin-top: 4px;\n  font-size: 1rem;\n}\n\n.buttons {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px;\n  margin-top: 16px;\n}\n\nbutton {\n  padding: 8px 16px;\n  font-size: 1rem;\n  cursor: pointer;\n}\n\n#result {\n  margin-top: 16px;\n  padding: 8px;\n  border: 1px solid #ccc;\n  min-height: 1.5em;\n  white-space: normal;\n}",
+      "app.js": "(function () {\n  \"use strict\";\n\n  // Single source of truth\n  var state = {\n    stock: { A: 3, B: 2 },\n    prices: { A: 5, B: 7 },\n    cart: { A: 0, B: 0 }\n  };\n\n  var skuEl = document.getElementById(\"sku\");\n  var qtyEl = document.getElementById(\"qty\");\n  var resultEl = document.getElementById(\"result\");\n\n  function cartTotal() {\n    var total = 0;\n    for (var sku in state.cart) {\n      total += state.cart[sku] * state.prices[sku];\n    }\n    return total;\n  }\n\n  function render(message) {\n    resultEl.textContent = message !== undefined ? String(message) : String(cartTotal());\n  }\n\n  function getQty() {\n    var n = Number(qtyEl.value);\n    if (!Number.isInteger(n) || n < 1) {\n      return null;\n    }\n    return n;\n  }\n\n  document.getElementById(\"add\").addEventListener(\"click\", function () {\n    var sku = skuEl.value;\n    var qty = getQty();\n    if (qty === null) {\n      render(\"Enter a valid quantity\");\n      return;\n    }\n    // Count units already in the cart when checking stock.\n    if (state.cart[sku] + qty > state.stock[sku]) {\n      render(\"Unavailable\");\n      return;\n    }\n    state.cart[sku] += qty;\n    render(cartTotal());\n  });\n\n  document.getElementById(\"remove\").addEventListener(\"click\", function () {\n    var sku = skuEl.value;\n    if (state.cart[sku] === 0) {\n      render(cartTotal());\n      return;\n    }\n    state.cart[sku] = 0;\n    render(cartTotal());\n  });\n\n  document.getElementById(\"checkout\").addEventListener(\"click\", function () {\n    for (var sku in state.cart) {\n      state.stock[sku] -= state.cart[sku];\n      state.cart[sku] = 0;\n    }\n    render(cartTotal());\n  });\n\n  // Initial render\n  render(cartTotal());\n})();"
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "name": "list_files"
+      },
+      {
+        "kind": "tool",
+        "name": "list_files",
+        "ok": true,
+        "text": "index.html · 242 bytes · 1 lines\nstyle.css · 42 bytes · 1 lines\napp.js · 0 bytes · 1 lines"
+      },
+      {
+        "kind": "request",
+        "name": "write_file"
+      },
+      {
+        "kind": "tool",
+        "name": "write_file",
+        "ok": true,
+        "text": "Saved index.html"
+      },
+      {
+        "kind": "request",
+        "name": "write_file"
+      },
+      {
+        "kind": "tool",
+        "name": "write_file",
+        "ok": true,
+        "text": "Saved style.css"
+      },
+      {
+        "kind": "request",
+        "name": "write_file"
+      },
+      {
+        "kind": "tool",
+        "name": "write_file",
+        "ok": true,
+        "text": "Saved app.js\nAutomatic public check: Three files, controls, layout and both public examples passed."
+      },
+      {
+        "kind": "stop",
+        "reason": "verified"
+      }
+    ],
+    "audit": 9,
+    "misses": []
+  },
+  {
+    "id": "qwen/qwen4-35b-a3b",
+    "task": "stock",
+    "mode": "agent",
+    "max": 6,
+    "key": "5-stock-agent",
+    "round": 1,
+    "score": 9,
+    "total": 9,
+    "elapsed": 28964,
+    "reason": "turn_budget",
+    "trace": [
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "tool_calls",
+        "tokens": 790,
+        "cost": 0.0001558854,
+        "reasoningTokens": 756
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "tool_calls",
+        "tokens": 52,
+        "cost": 0.0000478764,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "tool_calls",
+        "tokens": 1493,
+        "cost": 0.0002648349,
+        "reasoningTokens": 771
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "tool_calls",
+        "tokens": 596,
+        "cost": 0.0001463814,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "tool_calls",
+        "tokens": 52,
+        "cost": 0.0000776754,
+        "reasoningTokens": 0
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "tool_calls",
+        "tokens": 117,
+        "cost": 0.0000911691,
+        "reasoningTokens": 42
+      }
+    ],
+    "usd": 0.0007838226000000001,
+    "files": {
+      "index.html": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Order Form</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n  <script defer src=\"app.js\"></script>\n</head>\n<body>\n  <main id=\"app\">\n    <h1>Order Form</h1>\n\n    <form id=\"order-form\" action=\"#\" method=\"post\">\n      <div class=\"field\">\n        <label for=\"sku\">Product</label>\n        <select id=\"sku\">\n          <option value=\"A\" selected>A</option>\n          <option value=\"B\">B</option>\n        </select>\n      </div>\n\n      <div class=\"field\">\n        <label for=\"qty\">Quantity</label>\n        <input id=\"qty\" type=\"number\" min=\"0\" step=\"1\" value=\"1\">\n      </div>\n\n      <div class=\"buttons\">\n        <button type=\"button\" id=\"add\">Add</button>\n        <button type=\"button\" id=\"remove\">Remove</button>\n        <button type=\"button\" id=\"checkout\">Checkout</button>\n      </div>\n    </form>\n\n    <div id=\"result\" aria-live=\"polite\"></div>\n  </main>\n</body>\n</html>",
+      "style.css": "* {\n  box-sizing: border-box;\n}\n\nbody {\n  font: 1rem system-ui, sans-serif;\n  margin: 1rem;\n}\n\n#app {\n  max-width: 480px;\n}\n\n.field {\n  margin-bottom: 0.75rem;\n}\n\n.field label {\n  display: block;\n  margin-bottom: 0.25rem;\n  font-weight: 600;\n}\n\nselect,\ninput {\n  width: 100%;\n  max-width: 100%;\n  padding: 0.4rem;\n  font: inherit;\n}\n\n.buttons {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.5rem;\n  margin-top: 0.5rem;\n}\n\nbutton {\n  padding: 0.4rem 0.9rem;\n  font: inherit;\n  cursor: pointer;\n}\n\n#result {\n  margin-top: 1rem;\n  padding: 8px;\n  min-height: 1.5rem;\n  font-weight: 600;\n}",
+      "app.js": "(function () {\n  \"use strict\";\n\n  // Stock and prices per product.\n  var stock = { A: 3, B: 2 };\n  var price = { A: 5, B: 7 };\n\n  // Cart quantities per product (start empty).\n  var cart = { A: 0, B: 0 };\n\n  var skuEl = document.getElementById(\"sku\");\n  var qtyEl = document.getElementById(\"qty\");\n  var addBtn = document.getElementById(\"add\");\n  var removeBtn = document.getElementById(\"remove\");\n  var checkoutBtn = document.getElementById(\"checkout\");\n  var resultEl = document.getElementById(\"result\");\n\n  function cartTotal() {\n    var total = 0;\n    for (var sku in cart) {\n      if (Object.prototype.hasOwnProperty.call(cart, sku)) {\n        total += cart[sku] * price[sku];\n      }\n    }\n    return total;\n  }\n\n  function showResult(text) {\n    resultEl.textContent = text;\n  }\n\n  // Available stock = on-hand stock minus units already in the cart.\n  function available(sku) {\n    return stock[sku] - cart[sku];\n  }\n\n  function handleAdd() {\n    var sku = skuEl.value;\n    var qty = parseInt(qtyEl.value, 10);\n    if (isNaN(qty) || qty <= 0) {\n      showResult(\"Unavailable\");\n      return;\n    }\n    if (qty > available(sku)) {\n      showResult(\"Unavailable\");\n      return;\n    }\n    cart[sku] += qty;\n    showResult(String(cartTotal()));\n  }\n\n  function handleRemove() {\n    var sku = skuEl.value;\n    cart[sku] = 0;\n    showResult(String(cartTotal()));\n  }\n\n  function handleCheckout() {\n    var hasItems = false;\n    for (var sku in cart) {\n      if (Object.prototype.hasOwnProperty.call(cart, sku)) {\n        stock[sku] -= cart[sku];\n        if (cart[sku] > 0) {\n          hasItems = true;\n        }\n        cart[sku] = 0;\n      }\n    }\n    if (!hasItems) {\n      return;\n    }\n    showResult(String(cartTotal()));\n  }\n\n  addBtn.addEventListener(\"click\", handleAdd);\n  removeBtn.addEventListener(\"click\", handleRemove);\n  checkoutBtn.addEventListener(\"click\", handleCheckout);\n})();"
+    },
+    "steps": [
+      {
+        "kind": "request",
+        "name": "list_files"
+      },
+      {
+        "kind": "tool",
+        "name": "list_files",
+        "ok": true,
+        "text": "index.html · 242 bytes · 1 lines\nstyle.css · 42 bytes · 1 lines\napp.js · 0 bytes · 1 lines"
+      },
+      {
+        "kind": "request",
+        "name": "read_file"
+      },
+      {
+        "kind": "tool",
+        "name": "read_file",
+        "ok": true,
+        "text": "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><link rel=\"stylesheet\" href=\"style.css\"><script defer src=\"app.js\"></script></head><body><main id=\"app\"></main></body></html>"
+      },
+      {
+        "kind": "request",
+        "name": "read_file"
+      },
+      {
+        "kind": "tool",
+        "name": "read_file",
+        "ok": true,
+        "text": "body {font: 1rem system-ui; margin: 2rem;}"
+      },
+      {
+        "kind": "request",
+        "name": "write_file"
+      },
+      {
+        "kind": "tool",
+        "name": "write_file",
+        "ok": true,
+        "text": "Saved index.html"
+      },
+      {
+        "kind": "request",
+        "name": "write_file"
+      },
+      {
+        "kind": "tool",
+        "name": "write_file",
+        "ok": true,
+        "text": "Saved style.css"
+      },
+      {
+        "kind": "request",
+        "name": "write_file"
+      },
+      {
+        "kind": "tool",
+        "name": "write_file",
+        "ok": true,
+        "text": "Saved app.js"
+      },
+      {
+        "kind": "request",
+        "name": "interact"
+      },
+      {
+        "kind": "tool",
+        "name": "interact",
+        "ok": true,
+        "text": "#sku {\"tag\":\"select\",\"value\":\"A\",\"options\":[\"A\",\"B\"]} → #result {\"tag\":\"div\",\"font\":\"16px\",\"items\":0,\"rows\":0}\n#qty {\"tag\":\"input\",\"value\":\"1\"} → #result {\"tag\":\"div\",\"font\":\"16px\",\"items\":0,\"rows\":0}\n#add {\"tag\":\"button\",\"value\":\"\",\"text\":\"Add\"} → #result {\"tag\":\"div\",\"font\":\"16px\",\"items\":0,\"rows\":0}\n#result {\"tag\":\"div\",\"font\":\"16px\",\"items\":0,\"rows\":0}"
+      },
+      {
+        "kind": "request",
+        "name": "interact"
+      },
+      {
+        "kind": "tool",
+        "name": "interact",
+        "ok": true,
+        "text": "#qty {\"tag\":\"input\",\"value\":\"2\"} → #result {\"tag\":\"div\",\"font\":\"16px\",\"items\":0,\"rows\":0}\n#add {\"tag\":\"button\",\"value\":\"\",\"text\":\"Add\"} → #result {\"tag\":\"div\",\"font\":\"16px\",\"items\":0,\"rows\":0,\"text\":\"10\"}\n#result {\"tag\":\"div\",\"font\":\"16px\",\"items\":0,\"rows\":0,\"text\":\"10\"}\n#sku {\"tag\":\"select\",\"value\":\"B\",\"options\":[\"A\",\"B\"]} → #result {\"tag\":\"div\",\"font\":\"16px\",\"items\":0,\"rows\":0,\"text\":\"10\"}\n#qty {\"tag\":\"input\",\"value\":\"2\"} → #result {\"tag\":\"div\",\"font\":\"16px\",\"items\":0,\"rows\":0,\"text\":\"10\"}\n#add {\"tag\":\"button\",\"value\":\"\",\"text\":\"Add\"} → #result {\"tag\":\"div\",\"font\":\"16px\",\"items\":0,\"rows\":0,\""
+      },
+      {
+        "kind": "stop",
+        "reason": "turn_budget"
+      }
+    ],
+    "audit": 9,
+    "misses": []
+  },
+  {
+    "id": "qwen/qwen4-35b-a3b",
+    "task": "repair",
+    "mode": "repair",
+    "max": 2,
+    "key": "5-repair-repair",
+    "round": 1,
+    "score": 6,
+    "total": 6,
+    "elapsed": 23023,
+    "reason": "complete",
+    "trace": [
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "stop",
+        "tokens": 697,
+        "cost": 0.0001073259,
+        "reasoningTokens": 501
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "stop",
+        "tokens": 2529,
+        "cost": 0.0003823875,
+        "reasoningTokens": 1799
+      }
+    ],
+    "usd": 0.0004897134,
+    "files": {
+      "app.js": "/**\n * main({ invoices, payments }) -> [[id, stillOwed], ...]\n *\n * - payments are accumulated per invoice id (duplicate payment ids add up)\n * - payments whose id matches no invoice are ignored\n * - invoices are emitted in their original order\n * - only strictly positive remaining balances are returned\n *\n * Defensive behaviour:\n * - missing / null / non-iterable invoices or payments are treated as empty\n * - malformed entries (null, non-collection, missing id) are skipped\n * - non-numeric or non-finite amounts count as 0 (never NaN-poisoning a balance)\n */\nfunction main(data) {\n  const source = (data !== null && typeof data === 'object') ? data : {};\n\n  const toCents = (value) => {\n    if (typeof value === 'number') {\n      return Number.isFinite(value) ? value : 0;\n    }\n    if (typeof value === 'string' && value.trim() !== '') {\n      const parsed = Number(value);\n      return Number.isFinite(parsed) ? parsed : 0;\n    }\n    return 0;\n  };\n\n  const toEntries = (value) => {\n    if (Array.isArray(value)) return value;\n    if (value && typeof value[Symbol.iterator] === 'function') {\n      try {\n        return Array.from(value);\n      } catch (_err) {\n        return [];\n      }\n    }\n    return [];\n  };\n\n  const toPair = (entry) => {\n    if (Array.isArray(entry)) return entry;\n    if (entry && typeof entry === 'object') {\n      if (typeof entry.length === 'number') return entry; // arguments / typed-ish list\n      if ('id' in entry) return [entry.id, entry.cents];  // object-shaped pair\n    }\n    return null;\n  };\n\n  const readId = (pair) => {\n    const id = pair[0];\n    return (id === undefined || id === null) ? null : id;\n  };\n\n  // 1. Sum every payment per invoice id (accumulating, never overwriting).\n  const paid = new Map();\n  for (const entry of toEntries(source.payments)) {\n    const pair = toPair(entry);\n    if (pair === null) continue;\n    const id = readId(pair);\n    if (id === null) continue;\n    const next = (paid.get(id) || 0) + toCents(pair[1]);\n    paid.set(id, next);\n  }\n\n  // 2. Walk invoices in original order, subtracting only matched payments.\n  const result = [];\n  for (const entry of toEntries(source.invoices)) {\n    const pair = toPair(entry);\n    if (pair === null) continue;\n    const id = readId(pair);\n    if (id === null) continue;\n\n    const paidForId = paid.has(id) ? paid.get(id) : 0; // unknown payments never touched\n    const owed = toCents(pair[1]) - (paidForId || 0);\n\n    if (owed > 0) {\n      result.push([id, owed]);\n    }\n  }\n\n  return result;\n}"
+    },
+    "stages": [
+      {
+        "action": "repair",
+        "source": "function main({ invoices, payments }) {\n  // Sum payments per invoice id (duplicate ids must accumulate, not overwrite).\n  const paid = new Map();\n  for (const entry of payments || []) {\n    const [id, cents] = entry;\n    paid.set(id, (paid.get(id) || 0) + (cents || 0));\n  }\n\n  // Walk invoices in their original order; keep only strictly positive balances.\n  const result = [];\n  for (const entry of invoices || []) {\n    const [id, cents] = entry;\n    const owed = (cents || 0) - (paid.get(id) || 0); // unknown payments are never looked up, so they are ignored\n    if (owed > 0) {\n      result.push([id, owed]);\n    }\n  }\n  return result;\n}",
+        "feedback": "Public example passed. Check edge cases.",
+        "score": 6
+      },
+      {
+        "action": "repair",
+        "source": "/**\n * main({ invoices, payments }) -> [[id, stillOwed], ...]\n *\n * - payments are accumulated per invoice id (duplicate payment ids add up)\n * - payments whose id matches no invoice are ignored\n * - invoices are emitted in their original order\n * - only strictly positive remaining balances are returned\n *\n * Defensive behaviour:\n * - missing / null / non-iterable invoices or payments are treated as empty\n * - malformed entries (null, non-collection, missing id) are skipped\n * - non-numeric or non-finite amounts count as 0 (never NaN-poisoning a balance)\n */\nfunction main(data) {\n  const source = (data !== null && typeof data === 'object') ? data : {};\n\n  const toCents = (value) => {\n    if (typeof value === 'number') {\n      return Number.isFinite(value) ? value : 0;\n    }\n    if (typeof value === 'string' && value.trim() !== '') {\n      const parsed = Number(value);\n      return Number.isFinite(parsed) ? parsed : 0;\n    }\n    return 0;\n  };\n\n  const toEntries = (value) => {\n    if (Array.isArray(value)) return value;\n    if (value && typeof value[Symbol.iterator] === 'function') {\n      try {\n        return Array.from(value);\n      } catch (_err) {\n        return [];\n      }\n    }\n    return [];\n  };\n\n  const toPair = (entry) => {\n    if (Array.isArray(entry)) return entry;\n    if (entry && typeof entry === 'object') {\n      if (typeof entry.length === 'number') return entry; // arguments / typed-ish list\n      if ('id' in entry) return [entry.id, entry.cents];  // object-shaped pair\n    }\n    return null;\n  };\n\n  const readId = (pair) => {\n    const id = pair[0];\n    return (id === undefined || id === null) ? null : id;\n  };\n\n  // 1. Sum every payment per invoice id (accumulating, never overwriting).\n  const paid = new Map();\n  for (const entry of toEntries(source.payments)) {\n    const pair = toPair(entry);\n    if (pair === null) continue;\n    const id = readId(pair);\n    if (id === null) continue;\n    const next = (paid.get(id) || 0) + toCents(pair[1]);\n    paid.set(id, next);\n  }\n\n  // 2. Walk invoices in original order, subtracting only matched payments.\n  const result = [];\n  for (const entry of toEntries(source.invoices)) {\n    const pair = toPair(entry);\n    if (pair === null) continue;\n    const id = readId(pair);\n    if (id === null) continue;\n\n    const paidForId = paid.has(id) ? paid.get(id) : 0; // unknown payments never touched\n    const owed = toCents(pair[1]) - (paidForId || 0);\n\n    if (owed > 0) {\n      result.push([id, owed]);\n    }\n  }\n\n  return result;\n}",
+        "feedback": "Public example passed. Check edge cases.",
+        "score": 6
+      }
+    ],
+    "audit": 6,
+    "misses": []
+  },
+  {
+    "id": "qwen/qwen4-35b-a3b",
+    "task": "repair",
+    "mode": "review",
+    "max": 2,
+    "key": "5-repair-review",
+    "round": 1,
+    "score": 6,
+    "total": 6,
+    "elapsed": 16312,
+    "reason": "complete",
+    "trace": [
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "stop",
+        "tokens": 1582,
+        "cost": 0.0002387682,
+        "reasoningTokens": 1007
+      },
+      {
+        "status": 200,
+        "limit": 16384,
+        "effort": "low",
+        "provider": "Venice",
+        "finish": "stop",
+        "tokens": 789,
+        "cost": 0.0001323333,
+        "reasoningTokens": 620
+      }
+    ],
+    "usd": 0.0003711015,
+    "files": {
+      "app.js": "function main({ invoices = [], payments = [] } = {}) {\n  // Sum every payment per invoice id (duplicate rows accumulate; unknown ids\n  // are simply never looked up, so they are ignored).\n  const paid = new Map();\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n\n  const result = [];\n  for (const [id, cents] of invoices) {\n    const stillOwed = cents - (paid.get(id) || 0);\n    if (stillOwed > 0) result.push([id, stillOwed]); // positive balances only\n  }\n  return result; // invoice order preserved\n}"
+    },
+    "stages": [
+      {
+        "action": "review",
+        "source": "function main({invoices,payments}){const paid=new Map(payments);return invoices.map(([id,n])=>[id,n-(paid.get(id)||0)]).filter(r=>r[1]>=0)}",
+        "feedback": "## Findings\n\n**1. `new Map(payments)` drops duplicate payment rows (last‑wins, not summed) — correctness bug.**\nThe Map constructor de‑dupes keys; for `\"A\"` the later `[A,10]` overwrites `[A,30]`, so only 10¢ of the 40¢ paid is subtracted. The spec says \"subtract **all** payments matching each invoice.\"\n\nEvidence:\n```js\nnew Map([[\"A\",30],[\"B\",60],[\"A\",10]]);\n// Map(2) { \"A\" => 10, \"B\" => 60 }   // the 30 is gone\n```\n\n**2. Filter uses `>= 0`, so fully‑paid invoices (balance 0) are emitted.**\nSpec: \"positive balances only.\" B (60 − 60 = 0) should be dropped but is kept.\n\n**3. Not a bug, but worth noting:** `paid.get(id) || 0` also swallows a legitimately `0`/`NaN` payment value; harmless for valid input. Negative payment amounts would *increase* the balance — assume input is validated upstream. Order handling (`invoices.map`) is correct.\n\n## Reproduction\n\n```js\nmain({invoices:[[\"A\",100],[\"B\",60]], payments:[[\"A\",30],[\"B\",60],[\"A\",10]]});\n// actual:   [[\"A\",90],[\"B\",0]]\n// expected: [[\"A\",60]]\n```\nSimplest isolating case (bug 1): `main({invoices:[[\"A\",100]], payments:[[\"A\",30],[\"A\",10]]})` → `[]`... actually `[[A,90]]`, expected `[[A,60]]`.\nZero case (bug 2): `main({invoices:[[\"A\",50]], payments:[[\"A\",50]]})` → `[[\"A\",0]]`, expected `[]`.\n\n## Proposed fix (two localized edits, no restructuring)\n\nAccumulate instead of constructing from the array:\n\n```js\nconst paid = new Map();\nfor (const [id, c] of payments) paid.set(id, (paid.get(id) || 0) + c);\n```\n\nand tighten the predicate:\n\n```js\n.filter(r => r[1] > 0)\n```\n\nWith those, the example yields `[[\"A\",60]]`, invoice order is preserved by `map`, and unknown payments remain ignored via the `Map.get` miss → `0`.",
+        "score": 3
+      },
+      {
+        "action": "repair",
+        "source": "function main({ invoices = [], payments = [] } = {}) {\n  // Sum every payment per invoice id (duplicate rows accumulate; unknown ids\n  // are simply never looked up, so they are ignored).\n  const paid = new Map();\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n\n  const result = [];\n  for (const [id, cents] of invoices) {\n    const stillOwed = cents - (paid.get(id) || 0);\n    if (stillOwed > 0) result.push([id, stillOwed]); // positive balances only\n  }\n  return result; // invoice order preserved\n}",
+        "feedback": "Public example passed. Check edge cases.",
+        "score": 6
+      }
+    ],
+    "audit": 6,
+    "misses": []
+  },
+  {
+    "id": "mistralai/mistral-5-nano",
+    "task": "date",
+    "mode": "guided",
+    "max": 5,
+    "key": "6-date-guided",
+    "round": 1,
+    "score": null,
+    "total": 9,
+    "elapsed": 1443,
+    "reason": "error",
+    "trace": [
+      {
+        "status": 404,
+        "limit": 16384,
+        "effort": "low",
+        "failure": "provider"
+      }
+    ],
+    "usd": 0,
+    "files": {
+      "app.js": "function main(data) { return null; }\n",
+      "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+      "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+    },
+    "steps": [
+      {
+        "kind": "error",
+        "text": "OpenRouter failure 404 code 404"
+      },
+      {
+        "kind": "stop",
+        "reason": "error"
+      }
+    ]
+  },
+  {
+    "id": "mistralai/mistral-5-nano",
+    "task": "date",
+    "mode": "agent",
+    "max": 5,
+    "key": "6-date-agent",
+    "round": 1,
+    "score": null,
+    "total": 9,
+    "elapsed": 1422,
+    "reason": "error",
+    "trace": [
+      {
+        "status": 404,
+        "limit": 16384,
+        "effort": "low",
+        "failure": "provider"
+      }
+    ],
+    "usd": 0,
+    "files": {
+      "app.js": "function main(data) { return null; }\n",
+      "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+      "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+    },
+    "steps": [
+      {
+        "kind": "error",
+        "text": "OpenRouter failure 404 code 404"
+      },
+      {
+        "kind": "stop",
+        "reason": "error"
+      }
+    ]
+  },
+  {
+    "id": "mistralai/mistral-5-nano",
+    "task": "stock",
+    "mode": "guided",
+    "max": 6,
+    "key": "6-stock-guided",
+    "round": 1,
+    "score": null,
+    "total": 9,
+    "elapsed": 5407,
+    "reason": "error",
+    "trace": [
+      {
+        "status": 404,
+        "limit": 16384,
+        "effort": "low",
+        "failure": "provider"
+      }
+    ],
+    "usd": 0,
+    "files": {
+      "index.html": "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><link rel=\"stylesheet\" href=\"style.css\"><script defer src=\"app.js\"></script></head><body><main id=\"app\"></main></body></html>",
+      "style.css": "body {font: 1rem system-ui; margin: 2rem;}",
+      "app.js": ""
+    },
+    "steps": [
+      {
+        "kind": "error",
+        "text": "OpenRouter failure 404 code 404"
+      },
+      {
+        "kind": "stop",
+        "reason": "error"
+      }
+    ]
+  },
+  {
+    "id": "mistralai/mistral-5-nano",
+    "task": "stock",
+    "mode": "agent",
+    "max": 6,
+    "key": "6-stock-agent",
+    "round": 1,
+    "score": null,
+    "total": 9,
+    "elapsed": 3683,
+    "reason": "error",
+    "trace": [
+      {
+        "status": 404,
+        "limit": 16384,
+        "effort": "low",
+        "failure": "provider"
+      }
+    ],
+    "usd": 0,
+    "files": {
+      "index.html": "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><link rel=\"stylesheet\" href=\"style.css\"><script defer src=\"app.js\"></script></head><body><main id=\"app\"></main></body></html>",
+      "style.css": "body {font: 1rem system-ui; margin: 2rem;}",
+      "app.js": ""
+    },
+    "steps": [
+      {
+        "kind": "error",
+        "text": "OpenRouter failure 404 code 404"
+      },
+      {
+        "kind": "stop",
+        "reason": "error"
+      }
+    ]
+  },
+  {
+    "id": "mistralai/mistral-5-nano",
+    "task": "repair",
+    "mode": "repair",
+    "max": 2,
+    "key": "6-repair-repair",
+    "round": 1,
+    "score": null,
+    "total": 0,
+    "elapsed": 2772,
+    "reason": "error",
+    "error": "OpenRouter failure 404 code 404",
+    "trace": [
+      {
+        "status": 404,
+        "limit": 16384,
+        "effort": "low",
+        "failure": "provider"
+      }
+    ],
+    "usd": 0
+  },
+  {
+    "id": "mistralai/mistral-5-nano",
+    "task": "repair",
+    "mode": "review",
+    "max": 2,
+    "key": "6-repair-review",
+    "round": 1,
+    "score": null,
+    "total": 0,
+    "elapsed": 1438,
+    "reason": "error",
+    "error": "OpenRouter failure 404 code 404",
+    "trace": [
+      {
+        "status": 404,
+        "limit": 16384,
+        "effort": "low",
+        "failure": "provider"
+      }
+    ],
+    "usd": 0
+  }
+]
