@@ -2,7 +2,7 @@
 
 Already installed? Open **Projects → New project** and [try the interactive form](./install.md#start-with-a-browser-project).
 
-[Open the public demo](https://matthewdeanmartin.github.io/spudcode/) for a practice run with no account, model or Docker. Choose **Try a file review → Open sample** to practice with Eliza. Try a file review or a reversible practice comment. No project code executes. The demo runs entirely in the browser using bundled data and Eliza.
+[Open the public demo](https://matthewdeanmartin.github.io/spudcode/) for a practice run with no account or model. Choose **Try a file review → Open sample** to practice with Eliza. Try a file review or a reversible practice comment. No project code executes. The demo runs entirely in the browser using bundled data and Eliza.
 
 [Install SpudCode and try your first project](./install.md) · [Browse the video walkthroughs](./tour.md)
 
@@ -10,34 +10,15 @@ Already installed? Open **Projects → New project** and [try the interactive fo
 
 Use Node.js 22.13+ with npm. Run commands in the SpudCode directory. If you have Make, run `make` for shortcuts.
 
-| Goal | Command | What happens |
-| --- | --- | --- |
-| Start with a small browser workspace | `make start` or `npm run start:web` | Install minimal packages and find or start a provider |
-| Draft advice | `npm run draft` | Text only |
-| Browse and edit | `npm run web:workspace` | Browser and in-memory tools |
-| Edit in a terminal | `npm run cli:workspace` | Interactive project chooser |
-| [Run browser projects](browser-projects.md) | `npm run web:browser` | JS, HTML forms, WebAssembly and Python in a browser tab |
-| Choose an environment | `npm run web` or `make web` | Choose In browser, Docker or Edit only |
-| Prepare Docker execution | `npm run setup` | Install locked packages and build Linux amd64 Docker images |
-| Run Docker checks | `npm run web:docker` or `npm run cli` | Sandbox mode |
-
-The start and web commands prepare their npm packages automatically. Docker is optional for browser projects. The web command opens your browser. Keep the printed fallback link private and stop the process with Ctrl+C when finished. Docker Desktop should be running in Linux container mode before setup. On Windows, make sure the Docker CLI is on PATH.
+Run `npm run web` for the full browser workspace. Keep the sign-in link private. Keep the tab open during generation. Stop the local workspace with Ctrl+C when you finish.
 
 ## Connect a model
 
-Start a local OpenAI-compatible server with tool calling. SpudCode expects a numeric IPv4 loopback endpoint and defaults to `http://127.0.0.1:18800/v1`. Set `SPUD_ENDPOINT` or pass the address directly.
-
-```sh
-npm run cli -- --endpoint http://127.0.0.1:8080/v1
-```
-
-Use **Settings → Providers** to change the endpoint for this process. Choose the Ollama or llama.cpp preset and edit the port if necessary. Local endpoints use http://127.0.0.1:PORT/v1. For cloud inference, see [OpenRouter, Granite estimates and unattended jobs](./fast-feedback.md).
-
-If the server lists one model, it is selected automatically. Otherwise use **Settings → Providers** or `/model`. SpudCode does not load weights. For one local handoff, pass `--fallback ID` and optionally `--secondary http://127.0.0.1:PORT/v1`. On one GPU you can swap models yourself and use `/resume`.
+In Settings → Providers, choose a configured local model, llama.cpp or Ollama. Use the port printed by the inference server. The chat interface and inference server can use different ports. Choose an endpoint that supports tool calls or select whole-file editing where available. For an isolated computer, stage [offline dependencies](./offline.md) first.
 
 ## First change
 
-Choose Flask, name the project **Lunch menu** and ask “Add a GET /lunch route that returns today's soup as JSON. Add a test for the response.” Inspect the diff and run checks. Try [the project guide](./projects.md) or [watch the tour](./tour.md).
+Open Bench Studio. The starting task doubles a number. Enter a project name, check the examples, and select **Open in new project**. Ask the model to implement the saved task and run the public checks. Inspect the changes in Files. For a different first project, try the [browser guide](./browser-projects.md).
 
 ## Inspect a run
 

@@ -1,6 +1,6 @@
 # Refocus SpudCode on the web
 
-**Status** — Implementation plan. The recovery branch [last-version-with-docker-or-cli](https://github.com/matthewdeanmartin/spudcode/tree/last-version-with-docker-or-cli) preserves commit `5686c48`. All sprints below start open. A design, a scripted test and a measured model result are different deliverables.
+**Status** — S58 release checkpoint. S01–S57 have implementation commits. The tables describe the original scope. See the [release record](#s58-release-record) for measured results and limits. The recovery branch [last-version-with-docker-or-cli](https://github.com/matthewdeanmartin/spudcode/tree/last-version-with-docker-or-cli) preserves commit `5686c48`.
 
 ## Product decision
 
@@ -226,6 +226,16 @@ Report **all required checks passed** per attempt and per task across five attem
 After the fifth round, add voluntary continuation to interactive tasks. Keep unattended benchmark conditions unchanged. A deadline, token ceiling or spend limit ends the attempt with a checkpoint. Show the files changed, the last verified score and revision (for example **7 of 8 checks passed**), failures, elapsed time and reported usage. If checks are stale or missing, say so and offer an independent rerun. Never manufacture a grade.
 
 Offer **Keep current work** and **Continue** with explicit additional minutes, tokens or dollars where supported. Show cumulative totals and the remaining hard cap before consent. Start exactly once from the saved revision with the original goal and latest public evidence. Keep a linked transcript and respect cancellation, missing billing data and changed files. Test each limit, offline reopening, double clicks and a user declining. Distinguish model/provider errors from timeouts. No automatic spend or changes to S01–S56.
+
+## S58 release record
+
+The [browser project guide](../docs/browser-projects.md) covers the installed workflows. Use Home for local spreadsheet and document work, Bench Studio to author examples, and Projects to choose a method, review policy or Git destination. The recovery branch and historical recordings preserve earlier workflows.
+
+- The release checks cover the installed and demo routes, Storybook, the offline handbook, a clean install with cached packages, browser runtime packs, project restarts, voluntary continuation, Studio round trips and all ten office examples. A mobile-width browser test also exercises project settings, skipping an already passing starter, reviewing a local Git snapshot and running a static calculator at `/tools/meeting/` with requests to other destinations blocked.
+- The [five-round report](../bench/results/refocus/README.md) records 110 scheduled submissions and a separate 30-submission rerun of a model that had no route at the original price ceiling. The reduced matrix omitted live comparisons of the five methods and retained tool state. The primary series had 23 perfect results, 52 imperfect grades and 35 ungraded submissions. The separate series had 25 perfect results. Recorded charges plus the maximum reserved for four missing receipts total less than $0.141. The clarification of Second Date's whitespace rules came after the freeze.
+- Studio supports declarative checks and tab-local private function examples. It cannot import arbitrary executable graders. The guided methods share the session loop. There is no editor for arbitrary graphs or user interface for resuming an individual graph node. Consultation uses fresh requests to the selected model in sequence. Keep it optional given the repair results.
+- The local tools create new outputs from supported cells, paragraphs, form fields and PDF text. They cannot recalculate a workbook, round-trip arbitrary Word formatting or read scanned invoices. Test with copies before relying on business data. Runtime file hashes and a cached installation were checked on the development machine. This does not establish peak RAM requirements for other computers.
+- Source review includes lint rules and targeted warnings. It cannot certify an exported app. Git tests use isolated local history and a test remote. Company authentication and repository policies still need validation at the destination.
 
 ## Release decision
 

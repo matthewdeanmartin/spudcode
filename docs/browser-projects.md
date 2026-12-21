@@ -34,7 +34,7 @@ The browser loads a fresh page for each check. Supply up to 24 actions in one JS
 
 The starter keeps `index.html`, `style.css` and `app.js`. Use relative ES module imports and link local stylesheets from the HTML. Extra JS, MJS, CSS, JSON, MD, CSV and TXT files can live up to seven directories deep. The limits are 128 files, 128 KiB each, and 1 MiB for the serialized tree. The saved project including revisions and conversations still has a 32 MiB limit.
 
-**Unguided Agent, bounded tools** can search text, read line ranges and apply a batch of file edits. **Unguided Agent, tools and scripts** also offers `transform`. One synchronous JavaScript helper can read and edit multiple files in a disposable browser worker. For example, `project.patch("src/count.js", "value + 1", "value + 2"); return project.list()` changes the starter. The controller validates the returned operations before saving them together. Errors, cancellation and the five-second worker timeout discard that helper’s edits. Bash scratch edits stay temporary. Undo restores the files from before the task.
+In a scripts session the model can run JavaScript probes in a disposable browser worker. Inspect the offered tools before relying on a particular operation.
 
 ## Retry a task with Ralph loop
 
@@ -96,7 +96,7 @@ rendered separately from the model client. The JavaScript worker uses
 the browser engine. Python loads a separate WebAssembly runtime. A fresh
 worker for each check can make repeated Python checks slow.
 
-Enter a task and JSON example pairs in the template details for a JavaScript, WAT or Python function. For example, `[[[1,2,3],6],[[0,-2,2],0]]` describes
+Enter a task and JSON example pairs in the template details for a JavaScript, TypeScript or Python function. For example, `[[[1,2,3],6],[[0,-2,2],0]]` describes
 two addition examples. These are public examples the model can see.
 Private grading is available for the built-in benchmark tasks only.
 
@@ -104,36 +104,42 @@ Private grading is available for the built-in benchmark tasks only.
 
 - Named browser projects use the installed library. Completed turns save files and a checkpoint together. Leave the tab open until the turn finishes. A closed or interrupted tab can lose the in-progress turn. The server never runs browser project commands.
 - **Temporary browser studio** keeps a separate scratch draft in a tab. Download its project JSON before closing. A download contains source, task and template data. Opening a download starts with fresh conversation context.
-- Optional Bash is a browser implementation with an in-memory filesystem.
-  Commands start in `/tmp/project`. Working directory and scratch changes
-  survive between Bash calls within a task. File tools save project edits.
-  Example checks use the saved project. In the editor, try
-  `node -e 'console.log(require("./app.js").main([6,30,8000]))'` or
-  `python3 -c 'import app; print(app.main([6,30,8000]))'`.
-  These commands run JavaScript and Pyodide on copies of scratch files.
-  They also accept a script path or standard input. JavaScript supports
-  basic file reads and local modules. There is no native Node runtime,
-  PowerShell or host process access. The paired benchmarks use the
-  original browser shell without these interpreter commands.
+- Project execution settings can enable named scratch state. Use scratch to open a handle, run_js to inspect or update JSON state and save_scratch for an explicit write in a modular project. Edits and retries invalidate handles. Final checks start fresh.
 - Stop terminates work. A runaway function can still exhaust the tab's
   resources. Asset bytes and elapsed time are observations. They do not
   measure total memory. The editor sets no RAM quota.
-- Browser tasks need an open tab. Background jobs remain available for supported server-run projects.
+- Browser tasks need an open tab.
 
 ## Direct launch
 
-```sh
-npm run web:browser
-npm run web:browser -- --endpoint http://127.0.0.1:18800/v1
-npm run web:browser -- --provider openrouter
-npm run web:docker
-```
+Run `npm run web` and choose Home. On a staged computer use `npm run verify:packs` to compare runtime files with the checked-in manifest. The full installation includes Pyodide and browser automation dependencies.
 
-OpenRouter is opt-in. Set the existing OpenRouter key in the environment
-or local configuration. Prompts, source excerpts and tool output can be
-sent to the selected provider. Requests can incur charges. The inference
-broker keeps credentials and provider requests outside generated code.
-Only use trusted project downloads and review any export before running
-it on a host. The public Pages demo remains a separate offline experience.
+## Work with local documents
 
-See [Benchmarks](benchmarks.md) for the paired trial workflow.
+**Home → Work with Excel or CSV** opens the fast worksheet tool. Choose the sheet, search a column, group rows by department, and pick a numeric column for the sum. Sort the result and download a new workbook. This reads displayed values. Check currency formats and the source sheet before using a total.
+
+**Home → Office tools** opens ten local tasks. Choose **Try an example** to see the expected input shape. Then pick your own files and choose **Preview changes**. Compare input filenames, output counts and exceptions before choosing **Download**. Use trusted files, at most 20 and 8 MiB in total. The ordinary worksheet tool has its own smaller 4 MiB limit.
+
+- For reconciliation, supply two CSV or XLSX tables with id and amount columns. Include “payments” in just the payments filename. Inspect duplicate and missing rows before using the matched sheet.
+- For consolidation, use department and amount columns. Column order can differ. Give the same worksheet name for all months or leave the field blank to use each first sheet. Check the Sources sheet against Summary.
+- The mailing-list tool separates duplicates and invalid addresses. The handbook editor reports local link and heading problems in a flat collection of Markdown files.
+- Letters support simple Word templates with lowercase placeholders in one text run. Minutes combine Markdown and an action table. Revision reports compare paragraph text and positions. Complex fields, tracked changes, external references and embedded documents may be rejected.
+- PDF packets have a one-page index. The form tool handles text fields and checkboxes. The invoice register looks for labeled text in supported formats. Review extracted totals manually. Scanned pages require separate OCR.
+
+These tasks create new files. They do not recalculate Excel formulas or preserve arbitrary Office layout and signatures. For a portable copy, export the tool as standalone HTML. The export excludes the selected files and results.
+
+## Choose a method and review policy
+
+In **Projects → Execution**, choose a method for Guided sessions. Acceptance testing skips implementation if the starter already passes its examples. Behavior-driven development turns actions into journeys. Design by contract distinguishes ordinary and possible error examples. Characterization tracks previously passing checks. Cleanroom spends one extra model request on independent sample cases. Sample cases are suggestions and stay outside the grade.
+
+Model consultations start off. Ask shows each proposed request before sending. Allowed permits up to three consultations inside a task. The advisor and reviewers use the active model with no tools or inherited history. Panel requests run in sequence. Check suggested fixes yourself. Matching a line of source only verifies a citation. Local-only consultation requires a local model. Keep compact tools off to use consultation.
+
+## Continue after a limit
+
+When a browser project reaches its time, request, tool or spend limit, the workspace saves the files and attempts a fresh public check. Choose **Keep current work** to stop or grant one extra attempt with its own minutes and requests. You can cap additional output tokens and set an OpenRouter spend threshold. The last request may cross that threshold. Changed files, a changed model or unknown billing can block a continuation. No extension runs automatically.
+
+## Publish a static app or use Git
+
+Use **Export options** and review the warnings. Static checks can miss problems. Serve the extracted static site ZIP under its own origin. Use **Download source ZIP** for backup.
+
+With an installed Git client, open the project’s **Git** tab. Select the complete snapshot and review the diff. Omitting an earlier file removes it from the next snapshot. Commit locally first. The project has an independent branch and history. To push that history, enter a credential-free HTTPS repository URL, verify the destination and approve the push. This does not merge with an existing branch. Windows uses Git Credential Manager. If authentication is unavailable, keep the local commit or use a source ZIP.

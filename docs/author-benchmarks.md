@@ -8,7 +8,7 @@ For a function, paste a known correct solution in **Submission source** and an i
 
 Choose **Publish locally** to freeze a version or **Open in new project** to publish and start work. A duplicate has a new ID. Compare the draft with earlier versions before changing a requirement. Use **Export bench** or **Export ZIP** to move the public contract between computers. Drafts are local to the browser and address. Compatible TOML imports convert simple public equality examples only.
 
-A useful benchmark answers a decision. For example, does giving the model Bash improve its chance of producing a correct meeting calculator within the same time limit?
+A useful benchmark answers a decision. For example, does giving the model JavaScript probes improve its chance of producing a correct meeting calculator within the same time limit?
 
 **New benchmark** runs the supplied challenges. For your own task, use the manual protocol below with [custom function projects](./author-projects.md). The current picker has no custom grader import. Manual scores stay in your worksheet. Adding a built-in challenge requires [development work](./contributing.md#extend-a-challenge).
 

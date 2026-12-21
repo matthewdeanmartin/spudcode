@@ -43,6 +43,22 @@ async function run(){
     assert.ok(await frame.locator('#excel').isDisabled());
     await frame.locator('#reset').click();
     await frame.getByText(/3 matching rows/).waitFor();
+    await page.getByRole('button',{name:'Export options'}).click();
+    const [portable]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download standalone HTML'}).click()]);
+    const dest=require('node:path').resolve('.smallcode/exports/Spreadsheet.html');
+    await portable.saveAs(dest);
+    assert.ok(!fs.readFileSync(dest,'utf8').includes('1,001.25'));
+    const offline=await browser.newPage();
+    offline.setDefaultTimeout(8000);
+    offline.on('pageerror',e=>errors.push(e.message));
+    await offline.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());
+    await offline.goto(require('node:url').pathToFileURL(dest).href);
+    await offline.locator('#file').setInputFiles({name:'sales.xlsx',mimeType:'application/octet-stream',buffer:X.write(wb,{type:'buffer',bookType:'xlsx'})});
+    await offline.locator('#worksheet').selectOption('1');
+    await offline.locator('#group').selectOption('Dept');
+    await offline.locator('#sum').selectOption('Cost');
+    await offline.locator('#result').getByText('1003.75').waitFor();
+    await offline.close();
     assert.deepEqual(errors,[]);
     console.log('Installed spreadsheet workbook, grouping, sort, filter, export, invalid sum and reset passed');
   }finally{app.close();await browser.close()}

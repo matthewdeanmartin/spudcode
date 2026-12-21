@@ -1,12 +1,12 @@
 # 🥔 SpudCode
 
-**Build a little app with a little local model.** SpudCode is a coding agent for underpowered or locked-down laptops. It’s designed for models under 8B parameters and small projects you can test, like a time-off calculator, a data cleanup script or a Flask service.
+**Build an app from a bench.** Describe the result, give examples, and have a local model build and check it in a browser sandbox. SpudCode targets small models below 35B parameters and supports hosted comparisons through OpenRouter. Expect to inspect and sometimes repair the result. Even a strong average can hide a broken workflow.
 
-UPDATE: After a week of hacking, if you use a coding harness with less than a 35B model, most of the time you will end up with a coding artifact that you will have to repair by hand, most of the time for most coding problems you can think of. This capability gap cannot be closed with a harness. At best you get a small, but real, uplift from harness features.
+For a spreadsheet you need to use today, start with **Home → Work with Excel or CSV**. For reconciliation, workbook consolidation, letters, PDFs or Markdown, open **Home → Office tools**. Run the synthetic example first. These tools work without a model. Choose **Export options → Download standalone HTML** to take a copy to a disconnected machine.
 
-I will keep hacking, but the main user journey (generate a code artifact that solves some problem), only works with Luna, Qwen35B, Haiku, etc. So there might be a niche solution for people who want an incredibly cheap coder, something that will provide uplift for Luna, Qwen, etc.
+In **Bench Studio**, write public examples, compare a reference with a deliberately wrong answer, and keep independent checks private. The [browser project guide](docs/browser-projects.md) covers workflows, limits, local file processing and publishing.
 
-This also has interesting features around "sandbox in a browser" for office workers who have access to inference and don't have docker desktop or a disposable cloud machine and can't run a model on bare metal.
+[Five rounds of hosted browser benchmarks](bench/results/refocus/README.md) show why the task matters. Qwen4 35B passed Stock Cart ten times out of ten and Second Date twice out of ten. A revised prompt now clarifies how to handle blank lines and the end of input.
 
 [![Watch SpudCode build a tip calculator with Granite](docs/public/media/tip.png)](https://matthewdeanmartin.github.io/spudcode/docs/tour.html)
 
@@ -76,7 +76,7 @@ Use synthetic data for hosted trials. [Liquid’s OpenRouter listing](https://op
 The installed app includes a searchable offline handbook.
 
 - **Get started** — [Installation](docs/install.md) · [Browser demo](https://matthewdeanmartin.github.io/spudcode/) · [Video tours](https://matthewdeanmartin.github.io/spudcode/docs/tour.html) · [Offline installation](docs/offline.md) · [Windows HTTPS setup](docs/local-https.md)
-- **Build an app** — [User guide](docs/index.md) · [Write a spec](docs/author-projects.md) · [Browser projects](docs/browser-projects.md) · [Projects and checks](docs/projects.md) · [CLI](docs/cli.md) · [Review a failed run](docs/kiosk-review.md)
+- **Build an app** — [User guide](docs/index.md) · [Write a spec](docs/author-projects.md) · [Browser projects](docs/browser-projects.md) · [Projects and checks](docs/projects.md) · [Review a failed run](docs/kiosk-review.md)
 - **Compare models** — [Benchmarks](docs/benchmarks.md) · [Website results](bench/results/small-web.md) · [Spreadsheet results](bench/results/data-tiers.md) · [Local memory measurements](bench/results/local-coding-models.md) · [Model tuning results](bench/results/web-presets.md)
 - **For agents** — [Agent guides](docs/agents/overview.md) · [Operator skill](operator-skills/spudcode-operator/SKILL.md) · [Machine-readable index](llms.txt)
 - **Design and development** — [Design goals](Design.md) · [Roadmap](spec/ROADMAP.md) · [Model presets](spec/SPRINTS_MODEL_PRESETS.md) · [Component guide](spec/COMPONENT_COVERAGE.md) · [USWDS](spec/USWDS.md)

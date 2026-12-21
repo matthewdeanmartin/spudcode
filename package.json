@@ -31,7 +31,7 @@
     "web:browser": "npm run web",
     "bench:applets": "node bench/applets.js",
     "bench:office": "node bench/office/web/run.js",
-    "test:studio": "node test/bench-studio.cjs",
+    "test:studio": "node test/bench-studio.cjs && node test/web-refocus.cjs && node test/artifact-browser.cjs",
     "test:gallery": "node test/gallery-browser.cjs && node test/gallery-ui.cjs",
     "test:data": "node test/data-browser.cjs && node test/spreadsheet-browser.cjs",
     "test:office": "node test/office-browser.cjs && node test/office-workbench.cjs",

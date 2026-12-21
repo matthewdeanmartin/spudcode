@@ -11,8 +11,8 @@ Start here if you have a task and want SpudCode to build something you can check
 | A spreadsheet report or chart | [Data Applet](./browser-projects.md#build-a-spreadsheet-app) | Sample input, calculated rows and reopened downloads |
 | A page with buttons and fields | Interactive form or Interactive website | Startup check and manual interactions at two widths |
 | A calculation on three integers | WebAssembly function | Signed 32-bit inputs and result |
-| A Python function in Linux | Docker Python function | Examples run in a fresh container |
-| A service, command or query | [Docker template](./projects.md) | Template tests and a realistic usage example |
+| Python logic | Pyodide | Run example pairs inside the browser |
+| A report | SQLite | Compare expected rows against a fresh fixture |
 
 A website can load successfully and still calculate the wrong amount. When the formula matters, try the function first and keep the same examples for the finished interface.
 

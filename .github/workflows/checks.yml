@@ -25,6 +25,9 @@ jobs:
       - run: npm run test:studio
       - run: npm run test:gallery
       - run: npm run test:data
+      - run: npm run test:offline
+      - run: npm run test:continuation
+      - run: npm run test:office
 
   audit:
     runs-on: ubuntu-24.04

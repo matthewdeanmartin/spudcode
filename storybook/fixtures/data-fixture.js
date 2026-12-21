@@ -83,7 +83,8 @@ window.sample=(()=>{
           ready:data.target==='ollama'?{provider:'local',endpoint:'http://127.0.0.1:11434/v1',id:'orchard/pear-7b'}:null}:null};
       case 'models':case 'provider-models':if(data.provider==='openrouter')return {ids:['orchard/pear','orchard/apple'],picks:[{id:'orchard/pear',label:'Pear',reason:'10/10 websites passed'}]};
         return {ids:params.has('unavailable')?[]:[model,'orchard/pear-7b']};
-      case 'artifact':if(data.action==='preview')return {url:'/sample-site.html'};
+      case 'artifact':if(data.action==='review')return {blocked:false,findings:[]};
+        if(data.action==='preview')return {url:'/sample-site.html'};
     }
     throw Error('This example only previews the interface. Changes stay disabled.');
   }

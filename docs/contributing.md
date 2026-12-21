@@ -13,7 +13,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm test
 ```
 
-Run `npm run setup` for the Docker images and `npm run test:docker` for the container checks. Use fictional data. Keep live provider keys and private recordings outside the source tree.
+Run `npm run test:applets` for browser runtime checks. Use synthetic data. Keep credentials and private recordings outside the source tree.
 
 ## Find the right layer
 

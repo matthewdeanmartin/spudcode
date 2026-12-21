@@ -30,7 +30,7 @@ async function main(){
   p.on('pageerror',e=>errors.push(e.message));
   try{
     await p.goto(server.url);
-    await p.getByText('Edit only · Agent commands disabled',{exact:true}).waitFor();
+    await p.getByRole('navigation',{name:'Main'}).waitFor();
     const diagnostic=await p.evaluate(async()=>{
       const signal=new AbortController().signal;
       const files={'index.html':'<input id="qty"><button id="add">Add</button><output id="result"></output><script defer src="app.js"></script>',
@@ -69,7 +69,8 @@ async function main(){
     await p.getByLabel('New project name').fill('Copy');
     await click('Create copy');
     await p.getByRole('heading',{name:'Copy',exact:true}).waitFor();
-    assert.deepEqual(library.read('Copy').files,library.read('Example').files);
+    assert.deepEqual(library.read('Copy').files,require('../src/spud/legacy-import').conversion(library.read('Example')).files);
+    assert.equal(library.read('Copy').environment,'browser');
     const submission={id:'test-meeting',status:'finished',model:'fixture',app:'meeting-page',mode:'applet',target:'page',task:'meeting',
       shell:'tools',score:8,cost:0.01,events:[{kind:'task',at:1,text:'Build a form'}],files:Applets.create('meeting','page').project.snapshot()};
     await p.route('**/benchmark',r=>r.fulfill({json:submission}));
@@ -148,7 +149,7 @@ async function main(){
     await click('Open copy in browser studio');
     await p.getByText(/Independent copy/).waitFor();
     assert.deepEqual(errors,['broken preview']);
-    console.log('Browser preview, isolation, errors, export, project fork, Python, WAT, JS, meeting form and studio draft passed.');
+    console.log('Browser preview, isolation, errors, export, project fork, Python, JS, meeting form and studio draft passed.');
   }catch(e){
     console.error(errors,(await p.locator('body').innerText()).slice(0,900));
     throw e;

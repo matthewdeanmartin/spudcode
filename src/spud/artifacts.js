@@ -29,7 +29,7 @@ function zip(files){
 // request handler so changes to validation and exporters also take effect.
 function serviceFor(parent,resources={editors:new Map()}){
   const getAssets=()=>resources.assets??=require('./applet-assets').runner(parent());
-  async function handle(input,{library,model,mode,signal}){
+  async function handle(input,{library,model}){
     if(input.action==='runtime')return {origin:(await getAssets()).origin};
     const a=validate(input);
     const {files,info}=a;
@@ -58,27 +58,27 @@ function serviceFor(parent,resources={editors:new Map()}){
       }
       case 'run':throw Error('Host execution retired. Use a browser project.');
       case 'fork':{
-        if(input.name&&library&&input.target&&input.task){
-          const types=require('./project-types');
-          const runtime=types.runtime(input.target,input.task,input.spec,input.shell);
-          const tools=await types.prepare('workspace',{runtime});
-          tools.project.replace(files);
-          const fresh=new Session({tools,model});
-          fresh.environment=input.target==='docker'?'docker':'browser';
-          library.attach(fresh,input.name);
-          return {project:fresh.name};
-        }
-        if(info.kind==='applet'){
+        if(info.kind==='applet'&&!input.name&&a.target!=='wasm'){
           const {editors}=resources;
           if(!editors.has(model))editors.set(model,require('./applet-web').studio({model}));
           const app=await editors.get(model);
           return {url:app.draft({target:a.target,task:a.task,files,spec:a.spec})};
         }
-        if(!library||!info.stack)throw Error('Use Download source for this file layout');
-        const tools=await require('./tools').toolbox({mode:'workspace',template:info.id,stack:info.stack});
-        tools.project.replace(files);
+        if(!library||!input.name)throw Error('Choose a project name.');
+        const types=require('./project-types');
+        let data;
+        if(info.kind==='browser'&&input.target!=='site'){
+          data=require('./legacy-import').conversion({template:'browser',files});
+        }else if(info.kind==='browser'||info.kind==='applet'&&a.target!=='wasm'){
+          const shell=['ui','vision'].includes(input.shell)?input.shell:'tools';
+          const runtime=types.runtime(input.target,input.task,input.spec,shell);
+          data={runtime,files};
+        }
+        if(!data)throw Error('Use Download source ZIP for this archived layout.');
+        const tools=await types.prepare('workspace',data);
+        tools.project.replace(data.files);
         const fresh=new Session({tools,model});
-        fresh.environment=mode==='sandbox'?'docker':'edit';
+        fresh.environment='browser';
         library.attach(fresh,input.name);
         return {project:fresh.name};
       }

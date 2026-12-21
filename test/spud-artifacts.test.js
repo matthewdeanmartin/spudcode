@@ -82,11 +82,13 @@ test('preview URLs are single use, sandboxed and limited to the embedding app',a
   assert.match(await res.text(),/previewError/);
   assert.equal((await fetch(url)).status,404);
 });
-test('fork creates an independent project and edit-only workspaces reject Docker requests',async t=>{
+test('fork creates only browser projects and archived programs remain source only',async t=>{
   const library=fixture(t),app=serviceFor(()=>null),ctx={library,mode:'workspace',model};
   t.after(()=>app.close());
-  const input={action:'fork',name:'Example',files:{'main.py':'print(42)'}};
+  const input={action:'fork',name:'Example',files:{'index.html':'<p>Hello</p>','app.js':'','style.css':''}};
+  await assert.rejects(app.handle({...input,files:{'main.py':'print(42)'}},ctx),/archived layout/);
   assert.equal((await app.handle(input,ctx)).project,input.name);
+  assert.equal(library.read('Example').environment,'browser');
   assert.deepEqual(library.read('Example').files,input.files);
   await assert.rejects(app.handle(input,ctx),/exists/);
   await assert.rejects(app.handle({...input,action:'run'},ctx),/Host execution retired/);

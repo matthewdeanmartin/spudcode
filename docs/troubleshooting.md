@@ -22,7 +22,7 @@ Start with the first failing step. Keep the terminal open while you test. Record
 | --- | --- |
 | JSON examples rejected | Each row needs an input and an output. Quote text and wrap array inputs in their own brackets. [See examples](./author-projects.md). |
 | A passing result is stale | Rerun checks against the current files and examples. Inspect the saved recording for earlier evidence. |
-| Docker unavailable | Check Linux container mode and the transferred images and locks. Edit only cannot execute Docker checks. |
+| Browser runtime unavailable | Check the local packages with `npm run verify:packs`. Restore the locked dependencies from your offline media. |
 | Python or WebAssembly unavailable | Verify the full staged dependency set. The minimal launcher supports JavaScript and websites. |
 | A session switch did not undo edits | Sessions share project files. Review revisions before restoring a previous copy. |
 

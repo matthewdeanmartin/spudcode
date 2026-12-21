@@ -10,4 +10,4 @@ function brief({prompt,examples,entry,target,data,whole,existing}){
     whole?'Return the complete contents of '+files+'.':'Save your changes in '+files+'. Check your work with run_tests. Fix any failing example before finishing.'
   ].filter(Boolean).join('\n\n');
 }
-module.exports={brief,version:'browser-english-1'};
+module.exports={brief,version:'browser-english-2'};

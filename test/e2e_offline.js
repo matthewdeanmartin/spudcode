@@ -1,13 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// SmallCode — E2E offline checks
-//
-// Validates the wiring of new features (issues #52, #53, read-guard,
-// quality-monitor) without requiring a live LLM endpoint. The
-// e2e_smoke.js script is the live-LLM E2E; this one is what runs in CI
-// and on developer machines that don't have a model server up.
-//
+// Offline browser installation and session helpers. No inference requests.
 // Run with: node test/e2e_offline.js
 
 const fs = require('node:fs');
@@ -16,7 +10,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..');
-const BIN = path.join(ROOT, 'bin', 'smallcode.js');
+const BIN = path.join(ROOT, 'scripts', 'web.cjs');
 
 const C = {
   reset: '\x1b[0m', bold: '\x1b[1m', dim: '\x1b[2m',
@@ -39,20 +33,16 @@ function freshDir(prefix) {
   return fs.mkdtempSync(path.join(os.tmpdir(), `${prefix}-`));
 }
 
-// ─── 1. CLI smoke: --version + --help boot the binary cleanly ───────────────
+console.log(paint('SpudCode offline checks', C.bold));
 
-console.log(paint('SmallCode E2E (offline)', C.bold));
+console.log(paint('Case 1 — Verify offline browser assets', C.bold));
+const pack = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'web-packs.cjs')], { encoding: 'utf-8' });
+check('runtime packs match the manifest', pack.status === 0, pack.stderr);
 
-console.log('\n' + paint('Case 1 — CLI --version exits 0', C.bold));
-const ver = spawnSync('node', [BIN, '--version'], { encoding: 'utf-8' });
-check('exit 0', ver.status === 0, `status=${ver.status}, stderr=${ver.stderr}`);
-check('prints "smallcode v"', /smallcode v\d+\.\d+\.\d+/.test(ver.stdout),
-      `stdout: ${ver.stdout}`);
-
-console.log('\n' + paint('Case 2 — CLI --help exits 0', C.bold));
-const help = spawnSync('node', [BIN, '--help'], { encoding: 'utf-8' });
-check('exit 0', help.status === 0);
-check('prints USAGE block', /USAGE:/.test(help.stdout));
+console.log(paint('Case 2 — Browser launch configuration', C.bold));
+const pkg = require('../package.json');
+check('npm start serves the web app', pkg.scripts.start === 'node scripts/web.cjs');
+check('no terminal executable installed', !pkg.bin);
 
 // ─── 2. SkillManager wiring (closes #52, #53) ──────────────────────────────
 
@@ -127,10 +117,10 @@ const repeat = qm.inspect({
 });
 check('cross-turn repeat fires repeat_call', repeat && repeat.kind === 'repeat_call');
 
-// ─── 5. bin/smallcode.js still parses after wiring edits ───────────────────
+// ─── 5. scripts/web.cjs still parses after wiring edits ───────────────────
 
-console.log('\n' + paint('Case 6 — bin/smallcode.js parses without errors', C.bold));
-const parse = spawnSync('node', ['--check', BIN], { encoding: 'utf-8' });
+console.log('\n' + paint('Case 6 — scripts/web.cjs parses without errors', C.bold));
+const parse = spawnSync(process.execPath, ['--check', BIN], { encoding: 'utf-8' });
 check('node --check exits 0', parse.status === 0,
       `stderr: ${parse.stderr.slice(0, 400)}`);
 

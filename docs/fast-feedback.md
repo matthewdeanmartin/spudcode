@@ -30,21 +30,7 @@ Different models can use different tokenizers, thinking budgets, tools and numbe
 
 ## Run in the background
 
-Use a named Docker or edit-only project. Browser projects currently run in the active page, so keep that page open through completion. [Watch a Docker job](./tour.md#job).
-
-1. Open a named project and choose a session. For a temporary workspace, use **Save to project** first.
-2. Select a provider and enter a task. Select **Run in background** and wait for the Jobs page.
-3. Close the browser and terminal. Keep the computer awake and keep Docker or your local model server running if the task uses them.
-4. Launch SpudCode again. **Jobs** shows running and past work. Use **View session** for a snapshot, **Cancel job** to stop or **Open project** to continue after completion. The snapshot shows the saved conversation including later follow-ups.
-
-The worker owns the project while it runs. Other workspaces must reopen the saved version before making changes. A job runs a single bounded task with the normal session limits, including a 766-second deadline. Its workflow, adaptive batching, guidance and model selection travel with it. The worker reads credentials from the environment or configuration. Job records under `~/.spudcode/projects/.jobs` are private. A process crash or reboot interrupts the task. Reopen the last saved checkpoint and inspect earlier work before retrying.
-
-```sh
-npm run cli -- --open "Lunch menu" --provider openrouter --model mistralai/ministral-3b-2512 --background --task "Add a lunch route and test it"
-npm run cli -- --jobs
-```
-
-Command-line tasks may appear in shell history. Use the browser for sensitive prompts.
+Keep the workspace tab open during generation. Closing the tab can interrupt the current attempt.
 
 ## How adaptive batching works
 

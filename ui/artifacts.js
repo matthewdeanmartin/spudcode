@@ -11,15 +11,13 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
   const a=Vue.toRaw(props.artifact),info=Artifact.describe(a),{kind,entry,id,stack}=info;
   const names=Object.keys(a.files).sort(),file=ref(entry),search=ref('');
   const site=kind==='browser',page=kind==='applet'&&a.target==='page',web=kind==='applet'&&['web','typescript'].includes(a.target);
-  const python=kind==='cli'&&stack==='python',local=site||kind==='applet';
-  const docker=()=>context.value.mode==='sandbox';
-  const runtime=ref(local||python&&!docker()?'browser':'docker');
+  const python=kind==='cli'&&stack==='python',local=site||kind==='applet'&&a.target!=='wasm';
   const title=[a.name||a.app||a.task||id||'artifact',a.model,typeof a.id==='string'&&a.id.slice(-8)].filter(Boolean).join('-').replace(/[^\w-]+/g,'-');
   const dialog=ref(''),name=ref(''),error=ref(''),message=ref(''),output=ref(''),busy=ref(false);
   const mount=ref(),width=ref('100%'),show=ref(false),running=ref(false);
-  const params=ref('[]'),input=ref(kind==='http'?'/':id==='powershell'?'{}':'');
+  const params=ref('[]'),input=ref('');
   let sample;
-  if(kind==='function'||kind==='applet'){
+  if(local&&!site){
     try{
       sample=Applets.create(a.task,a.target,undefined,a.spec).examples[0];
       input.value=JSON.stringify(sample[0]);
@@ -100,13 +98,13 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
     error.value='';
     busy.value=running.value=true;
     try{
-      const argv=kind==='cli'&&!['powershell','sqlite'].includes(id)?JSON.parse(params.value):[];
+      const argv=python?JSON.parse(params.value):[];
       if(!Array.isArray(argv)||argv.some(v=>typeof v!=='string'))throw Error('Arguments must be a JSON array of strings.');
       if(site){
         const {url}=await request(prefix+'artifact',{...data,files:await emittedFiles(data.files,signal),action:'preview',gallery:props.gallery?.id},null,signal);
         signal.throwIfAborted();
         frame(url);
-      }else if(runtime.value==='browser'){
+      }else if(local||python){
         const {origin}=await api('artifact',{action:'runtime'});
         signal.throwIfAborted();
         const client=await appletRunner(origin,m=>{
@@ -121,13 +119,6 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
         const result=await runner.execute(job,signal);
         if(!page&&tutorial)previous=result[0];
         if(!page)output.value=python?result||'No output':JSON.stringify(result[0],null,2)??'No return value';
-      }else{
-        const r=await request(prefix+'artifact',{...data,action:'run',stdin:input.value,argv},null,signal);
-        signal.throwIfAborted();
-        if(r.url)frame(r.url);
-        output.value=r.stdout||'No output';
-        message.value='Exit '+r.status;
-        error.value=[r.error,r.stderr].filter(Boolean).join('\n');
       }
     }catch(e){if(!signal.aborted)error.value=e.message}
     finally{
@@ -161,13 +152,13 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
     }catch(e){if(e.name!=='AbortError')error.value=e.message}
   }
   function pick(label,state,values){
-    return h('label',[label+' ',formControl('select',{value:state.value,onChange:e=>{state.value=e.target.value;if(state===runtime)stop()}},
+    return h('label',[label+' ',formControl('select',{value:state.value,onChange:e=>{state.value=e.target.value}},
       values.map(([value,title])=>h('option',{value},title)))]);
   }
   const field=(label,state,multi=false)=>h('label',[label,formControl(multi?'textarea':'input',{rows:3,value:state.value,onInput:e=>state.value=e.target.value})]);
   return ()=>{
-    const missing=runtime.value==='browser'&&context.value.extras?.[python?'python':a.target]===false;
-    const available=!missing&&(runtime.value==='browser'||docker());
+    const missing=context.value.extras?.[python?'python':a.target]===false;
+    const available=!missing&&(local||python);
     return h('section',{class:['artifact',{fileView:props.filesView}],'aria-label':'Artifact'},[
       toolPanel('artifactTools',[
       props.gallery?null:props.filesView?[h('strong',info.title),h('span',names.length+(names.length===1?' file':' files'))]:
@@ -175,12 +166,11 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
         a.at&&new Date(a.at).toLocaleString(),names.length+(names.length===1?' file':' files')].filter(Boolean).join(' · '))]),
       a.starter?h('span',['Unchanged starter ',infoTip('About unchanged starter',site&&!['form','data'].includes(a.task)?'A blank page is expected until the app adds content.':'This run kept the original files.')]):null,
       a.task==='meeting'?h('p','Meeting calculator · People, minutes and hourly rate in cents. The result is in cents.'):null,
-      kind==='source'?h('p','No runner is registered for this layout. You can read or download the source.'):
+      !local&&!python?h('p','Archived layout. You can read or download the source.'):
         h('div',{class:'artifactRow'},[
-          python&&docker()?pick('Run in',runtime,[['docker','Docker · Linux'],['browser','Browser · Pyodide']]):
-            h('span','Runs in '+(runtime.value==='browser'?(python?'browser · Pyodide':'browser'):'Docker · Linux')),
-          available?button(busy.value?'Running…':props.gallery?(props.gallery.sample?'Load example data':'Reset example'):show.value&&(site||page)?'Restart preview':site||page?'Preview website':kind==='http'?'Send GET':'Run artifact',run,busy.value):
-            h('span',missing?'To run this artifact, restart with make web or npm run web.':'Execution disabled. Open a Docker workspace to run this project.'),
+          h('span',python?'Runs in browser · Pyodide':'Runs in browser'),
+          available?button(busy.value?'Running…':props.gallery?(props.gallery.sample?'Load example data':'Reset example'):show.value&&(site||page)?'Restart preview':site||page?'Preview website':'Run artifact',run,busy.value):
+            h('span','To run this artifact, restart with make web or npm run web.'),
           props.gallery?.sample?button('Download example CSV',()=>downloadArtifact(props.gallery.id+'.csv',props.gallery.sample,'text/csv'),false,'usa-button--unstyled'):null,
           running.value?button('Stop',stop,false,'usa-button--outline'):null,
           show.value&&!props.gallery?pick('Width',width,[['100%','Desktop'],['768px','Tablet'],['375px','Phone']]):null
@@ -188,12 +178,12 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
       h('div',{class:'artifactRow'},[
         a.target==='python'?button('Download browser app ZIP',()=>save('python-site')):button('Download source ZIP',()=>save('zip'),false,'usa-button--outline'),
         a.target!=='python'&&(site||page||web||window.showDirectoryPicker)?button('Export options',reviewExport,false,'usa-button--unstyled'):null,
-        kind!=='source'&&context.value.library?button('Fork as project',()=>dialog.value='fork',false,'usa-button--unstyled'):null,
-        kind==='applet'?button('Open copy in browser studio',()=>save('fork'),false,'usa-button--unstyled'):null
+        local&&context.value.library?button('Fork as project',()=>dialog.value='fork',false,'usa-button--unstyled'):null,
+        local&&!site?button('Open copy in browser studio',()=>save('fork'),false,'usa-button--unstyled'):null
       ]),
       ]),
       available&&!site&&!page&&kind!=='source'?h('div',{class:'artifactInput'},[
-        kind==='cli'&&!['powershell','sqlite'].includes(id)?field('Arguments as JSON',params):null,
+        python?field('Arguments as JSON',params):null,
         tutorial?h('div',[
           ...tutorial.map(([label,initial,multi],i)=>h('label',[label,formControl(multi?'textarea':'input',{
             type:multi?undefined:typeof initial==='number'?'number':'text',value:values.value[i],
@@ -201,7 +191,7 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
           button('Try these values',useFields,busy.value),
           button('Clear example state',()=>{previous=undefined;values.value=tutorial.map(row=>row[1]);input.value=JSON.stringify(sample[0]);output.value=''},busy.value,'usa-button--outline')
         ]):null,
-        field(kind==='http'?'Request path':id==='powershell'?'Parameters as JSON':id==='sqlite'?'Seed SQL (defaults to project seed)':kind==='cli'?'Standard input':'Input as JSON',input,kind==='cli'),
+        field(python?'Standard input':'Input as JSON',input,python),
         web&&sample?h('div',[
           button('Reset example',()=>{input.value=JSON.stringify(sample[0]);output.value=error.value=''},busy.value,'usa-button--unstyled'),
           h('p',['Expected for example ',h('code',JSON.stringify(sample[1]))])

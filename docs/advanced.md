@@ -21,10 +21,4 @@ Open the artifact and choose **Continue as project**. Use **Continue session** w
 
 ## Move between local models
 
-For terminal work with an existing Docker setup, use a primary model server and a second compatible endpoint. Replace the example ID with one served by the second endpoint.
-
-```sh
-npm run cli -- --endpoint http://127.0.0.1:8080/v1 --fallback backup-model --secondary http://127.0.0.1:8081/v1
-```
-
-For a single GPU, swap the loaded model and use `/resume`. Record where the handoff occurred. Treat mixed-model runs as a separate condition. See [terminal commands](./cli.md) and [session exports](./sessions.md).
+Use Settings → Providers to select another local model and check the served model ID. Start a new session when comparing models to avoid sharing conversation history.
