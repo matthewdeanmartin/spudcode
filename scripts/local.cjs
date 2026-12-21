@@ -32,10 +32,10 @@ async function start({launch=openBrowser,open=true}={}){
   const dir=path.join(process.env.LOCALAPPDATA,'SpudCode','https');
   const tls={cert:fs.readFileSync(path.join(dir,'site.pem')),key:fs.readFileSync(path.join(dir,'key.pem'))};
   const browser=access(origin,launch);
-  const mode='sandbox';
+  const mode='workspace';
   const tools=await require('../src/spud/tools').toolbox({mode});
   const model=new (require('../src/spud/model').LocalModel)(process.env.SPUD_ENDPOINT||process.env.SMALLCODE_BASE_URL||'http://127.0.0.1:18800/v1');
-  const watched=['src','containers','skills','ui','bench'].map(folder=>path.join(root,folder));
+  const watched=['src','skills','ui','bench'].map(folder=>path.join(root,folder));
   const live=reloadable(previous=>{
     if(previous){
       for(const key of Object.keys(require.cache)){
@@ -43,7 +43,7 @@ async function start({launch=openBrowser,open=true}={}){
       }
     }
     const library=new (require('../src/spud/library').Library)();
-    return require('../src/spud/web').workspace({mode,tools,model,library},{origin,browser},previous);
+    return require('../src/spud/web').workspace({mode,tools,model,library,browserStart:true},{origin,browser},previous);
   });
   const server=https.createServer(tls,live.handle);
   await new Promise((resolve,reject)=>server.once('error',reject).listen(443,'127.0.0.2',resolve));
