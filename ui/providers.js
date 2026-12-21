@@ -18,6 +18,39 @@ const ProviderPicker={props:['state','disabled','value','mode','editingMode','re
   const granite=ref(props.state.router?.graniteTps),saved=ref(''),tested=ref(false);
   const picks=ref([]),memory=new Map(),modelField=ref(null);
   const remember=ref(true);
+  const diagnostic=ref(''),testing=ref(false);
+  let abort;
+  const storageKey=()=>JSON.stringify(['spud.readiness.v1',input().endpoint||key.value,model.value]);
+  Vue.watch(()=>[model.value,key.value,endpoint.value],()=>{
+    diagnostic.value='';
+    try{diagnostic.value=localStorage.getItem(storageKey())||''}catch{}
+  },{immediate:true});
+  async function readiness(){
+    const selection=input(),cloud=selection.provider==='openrouter';
+    if(cloud&&!await SpudUI.decide({title:'Run a paid model check?',message:'Send three synthetic requests to '+selection.id+' through OpenRouter, up to 512 output tokens each. Charges apply. No project data is sent.',action:'Run paid check',destructive:false}))return;
+    const controller=abort=new AbortController(),results=[],sample={'settings.json':'{}'};
+    const keyForResult=storageKey();
+    testing.value=true;error.value='';diagnostic.value='';
+    const timer=setTimeout(()=>controller.abort(),120000);
+    try{
+      for(const [step,name] of ['Checking text','Writing a sample file','Trying a correction'].entries()){
+        diagnostic.value=name+' · '+(step+1)+' of 3';
+        const r=await request(prefix+'readiness',{...selection,step,approved:cloud},null,controller.signal);
+        if(r.file)sample['settings.json']=r.file;
+        try{r.title=JSON.parse(sample['settings.json']).title}catch{}
+        results.push(r);
+      }
+      const [text,edit,fix]=results;
+      const checks=[['Text',text.text],['Tool call',edit.called],['File edit',edit.title==='Orders'],['Correction',!!fix.file&&fix.title==='Orders (3)']];
+      const all=checks.every(([,ok])=>ok),ms=results.reduce((n,r)=>n+r.ms,0);
+      diagnostic.value=checks.map(([label,ok])=>label+' '+(ok?'passed':'failed')).join(' · ')+'. '+duration(ms)+
+        (ms&&results.every(r=>Number.isFinite(r.tokens))?' · '+(1000*results.reduce((n,r)=>n+r.tokens,0)/ms).toFixed(1)+' tokens/s':'')+
+        (cloud&&results.every(r=>Number.isFinite(r.cost))?' · $'+results.reduce((n,r)=>n+r.cost,0).toFixed(5):'')+
+        '. '+(all?'Try Guided with file tools.':edit.called?'Use Guided with a small tool set and review each change.':'Try whole-file editing or a different model.');
+      try{localStorage.setItem(keyForResult,diagnostic.value)}catch{}
+    }catch(e){diagnostic.value='';error.value=controller.signal.aborted?'Model check stopped or timed out.':e.message}
+    finally{clearTimeout(timer);testing.value=false}
+  }
   const secret=ref(null),keepKey=ref(false),signIn=ref(''),limit=ref('1.00'),info=ref(null),accountMessage=ref(''),pendingKey=ref(false);
   let loginTimer,closed=false;
   async function account(action){
@@ -128,9 +161,9 @@ const ProviderPicker={props:['state','disabled','value','mode','editingMode','re
       modelField.value?.focus();
     }
   });
-  onUnmounted(()=>{ticket++;closed=true;clearTimeout(loginTimer)});
+  onUnmounted(()=>{ticket++;closed=true;clearTimeout(loginTimer);abort?.abort()});
   return ()=>{
-    const cloud=key.value==='openrouter',s=props.state,locked=props.disabled||loading.value;
+    const cloud=key.value==='openrouter',s=props.state,locked=props.disabled||loading.value||testing.value;
     const choices=ids.value.filter(id=>!filter.value||id.toLowerCase().includes(filter.value.toLowerCase()));
     const dirty=workspace&&!active();
     const preference=s.override||s.projectPreference,offered=preference&&preference.id===model.value&&
@@ -155,6 +188,9 @@ const ProviderPicker={props:['state','disabled','value','mode','editingMode','re
       configuration&&!cloud?h('label',{class:'rememberServer'},[formControl('input',{type:'checkbox',checked:remember.value,onChange:e=>remember.value=e.target.checked}),' Remember this server and model on this computer']):null,
       configuration||workspace||error.value?button(error.value?'Retry':'Refresh models',()=>discover(),locked,'usa-button--unstyled'):null,
       configuration||dirty?button(configuration?'Connect provider':'Use model',()=>apply(),locked||!tested.value,workspace?'':'usa-button--outline'):null,
+      configuration&&tested.value?testing.value?button('Stop check',()=>abort.abort(),false,'usa-button--outline'):
+        button('Check model readiness',readiness,locked,'usa-button--outline'):null,
+      configuration&&diagnostic.value?h('p',{role:'status'},diagnostic.value):null,
       dirty||props.review?button('Keep current',()=>emit('keep'),locked,'usa-button--unstyled'):null,
       workspace&&!dirty&&s.override&&s.projectPreference?button('Use project default',()=>{
         const p=s.projectPreference;key.value=connectionKey(p);endpoint.value=p.endpoint||s.localEndpoint;

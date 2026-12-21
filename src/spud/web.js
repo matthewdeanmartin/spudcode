@@ -331,6 +331,12 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       }
       if(req.url==='/stop-attempt'){bench.cancelAttempt(input.queue,input.index);return json(200,{})}
       if(req.url==='/stop-bench'){if(input.id&&bench.current?.id!==input.id)throw Error('Run changed');optimizer.pause();bench.cancel();return json(200,{})}
+      if(req.url==='/readiness'&&!session.model.demo){
+        if(changing||bench.active||optimizer.active||session.active)throw Error('Finish active work before testing a model.');
+        const controller=new AbortController();
+        res.once('close',()=>controller.abort());
+        return json(200,await require('./readiness').check(input,router,AbortSignal.any([controller.signal,AbortSignal.timeout(120000)])));
+      }
       if(req.url==='/credentials'&&!session.model.demo){
         if(changing||bench.active||optimizer.active||session.active)throw Error('Finish the running job before changing credentials.');
         return json(200,await router.credentials(input));

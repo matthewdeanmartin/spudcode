@@ -27,6 +27,7 @@ group('USWDS accordion and SpudCode detail selector',{
 });
 group('USWDS form controls and application toolbar',{
   provider:'providers.ProviderPicker',
+  'open-router':'providers.accountForm',
   'local-download':'providers.ModelDownload',
   profiles:'projects.ProfilePicker projects.editor projects.numeric',
   'template-picker':'new-project.NewProject new-project.detail',

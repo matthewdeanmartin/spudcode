@@ -5,6 +5,7 @@ export const Environment=page('Environment chooser','','choose');
 export const Studio=page('Browser Studio','','studio');
 export const Projects=page('Project library','projects');
 export const Workspace=page('Workspace','workspace');
+export const OpenRouter=page('OpenRouter account','settings/models?service=openrouter');
 export const Settings=page('Provider settings','settings/models');
 export const Jobs=page('Background jobs','jobs');
 export const BrowserLimits=page('Browser task limits','projects/Modules?tab=execution');
