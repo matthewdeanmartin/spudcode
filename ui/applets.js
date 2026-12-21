@@ -215,6 +215,8 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
       add('find_references','Find declaration and uses of one local JS binding in a file. Optional declaration line resolves shadowing.','path','name');
       add('rename_symbol','Rename one local JS binding and its references in a file. Use a fresh name. Optional declaration line resolves shadowing.','path','name','replacement');
       for(const schema of schemas.slice(-2))schema.function.parameters.properties.line={type:'integer',minimum:1};
+      add('module_tools','JavaScript and TypeScript graph, definition, references, rename or extract. Use a unique selection starting at the symbol. Preview first, repeat with apply=true to save.','action');
+      Object.assign(schemas.at(-1).function.parameters.properties,{path:{type:'string'},selection:{type:'string'},replacement:{type:'string'},apply:{type:'boolean'}});
       add('edit_files','Apply all edits together. Use write with content, patch with from and to, move with to, or remove.','operations');
       const text={type:'string'};
       schemas.at(-1).function.parameters.properties.operations={type:'array',minItems:1,maxItems:256,
@@ -351,6 +353,14 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
         if(name==='list_files')return ok(project.list());
         if(name==='read_file')return ok(project.range(path,args.start,args.end));
         if(name==='search')return ok(project.search(args.query).join('\n')||'No matches');
+        if(name==='module_tools'){
+          const files=project.snapshot();
+          const result=await execute({files,moduleQuery:args},signal);
+          signal?.throwIfAborted();
+          if(JSON.stringify(files)!==JSON.stringify(project.snapshot()))throw Error('Source changed.');
+          const paths=args.apply===true&&result.ops?project.apply(result.ops):[];
+          return {...ok((paths.length?'Saved '+paths.join(', '):'Preview')+'\n'+result.text.slice(0,3000)),changed:!!paths.length};
+        }
         if(name==='find_references'||name==='rename_symbol'){
           if(!/\.m?js$/.test(path))throw Error('Choose a JavaScript source file.');
           const refactor=typeof module!=='undefined'?require('../src/spud/refactor'):SpudHarness.refactor;

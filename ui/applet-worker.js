@@ -22,7 +22,8 @@ async function shell({files,command,snippets}){
   cwd=r.env.PWD||cwd;
   return {exit:r.exitCode,text:'Scratch only · cwd '+cwd+'\n'+(r.stdout+r.stderr).slice(-2500)};
 }
-async function evaluate({target,source,inputs,files,entry,argv,stdin}){
+async function evaluate({target,source,inputs,files,entry,argv,stdin,moduleQuery}){
+  if(moduleQuery){importScripts('/ts-compiler.js');return compileTypeScript(files,moduleQuery)}
   if(target==='markdown'||target==='schema'){
     importScripts('/documents.js');
     return SpudDocuments.run(target,source,inputs);

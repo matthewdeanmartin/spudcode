@@ -11,6 +11,15 @@ async function check(){
     const compile=files=>p.evaluate(f=>emittedFiles(f),files);
     const files={'math.ts':'export const double=(n:number)=>n*2','calc.ts':"import {double} from './math.js'; export const answer=double(21)"};
     await assert.rejects(compile({...files,'calc.ts':files['calc.ts'].replace('21',"'21'")}),/calc.ts:1:.*TS2345/);
+    const query=moduleQuery=>p.evaluate(async ({files,moduleQuery})=>{
+      const runtime=browserRuntime({target:'site'});
+      try{return await runtime.execute({files,moduleQuery})}finally{runtime.close()}
+    },{files,moduleQuery});
+    const renamed=await query({action:'rename',path:'math.ts',selection:'double=',replacement:'twice'});
+    assert.equal(renamed.ops.length,2);
+    assert.ok(renamed.ops.every(op=>op.content.includes('twice')));
+    const extracted=await query({action:'extract',path:'math.ts',selection:'n*2'});
+    assert.match(extracted.ops[0].content,/function /);
     const compiled=await compile(files);
     assert.match(compiled['math.js'],/export const double/);
     assert.equal(compiled['math.ts'],undefined);
