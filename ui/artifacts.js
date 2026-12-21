@@ -104,7 +104,7 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
         const compile=action==='html'||action==='zip'&&site;
         const prepared=compile?{...data,files:await emittedFiles(data.files),target:data.target==='typescript'?'web':data.target}:data;
         const r=await api('artifact',{...prepared,action,name:dialog.value==='fork'?name.value.trim():undefined});
-        if(action==='zip')downloadArtifact(title+'.zip',Uint8Array.from(atob(r.zip),c=>c.charCodeAt(0)),'application/zip');
+        if(action==='zip'||action==='python-site')downloadArtifact(title+'.zip',Uint8Array.from(atob(r.zip),c=>c.charCodeAt(0)),'application/zip');
         if(action==='html')downloadArtifact(title+'.html',r.html,'text/html;charset=utf-8');
         if(r.project)go('projects/'+encodeURIComponent(r.project));
         if(r.url)location.assign(r.url);
@@ -138,8 +138,8 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
           show.value&&!props.gallery?pick('Width',width,[['100%','Desktop'],['768px','Tablet'],['375px','Phone']]):null
         ]),
       h('div',{class:'artifactRow'},[
-        button('Download source ZIP',()=>save('zip'),false,'usa-button--outline'),
-        site||page||web||window.showDirectoryPicker?button('Export options',()=>dialog.value='export',false,'usa-button--unstyled'):null,
+        a.target==='python'?button('Download browser app ZIP',()=>save('python-site')):button('Download source ZIP',()=>save('zip'),false,'usa-button--outline'),
+        a.target!=='python'&&(site||page||web||window.showDirectoryPicker)?button('Export options',()=>dialog.value='export',false,'usa-button--unstyled'):null,
         kind!=='source'&&context.value.library?button('Fork as project',()=>dialog.value='fork',false,'usa-button--unstyled'):null,
         kind==='applet'?button('Open copy in browser studio',()=>save('fork'),false,'usa-button--unstyled'):null
       ]),

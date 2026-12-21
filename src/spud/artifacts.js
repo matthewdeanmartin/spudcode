@@ -35,6 +35,10 @@ function serviceFor(parent,resources={editors:new Map()}){
     const {files,info}=a;
     switch(input.action){
       case 'dependencies':return {files:require('./data-vendor').resources(files)===files?{}:require('./data-vendor').vendor()};
+      case 'python-site':{
+        if(a.target!=='python')throw Error('Choose a browser Python project.');
+        return {zip:require('./python-export')(a)};
+      }
       case 'zip':return {zip:zip(require('./data-vendor').resources(files))};
       case 'html':
       case 'preview':{
