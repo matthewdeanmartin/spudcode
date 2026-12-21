@@ -17,7 +17,8 @@ function downloadApplet(r){
   a.download=r.app+'-'+r.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 }
 const challenge=id=>challengeTitles[id]||id;
-const scoreText=r=>r.noResponse?'*/9 · Empty replies':r.providerError&&r.score==null?'Provider error':r.score==null?'—':r.score+'/9';
+const denominator=r=>r.details?.checks?.length||r.total||(r.app?.startsWith('office-original-')?6:9);
+const scoreText=r=>r.noResponse?'*/9 · Empty replies':r.providerError&&r.score==null?'Provider error':r.score==null?'—':r.score+'/'+denominator(r);
 function demoLink(r){
   const preview=r.target==='site'||r.target==='page';
   const label=r.target==='site'?'Open website':r.target==='page'?'Open form':r.target==='web'?'Try JavaScript':'Open artifact';
@@ -64,7 +65,7 @@ function benchmarkSnapshot(r){
     return row;
   });
   const checks=r.details?.checks??r.passed?.map?.((passed,i)=>({name:r.checkNames?.[i]||'Check '+(i+1),passed}))??[];
-  const title=challenge(r.app||'dating')+' · '+r.model+' · '+(r.score==null?'No score':r.score+'/9');
+  const title=challenge(r.app||'dating')+' · '+r.model+' · '+(r.score==null?'No score':r.score+'/'+denominator(r));
   const note=compact?'Public replay. Prompts, arguments, source and raw results were omitted.':
     'Private recording. Review source and tool arguments before sharing.';
   const summary=[title,r.mode,r.shell,r.stopReason,duration(r.elapsedMs),r.rubric||"v1",note].filter(Boolean).join(' · ');
@@ -263,7 +264,7 @@ pages.bench={setup(){
         h('p','Uses a fresh project in a local headless browser. Your open files are excluded. Run logs include code and tool arguments.'),
         h('div',{class:'columns'},[
           dropdown('Challenge',taskChoice,[['meeting','Meeting calculator'],
-            ...(officeTasks.value.length?[['office-data','Office · Data Applets'],['office-sites','Office · Interactive websites'],['office-functions','Office · JavaScript functions']]:[]),
+            ...(officeTasks.value.length?[['office-data','Office · Data Applets'],['office-sites','Office · Interactive websites'],['office-functions','Office · JavaScript functions'],['office-classics','Office · Original tasks and fixtures']]:[]),
             ...Object.entries(Applets.tasks).filter(([id])=>id!=='meeting').map(([id,t])=>[id,t.title])]),
           projectTypes(),
           office()?editingMenu():applet()?dropdown('Tools',appletShell,Object.entries(appletMenus).filter(([k])=>['ui','vision'].includes(k)?applet().target==='page':k!=='probes'||applet().target!=='docker')):hunt()?h('p','Scavenger hunt · inspect a small project and cite the exact file and line for nine questions. The tool menu is fixed.'):snippet()?h('p','Fixed interpreter · two public samples and nine unseen ledgers. Only the last explicit submission is graded.'):dropdown('Strategy',strategy,[['agent','Agent tools only'],['guided','Guided checks'],['template','Guided with starter'],['tdd','Test first with starter']])

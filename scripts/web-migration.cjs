@@ -19,7 +19,7 @@ function inventory(){
   add('applet',ids(require('../ui/applets').catalog),id=>id==='meeting-docker'?'port:meeting-python':
     id==='meeting-wasm'?'archive:WAT compiler':'bench/new?app='+id);
   add('office',ids(require('../bench/office/web/catalog').catalog),id=>'bench/new?app='+id);
-  add('original-office',ids(require('../bench/office/tasks.json')),'port:applet-web');
+  add('original-office',ids(require('../bench/office/tasks.json')),id=>'bench/new?app=office-original-'+id);
   add('gallery',ids(require('../bench/office/web/gallery').items),id=>'gallery/'+id);
   add('demo',ids(require('./demos/stories.cjs')),id=>archive.includes(id)?'archive:retired runtime':'help');
   add('skill',fs.readdirSync(path.resolve(__dirname,'../skills')).filter(x=>x.startsWith('spud-')).sort(),id=>
@@ -27,7 +27,7 @@ function inventory(){
   add('format',Object.keys(require('../src/spud/schema')).sort(),'projects');
   add('legacy',['dating','password','reader','kiosk'],id=>'port:'+id+'-web');
   add('legacy',['hunt','shells'],'archive:host shell');
-  add('legacy',['lotto'],'port:applet-web');
+  add('legacy',['lotto'],'bench/new?app=lottery-web');
   return out;
 }
 if(require.main===module)fs.writeFileSync(dest,JSON.stringify({...JSON.parse(fs.existsSync(dest)?fs.readFileSync(dest):'{}'),...inventory()},null,2)+'\n');

@@ -93,5 +93,5 @@ test('installed office benchmarks restrict tools and accept the longer website b
   const {id}=start({});
   await bench.done;
   assert.equal(bench.read(id).seconds,300);
-  assert.equal(require('../bench/office/web/catalog').catalog.length,104);
+  assert.equal(require('../bench/office/web/catalog').catalog.length,131);
 });
