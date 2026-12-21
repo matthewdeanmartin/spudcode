@@ -405,8 +405,8 @@ if(!demoSite)pages.benchStudio={setup(){
     error.value='';
   }
   function manifest(){
-    const {target,draft,name}=editor.value,spec=readFunction(draft);
-    Applets.create('custom',target,undefined,spec);
+    const {target,draft,name}=editor.value;
+    const spec=target==='site'?{prompt:draft.prompt,examples:JSON.parse(editor.value.actions||'[]')}:readFunction(draft);
     editor.value.id??=crypto.randomUUID();
     return {format:'spud-bench',version:1,id:editor.value.id,revision:editor.value.revision||1,name,target,spec};
   }
@@ -421,14 +421,17 @@ if(!demoSite)pages.benchStudio={setup(){
     if(!file)return;
     if(file.size>65536)throw Error('Use a bench under 64 KiB.');
     const bytes=new Uint8Array(await file.arrayBuffer());
-    const b=await api('bench-pack',bytes[0]===80&&bytes[1]===75?
+    const toml=/\.toml$/i.test(file.name);
+    const b=await api('bench-pack',toml?{action:'toml',bench:new TextDecoder().decode(bytes)}:bytes[0]===80&&bytes[1]===75?
       {action:'unpack',zip:btoa(String.fromCharCode(...bytes))}:
       {action:'validate',bench:JSON.parse(new TextDecoder().decode(bytes))});
-    addDraft({id:b.id,revision:b.revision,name:b.name,target:b.target,draft:functionDraft(b.spec)});
+    addDraft({id:b.id,revision:b.revision,name:b.name,target:b.target,...(b.target==='site'?{actions:JSON.stringify(b.spec.examples),draft:functionDraft({prompt:b.spec.prompt,examples:[[2,4]]})}:{draft:functionDraft(b.spec)})});
+    await nextTick();
+    notice.value=toml?'Converted public equality examples to main(data). Hidden tests and command settings were excluded.':'Loaded public bench.';
   }
   async function create(){
     const b=await api('bench-pack',{action:'validate',bench:manifest()});
-    await api('switch',{id:'applet-'+b.target,name:b.name.trim(),spec:b.spec,workflow:editor.value.draft.workflow});
+    await api('switch',{id:'applet-'+b.target,name:b.name.trim(),...(b.target==='site'?{siteBench:b}:{spec:b.spec}),workflow:editor.value.draft.workflow});
     await refreshContext();go('workspace');
   }
   return ()=>{
@@ -439,7 +442,7 @@ if(!demoSite)pages.benchStudio={setup(){
         savedDrafts.value.length?choice('Draft',String(activeDraft.value),savedDrafts.value.map((d,i)=>[String(i),(i+1)+' · '+(d.name||'Untitled')]),v=>{activeDraft.value=+v;editor.value=savedDrafts.value[+v];error.value=''}):null,
         button('New bench',()=>addDraft(fresh()),busy.value,'usa-button--outline'),
         button('Duplicate',()=>addDraft({...JSON.parse(JSON.stringify(e)),id:crypto.randomUUID(),revision:1,name:(e.name||'Bench')+' copy'}),busy.value,'usa-button--outline'),
-        h('label',['Import bench',formControl('input',{type:'file',accept:'.json,.zip',disabled:busy.value,onChange:ev=>act(()=>load(ev))})]),
+        h('label',['Import bench',formControl('input',{type:'file',accept:'.json,.zip,.toml',disabled:busy.value,onChange:ev=>act(()=>load(ev))})]),
         button('Export bench',()=>act(async()=>downloadArtifact('bench.json',JSON.stringify(await api('bench-pack',{action:'validate',bench:manifest()}),null,2),'application/json')),busy.value,'usa-button--outline'),
         button('Export ZIP',()=>act(async()=>{
           const {zip}=await api('bench-pack',{action:'pack',bench:manifest()});
@@ -447,8 +450,21 @@ if(!demoSite)pages.benchStudio={setup(){
         }),busy.value,'usa-button--outline')
       ]),
       h('label',['Project name',formControl('input',{value:e.name,maxlength:60,onInput:ev=>e.name=ev.target.value})]),
-      choice('Language',e.target,[['web','JavaScript'],['python','Python · Pyodide']],value=>e.target=value),
-      functionFields(e.draft,e.target,context.value.extras),
+      choice('Language',e.target,[['web','JavaScript'],['python','Python · Pyodide'],['site','Interactive website']],value=>e.target=value),
+      e.target==='site'?h('section',[
+        h('label',['Website goal',formControl('textarea',{value:e.draft.prompt,onInput:ev=>e.draft.prompt=ev.target.value})]),
+        h('label',['Interaction checks',formControl('textarea',{placeholder:'["add","!result=1"]',value:e.actions||'',onInput:ev=>e.actions=ev.target.value})]),
+        h('p','Enter a JSON list of actions. For example, ["add","!result=1"] clicks the button with ID add and checks the result.'),
+      ]):functionFields(e.draft,e.target,context.value.extras),
+      h('label',['Load public fixture file',formControl('input',{type:'file',accept:'.json',onChange:ev=>act(async()=>{
+        const file=ev.target.files[0];ev.target.value='';
+        if(!file)return;
+        if(file.size>16384)throw Error('Use a JSON fixture under 16 KiB.');
+        const examples=JSON.parse(await file.text());
+        const b=await api('bench-pack',{action:'validate',bench:{format:'spud-bench',version:1,target:e.target,spec:{prompt:e.draft.prompt,examples}}});
+        if(e.target==='site')e.actions=JSON.stringify(b.spec.examples);
+        else e.draft=functionDraft(b.spec,e.draft.workflow);
+      })})]),
       feedback(error.value),notice.value?h('p',{role:'status'},notice.value):null,
       button('Open in new project',()=>act(create),busy.value||!e.name.trim()),
       link('bench','Benchmark history')

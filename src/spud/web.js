@@ -491,6 +491,11 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
           if(saved&&archived(saved))throw Error('Archived project. Open its project summary to review or convert it.');
           if(browserStart&&!saved&&!offered().some(t=>t.id===input.id))throw Error('Choose a browser project.');
           const config=saved||types.creation(input,mode);
+          if(!saved&&input.siteBench&&config.runtime?.target==='site'){
+            const b=require('./bench-pack').validate(input.siteBench);
+            if(b.target!=='site')throw Error('Choose a website bench.');
+            Object.assign(config.options,records.options({instructions:b.spec.prompt,browser:{checks:JSON.stringify(b.spec.examples)}}));
+          }
           const next=await types.prepare(mode,config,selectedShell);
           const nextSession=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback,temporary:true,
             strategy:saved?undefined:config.options?.workflow});

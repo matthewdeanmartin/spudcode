@@ -11,3 +11,13 @@ test('public function packs round-trip and reject unknown fields, paths and conf
     assert.throws(()=>unpack(data),/Only bench/);
   }
 });
+
+test('website actions require an assertion and TOML drops private code',()=>{
+  const site={...b,target:'site',spec:{prompt:'A counter',examples:['add','!result=1']}};
+  assert.deepEqual(unpack(pack(site)),site);
+  assert.throws(()=>validate({...site,spec:{...site.spec,examples:['add']}}),/expected value/);
+  const bench=require('node:fs').readFileSync(require.resolve('../bench/examples/double.toml'),'utf8');
+  const load=text=>require('../src/spud/bench-pack').handle({action:'toml',bench:text});
+  assert.deepEqual(load(bench).spec.examples,[[0,0],[3,6]]);
+  assert.throws(()=>load(bench.replace('assert double(0)','print(1)')),/equality/);
+});
