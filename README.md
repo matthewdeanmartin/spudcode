@@ -4,7 +4,7 @@
 
 For a spreadsheet you need to use today, start with **Home → Work with Excel or CSV**. For reconciliation, workbook consolidation, letters, PDFs or Markdown, open **Home → Office tools**. Run the synthetic example first. These tools work without a model. Choose **Export options → Download standalone HTML** to take a copy to a disconnected machine.
 
-In **Bench Studio**, write public examples, compare a reference with a deliberately wrong answer, and keep independent checks private. The [browser project guide](docs/browser-projects.md) covers workflows, limits, local file processing and publishing.
+In **Benchmark Studio**, write public examples, compare a reference with a deliberately wrong answer, and keep independent checks private. The [browser project guide](docs/browser-projects.md) covers workflows, limits, local file processing and publishing.
 
 [Five rounds of hosted browser benchmarks](bench/results/refocus/README.md) show why the task matters. Qwen4 35B passed Stock Cart ten times out of ten and Second Date twice out of ten. A revised prompt now clarifies how to handle blank lines and the end of input.
 

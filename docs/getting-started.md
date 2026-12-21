@@ -18,7 +18,7 @@ In Settings → Providers, choose a configured local model, llama.cpp or Ollama.
 
 ## First change
 
-Open Bench Studio. The starting task doubles a number. Enter a project name, check the examples, and select **Open in new project**. Ask the model to implement the saved task and run the public checks. Inspect the changes in Files. For a different first project, try the [browser guide](./browser-projects.md).
+Open Benchmark Studio. The starting task doubles a number. Enter a project name, check the examples, and select **Open in new project**. Ask the model to implement the saved task and run the public checks. Inspect the changes in Files. For a different first project, try the [browser guide](./browser-projects.md).
 
 ## Inspect a run
 
@@ -32,4 +32,4 @@ The web command opens your default browser. The base address opens **Home**, eve
 
 Open **Settings → Providers**, choose a preset or enter a local OpenAI-compatible address, then connect. The installed Node process handles model requests at a fixed loopback address. No browser extension or CORS proxy is needed. Only HTTP on 127.0.0.1 with an explicit port and /v1 is accepted. The server must allow access without an API key.
 
-**Benchmarks → New benchmark** has its own provider and model choices. Changing them leaves the workspace selection alone. The filters under **Benchmark history** use recorded model names even if those models have never been installed here. The public demo has only recorded runs.
+**Benchmarks → New Benchmark Run** has its own provider and model choices. Changing them leaves the workspace selection alone. The filters under **Benchmark Runs** use recorded model names even if those models have never been installed here. The public demo has only recorded runs.

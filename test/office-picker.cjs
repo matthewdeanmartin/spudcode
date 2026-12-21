@@ -57,7 +57,10 @@ async function picker(){
       await p.getByRole('link',{name,exact:true}).click();
     };
     await open('Passing websites');
-    await p.getByText(/1 of 2 website attempts passed all nine checks \(50%\)/).waitFor();
+    await p.getByText(/1 of 1 attempts passed all required checks \(100%\)/).waitFor();
+    await p.getByRole('button',{name:'All attempts',exact:true}).click();
+    await p.getByText(/1 of 2 attempts passed all required checks \(50%\)/).waitFor();
+    await p.getByRole('button',{name:'Perfect',exact:true}).click();
     await p.getByRole('link',{name:'Open website',exact:true}).click();
     await p.frameLocator('iframe[title="Website preview"]').getByText('Test website').waitFor();
     await open('Try JavaScript functions');

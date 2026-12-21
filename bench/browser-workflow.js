@@ -9,6 +9,8 @@ function select(value='guided'){
 async function implement({workflow,session,model,tools,app,prompt,signal,execute,actions,emit}){
   const {method}=select(workflow);
   if(!method)return session.run(prompt);
+  const deadline=AbortSignal.timeout(session.budgetMs);
+  signal=signal?AbortSignal.any([signal,deadline]):deadline;
   let result={calls:0,reason:'starter_passed'};
   const site=app.target==='site';
   const report=await methods.run(method,{

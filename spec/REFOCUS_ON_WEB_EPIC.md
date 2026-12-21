@@ -1,6 +1,6 @@
 # Refocus SpudCode on the web
 
-**Status** — S58 release checkpoint. S01–S57 have implementation commits. The tables describe the original scope. See the [release record](#s58-release-record) for measured results and limits. The recovery branch [last-version-with-docker-or-cli](https://github.com/matthewdeanmartin/spudcode/tree/last-version-with-docker-or-cli) preserves commit `5686c48`.
+**Status** — S72 follow-up to the S58 release checkpoint. S01–S57 have implementation commits. The tables describe the original scope. See the [release record](#s58-release-record) for measured results and limits. The recovery branch [last-version-with-docker-or-cli](https://github.com/matthewdeanmartin/spudcode/tree/last-version-with-docker-or-cli) preserves commit `5686c48`.
 
 ## Product decision
 
@@ -240,3 +240,24 @@ The [browser project guide](../docs/browser-projects.md) covers the installed wo
 ## Release decision
 
 Ship the browser path when the first usable slice, legacy conversion checks, offline install, security boundary tests, Studio round trips, document fixtures, static export and optional Git fallback all pass. Publish experimental packs separately. Recommend a workflow, tool, skill or reviewer for a tier only when its measured benefit justifies its added time and cost. A reference deployment can succeed even if a particular small model cannot solve the task.
+
+## S59–S72 follow-up
+
+| Sprint | Implemented change |
+| --- | --- |
+| S59 | Check the running HTTPS launcher and restart the Windows listener with `npm run local:restart`. Exclude retired templates at the picker too. |
+| S60 | Align the four history filters and label empty and whitespace-only files in the tree and tabs. |
+| S61 | Offer the five guided methods alongside the existing four choices during creation. |
+| S62 | Offer simulated browser Bash and optional interpreter snippets in interactive and benchmark tool menus. |
+| S63 | Add grouped Projects and Benchmarks navigation, direct links, keyboard controls and a narrow Menu. |
+| S64 | Separate Benchmark Studio at `#/studio` from Benchmark Runs and New Benchmark Run. Preserve the earlier Studio link. |
+| S65 | Run published Studio versions with selected workflows and fresh browser grading. |
+| S66 | Edit public starter files and score function pairs or website interactions. Private function fixtures remain tab-local. |
+| S67 | Filter history and recording reports by outcome, artifact and evidence. Use each rubric's denominator for perfect results. |
+| S68 | Escalate through ordered configurations and stop at the first perfect result. Hosted queues require approval and a shared budget. |
+| S69 | Offer escalating repairs from the strongest graded files and score, with a fresh context and a link to the parent. |
+| S70 | Run up to four comparison jobs concurrently. Serialize jobs on the same local endpoint. Cancel an individual attempt or the queue. |
+| S71 | Compare recorded attempts and copy settings from fresh runs for review before starting another. |
+| S72 | Test browser journeys, simulated model calls, hosted accounting with a test transport, and versioned starter round trips. Rebuild the handbook and Pages. |
+
+Run `npm run test:studio-runs` locally against the scripted loopback provider. It exercises mobile navigation, custom publication, early stopping at 2/2, run filters, rerun settings, a 3/3 interactive game, workflow selection, simulated Bash configuration and an empty entry file. No provider key is required. The installed benchmark endpoint remains disabled in CI. Hosted price tests use synthetic receipts. Completed attempts persist on disk. Active queues stop on server restart.

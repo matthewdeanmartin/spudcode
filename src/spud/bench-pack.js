@@ -120,8 +120,11 @@ function catalog(root){
   return rows;
 }
 function handle({action,bench,zip,id,revision},root){
-  if(action==='catalog'&&root)return catalog(root);
-  if(action==='publish'&&root)return versions(root,bench?.id).publish(bench);
+  if(action==='catalog')return root?catalog(root):[];
+  if(action==='publish'&&root){
+    const next=validate(bench);
+    return versions(root,next.id).publish(next);
+  }
   if(action==='versions'&&root)return versions(root,id).list();
   if(action==='read'&&root)return versions(root,id).read(revision);
   if(action==='toml')return fromToml(bench);

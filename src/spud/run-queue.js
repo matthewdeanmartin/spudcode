@@ -34,12 +34,12 @@ async function prepare(input,make,router){
   const {order,plan,tries,allowHosted,limit}=input;
   if(!['escalate','repair','compare'].includes(plan)||!Array.isArray(order)||!order.length||order.length>12||!Number.isInteger(tries)||tries<1||tries>5)
     throw Error('Choose 1–12 models and 1–5 attempts per model.');
-  const hosted=order.some(m=>m.provider==='openrouter');
+  const hosted=order.some(m=>m?.provider==='openrouter');
   if(hosted&&(allowHosted!==true||!Number.isFinite(limit)||limit<=0||limit>1000||input.shell==='vision'))
     throw Error('Allow hosted models and set a positive USD budget. Image requests are excluded from hosted queues.');
   const jobs=[];
   for(const m of order){
-    if(!['local','openrouter'].includes(m.provider)||typeof m.id!=='string'||!m.id.trim())throw Error('Select a model for every step.');
+    if(!['local','openrouter'].includes(m?.provider)||typeof m.id!=='string'||!m.id.trim())throw Error('Select a model for every step.');
     const {client,options}=await make({...input,provider:m.provider,model:m.id,selected:m.id,endpoint:m.endpoint,
       workflow:m.workflow,profileId:m.profileId,sampleId:m.sampleId,shell:m.shell,editingMode:m.editingMode});
     const cloud=m.provider==='openrouter';
@@ -59,6 +59,7 @@ function schedule(owner,{jobs,limit,plan,parallel}){
   const ledger={limit,spent:0,reserved:0,block:''};
   const rows=jobs.map(({options:o,attempt})=>({model:o.model,provider:o.provider,attempt,workflow:o.workflow,status:'queued'}));
   const queue=owner.queue={id,plan,rows,ledger,parallel};
+  owner.current=null;
   owner.active=controller;
   owner.workers=new Map();
   const cancel=()=>{for(const w of owner.workers.values())w.cancel()};

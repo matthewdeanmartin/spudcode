@@ -130,7 +130,9 @@ These tasks create new files. They do not recalculate Excel formulas or preserve
 
 ## Choose a method and review policy
 
-In **Projects → Execution**, choose a method for Guided sessions. Acceptance testing skips implementation if the starter already passes its examples. Behavior-driven development turns actions into journeys. Design by contract distinguishes ordinary and possible error examples. Characterization tracks previously passing checks. Cleanroom spends one extra model request on independent sample cases. Sample cases are suggestions and stay outside the grade.
+Choose a workflow when creating the project. For an existing project, choose **Projects → Execution → Guided workflow method**. Investigation saves no edits. The bounded agent chooses structured tools. The scripts agent can also run disposable JavaScript helpers. Choose **Browser Bash (simulated)** for shell utilities inside a browser worker. Its working directory and scratch files last for the task. Use file tools to persist changes. The snippets option adds limited `node -e` and `python3 -c` support. Native commands, PowerShell and access to the host filesystem are unavailable.
+
+Guided methods start from the approved examples. Acceptance testing skips implementation if the starter already passes its examples. Behavior-driven development turns actions into journeys. Design by contract distinguishes ordinary and possible error examples. Characterization tracks previously passing checks. Cleanroom spends one extra model request on independent sample cases. Sample cases are suggestions and stay outside the grade.
 
 Model consultations start off. Ask shows each proposed request before sending. Allowed permits up to three consultations inside a task. The advisor and reviewers use the active model with no tools or inherited history. Panel requests run in sequence. Check suggested fixes yourself. Matching a line of source only verifies a citation. Local-only consultation requires a local model. Keep compact tools off to use consultation.
 

@@ -64,3 +64,36 @@ test('hosted queues require opt-in and reserve across overlapping requests',asyn
   assert.equal(missing.spent,.03);
   assert.match(missing.block,/Charge unavailable/);
 });
+
+test('a public starter round-trips and queued runs resolve the pinned version',t=>{
+  const pack=require('../src/spud/bench-pack'),root=suite(t).root;
+  const spec={prompt:'Make a game',examples:['play','!score=1']};
+  const files={'index.html':'<button id="play">Play</button>','app.js':'','style.css':'','src/game.js':'export const points=0'};
+  const b=pack.handle({action:'publish',bench:{format:'spud-bench',version:1,name:'Game',target:'site',spec,files}},root);
+  assert.deepEqual(pack.unpack(pack.pack(b)),b);
+  const [saved]=pack.catalog(root);
+  const changed=pack.handle({action:'publish',bench:{...b,files:{...files,'app.js':'// changed'}}},root);
+  assert.equal(changed.revision,2);
+  assert.deepEqual(pack.lookup(root,saved.id),b);
+  assert.throws(()=>pack.validate({...b,files:{...files,'../outside.js':'unsafe'}}));
+});
+test('a hosted queue applies catalog bounds on every call without a real provider',async t=>{
+  const {Router}=require('../src/spud/router');
+  const requests=[];
+  const router=new Router({key:'fake-token'},async(url,init)=>{
+    if(url.endsWith('/models'))return Response.json({data:[{id:'fixture',supported_parameters:['tools'],
+      context_length:10000,pricing:{prompt:'0.000001',completion:'0.000002'}}]});
+    requests.push(JSON.parse(init.body));
+    return Response.json({choices:[{message:{role:'assistant',content:'complete'}}],usage:{cost:0.002}});
+  });
+  const b=suite(t,async c=>{await c.chat([],[],AbortSignal.timeout(1000));return {score:1,total:2}});
+  const prepared=await prepare({plan:'escalate',order:[{provider:'openrouter',id:'fixture'}],tries:2,limit:0.1,allowHosted:true},async m=>{
+    const client=router.client(m.model);
+    await client.connect(AbortSignal.timeout(1000));
+    return {client,options:{...job(m.model).options,provider:'openrouter'}};
+  },router);
+  schedule(b,prepared);await b.done;
+  assert.equal(requests.length,2);
+  assert.equal(requests[1].provider.max_price.completion,2);
+  assert.equal(b.queue.ledger.spent,0.004);
+});

@@ -22,7 +22,7 @@ These are starting points for websites. The response limit is **per model reply*
 
 ### Apply a preset
 
-1. In **Benchmarks → New benchmark**, choose a website challenge and a model. Keep **Automatic · recommended preset** and **Use preset editing mode** for your first run.
+1. In **Benchmarks → New Benchmark Run**, choose a website challenge and a model. Keep **Automatic · recommended preset** and **Use preset editing mode** for your first run.
 2. In **Settings → Harness**, inspect the recommendation. Choose **Customize a copy** to change reasoning effort or include a maximum response. Give the copy a name and choose **Prefer for this model** if you want it applied automatically.
 3. On a local server, check the context available to the model. Start below that limit to leave room for input. If the server rejects the request, lower the response ceiling or shorten the prompt. The app does not resize your server's context.
 4. For a model that spends its time issuing unnecessary tool calls, try compact tools or whole files on a fixed-file project. A modular website needs file tools. When modifying existing files, try an unguided agent with bounded tools before adding scripts.
@@ -33,13 +33,13 @@ Bundled website presets match OpenRouter model IDs. A local GGUF name does not e
 
 ## Try four spreadsheet tasks
 
-Choose **Benchmarks → New benchmark → Office · Data Applets**. Select expense cleanup, a spending cross-tab, a sales regression or a regional dashboard. **Read the task** shows the public example. **Download sample CSV** gives you the same synthetic spreadsheet for manual testing. No Docker or external CDN is needed.
+Choose **Benchmarks → New Benchmark Run → Office · Data Applets**. Select expense cleanup, a spending cross-tab, a sales regression or a regional dashboard. **Read the task** shows the public example. **Download sample CSV** gives you the same synthetic spreadsheet for manual testing. No Docker or external CDN is needed.
 
 Each attempt has up to 18 turns and 32 tool calls. The model starts with a working importer and two download buttons. It sees checks for startup, importing the sample, controls and columns, calculated results, interactive updates and exported files. Three more points come from a different Excel workbook, edge cases and invalid input. Each point is a separate check. The graphing task also compares the plotted values and downloaded chart image. The maximum is 9/9.
 
 ## Pick a model for a browser project
 
-Start in Benchmarks → New benchmark. Choose Second Date or an office task, then a provider, model, and time limit. Use the recommended preset first. Keep the task, model, and limits fixed when comparing settings. Repeat with a fresh project. Report the number of perfect runs and count provider failures separately.
+Start in Benchmarks → New Benchmark Run. Choose Second Date or an office task, then a provider, model, and time limit. Use the recommended preset first. Keep the task, model, and limits fixed when comparing settings. Repeat with a fresh project. Report the number of perfect runs and count provider failures separately.
 
 ## Inspecting generated forms
 
@@ -102,7 +102,7 @@ Treat these comparisons as observations. Different tools, prompts, models, netwo
 
 ## Running a benchmark
 
-Use Bench Studio for your own contracts. [Read the authoring guide](./author-benchmarks.md). Built-in checks use the browser sandbox and synthetic inputs. Historical runs can refer to retired environments. Keep their scores separate from new runs.
+Use Benchmark Studio for your own contracts. [Read the authoring guide](./author-benchmarks.md). Built-in checks use the browser sandbox and synthetic inputs. Historical runs can refer to retired environments. Keep their scores separate from new runs.
 
 ## Compact skills
 

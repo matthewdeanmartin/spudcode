@@ -1,8 +1,8 @@
 # Author a benchmark
 
-## Use Bench Studio
+## Use Benchmark Studio
 
-Open **Home → Bench Studio**. Name a project, choose a language and enter the task. Add at least two public examples. Put quotes around JSON strings. For a website, enter an action list such as `["add","!result=1"]`. Keep all confidential inputs out of the public examples.
+Open **Home → Benchmark Studio**. Name a project, choose a language and enter the task. Add at least two public examples. Put quotes around JSON strings. For a website, enter an action list such as `["add","!result=1"]`. Keep all confidential inputs out of the public examples.
 
 For a function, paste a known correct solution in **Submission source** and an intentionally faulty solution in **Plausible wrong variant**. Select **Validate bench**. Add an example if the wrong solution passes. For an independent check, load a separate private JSON file of input and expected output pairs. Private examples stay in this tab and must be reloaded after leaving.
 
@@ -10,17 +10,41 @@ Choose **Publish locally** to freeze a version or **Open in new project** to pub
 
 A useful benchmark answers a decision. For example, does giving the model JavaScript probes improve its chance of producing a correct meeting calculator within the same time limit?
 
-**New benchmark** runs the supplied challenges. For your own task, use the manual protocol below with [custom function projects](./author-projects.md). The current picker has no custom grader import. Manual scores stay in your worksheet. Adding a built-in challenge requires [development work](./contributing.md#extend-a-challenge).
+**Publish and run** opens **New Benchmark Run** with the published version selected. Both built-in tasks and your versions appear under **Challenge**. Only the built-in Office collections need an Office task. Private examples in the editor do not travel with the version. Automated Studio scores cover your public checks. Keep an independent set for final verification.
+
+For a small game, choose **Interactive website**. Ask for a counter that starts at zero, increments on each press and resets on demand. Specify buttons with IDs `play` and `reset` and an output named `score`. Use an interaction list like this.
+
+```json
+["!score=0", "play", "play", "!score=2", "reset", "!score=0"]
+```
+
+Each assertion earns one point. The runner replays the steps through each assertion in a fresh page. A failure in an earlier required step can also fail later checks. For a function, each input and expected output pair is one point. A perfect score means all required checks passed.
+
+Use **Customize starter** for an existing implementation. Website projects accept extra text files such as `src/game.js`. Keep the template entry files. Function projects use their runtime's fixed files. Use **Check starter interactions** to test the website before publishing. The complete public bench with customized files must fit in 64 KiB. The importer accepts declarative checks only.
+
+## Choose a run strategy
+
+Select **Benchmarks → New Benchmark Run**. Choose the challenge, workflow, model, tool menu and preset. Start a single model directly. For a queue, choose a strategy, press **Add selected model** for each configuration in the intended order and review the list before starting.
+
+- **Model escalation** starts fresh each time. Put the cheapest suitable model first. After one model exhausts its attempts the next takes over. The first perfect submission ends the queue.
+- **Escalating repair** starts a fresh conversation with the best graded files and score so far. Hidden grader details stay out of the repair prompt. Report this separately from fresh starts.
+- **Model comparison** runs all configurations. Choose one to four concurrent browsers. Local models on the same endpoint take turns. Use one browser when measuring speed without contention.
+
+Choose up to five attempts per configuration. Use **Cancel attempt** for one job or **Stop queue** for the remaining jobs. Restarting the server interrupts the queue. Completed attempts stay in Benchmark Runs with links to compare submissions. **Run again with these settings** copies a fresh run into the form. Check the current provider and preset versions before starting.
+
+Hosted queues require explicit permission and a shared USD allowance. They can send public project files, including earlier local attempts in repair mode. Reservations cover a full context and output allowance at the selected rate ceilings. Missing receipts stop further dispatch. A provider may have no route at those prices. Use synthetic inputs when evaluating hosted models.
+
+In **Benchmark Runs** or **Analytics → Recordings**, choose **Perfect** to find complete successes. Combine this with artifact and recording filters. Use **Partial**, **Zero** and **Ungraded** to examine failures separately.
 
 ## Run a first comparison in the app
 
 Suppose you want to know whether your laptop can build a working shopping cart. Start with a task that already has a grader.
 
-1. Start the full installation with `npm run web`. Open **Benchmarks → New benchmark**. Choose **Office · Interactive websites**, then **Stock cart**. This runs in a browser.
+1. Start the full installation with `npm run web`. Open **Benchmarks → New Benchmark Run**. Choose **Office · Interactive websites**, then **Stock cart**. This runs in a browser.
 2. Select your local provider and model. Keep the recommended preset and editing mode. Enter `cart-v1` in **Campaign** and set a time limit you could tolerate in real use, up to 300 seconds.
 3. Choose **Start benchmark**. Open the recording. Look at what the model saved, which checks failed and why the run stopped. A green public example can still leave a broken cart.
 4. Repeat from a fresh start three times per model if you can. Keep the task, campaign and time limit fixed. For a buying decision, let each model use its best known preset. To measure a particular setting, use one model and change only that setting.
-5. Open **Benchmark history** and compare the same challenge. Count how often every check passed. Divide the cost of all attempts, including failures, by the number of complete successes. If none passed, say so.
+5. Open **Benchmark Runs** and compare the same challenge. Count how often every check passed. Divide the cost of all attempts, including failures, by the number of complete successes. If none passed, say so.
 
 If every model passes, pick a harder task before spending time tuning. Use separate practice tasks to choose settings, then freeze them before running the comparison. See [model tiers](./benchmarks.md#choose-a-model-and-settings).
 

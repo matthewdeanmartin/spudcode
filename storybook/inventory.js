@@ -63,7 +63,7 @@ group('Data visualization and accessible report tables',{
   recordings:'analytics.recordings'
 });
 group('Application navigation, layout and composition',{
-  workspace:'shell.mount shell.link app.pages.workspace new-project.WorkflowPicker',
+  workspace:'shell.mount shell.mainNav shell.section shell.link app.pages.workspace new-project.WorkflowPicker',
   settings:'shell.pages.models providers.pages.models',
   projects:'projects.pages.projects',
   jobs:'app.pages.jobs',

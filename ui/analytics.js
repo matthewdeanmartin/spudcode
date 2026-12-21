@@ -951,7 +951,6 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     const matches=attempts.filter(item=>{
       if(!matchesGrade(item.r,outcome.value,artifact.value))return false;
       if(evidence.value==='zero')return item.r.score===0;
-      if(evidence.value==='websites')return retained(item)&&item.r.target==='site'&&item.r.score===(r.total||(r.app?.startsWith('office-original-')?6:9));
       if(evidence.value==='sites')return item.r.target==='site';
       if(evidence.value==='functions')return retained(item)&&item.r.target==='web';
       return evidence.value==='artifact'?retained(item):!evidence.value||item.level===evidence.value;
@@ -959,7 +958,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     const stats=calc.stats(matches.map(({r})=>r));
     const rows=matches.map(({r,label,level})=>[
       study?labels[r.app]:h('div',[modelCell(r.model),h('small',labels[r.app])]),
-      ...demoSite?[]:[r.hasArtifact&&r.recording?demoLink(r):'—'],
+      ...demoSite?[]:[retained({r})?demoLink(r):'—'],
       label+' · '+(r.rubric||'v1'),r.score==null?'Missing':r.score+'/'+denominator(r),seconds(r.elapsedMs),h('div',[r.outcome||r.stopReason,r.hosts?h('small',r.hosts):null]),
       recordingLabels[level],
       level==='scores'?'—':actionButton(level==='full'?'Read transcript':'Open in Session Viewer',()=>{
@@ -1063,7 +1062,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
         link('analytics/recordings?evidence=functions','Try JavaScript functions')):null,
       note('Open a dataset to explore its reports. Campaigns and sources overlap. All available results counts linked copies once.'),
       table('Data available here',['Data','Attempts','Models','Challenges','Coverage','Provider · UTC dates','Harness','Recordings','No score'],choices),
-      note('Each attempt is one model working on one challenge. Passing requires all nine checks. A condition groups attempts by build, strategy, settings and run day. Recording coverage includes compact replays.'),
+      note('Each attempt is one model working on one challenge. Passing requires every required check. A condition groups attempts by build, strategy, settings and run day. Recording coverage includes compact replays.'),
       audit.value.excluded?note('Excluded from graded results · '+Object.entries(audit.value.reasons).map(([k,n])=>k+' '+n).join(' · ')):null
     ];
   }

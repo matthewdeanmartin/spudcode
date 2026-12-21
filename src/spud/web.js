@@ -359,21 +359,21 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         if(changing||session.active)throw Error('Session busy');
         const site=studio?.target==='site'||browserApp?.journey||browserApp?.data;
         async function prepareRun(input){
-        const recommended=input.profileId==='startup'?null:presets.recommend(input.model,input.provider||'local',input.endpoint,site?'site':undefined);
-        const profile=input.profileId&&input.profileId!=='startup'?presets.find(input.profileId):recommended;
-        if(input.profileId&&input.profileId!=='startup'&&!profile)throw Error('Unknown profile');
-        const sampler=input.sampleId?presets.find(input.sampleId):null;
-        if(input.sampleId&&sampler?.scope!=='sampling'||profile?.scope==='sampling')throw Error('Check benchmark profiles.');
-        const combined=sampler?{samplingId:sampler.id,samplingVersion:sampler.version,...(profile||tuning.defaults(input.shell)),sampling:{...profile?.sampling,...sampler.sampling},name:[profile?.name,sampler.name].filter(Boolean).join(' + ')}:profile;
-        const cloud=input.provider==='openrouter';
-        if(cloud&&input.selected!==input.model)throw Error('Confirm the OpenRouter benchmark model.');
-        if(!cloud&&!input.provider&&session.model.provider==='openrouter')throw Error('Choose a benchmark provider.');
-        const client=cloud?router.client(input.model):localClient(input.endpoint);
-        const editingMode=input.editingMode==='auto'?combined?.editingMode||'tools':input.editingMode;
-        if(cloud)await client.connect(new AbortController().signal,editingMode);
-        return {client,options:{model:input.model,provider:input.provider,app:input.app,mode:input.mode,seconds:input.seconds,
-          profileId:input.profileId,sampleId:input.sampleId,shell:input.shell,workflow:input.workflow,campaign:input.campaign,
-          variant:input.variant,studio,editingMode,profile:combined}};
+          const recommended=input.profileId==='startup'?null:presets.recommend(input.model,input.provider||'local',input.endpoint,site?'site':undefined);
+          const profile=input.profileId&&input.profileId!=='startup'?presets.find(input.profileId):recommended;
+          if(input.profileId&&input.profileId!=='startup'&&!profile)throw Error('Unknown profile');
+          const sampler=input.sampleId?presets.find(input.sampleId):null;
+          if(input.sampleId&&sampler?.scope!=='sampling'||profile?.scope==='sampling')throw Error('Check benchmark profiles.');
+          const combined=sampler?{samplingId:sampler.id,samplingVersion:sampler.version,...(profile||tuning.defaults(input.shell)),sampling:{...profile?.sampling,...sampler.sampling},name:[profile?.name,sampler.name].filter(Boolean).join(' + ')}:profile;
+          const cloud=input.provider==='openrouter';
+          if(cloud&&input.selected!==input.model)throw Error('Confirm the OpenRouter benchmark model.');
+          if(!cloud&&!input.provider&&session.model.provider==='openrouter')throw Error('Choose a benchmark provider.');
+          const client=cloud?router.client(input.model):localClient(input.endpoint);
+          const editingMode=input.editingMode==='auto'?combined?.editingMode||'tools':input.editingMode;
+          if(cloud)await client.connect(new AbortController().signal,editingMode);
+          return {client,options:{model:input.model,provider:input.provider,app:input.app,mode:input.mode,seconds:input.seconds,
+            profileId:input.profileId,sampleId:input.sampleId,shell:input.shell,workflow:input.workflow,campaign:input.campaign,
+            variant:input.variant,studio,editingMode,profile:combined}};
         }
         const jobs=require('./run-queue');
         const plan=input.plan?await jobs.prepare(input,prepareRun,router):null;

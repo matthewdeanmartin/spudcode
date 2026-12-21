@@ -242,7 +242,7 @@ The calculator replays a real Granite file write. The installed examples use iso
 
 <div class="lesson">
 
-**Installed · 16 seconds** · In Benchmarks choose New benchmark, Meeting calculator and the HTML / CSS / JavaScript function. Keep file tools, start the run and read the nine behavior checks. The model here is scripted to teach the workflow.
+**Installed · 16 seconds** · In Benchmarks choose New Benchmark Run, Meeting calculator and the HTML / CSS / JavaScript function. Keep file tools, start the run and read the nine behavior checks. The model here is scripted to teach the workflow.
 
 <div class="film"><video controls playsinline preload="none" width="1280" height="800" aria-label="Run a browser benchmark" poster="./public/media/challenge.png" src="./public/media/challenge.webm"></video></div>
 
