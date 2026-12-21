@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict'),test=require('node:test');
+const {execute,order}=require('../src/spud/graph');
+test('graph rejects invalid topology and mismatched inputs',async()=>{
+  const run=()=>({type:'file'});
+  assert.throws(()=>order([{id:'a',needs:['a'],run}]),/cycle/);
+  assert.throws(()=>order([{id:'a',needs:['b'],run}]),/Missing/);
+  assert.throws(()=>order(['a','b'].map(id=>({id,writes:'revision',run}))),/writers/);
+  await assert.rejects(execute([{id:'a',run},{id:'b',run,needs:['a'],types:{a:'score'}}]),/Expected/);
+});
+test('completed nodes replay once and evidence stays immutable',async()=>{
+  const saved={},c=new AbortController();
+  let calls=0;
+  const nodes=[{id:'request',run(){calls++;return {type:'reply',text:'answer'}}},
+    {id:'repair',needs:['request'],when:()=>false,run:()=>assert.fail()},
+    {id:'finish',needs:['request','repair'],run({request,repair}){
+      assert.equal(repair,null);assert.throws(()=>request.text='bad');return {type:'end'};
+    }}];
+  await assert.rejects(execute(nodes,{signal:c.signal,checkpoint:(id,data)=>{saved[id]=data;c.abort()}}));
+  const r=await execute(nodes,{saved});
+  assert.equal(calls,1);assert.equal(r.finish.type,'end');
+});
