@@ -482,10 +482,11 @@ function metrics(r){
     r.events.filter(e=>e.stage==='recover'||e.kind==='recommendation').length,
     edits.length?elapsed(r,edits.at(-1))+'s':'—',tokens||'—',r.elapsedMs&&tokens?(1000*tokens/r.elapsedMs).toFixed(1):'—'];
 }
-if(typeof window!=='undefined')window.replay={props:['run','peer','featured'],setup(props){
+if(typeof window!=='undefined')window.replay={props:['run','peer','featured','paused'],setup(props){
   const cursor=ref(props.featured?0:-1),playing=ref(false);
   let timer;
   function jump(i){cursor.value=i;clearInterval(timer);playing.value=false}
+  if(props.featured)Vue.watch(()=>props.paused,value=>{if(value)jump(cursor.value)});
   function play(){
     if(playing.value)return jump(cursor.value);
     if(cursor.value<0||cursor.value>=props.run.events.length-1)cursor.value=0;

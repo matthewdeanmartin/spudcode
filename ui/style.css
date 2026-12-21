@@ -600,6 +600,10 @@ main.wrap.demoHome {display:block;width:100%;padding-block:clamp(1rem,4vw,3.5rem
 .featuredPlayer li.bad {color:var(--danger)}
 .featuredPlayer li[aria-current] {font-weight:bold}
 .featuredPlayer .playbar {flex-wrap:wrap}
+.featuredRun>.usa-button{margin:.3rem .8rem .65rem 0}
+.featuredRun>a{display:inline-block}
+.replayResult iframe,.replayResult img{display:block;width:100%;border:1px solid var(--border)}
+.replayResult iframe{height:min(32rem,58vh)}
 .demoIntro figure {margin:0;min-width:0}
 .demoIntro video,.homeLessons img {display:block;width:100%;aspect-ratio:8/5;border:1px solid #c3d0db;border-radius:.45rem;margin-bottom:.7rem;background:#eef4f8}
 .homeLessons {margin-top:2.4rem;padding-top:1.3rem;border-top:1px solid #c3d0db}
@@ -666,20 +670,30 @@ main.wrap.demoHome {display:block;width:100%;padding-block:clamp(1rem,4vw,3.5rem
 .limitRecovery input{max-width:11rem}
 
 .mainNav .navLinks,.navGroup{display:flex;align-items:center}
-.mainNav .navLinks{gap:1.25rem;flex-wrap:wrap}
+.mainNav .navLinks{gap:clamp(.65rem,1.5vw,1.35rem);flex-wrap:wrap}
 .mainNav .usa-button{margin:0;padding:.65rem .5rem;min-width:2rem;width:auto}
 .mainNav .mobileNav{display:none}
-.navGroup{position:relative}
-.navChoices{position:absolute;top:100%;left:0;z-index:20;min-width:14rem;background:var(--surface);border:1px solid var(--border);box-shadow:0 .25rem .75rem var(--line)}
-.navChoices a{display:block;padding:.75rem 1rem}
-.navChoices a:hover{background:var(--info)}
+.navGroup{position:relative;gap:.25rem;align-self:stretch}
+.mainNav .navToggle.usa-button{display:grid;place-items:center;min-width:2rem;height:2rem;padding:0;margin-bottom:4px;border-radius:.3rem;color:var(--primary);text-decoration:none}
+.mainNav .navToggle.usa-button:hover,.mainNav .navGroup.open .navToggle{background:var(--panel);color:var(--navy)}
+.mainNav .navToggle.usa-button:focus{outline-offset:1px}
+.mainNav .navToggle.usa-button:focus:not(:focus-visible){outline:none}
+.navChevron{width:.55rem;height:.55rem;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.navGroup.open .navChevron{transform:translateY(2px) rotate(225deg)}
+.navGroup.open>a{color:var(--navy);border-bottom-color:var(--primary)}
+.navChoices{position:absolute;top:100%;left:-.8rem;z-index:20;min-width:14rem;padding:.35rem;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--primary);border-radius:0 0 .4rem .4rem;box-shadow:0 .35rem 1rem color-mix(in srgb,var(--navy) 15%,transparent)}
+.navChoices a{display:block;padding:.65rem .8rem;line-height:1.35;border:0;border-radius:.2rem}
+.navChoices a:hover,.navChoices a[aria-current]{background:var(--panel);color:var(--navy)}
+.navChoices a:focus-visible{outline-offset:-3px}
 @media(max-width:61rem){
   .mainNav .mobileNav{display:block}
   .mainNav .wrap{display:block}
   .mainNav .navLinks{display:none}
   .mainNav .navLinks.expanded{display:grid;gap:0}
-  .navGroup{flex-wrap:wrap}
-  .navChoices{position:static;flex-basis:100%;box-shadow:none;min-width:0}
+  .navGroup{flex-wrap:wrap;gap:0;justify-content:space-between;border-block:1px solid var(--line)}
+  .navGroup>a{flex:1}
+  .mainNav .navToggle.usa-button{width:2.75rem;height:2.75rem;margin:0}
+  .navChoices{position:static;flex-basis:100%;box-shadow:none;min-width:0;padding:.25rem 0 .5rem .75rem;border:0;border-left:3px solid var(--primary)}
 }
 
 :is(.toolPanel,.reportTools) .usa-button[aria-pressed=true]{background:var(--primary);color:var(--surface);padding:.5rem .75rem}

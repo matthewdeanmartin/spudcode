@@ -190,12 +190,25 @@ async function mount(){
   let navigation=0;
   const group=ref(''),mobile=ref(false);
   function collapse(){group.value='';mobile.value=false}
+  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.mainNav'))collapse()});
   function mainNav(){
     const item=(id,title)=>pages[id]?link(id==='files'&&(destination.value.project||context.value.name)?routes.filePath(destination.value.project||context.value.name):id,title,route.value===id):null;
     const section=(id,title,links)=>{
       const open=group.value===id;
-      return h('div',{class:'navGroup'},[item(id,title),
-        actionButton(open?'▴':'▾',()=>group.value=open?'':id,{'aria-label':title+' menu','aria-expanded':open,'aria-controls':'nav-'+id}),
+      return h('div',{class:['navGroup',{open}],onFocusout:e=>{
+        if(group.value===id&&!e.currentTarget.contains(e.relatedTarget))group.value='';
+      },onKeydown:e=>{
+        if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+        e.preventDefault();
+        const el=e.currentTarget;
+        group.value=id;
+        nextTick(()=>{
+          const items=[...el.querySelectorAll('.navChoices a')],i=items.indexOf(document.activeElement);
+          const next=e.key==='ArrowDown'?i+1:i<=0?items.length-1:i-1;
+          items[next%items.length]?.focus();
+        });
+      }},[item(id,title),
+        actionButton(h('span',{'aria-hidden':'true',class:'navChevron'}),()=>group.value=open?'':id,{class:'navToggle','aria-label':title+' menu','aria-expanded':open,'aria-controls':'nav-'+id}),
         h('div',{class:'navChoices',id:'nav-'+id,hidden:!open},open?links:[])
       ]);
     };
