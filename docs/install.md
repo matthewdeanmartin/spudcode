@@ -2,11 +2,13 @@
 
 **Disconnected computer?** Start with [air-gapped installation](./offline.md) before running any package commands.
 
-Want to try the interface first? [Open the public demo](https://matthewdeanmartin.github.io/spudcode/) and choose **Try a file review**. Eliza simulates a conversation. The demo keeps samples in the current browser and includes recorded benchmarks. Install SpudCode to connect your own model, run code or create private benchmarks.
+Want to try the interface first? [Open the public demo](https://matthewdeanmartin.github.io/spudcode/) and press **Play**. On Home you can replay three real sessions, step through tool calls and open a session in the viewer. The public recordings omit source and private messages. **Try a file review** uses Eliza, a simulated assistant. Install SpudCode to connect your own model, run code or create private benchmarks.
 
 ## Start with a browser project
 
-Install [Node.js](https://nodejs.org/) 22.13 or newer with npm and [Git](https://git-scm.com/downloads). Open PowerShell or a terminal and run these commands. Use a checkout you trust.
+Install [Node.js](https://nodejs.org/) 22.13 or newer with npm. [Download SpudCode](https://github.com/matthewdeanmartin/spudcode/archive/refs/heads/main.zip) and extract the ZIP. On Windows double-click **Start SpudCode.cmd**. On macOS and Linux open a terminal in the extracted folder and run `sh "Start SpudCode.command"`.
+
+If you prefer a checkout, use [Git](https://git-scm.com/downloads) and Make.
 
 ```sh
 git clone https://github.com/matthewdeanmartin/spudcode.git
@@ -26,11 +28,11 @@ The launcher opens your default browser. Keep the terminal open and the printed 
 
 ## Connect a coding model
 
-The **provider** handles model requests. The **sandbox** runs the tools. You can pair a local model or a cloud model with either sandbox.
+The **provider** handles model requests. Your project runs in a browser sandbox. Choose **Set up a model** at startup or **Settings → Providers** in the workspace. To test a selection, choose **Check model readiness**. It asks for text, a small JSON edit and a correction in a disposable browser sample. Only the summary is saved in the browser. Hosted checks ask for approval before sending up to three requests.
 
-The launcher checks the local model lists on ports 11434, 8080 and 18800. Set `SPUD_ENDPOINT` to replace 18800 with a custom address such as `http://127.0.0.1:9000/v1`. A single service with models opens directly. With several services or none ready, pick a provider in the browser. When a service has multiple models, choose one in Workspace.
+The launcher checks ports 11434, 8080 and 18800, recent addresses, and local llama.cpp and Ollama listeners when the operating system permits it. On macOS and Linux the listener lookup uses `lsof`. You can always enter an address like `http://127.0.0.1:9000/v1` or set `SPUD_ENDPOINT`. Select a discovered server, choose a model and press **Connect provider**. Leave **Remember this server and model** checked to keep the choice in your user profile. Only local connections can be restored automatically.
 
-- **Ollama** — install [Ollama](https://docs.ollama.com/cli) and put `ollama` on PATH. **Start Ollama** runs `ollama serve`. If the server is empty, download a tool-capable model in Ollama and choose **Check again**.
+- **Ollama** — install [Ollama](https://ollama.com/download) and restart SpudCode. Choose **Ollama library** under **Model source** to download a model. Downloads and imports use the local server on port 11434. A running server can have several models installed and none in memory.
 - **llama.cpp** — install [llama-server](https://github.com/ggml-org/llama.cpp/tree/master/tools/server) on PATH or set `SPUD_LLAMA_SERVER` to the full local path of the executable. Enter the full path of a local GGUF file or set `SPUD_GGUF` before launch. **Start llama.cpp** serves it on port 8080. If loading takes a while, choose **Check again**. Neither launcher downloads model weights.
 - **OpenRouter** — follow the [key setup guide](./fast-feedback.md). Keep secrets out of the task and project files. Prompts, code and tool results may leave your machine and incur charges. Choose the model in Workspace before sending.
 
@@ -44,7 +46,11 @@ SpudCode checks each file's size and SHA-256. **Save the GGUF only** keeps the w
 
 ### Find a running model
 
-**Configured local server** uses the configured address, which can itself be llama.cpp. The **llama.cpp** shortcut always checks port 8080. If llama.cpp is already running on port 18800, choose **Configured local server** and check the address in Settings. To see which models that server offers, open <http://127.0.0.1:18800/v1/models> on the same computer.
+**On this computer** shows the addresses that responded. **Configured local server** can also be llama.cpp. The llama.cpp shortcut checks port 8080. If your server is elsewhere, choose its port from the detected servers or edit **Endpoint**.
+
+To reuse weights, select **Use a file on this computer**. SpudCode checks common cache folders. Add your own folder or paste a full GGUF path. Use only trusted files. To install the pinned llama.cpp build on supported platforms, choose **Install llama.cpp**. SpudCode checks the release digest before unpacking it. To use a different executable, set `SPUD_LLAMA_SERVER` before launch. Adjust the port, context, CPU threads or GPU layers in **llama.cpp launch settings**. Only servers started here have a stop button. Use a different port if another application owns the current one.
+
+The memory estimate uses free system RAM. Hardware, context size, GPU memory and quantization affect actual performance. The website comparison comes from hosted models. Test the local file on your own task before relying on it.
 
 The model picker lists the IDs returned by the server. A server running a single GGUF may report just one filename or full path even when many weights are downloaded. Load a different file in that server, use a multi-model server, or start a separate server on an unused port.
 

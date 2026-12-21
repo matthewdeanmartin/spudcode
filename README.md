@@ -1,5 +1,7 @@
 # 🥔 SpudCode
 
+**[Watch a real model build an app](https://matthewdeanmartin.github.io/spudcode/)** · No installation, account or API key. On Home, press **Play** to watch Qwen work through failing tests. Compare two runs of the same task, or try the interactive controls with Eliza, a simulated assistant.
+
 **Build an app from a bench.** Describe the result, give examples, and have a local model build and check it in a browser sandbox. SpudCode targets small models below 35B parameters and supports hosted comparisons through OpenRouter. Expect to inspect and sometimes repair the result. Even a strong average can hide a broken workflow.
 
 For a spreadsheet you need to use today, start with **Home → Work with Excel or CSV**. For reconciliation, workbook consolidation, letters, PDFs or Markdown, open **Home → Office tools**. Run the synthetic example first. These tools work without a model. Choose **Export options → Download standalone HTML** to take a copy to a disconnected machine.
@@ -18,9 +20,9 @@ In **Benchmark Studio**, write public examples, compare a reference with a delib
 
 ## Installation
 
-Install Node.js 22.13+ and npm, then run `npm run web`. Choose **Work with Excel or CSV** on Home to use the local worksheet tool without connecting a model. Models can run locally through Ollama or llama.cpp, or remotely through OpenRouter.
+Install [Node.js 22.13+ with npm](https://nodejs.org/), [download the ZIP](https://github.com/matthewdeanmartin/spudcode/archive/refs/heads/main.zip) and extract it. Open **Start SpudCode.cmd** on Windows. On macOS or Linux run `sh "Start SpudCode.command"`. From a checkout you can also run `npm run start:web`. Use `npm run web` for the full browser tools.
 
-The public demo uses a practice bot and recorded runs. Install SpudCode to use your own model.
+Choose **Set up a model** or open **Settings → Providers**. Reuse a running server, select an existing GGUF, download a recommended model or sign in to OpenRouter. **Check model readiness** uses synthetic data. For offline installations, [prepare a transfer folder](docs/offline.md). Choose **Work with Excel or CSV** on Home to use the worksheet tool without a model.
 
 ## Where it fits
 

@@ -1,5 +1,7 @@
 # Keep LF line endings for bin files (shebang requires it)
 bin/*.js text eol=lf
+*.command text eol=lf
+*.cmd text eol=crlf
 src/**/*.js text eol=lf
 
 ui/vendor/vue.js -text

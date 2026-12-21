@@ -2,7 +2,15 @@
 
 Prepare the transfer on a connected staging computer with the same OS, processor architecture and Node version as the target. Keep a clean copy of the release for each platform. You can read this file in a text editor before installing anything.
 
-## Choose a transfer
+## Prepare a transfer folder
+
+Use a trusted, committed Git checkout on a connected staging machine. Run `npm run prepare:offline -- --node --llama` to create a fresh folder under `dist`. This copies the staging Node executable with its license, installs locked packages and includes a verified llama.cpp build where supported. The app comes from the current commit. Uncommitted edits, installed credentials and personal projects stay behind.
+
+To include a model, use `npm run prepare:offline -- --node --model spud-ministral-3-3b`. Check redistribution permissions for the model and included software. The builder reuses verified files in the SpudCode cache or runs `hf download` for missing parts. Install the Hugging Face CLI first. To use an existing local runtime and Node installation, omit all options.
+
+Keep the printed SHA-256 of `SHA256SUMS.json` in your trusted transfer record. Copy the complete folder including hidden files. Check the manifest digest against your record and verify the package on the target before running it. On Windows run `.\node.exe scripts/portable.cjs --verify` or use `./node scripts/portable.cjs --verify` on macOS or Linux. Use `node` if you omitted the runtime. Launch **Start SpudCode.cmd** or run `sh "Start SpudCode.command"`. A matching browser is required. For a bundled model, choose llama.cpp and leave the file path blank to use the supplied weights.
+
+## Choose a manual transfer
 
 | Goal | Include |
 | --- | --- |

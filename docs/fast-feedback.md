@@ -2,7 +2,11 @@
 
 ## Connect OpenRouter
 
-Local inference is the default. SpudCode checks the process environment, the checkout's `.env`, then `../.env`. Each setting uses the first available value. Choose either `OPENROUTER_API_KEY` or the older `OPENROUTER` name. Keep this file private. Restart the installed app after editing it.
+Local inference is the default. In **Settings → Providers**, choose **Set up OpenRouter**. Choose **Sign in with OpenRouter** and open the sign-in link. Confirm your requested spending cap on OpenRouter. Return to SpudCode within three minutes to finish. SpudCode uses [OpenRouter OAuth with PKCE](https://openrouter.ai/docs/guides/overview/auth/oauth) and a temporary localhost callback. If callbacks are blocked, paste an existing key instead.
+
+By default the new key lasts for this server session. To keep it, check **Save in the system keychain** before signing in or pasting. **Test connection** validates the key and shows reported usage and the [per-key limit](https://openrouter.ai/docs/api_reference/limits). This limit can differ from your account balance. **Forget credentials** removes the local saved key. [Revoke old keys on OpenRouter](https://openrouter.ai/settings/keys) separately.
+
+For managed installations, the environment variable `OPENROUTER_API_KEY` takes priority on startup. Next comes the system keychain, then legacy values from `.env` in the checkout and its parent. The older name `OPENROUTER` also works. Remove old file entries after moving to the keychain. Never include keys in projects or transfer folders. Optional environment settings are shown below.
 
 ```dotenv
 OPENROUTER_API_KEY=replace-with-your-key
@@ -13,12 +17,6 @@ SPUD_GRANITE_TPS=5.07
 Only the key is required for browser use. The model and calibration are optional. In **Settings → Providers** choose OpenRouter, filter the tool-capable models, select one and choose **Connect provider**. You can also select the provider beside a task or in the new benchmark form. Confirm a change in Workspace before sending a prompt. Benchmarks use a separate selection. The public demo never connects to a cloud model.
 
 OpenRouter requests can incur charges. The server sends prompts, recent conversation history, file content requested by tools and tool output to external providers. Only use projects approved for that boundary. Code execution and grading stay in the local sandbox for the selected project type. The app sends the key only with authenticated requests to the fixed OpenRouter endpoint. Automatic configuration never starts cloud inference by itself. Real cloud requests are disabled in CI.
-
-For an explicit CLI selection, use a model ID from the catalog or set the model in your environment.
-
-```sh
-npm run cli -- --provider openrouter --model mistralai/ministral-3b-2512
-```
 
 ## Read the Granite estimate
 
