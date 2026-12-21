@@ -19,6 +19,15 @@ async function check(){
       try{return await runner.execute({source:'function main(n: number) {return n*2}',inputs:[21]})}
       finally{runner.close()}
     }),[42]);
+    assert.deepEqual(await p.evaluate(async()=>{
+      const runner=browserRuntime({target:'sql'});
+      const input={schema:'CREATE TABLE t (n INTEGER);',seed:'INSERT INTO t VALUES (1),(2);',unordered:true};
+      try{
+        const rows=await runner.execute({source:'BEGIN; DELETE FROM t; ROLLBACK; SELECT n FROM t;',inputs:[input,input]});
+        return [rows,Applets.matches('sql',input,rows[0],[{n:2},{n:1}]),Applets.matches('sql',input,rows[0],[{n:2},{n:2}])];
+      }finally{runner.close()}
+    }),[[[{n:1},{n:2}],[{n:1},{n:2}]],true,false]);
+    console.log('SQLite transactions, isolation and unordered grading passed');
     console.log('TypeScript worker, cross-file diagnostics and emitted JavaScript passed');
   }finally{app.close();await browser.close()}
 }

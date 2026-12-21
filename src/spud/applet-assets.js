@@ -1,6 +1,7 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const assets=new Map([
+  ['/sql.js','node_modules/sql.js/dist/sql-asm.js'],
   ['/typescript.js','node_modules/typescript/lib/typescript.js'],['/ts-compiler.js','ui/ts-compiler.js'],
   ['/worker.js','ui/applet-worker.js'],['/frame.js','ui/applet-frame.js'],['/render.js','ui/applet-render.js'],
   ['/snippets.js','ui/applet-snippets.js'],

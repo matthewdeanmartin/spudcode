@@ -23,6 +23,25 @@ async function shell({files,command,snippets}){
   return {exit:r.exitCode,text:'Scratch only · cwd '+cwd+'\n'+(r.stdout+r.stderr).slice(-2500)};
 }
 async function evaluate({target,source,inputs,files,entry,argv,stdin}){
+  if(target==='sql'){
+    importScripts('/sql.js');
+    const SQL=await initSqlJs();
+    return inputs.map(input=>{
+      if(typeof input?.schema!=='string'||typeof input.seed!=='string')throw Error('Use schema and seed SQL strings as input.');
+      const db=new SQL.Database();
+      try{
+        db.run('PRAGMA foreign_keys=ON;');
+        db.run(input.schema);db.run(input.seed);
+        const result=db.exec(source);
+        if(!result.length)return [];
+        const {columns,values}=result.at(-1);
+        if(new Set(columns).size!==columns.length)throw Error('Use distinct column aliases.');
+        if(values.length*columns.length>200000)throw Error('Over 200,000 cells in result.');
+        const rows=values.map(row=>Object.fromEntries(columns.map((key,i)=>[key,row[i]])));
+        return rows;
+      }finally{db.close()}
+    });
+  }
   if(target==='compile'||target==='typescript'){
     importScripts('/ts-compiler.js');
     const js=compileTypeScript(target==='compile'?files:{'app.ts':source});

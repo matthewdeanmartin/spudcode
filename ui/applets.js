@@ -19,6 +19,8 @@ const Applets=(()=>{
       signature:'Build all three files. index.html must contain a form with three labeled number inputs named people, minutes, rate (in cents), a submit button and an output element. Write real styling in style.css. In app.js define synchronous function main(data) returning integer cents from the input array. SpudCode supplies event handlers and renders the result in cents. No scripts in HTML, no DOM in JS.'},
     wasm:{title:'WebAssembly · WAT',entry:'app.wat',starter:'(module (func (export "main") (param i32 i32 i32) (result i32) i32.const 0))',
       signature:'Write a complete WebAssembly text module in app.wat exporting main with three i32 parameters (people, minutes, hourlyRateCents) and i32 result. No imports.'},
+    sql:{title:'SQLite report',entry:'report.sql',starter:'SELECT * FROM sales ORDER BY id;',
+      signature:'Write SQLite in report.sql. Each input supplies schema and seed SQL in a fresh database. Return one query result with distinct column names. Rows are objects. Use ORDER BY unless the input sets unordered.'},
     typescript:{title:'TypeScript function',entry:'app.ts',starter:'function main(data: unknown): unknown { return null; }\n',
       signature:'Write a strict TypeScript function main in app.ts. Use the input and output types shown by the examples. No imports or exports. Return a JSON value.'},
     python:{...python,title:'Browser Python · Pyodide'},
@@ -31,7 +33,7 @@ const Applets=(()=>{
         signature:source.signature,project:source.project(initial)};
     }
     const site=target==='site'&&['website','form','data'].includes(task);
-    const custom=task==='custom'&&['web','typescript','python','wasm','docker'].includes(target);
+    const custom=task==='custom'&&['web','sql','typescript','python','wasm','docker'].includes(target);
     if(!site&&!custom&&(!Object.hasOwn(tasks,task)||!Object.hasOwn(templates,target)||['page','wasm'].includes(target)&&task!=='meeting'))throw Error('Unsupported project');
     if(custom&&(!spec||typeof spec.prompt!=='string'||!spec.prompt.trim()||!Array.isArray(spec.examples)||!spec.examples.length||
       spec.examples.some(pair=>!Array.isArray(pair)||pair.length!==2||target==='wasm'&&
@@ -135,6 +137,12 @@ update();`
       return v;
     });
     return text.length>240?text.slice(0,237)+'...':text;
+  }
+  function matches(target,input,actual,expected){
+    if(target!=='sql'||!input.unordered)return equal(actual,expected);
+    if(!Array.isArray(actual)||!Array.isArray(expected)||actual.length!==expected.length)return false;
+    const keys=rows=>rows.map(row=>JSON.stringify(row,Object.keys(row).sort())).sort();
+    return equal(keys(actual),keys(expected));
   }
   function mismatch(input,expected,actual,index){
     const type=v=>v===null?'null':Array.isArray(v)?'array':typeof v;
@@ -249,7 +257,7 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     const evaluatePublic=async(files,signal,route={})=>{
       if(app.target==='site')return execute({preview:true,files,route},signal);
       const results=await execute({source:files[entry],files,inputs:examples.map(x=>x[0])},signal);
-      const checks=examples.map(([,want],i)=>({name:'Example '+(i+1),passed:equal(results[i],want)}));
+      const checks=examples.map(([,want],i)=>({name:'Example '+(i+1),passed:matches(app.target,examples[i][0],results[i],want)}));
       const i=checks.findIndex(c=>!c.passed);
       return {checks,ok:i<0,text:i<0?'Public examples passed':mismatch(examples[i][0],examples[i][1],results[i],i)};
     };
@@ -309,7 +317,7 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
       if(name==='run_tests'&&app.target==='site')return execute({preview:true,files:project.snapshot()},signal);
       if(name==='run_tests'){
         const results=await execute({source:project.read(entry),files:project.snapshot(),inputs:examples.map(x=>x[0])},signal);
-        const i=examples.findIndex(([,want],i)=>!equal(results[i],want));
+        const i=examples.findIndex(([,want],i)=>!matches(app.target,examples[i][0],results[i],want));
         return i<0?ok('Public examples passed'):
           {ok:false,text:mismatch(examples[i][0],examples[i][1],results[i],i)};
       }
@@ -343,6 +351,6 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     (task==='meeting'?['docker','web','page','wasm','python']:['web','python']).map(target=>({
       id:task+'-'+target,task,target,title:tasks[task].title+' · '+templates[target].title
     })));
-  return {tasks,templates,catalog,create,toolbox,equal,mismatch};
+  return {tasks,templates,catalog,create,toolbox,equal,matches,mismatch};
 })();
 if(typeof module!=='undefined')module.exports=Applets;

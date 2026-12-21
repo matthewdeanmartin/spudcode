@@ -11,7 +11,7 @@ const Artifact=(()=>{
     powershell:['PowerShell','src/Invoke-Task.ps1','cli','powershell'],
     sqlite:['SQLite report','queries/report.sql','cli','sqlite']
   };
-  const applets={typescript:['TypeScript function','app.ts'],web:['Browser JavaScript','app.js'],page:['Meeting form','app.js'],
+  const applets={sql:['SQLite report','report.sql'],typescript:['TypeScript function','app.ts'],web:['Browser JavaScript','app.js'],page:['Meeting form','app.js'],
     python:['Browser Python · Pyodide','app.py'],wasm:['WebAssembly · WAT','app.wat'],docker:['Docker Python','app.py']};
   function describe(a){
     const files=a.files||{};

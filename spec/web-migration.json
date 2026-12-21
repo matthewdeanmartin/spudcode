@@ -220,5 +220,6 @@
   "legacy/hunt": "archive:host shell",
   "legacy/shells": "archive:host shell",
   "legacy/lotto": "port:applet-web",
-  "project/applet-typescript": "projects?create=1"
+  "project/applet-typescript": "projects?create=1",
+  "project/applet-sql": "projects?create=1"
 }

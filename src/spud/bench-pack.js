@@ -7,7 +7,7 @@ function keys(object,allowed){
     throw Error('Unsupported bench field. Only public declarative fields are allowed.');
 }
 function validate(input){
-  if(input?.format!=='spud-bench'||input.version!==1||!['web','typescript','python','site'].includes(input.target))
+  if(input?.format!=='spud-bench'||input.version!==1||!['web','typescript','python','sql','site'].includes(input.target))
     throw Error('Choose a version 1 SpudCode bench.');
   keys(input,['format','version','id','name','target','spec','revision']);
   const {name='',id=randomUUID(),target,spec,revision=1}=input;
