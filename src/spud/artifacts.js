@@ -34,6 +34,15 @@ function serviceFor(parent,resources={editors:new Map()}){
     const a=validate(input);
     const {files,info}=a;
     switch(input.action){
+      case 'review':return require('./static-review').scan(files);
+      case 'publish':{
+        const report=require('./static-review').scan(files);
+        if(report.blocked)throw Error('Remove flagged credentials or data before publishing.');
+        if(report.findings.length&&!input.reviewed)throw Error('Review static findings before exporting.');
+        const html=info.kind==='browser'?await site(files):['page','web'].includes(a.target)?standalone(a):null;
+        if(!html)throw Error('Choose a website or JavaScript app.');
+        return {zip:zip({'index.html':html,'runtime.json':JSON.stringify({version:1,entry:'./index.html',runtime:'browser',assets:'inline',licenses:'Bundled library notices are embedded in index.html.'},null,2)})};
+      }
       case 'dependencies':return {files:require('./data-vendor').resources(files)===files?{}:require('./data-vendor').vendor()};
       case 'python-site':{
         if(a.target!=='python')throw Error('Choose a browser Python project.');

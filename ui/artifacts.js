@@ -137,15 +137,22 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
       }
     }
   }
+  const review=ref(null);
+  async function reviewExport(){
+    try{
+      review.value=await api('artifact',{...data,files:await emittedFiles(data.files),target:data.target==='typescript'?'web':data.target,action:'review'});
+      dialog.value='export';
+    }catch(e){error.value=e.message}
+  }
   async function save(action){
     error.value=message.value='';
     try{
       if(action==='folder')message.value='Exported to '+await exportTree(a);
       else{
-        const compile=action==='html'||action==='zip'&&site;
+        const compile=action==='html'||action==='publish';
         const prepared=compile?{...data,files:await emittedFiles(data.files),target:data.target==='typescript'?'web':data.target}:data;
-        const r=await api('artifact',{...prepared,action,name:dialog.value==='fork'?name.value.trim():undefined});
-        if(action==='zip'||action==='python-site')downloadArtifact(title+'.zip',Uint8Array.from(atob(r.zip),c=>c.charCodeAt(0)),'application/zip');
+        const r=await api('artifact',{...prepared,action,reviewed:!!review.value,name:dialog.value==='fork'?name.value.trim():undefined});
+        if(['zip','publish','python-site'].includes(action))downloadArtifact(title+(action==='publish'?'-site':'')+'.zip',Uint8Array.from(atob(r.zip),c=>c.charCodeAt(0)),'application/zip');
         if(action==='html')downloadArtifact(title+'.html',r.html,'text/html;charset=utf-8');
         if(r.project)go('projects/'+encodeURIComponent(r.project));
         if(r.url)location.assign(r.url);
@@ -180,7 +187,7 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
         ]),
       h('div',{class:'artifactRow'},[
         a.target==='python'?button('Download browser app ZIP',()=>save('python-site')):button('Download source ZIP',()=>save('zip'),false,'usa-button--outline'),
-        a.target!=='python'&&(site||page||web||window.showDirectoryPicker)?button('Export options',()=>dialog.value='export',false,'usa-button--unstyled'):null,
+        a.target!=='python'&&(site||page||web||window.showDirectoryPicker)?button('Export options',reviewExport,false,'usa-button--unstyled'):null,
         kind!=='source'&&context.value.library?button('Fork as project',()=>dialog.value='fork',false,'usa-button--unstyled'):null,
         kind==='applet'?button('Open copy in browser studio',()=>save('fork'),false,'usa-button--unstyled'):null
       ]),
@@ -214,9 +221,12 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
       dialog.value?modal(dialog.value==='fork'?'Fork as project':'Export artifact',()=>dialog.value='',[
         dialog.value==='fork'?h('div',[h('p','Create an independent project from these files. The original and its conversations stay unchanged.'),
           field('New project name',name),button('Create copy',()=>save('fork'),!name.value.trim())]):
-          h('div',[h('p','Only source files are included. Review generated code before running it outside the preview.'),
+          h('div',[h('p','Static review can miss unsafe code and sensitive data. Check all files before sharing. A static site runs outside the preview sandbox.'),
+            ...(review.value?.findings||[]).map(f=>feedback(f.path+' · line '+f.line+' · '+f.message,f.blocked?'error':'warning')),
+            review.value&&!review.value.findings.length?h('p','No static warnings found.'):null,
+            site||page||web?button('Download static site ZIP',()=>save('publish'),!!review.value?.blocked):null,
             button('Download source ZIP',()=>save('zip')),
-            site||page||web?button('Download standalone HTML',()=>save('html')):null,
+            site||page||web?button('Download standalone HTML',()=>save('html'),!!review.value?.blocked):null,
             window.showDirectoryPicker?button('Export to folder…',()=>save('folder')):null]),
         feedback(error.value)
       ]):null,
