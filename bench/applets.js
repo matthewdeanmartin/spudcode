@@ -32,7 +32,8 @@ async function run({task,target,id,shell},model,execute,sink=()=>{},options={}){
   options.signal?.throwIfAborted();
   options.signal?.addEventListener('abort',cancel,{once:true});
   let result;
-  try{result=await session.run(app.prompt)}
+  const prompt=require('./public-brief').brief(app);
+  try{result=await session.run(prompt)}
   finally{options.signal?.removeEventListener('abort',cancel)}
   options.signal?.throwIfAborted();
   const files=app.project.snapshot(),source=files[app.entry];
@@ -41,7 +42,7 @@ async function run({task,target,id,shell},model,execute,sink=()=>{},options={}){
   catch(e){failure=e.message.slice(-500)}
   const score=source===initial[app.entry]?0:checks.filter(c=>c.passed).length;
   return account({schemaVersion:2,checkpoint:{...require('../src/spud/schema').capture(session),environment:target==='docker'?'docker':'browser',runtime:{target,task,shell}},app:task+'-'+target,task,target,model:id,mode:'applet',provider:model.provider||'local',shell,events,
-    trace:model.trace,tuning:session.tuning,started,seconds:session.budgetMs/1000,elapsedMs:Date.now()-started,initial,files,prompt:app.prompt,
+    trace:model.trace,tuning:session.tuning,started,seconds:session.budgetMs/1000,elapsedMs:Date.now()-started,initial,files,prompt,promptVersion:require('./public-brief').version,
     toolsOffered:tools.schemas.map(s=>s.function.name),toolCalls:result.calls,stopReason:result.reason,
     rubric:target==='page'?'applet-form-v2':'applet-v1',score,details:{checks,failure,summary:failure||score+'/9'}});
 }

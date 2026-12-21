@@ -9,3 +9,15 @@ test('Every registered web migration has a destination',()=>{
     else assert.notEqual(require('../ui/routes').parse('#/'+value).page,'missing',key);
   }
 });
+
+test('all public briefs fit a standard task and omit hidden fixtures',()=>{
+  const {brief}=require('../bench/public-brief');
+  const catalog=require('../bench/office/web/catalog');
+  for(const entry of catalog.catalog){
+    const task=catalog.find(entry.id);
+    const text=brief({...entry,entry:'app.js',prompt:task.prompt,data:task.data,examples:task.cases?.slice(0,1),hidden:'HIDDEN-SECRET'});
+    assert.ok(Buffer.byteLength(text)<32768,entry.id);
+    assert.doesNotMatch(text,/HIDDEN-SECRET|undefined/);
+    assert.match(text,/run_tests/);
+  }
+});

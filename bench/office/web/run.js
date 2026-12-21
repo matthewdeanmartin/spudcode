@@ -77,8 +77,6 @@ async function trial(task,model,browser,{condition='baseline',initial:existing,s
         '\nOnce you change all three files, each save checks the layout, controls and both examples in a browser. Passing ends the task. Fix any errors. You can also call run_tests at any time.';
     }
     if(site&&!data)tools.fileBrief='Build a working website using only local files. '+contract;
-    const prompt=data?task.prompt+(editingMode==='whole-files'?'\nReturn app.js.':'\nSave app.js with write_file.'):editingMode==='whole-files'?task.prompt+'\n\n'+(site?'Return index.html, style.css and app.js.':'Return app.js with function main(data).'):site?task.prompt+'\n\nSave index.html, style.css and app.js with write_file.':
-      'Call write_file to save function main(data) in app.js. Then call run_tests.';
     if(enhanced){
       tools.brief+='\n'+tools.stateGuide;
       tools.agentBrief='Offline website. '+contract+' Use run_tests for public checks. The final grader runs independently.';
@@ -92,7 +90,7 @@ async function trial(task,model,browser,{condition='baseline',initial:existing,s
     const cancel=()=>session.cancel();
     signal?.throwIfAborted();
     signal?.addEventListener('abort',cancel,{once:true});
-    const submitted=existing?task.prompt:enhanced?task.prompt+'\n\nDeliver index.html, style.css and app.js.':prompt;
+    const submitted=require('../../public-brief').brief({prompt:task.prompt,examples:spec?.examples,entry:'app.js',data,target,whole:editingMode==='whole-files',existing});
     const result=await session.run(submitted).finally(()=>signal?.removeEventListener('abort',cancel));
     signal?.throwIfAborted();
     const elapsedMs=Date.now()-started,files=app.project.snapshot();
@@ -103,7 +101,7 @@ async function trial(task,model,browser,{condition='baseline',initial:existing,s
       mode:'applet',shell:'tools',task:app.task,target,model:model.id,provider:model.provider||'local',
       checkpoint:{...require('../../../src/spud/schema').capture(session),environment:'browser',runtime},
       started,elapsedMs,seconds:session.budgetMs/1000,tuning:session.tuning,adaptive:session.adaptive,
-      teaching:false,prompt:submitted,initial,files,events,trace,...(enhanced?{condition}:{}),cost:costOf(trace),toolCalls:result.calls,
+      teaching:false,promptVersion:require('../../public-brief').version,prompt:submitted,initial,files,events,trace,...(enhanced?{condition}:{}),cost:costOf(trace),toolCalls:result.calls,
       editingMode,stopReason:result.reason,publicPolicy:task.reversible?'reversible-v1':data?'data-v2':invariants&&site&&require('./invariants').invariant(task.id)?'invariants-v1':routeHelp?'route-v1':'legacy',rubric:(task.version===2?task.id+'-v2':task.id==='lot-returns'?'lot-returns-v1':task.id==='lot-desk'?'lot-desk-v1':data?'office-data-v1':site?'office-dom-v4':'office-functions-v1')+(editingMode==='whole-files'?'-whole':''),
       score,details:{checks,summary:score+'/'+checks.length}});
   }finally{await page?.close()}
