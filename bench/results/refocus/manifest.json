@@ -1,0 +1,469 @@
+{
+  "version": 1,
+  "cap": 5,
+  "worst": 4.8993664,
+  "profiles": {
+    "liquid/lfm-3-1.7b": {
+      "preset": {
+        "name": "Web · lfm-3-1.7b",
+        "shell": "auto",
+        "every": 3,
+        "repair": true,
+        "hints": true,
+        "adaptive": true,
+        "toolMenu": "standard",
+        "effort": "default",
+        "editingMode": "tools",
+        "scope": "harness",
+        "teach": false,
+        "includeSampling": true,
+        "sampling": {
+          "max_tokens": 8192
+        },
+        "id": "website/liquid/lfm-3-1.7b",
+        "version": 1,
+        "provider": "openrouter",
+        "model": "liquid/lfm-3-1.7b",
+        "reason": "Two tool-based calibration sites. Standard 18/18, alternate 3/18. Standard selected.",
+        "target": "site",
+        "origin": "bundled"
+      },
+      "price": {
+        "limits": {
+          "max_tokens": 8192,
+          "provider": {
+            "max_price": {
+              "prompt": 0.08,
+              "completion": 0.2,
+              "request": 0
+            },
+            "allow_fallbacks": false
+          }
+        },
+        "reserve": 0.0093184
+      }
+    },
+    "mistralai/ministral-3b-2512": {
+      "preset": {
+        "name": "Web · ministral-3b-2512",
+        "shell": "auto",
+        "every": 3,
+        "repair": true,
+        "hints": true,
+        "adaptive": true,
+        "toolMenu": "standard",
+        "effort": "default",
+        "editingMode": "whole-files",
+        "scope": "harness",
+        "teach": false,
+        "includeSampling": true,
+        "sampling": {
+          "max_tokens": 8192,
+          "temperature": 0
+        },
+        "id": "website/mistralai/ministral-3b-2512",
+        "version": 2,
+        "provider": "openrouter",
+        "model": "mistralai/ministral-3b-2512",
+        "reason": "Two tool-based calibration sites. Standard 18/18, alternate 7/18. Standard selected. Existing whole-file preference retained.",
+        "target": "site",
+        "origin": "bundled"
+      },
+      "price": {
+        "limits": {
+          "max_tokens": 8192,
+          "provider": {
+            "max_price": {
+              "prompt": 0.1,
+              "completion": 0.1,
+              "request": 0
+            },
+            "allow_fallbacks": false
+          }
+        },
+        "reserve": 0.0104192
+      }
+    },
+    "mistralai/ministral-8b-2512": {
+      "preset": {
+        "name": "Web · ministral-8b-2512",
+        "shell": "auto",
+        "every": 3,
+        "repair": true,
+        "hints": true,
+        "adaptive": false,
+        "toolMenu": "compact",
+        "effort": "default",
+        "editingMode": "tools",
+        "scope": "harness",
+        "teach": false,
+        "includeSampling": true,
+        "sampling": {
+          "max_tokens": 8192,
+          "temperature": 0
+        },
+        "id": "website/mistralai/ministral-8b-2512",
+        "version": 1,
+        "provider": "openrouter",
+        "model": "mistralai/ministral-8b-2512",
+        "reason": "Two tool-based calibration sites. Standard 16/18, alternate 17/18. Alternate selected.",
+        "target": "site",
+        "origin": "bundled"
+      },
+      "price": {
+        "limits": {
+          "max_tokens": 8192,
+          "provider": {
+            "max_price": {
+              "prompt": 0.15,
+              "completion": 0.15,
+              "request": 0
+            },
+            "allow_fallbacks": false
+          }
+        },
+        "reserve": 0.015628799999999998
+      }
+    },
+    "qwen/qwen3-14b": {
+      "preset": {
+        "name": "Web · qwen3-14b",
+        "shell": "auto",
+        "every": 3,
+        "repair": true,
+        "hints": true,
+        "adaptive": true,
+        "toolMenu": "standard",
+        "effort": "low",
+        "editingMode": "whole-files",
+        "scope": "harness",
+        "teach": false,
+        "includeSampling": true,
+        "sampling": {
+          "max_tokens": 16384,
+          "temperature": 0,
+          "top_p": 0.9
+        },
+        "id": "website/qwen/qwen3-14b",
+        "version": 2,
+        "provider": "openrouter",
+        "model": "qwen/qwen3-14b",
+        "reason": "Two tool-based calibration sites. Standard 18/18, alternate 18/18. Alternate selected on reported cost. Existing whole-file preference retained.",
+        "target": "site",
+        "origin": "bundled"
+      },
+      "price": {
+        "limits": {
+          "max_tokens": 16384,
+          "provider": {
+            "max_price": {
+              "prompt": 0.12,
+              "completion": 0.24,
+              "request": 0
+            },
+            "allow_fallbacks": false
+          }
+        },
+        "reserve": 0.01545216
+      }
+    },
+    "openai/gpt-6-luna": {
+      "preset": {
+        "name": "Web · gpt-6-luna",
+        "shell": "auto",
+        "every": 3,
+        "repair": true,
+        "hints": true,
+        "adaptive": true,
+        "toolMenu": "standard",
+        "effort": "default",
+        "editingMode": "tools",
+        "scope": "harness",
+        "teach": false,
+        "includeSampling": true,
+        "sampling": {
+          "max_tokens": 16384
+        },
+        "id": "website/openai/gpt-6-luna",
+        "version": 1,
+        "provider": "openrouter",
+        "model": "openai/gpt-6-luna",
+        "reason": "Two tool-based calibration sites. Standard 18/18, alternate 18/18. Standard selected on reported cost.",
+        "target": "site",
+        "origin": "bundled"
+      },
+      "price": {
+        "limits": {
+          "max_tokens": 16384,
+          "provider": {
+            "max_price": {
+              "prompt": 0.1,
+              "completion": 0.5,
+              "request": 0
+            },
+            "allow_fallbacks": false
+          }
+        },
+        "reserve": 0.020192
+      }
+    },
+    "qwen/qwen4-35b-a3b": {
+      "preset": {
+        "name": "Web · qwen4-35b-a3b",
+        "shell": "auto",
+        "every": 3,
+        "repair": true,
+        "hints": true,
+        "adaptive": true,
+        "toolMenu": "standard",
+        "effort": "low",
+        "editingMode": "tools",
+        "scope": "harness",
+        "teach": false,
+        "includeSampling": true,
+        "sampling": {
+          "max_tokens": 16384
+        },
+        "id": "website/qwen/qwen4-35b-a3b",
+        "version": 1,
+        "provider": "openrouter",
+        "model": "qwen/qwen4-35b-a3b",
+        "reason": "Two tool-based calibration sites. Standard 18/18, alternate 18/18. Alternate selected on reported cost.",
+        "target": "site",
+        "origin": "bundled"
+      },
+      "price": {
+        "limits": {
+          "max_tokens": 16384,
+          "provider": {
+            "max_price": {
+              "prompt": 0.02,
+              "completion": 0.15,
+              "request": 0
+            },
+            "allow_fallbacks": false
+          }
+        },
+        "reserve": 0.004377600000000001
+      }
+    },
+    "mistralai/mistral-5-nano": {
+      "preset": {
+        "name": "Web · mistral-5-nano",
+        "shell": "auto",
+        "every": 3,
+        "repair": true,
+        "hints": true,
+        "adaptive": true,
+        "toolMenu": "standard",
+        "effort": "low",
+        "editingMode": "tools",
+        "scope": "harness",
+        "teach": false,
+        "includeSampling": true,
+        "sampling": {
+          "max_tokens": 16384
+        },
+        "id": "website/mistralai/mistral-5-nano",
+        "version": 1,
+        "provider": "openrouter",
+        "model": "mistralai/mistral-5-nano",
+        "reason": "Two tool-based calibration sites. Standard 18/18, alternate 18/18. Alternate selected on reported cost.",
+        "target": "site",
+        "origin": "bundled"
+      },
+      "price": {
+        "limits": {
+          "max_tokens": 16384,
+          "provider": {
+            "max_price": {
+              "prompt": 0.042,
+              "completion": 0.12,
+              "request": 0
+            },
+            "allow_fallbacks": false
+          }
+        },
+        "reserve": 0.00599808
+      }
+    }
+  },
+  "hashes": {
+    "refocus.js": "2a07e42024001c8f3b0e328e70d77b58d67cc846cf2079d9e34dcd4ce2636e86",
+    "public-brief.js": "39b67ad0762a020f50cde59dc2b9255bda22eb34a571460a3780ec8e1729fd86",
+    "applets.js": "6fc716e29dd2f0b9b3a32a4f518ca1dbe4dc7bec3b73bbd9b213f431219e07a9",
+    "applet-grader.js": "f1896bedb42c5c4e96dbd485438dfde41733dd04e4c08384e16084851adec45e",
+    "check-dating.js": "72a6e371b1a30711a5709fb247e65784ed2ff269a96ebc9250a2a86c75d568b5",
+    "office/web/run.js": "cd5cc57c6589c65424a51f9c1859439f34e9ae923e9f59cd9bdcc1cade843c0f",
+    "office/web/dom.js": "ea12d5fe9c7c3aab8244dec7168893a1c443ce31e97c33db5dde0c4d96e6a392",
+    "office/web/sites.js": "2749f22ed0852d26a1cde1cef7127650c111beb34f8a6413b143703a8800a26a",
+    "office/tasks.json": "afb0c0bad76b09c1222249d443214df884cfa2e587b5bc14d73fb9956b3d305e",
+    "../src/spud/session.js": "cd7c31d536244f566b5637275246c1e764c9f4a20bf8e29256e7f28a9bc29ef0",
+    "../ui/applets.js": "492384983d785bb2103a45a9352fc5d421cf76928cf241ac8d41278b8e2f61a8"
+  },
+  "seeds": [
+    124,
+    391,
+    177,
+    417,
+    229
+  ],
+  "jobs": [
+    {
+      "id": "liquid/lfm-3-1.7b",
+      "task": "date",
+      "mode": "guided",
+      "max": 5,
+      "key": "0-date-guided"
+    },
+    {
+      "id": "liquid/lfm-3-1.7b",
+      "task": "date",
+      "mode": "agent",
+      "max": 5,
+      "key": "0-date-agent"
+    },
+    {
+      "id": "mistralai/ministral-3b-2512",
+      "task": "date",
+      "mode": "guided",
+      "max": 5,
+      "key": "1-date-guided"
+    },
+    {
+      "id": "mistralai/ministral-3b-2512",
+      "task": "date",
+      "mode": "agent",
+      "max": 5,
+      "key": "1-date-agent"
+    },
+    {
+      "id": "mistralai/ministral-8b-2512",
+      "task": "date",
+      "mode": "guided",
+      "max": 5,
+      "key": "2-date-guided"
+    },
+    {
+      "id": "mistralai/ministral-8b-2512",
+      "task": "date",
+      "mode": "agent",
+      "max": 5,
+      "key": "2-date-agent"
+    },
+    {
+      "id": "qwen/qwen3-14b",
+      "task": "date",
+      "mode": "guided",
+      "max": 5,
+      "key": "3-date-guided"
+    },
+    {
+      "id": "qwen/qwen3-14b",
+      "task": "date",
+      "mode": "agent",
+      "max": 5,
+      "key": "3-date-agent"
+    },
+    {
+      "id": "openai/gpt-6-luna",
+      "task": "date",
+      "mode": "guided",
+      "max": 5,
+      "key": "4-date-guided"
+    },
+    {
+      "id": "openai/gpt-6-luna",
+      "task": "date",
+      "mode": "agent",
+      "max": 5,
+      "key": "4-date-agent"
+    },
+    {
+      "id": "qwen/qwen4-35b-a3b",
+      "task": "date",
+      "mode": "guided",
+      "max": 5,
+      "key": "5-date-guided"
+    },
+    {
+      "id": "qwen/qwen4-35b-a3b",
+      "task": "date",
+      "mode": "agent",
+      "max": 5,
+      "key": "5-date-agent"
+    },
+    {
+      "id": "qwen/qwen4-35b-a3b",
+      "task": "stock",
+      "mode": "guided",
+      "max": 6,
+      "key": "5-stock-guided"
+    },
+    {
+      "id": "qwen/qwen4-35b-a3b",
+      "task": "stock",
+      "mode": "agent",
+      "max": 6,
+      "key": "5-stock-agent"
+    },
+    {
+      "id": "qwen/qwen4-35b-a3b",
+      "task": "repair",
+      "mode": "repair",
+      "max": 2,
+      "key": "5-repair-repair"
+    },
+    {
+      "id": "qwen/qwen4-35b-a3b",
+      "task": "repair",
+      "mode": "review",
+      "max": 2,
+      "key": "5-repair-review"
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "date",
+      "mode": "guided",
+      "max": 5,
+      "key": "6-date-guided"
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "date",
+      "mode": "agent",
+      "max": 5,
+      "key": "6-date-agent"
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "stock",
+      "mode": "guided",
+      "max": 6,
+      "key": "6-stock-guided"
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "stock",
+      "mode": "agent",
+      "max": 6,
+      "key": "6-stock-agent"
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "repair",
+      "mode": "repair",
+      "max": 2,
+      "key": "6-repair-repair"
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "repair",
+      "mode": "review",
+      "max": 2,
+      "key": "6-repair-review"
+    }
+  ],
+  "seconds": 180,
+  "inputBytes": 48000
+}

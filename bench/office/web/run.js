@@ -29,7 +29,7 @@ async function gradeFunction(task,files,execute,signal){
   return checks;
 }
 
-async function trial(task,model,browser,{condition='baseline',initial:existing,signal,budgetMs,sink,editingMode,profile,assistance,routeHelp=assistance===undefined,invariants=routeHelp,forkHelp=assistance===undefined}={}){
+async function trial(task,model,browser,{condition='baseline',initial:existing,maxTurns,signal,budgetMs,sink,editingMode,profile,assistance,routeHelp=assistance===undefined,invariants=routeHelp,forkHelp=assistance===undefined}={}){
 
   signal?.throwIfAborted();
   const data=!!task.data,site=data||!!task.journey,target=site?'site':'web',kind=data?'data':site?'website':'custom';
@@ -39,7 +39,7 @@ async function trial(task,model,browser,{condition='baseline',initial:existing,s
   editingMode??=condition==='baseline'?profile?.editingMode||'tools':'tools';
   if(!['tools','whole-files'].includes(editingMode))throw Error('Unknown editing mode');
   const enhanced=condition!=='baseline',autonomous=condition==='agent-scripts';
-  if(enhanced&&(!['guided','agent-scripts'].includes(condition)||kind!=='website'||editingMode!=='tools'))throw Error('Choose a website and a supported agent condition.');
+  if(enhanced&&(!['guided','agent','agent-scripts'].includes(condition)||kind!=='website'||editingMode!=='tools'))throw Error('Choose a website and a supported agent condition.');
   const starter=Applets.create(existing&&enhanced?'modular':kind,target,existing,spec);
   const initial=starter.project.snapshot(),events=[];
   const app=enhanced&&!existing?Applets.create('modular','site',initial):starter;
@@ -81,8 +81,8 @@ async function trial(task,model,browser,{condition='baseline',initial:existing,s
       tools.brief+='\n'+tools.stateGuide;
       tools.agentBrief='Offline website. '+contract+' Use run_tests for public checks. The final grader runs independently.';
     }
-    const session=new Session({model,tools,strategy:autonomous?'agent-scripts':'guided',routeHelp,assistance,forkHelp,temporary:true,inspect:true,budgetMs:budgetMs??(site?300000:150000),
-      maxTurns:site?18:10,maxTools:site?32:18,tuning:{...settings(),sampling:{temperature:0.2}},
+    const session=new Session({model,tools,strategy:autonomous?'agent-scripts':condition==='agent'?'agent':'guided',routeHelp,assistance,forkHelp,temporary:true,inspect:true,budgetMs:budgetMs??(site?300000:150000),
+      maxTurns:maxTurns??(site?18:10),maxTools:site?32:18,tuning:{...settings(),sampling:{temperature:0.2}},
       sink:event=>{events.push(event);sink?.(event)}});
     session.options={editingMode,...(site&&condition==='baseline'?{browser:{context:48}}:{})};
     if(profile)require('../../../src/spud/tuning').apply(session,{...profile,shell:'tools',editingMode});
