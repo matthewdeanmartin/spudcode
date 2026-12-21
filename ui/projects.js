@@ -129,7 +129,7 @@ const ProjectSummary={setup(){
         d.template==='session'?h('p','Conversation only. Open a saved candidate to continue its files in a new project.'):
         context.value.serverMode==='sandbox'?h('label',['Execution environment ',formControl('select',{value:o.editOnly?'workspace':'sandbox',onChange:e=>o.editOnly=e.target.value==='workspace'},[
           h('option',{value:'sandbox'},'Docker · Linux'),h('option',{value:'workspace'},'Edit only')
-        ])]):h('p','This server allows editing only. Start a Docker workspace to use command tools.')
+        ])]):h('p','This archived project has no runner. Use Files to review its source.')
       ],
       tab!=='execution'||o.browser||['site','web','page'].includes(d.runtime?.target)||context.value.serverMode==='sandbox'&&!d.runtime&&d.template!=='session'?button(tab==='task'?'Save task & examples':'Save settings',()=>act(save),working.value):null,
       message.value?h('p',{role:'status'},message.value):null,

@@ -21,11 +21,9 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
       - run: npm run design-check
-      - run: node test/e2e_offline.js
-      - run: docker build -f containers/Dockerfile -t spudcode-worker:local .
-      - run: node containers/managed.js build core
-      - run: node containers/managed.js build automation
-      - run: npm run test:docker
+      - run: npm run test:applets
+      - run: npm run test:gallery
+      - run: npm run test:data
 
   audit:
     runs-on: ubuntu-24.04

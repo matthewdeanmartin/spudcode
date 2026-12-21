@@ -12,23 +12,10 @@ function plan(ids=models){
   if(ids.some(id=>!models.includes(id)||/haiku|luna/i.test(id)))throw Error('Choose a non-control candidate');
   const jobs=[];
   for(const {task,target} of Applets.catalog){
+    if(['docker','wasm'].includes(target))continue;
     for(const pass of [0,1])ids.forEach((id,i)=>jobs.push({task,target,id,shell:(i+pass)%2?'bash':'tools'}));
   }
   return jobs;
-}
-async function docker(){
-  const {sandbox,profile}=require('../src/spud/profiles');
-  const worker=await sandbox(profile('python'));
-  return async ({command,files,source,inputs},signal)=>{
-    if(command!==undefined){
-      const r=await worker.execute({project:files,command,shell:'bash'},signal);
-      return {exit:r.status,text:(r.stdout+'\n'+r.stderr).slice(-2000)};
-    }
-    const r=await worker.execute({project:{'app.py':source},shell:'python_c',
-      command:'import json,sys,app; print(json.dumps([app.main(x) for x in json.load(sys.stdin)]))',stdin:JSON.stringify(inputs)},signal);
-    if(r.status!==0)throw Error((r.stderr||r.error||'Python failed').slice(-600));
-    return JSON.parse(r.stdout.trim().split('\n').at(-1));
-  };
 }
 async function run({task,target,id,shell},model,execute,sink=()=>{},options={}){
   const app=Applets.create(task,target),initial=app.project.snapshot(),events=[];
@@ -60,10 +47,11 @@ async function run({task,target,id,shell},model,execute,sink=()=>{},options={}){
 }
 async function single(def,client,sink,{shell,signal,budgetMs,profile}){
   const job={...def,id:client.id,shell};
-  const browser=def.target==='docker'?null:await require('./applet-browser').open();
+  if(['docker','wasm'].includes(def.target))throw Error('Retired benchmark target');
+  const browser=await require('./applet-browser').open();
   try{
     const page=await browser?.create(def.target);
-    const result=await run(job,client,page?.execute||await docker(),sink,{signal,budgetMs,profile});
+    const result=await run(job,client,page.execute,sink,{signal,budgetMs,profile});
     return {...result,runtime:page?.metrics};
   }finally{await browser?.close()}
 }
@@ -71,13 +59,12 @@ async function campaign(group){
   const {key,disabled}=config();
   if(disabled||!key)throw Error('Requires a configured local OpenRouter account outside CI');
   const jobs=plan().filter(j=>j.target===group);
-  if(!jobs.length)throw Error('Choose docker, web, page, wasm or python');
+  if(!jobs.length)throw Error('Choose web, page or python');
   fs.mkdirSync(root,{recursive:true});
   const dir=fs.mkdtempSync(path.join(root,'spud-applets-'+group+'-'));
   const metadata=require('../src/spud/metrics').metadata();
   console.log(dir);
-  const local=group==='docker'?await docker():null;
-  const browser=local?null:await require('./applet-browser').open();
+  const browser=await require('./applet-browser').open();
   async function consume(){
     while(jobs.length){
       const job=jobs.shift();
@@ -86,7 +73,7 @@ async function campaign(group){
       let page;
       try{
         if(browser)page=await browser.create(group);
-        const row=await run(job,client,local||page.execute);
+        const row=await run(job,client,page.execute);
         Object.assign(row,metadata,{campaign:'Browser applet trials',runtime:page?.metrics});
         const json=JSON.stringify(row);
         if(json.includes(key))throw Error('Credential in output');
@@ -96,8 +83,8 @@ async function campaign(group){
       finally{await page?.close()}
     }
   }
-  try{await Promise.all(Array.from({length:local?4:6},consume))}
+  try{await Promise.all(Array.from({length:6},consume))}
   finally{await browser?.close()}
 }
-module.exports={plan,docker,run,single,campaign};
+module.exports={plan,run,single,campaign};
 if(require.main===module)campaign(process.argv[2]).catch(e=>{console.error(e.message);process.exitCode=1});

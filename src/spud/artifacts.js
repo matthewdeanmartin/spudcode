@@ -3,7 +3,6 @@ const {Project}=require('./project');
 const {describe}=require('../../ui/artifact');
 const {site,preview,standalone}=require('./artifact-site');
 const {zipSync,strToU8}=require('fflate');
-const {profile,sandbox}=require('./profiles');
 const {Session}=require('./session');
 
 function validate(input){
@@ -26,31 +25,6 @@ function validate(input){
 function zip(files){
   return Buffer.from(zipSync(Object.fromEntries(Object.entries(files).map(([name,data])=>[name,strToU8(data)])))).toString('base64');
 }
-// Use each framework's local test client inside the existing networkless Docker
-// worker. Never publish a port, mount user paths or interpolate a route into code.
-const service={
-  flask:{shell:'python_c',command:'from app import create_app\nimport sys\nr=create_app().test_client().get(sys.stdin.read())\nprint(r.status_code)\nprint(r.get_data(as_text=True))'},
-  hono:{shell:'node_e',command:'import("./src/index.mjs").then(async({default:app})=>{const r=await app.request(require("fs").readFileSync(0,"utf8"));console.log(r.status);console.log(await r.text())})'},
-  sinatra:{shell:'bash',command:"ruby -r ./app -r rack/mock -e 'r=Rack::MockRequest.new(App).get(STDIN.read);puts r.status;puts r.body'"}
-};
-async function execute({files,info},{stdin='',argv=[]},signal){
-  if(typeof stdin!=='string'||stdin.length>32768||!Array.isArray(argv)||argv.length>64||argv.some(s=>typeof s!=='string'||s.includes('\0')))
-    throw Error('Provide text input and a JSON array of string arguments');
-  let job={path:info.entry,argv,stdin};
-  if(info.kind==='http'){
-    if(!/^\/(?!\/)[\w/?&=%.+-]*$/.test(stdin))throw Error('Enter a local path such as / or /items?page=1');
-    job={...service[info.id],stdin};
-  }else if(info.kind==='function'){
-    JSON.parse(stdin);
-    job={shell:'python_c',command:'import app,json,sys\nprint(json.dumps(app.main(json.load(sys.stdin))))',stdin};
-  }else if(info.id==='powershell'){
-    job={shell:'powershell',command:'. ./src/Invoke-Task.ps1\n$params=ConvertFrom-Json -AsHashtable -InputObject ([Console]::In.ReadToEnd())\nInvoke-Task @params',stdin:stdin||'{}'};
-  }else if(info.id==='sqlite')job.stdin=files['schema.sql']+'\n'+(stdin||files['tests/seed.sql']||'');
-  else if(info.kind!=='cli')throw Error('No Docker runner for this artifact');
-  const worker=await sandbox(profile(info.stack));
-  const {status,stdout,stderr,error}=await worker.execute({...job,project:files},signal);
-  return {status,stdout,stderr,error};
-}
 // Preserve live frames and draft URLs across development reloads. Recreate the
 // request handler so changes to validation and exporters also take effect.
 function serviceFor(parent,resources={editors:new Map()}){
@@ -69,15 +43,7 @@ function serviceFor(parent,resources={editors:new Map()}){
         const html=await site(files,input.action==='preview');
         return input.action==='html'?{html}:{url:(await getAssets()).publish(preview(html,input.actions,files['app.js'],input.gallery),input.task==='data'&&!input.actions)};
       }
-      case 'run':{
-        if(mode!=='sandbox')throw Error('Open the Docker workspace to run this artifact');
-        const result=await execute(a,input,signal);
-        if(info.kind==='http'&&result.status===0){
-          const html=result.stdout.split('\n').slice(1).join('\n');
-          if(/^\s*</.test(html))result.url=(await getAssets()).publish(preview(html));
-        }
-        return result;
-      }
+      case 'run':throw Error('Host execution retired. Use a browser project.');
       case 'fork':{
         if(input.name&&library&&input.target&&input.task){
           const types=require('./project-types');
@@ -108,4 +74,4 @@ function serviceFor(parent,resources={editors:new Map()}){
   }
   return {handle,resources,close(){for(const app of [resources.assets,...resources.editors.values()])app?.then(s=>s.close()).catch(()=>{})}};
 }
-module.exports={validate,zip,execute,serviceFor};
+module.exports={validate,zip,serviceFor};

@@ -5,7 +5,7 @@ const types=require('./project-types');
 const schema=require('./schema');
 const {digest}=require('./revisions');
 const {validate}=require('./artifacts');
-const {localPort}=require('../../containers/run');
+const {localPort}=require('./local-http');
 
 function browserOptions(input){
   if(input===undefined)return {};

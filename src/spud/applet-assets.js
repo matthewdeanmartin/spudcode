@@ -3,7 +3,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const assets=new Map([
   ['/worker.js','ui/applet-worker.js'],['/frame.js','ui/applet-frame.js'],['/render.js','ui/applet-render.js'],
   ['/snippets.js','ui/applet-snippets.js'],
-  ['/bash.js','node_modules/just-bash/dist/bundle/browser.js'],['/wabt.js','node_modules/wabt/index.js'],
+  ['/bash.js','node_modules/just-bash/dist/bundle/browser.js'],
   ...['pyodide.js','pyodide.asm.js','pyodide.asm.wasm','python_stdlib.zip','pyodide-lock.json'].map(f=>['/'+f,'node_modules/pyodide/'+f])
 ]);
 async function listen(handle){

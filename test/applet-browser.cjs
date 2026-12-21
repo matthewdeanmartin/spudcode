@@ -11,7 +11,6 @@ const formFiles={
 };
 const fixtures={
   web:'function main([p,m,r]){return p<1||m<0||r<0?-1:Math.round(p*m*r/60)}',
-  wasm:'(module (func (export "main") (param i32 i32 i32) (result i32) local.get 0 i32.const 1 i32.lt_s local.get 1 i32.const 0 i32.lt_s i32.or local.get 2 i32.const 0 i32.lt_s i32.or if (result i32) i32.const -1 else local.get 0 local.get 1 i32.mul local.get 2 i32.mul i32.const 30 i32.add i32.const 60 i32.div_s end))',
   python:'def main(data):\n    p,m,r=data\n    return -1 if p<1 or min(m,r)<0 else (p*m*r+30)//60'
 };
 async function engines(){
@@ -23,14 +22,6 @@ async function engines(){
         const results=await grade('meeting',inputs=>page.execute({source,inputs}));
         assert.equal(results.filter(r=>r.passed).length,9,target);
         console.log(target,'9/9',page.metrics);
-        if(target==='wasm'){
-          for(const [bad,why] of [
-            ['(module (func (export "other")))','must export'],
-            ['(module (func (export "main") (result i32) i32.const 0))','param i32'],
-            ['(module (import "env" "f" (func)))','Remove imports'],
-            ['(module (func (export "main") (param i32 i32 i32) (result i32) unreachable))','trapped']
-          ])await assert.rejects(page.execute({source:bad,inputs:[[1,2,3]]}),new RegExp(why));
-        }
         if(target==='python'){
           for(const [bad,why] of [['def main(): return 1','one positional'],['def main(x): return set()','JSON compatible'],['def main(x): return missing','app.py:1 NameError']])
             await assert.rejects(page.execute({source:bad,inputs:[1]}),new RegExp(why));

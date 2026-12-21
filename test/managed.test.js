@@ -22,7 +22,7 @@ test('configuration fails closed on untrusted selections',()=>{
 });
 test('all profiles classify required checks consistently',async()=>{
   const {verify}=require('../src/managed/checks');
-  const templates=require('../containers/templates');
+  const templates=require('../src/spud/legacy-starters');
   for(const [profile,t] of Object.entries(templates)){
     const p=resolve('version=1\nprofile="'+profile+'"\nentry="'+t.entry+'"\nchecks=["a"]');
     const env={profile:p,metrics:[]};

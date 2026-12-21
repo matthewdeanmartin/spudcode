@@ -1,5 +1,5 @@
 'use strict';
-const templates=require('../../containers/templates');
+const templates=require('./legacy-starters');
 // The test command is fixed by the selected profile. A separate shell tool
 // can run probes inside a throwaway copy of the same files.
 const profiles={
@@ -19,9 +19,4 @@ function scaffold(project,p){
   project.write(p.entry,p.source);
   project.write(p.test,p.unit||p.input);
 }
-async function sandbox(p){
-  const {prepare}=require('../../containers/managed');
-  const env=await prepare('version=1\nprofile="'+p.name+'"\nentry="'+p.entry+'"\nchecks=["sample"]');
-  return {id:env.id,execute:env.execute};
-}
-module.exports={profile,scaffold,sandbox};
+module.exports={profile,scaffold};

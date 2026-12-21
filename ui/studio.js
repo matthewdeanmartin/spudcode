@@ -245,7 +245,7 @@
     $('services').hidden=!info.local;
     $('service').options[0].textContent='Configured · '+info.endpoint;
     $('provider').textContent=info.provider==='openrouter'?'OpenRouter · Sending a task shares context and tool results with an external provider. Charges may apply.':'Local inference';
-    for(const [id,t] of Object.entries(Applets.templates))if(!['site','docker'].includes(id))$('target').add(new Option(t.title,id));
+    for(const [id,t] of Object.entries(Applets.templates))if(!['site','docker','wasm'].includes(id))$('target').add(new Option(t.title,id));
     tasks();$('cancel').hidden=true;
     if(info.draft){
       const {task,target,files,spec}=info.draft;

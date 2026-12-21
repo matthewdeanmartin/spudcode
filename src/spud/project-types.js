@@ -2,8 +2,8 @@
 const Applets=require('../../ui/applets');
 const catalog=require('./catalog');
 const present=name=>require('node:fs').existsSync(require('node:path').resolve(__dirname,'../../node_modules',name,'package.json'));
-const extras={python:present('pyodide'),wasm:present('wabt'),bash:present('just-bash'),bench:present('playwright-core')};
-const fullInstall='Stop SpudCode and run make web or npm run web for the full install. Docker is optional.';
+const extras={python:present('pyodide'),wasm:false,bash:present('just-bash'),bench:present('playwright-core')};
+const fullInstall='Stop SpudCode and run make web or npm run web for the full install.';
 const titles={sandbox:'Docker · Linux',browser:'In browser',workspace:'Edit only',conversation:'Conversation only'};
 const applets=[
   ['site','Interactive website','HTML, CSS, JavaScript','Build a complete website with DOM events and styling. Preview it at desktop and phone widths.','Page load and script errors','website'],
@@ -71,14 +71,14 @@ async function prepare(mode,p,shell){
   const env=execution(mode,p);
   if(!p.runtime)return require('./tools').toolbox({mode:env,template:p.template,stack:p.stack,shell});
   const r=runtime(p.runtime.target,p.runtime.task,p.runtime.spec,p.runtime.shell);
-  if(extras[r.target]===false||!extras.bash&&['bash','probes'].includes(r.shell))throw Error(fullInstall);
+  // Allow old WAT snapshots to load for source recovery, without a compiler.
+  if(r.target!=='wasm'&&extras[r.target]===false||!extras.bash&&['bash','probes'].includes(r.shell))throw Error(fullInstall);
   const app=Applets.create(r.task,r.target,undefined,r.spec);
-  const docker=env==='sandbox'&&r.target==='docker';
-  const execute=docker?await require('../../bench/applets').docker():async()=>{throw Error('Execution requires the browser workspace')};
-  return bind(app,r,execute,env,docker);
+  const execute=async()=>{throw Error('Execution requires the browser workspace')};
+  return bind(app,r,execute,env);
 }
-function bind(app,r,execute,env,docker){
-  const tools=Applets.toolbox(app,execute,['bash','probes'].includes(r.shell),r.shell==='probes',{agentScripts:docker||env==='browser'&&extras.bash&&extras.python,inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision'});
+function bind(app,r,execute,env){
+  const tools=Applets.toolbox(app,execute,['bash','probes'].includes(r.shell),r.shell==='probes',{agentScripts:env==='browser'&&extras.bash&&extras.python,inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision'});
   if(env==='workspace'){
     tools.scriptSchemas=[];
     tools.debugTools=[];
@@ -95,9 +95,9 @@ function bind(app,r,execute,env,docker){
   // only the prompt and test closures when a function's examples change.
   if(r.task==='custom')tools.withSpec=spec=>{
     const next=Applets.create('custom',r.target,undefined,spec);
-    return bind({...next,project:app.project},{...r,spec},execute,env,docker);
+    return bind({...next,project:app.project},{...r,spec},execute,env);
   };
-  return {...tools,runtime:r,docker,shell:r.shell};
+  return {...tools,runtime:r,shell:r.shell};
 }
 function functionWorkflow(value='guided'){
   if(!['guided','investigate','agent','agent-scripts'].includes(value))throw Error('Choose a supported function workflow.');

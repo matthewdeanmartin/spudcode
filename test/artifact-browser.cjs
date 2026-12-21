@@ -96,7 +96,7 @@ async function main(){
     await p.getByLabel('Standard input').fill('brave');
     await click('Run artifact');
     await p.getByText('Hello brave world',{exact:true}).waitFor({timeout:45000});
-    for(const target of ['python','wasm','page','web']){
+    for(const target of ['python','page','web']){
       const app=Applets.create('meeting',target);
       const files=app.project.snapshot();
       if(target==='page'){
@@ -125,7 +125,7 @@ async function main(){
         await offline.close();
       }else{
         await click('Run artifact');
-        await p.locator('.artifactOutput').getByText(target==='wasm'?'0':'42',{exact:true}).waitFor({timeout:45000});
+        await p.locator('.artifactOutput').getByText('42',{exact:true}).waitFor({timeout:45000});
       }
     }
     const original=library.read('Example');

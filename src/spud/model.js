@@ -1,5 +1,5 @@
 'use strict';
-const {localPort, request} = require('../../containers/run');
+const {localPort, request} = require('./local-http');
 
 class LocalModel {
   constructor(base, id) {

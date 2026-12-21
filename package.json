@@ -25,15 +25,7 @@
     "start:web": "node scripts/start.cjs",
     "preweb": "node scripts/web-deps.cjs",
     "web": "node scripts/web.cjs",
-    "bench:kiosk": "node bench/router.js --kiosk --all",
-    "bench:hunt:pair": "node bench/router.js --hunt --pair --all",
-    "bench:hunt": "node bench/router.js --hunt --all",
-    "bench:shells": "node bench/router.js --shells --all",
-    "bench:challengers": "node bench/router.js --suite --template --challengers",
-    "bench:double-potato": "node bench/router.js --double-potato",
     "bench:milestones": "node bench/milestones.js",
-    "bench:agent": "node bench/router.js --all",
-    "test:integration": "node bench/router.js --all",
     "help": "node scripts/help.cjs",
     "report": "node scripts/session-report.cjs",
     "web:browser": "npm run web",
@@ -75,7 +67,6 @@
   "devDependencies": {
     "just-bash": "3.6.5",
     "playwright-core": "1.66.1",
-    "pyodide": "0.28.3",
-    "wabt": "1.0.39"
+    "pyodide": "0.28.3"
   }
 }

@@ -12,13 +12,13 @@ const meeting=([p,m,r])=>p<1||m<0||r<0?-1:Math.round(p*m*r/60);
 
 test('each candidate gets both tool menus on exactly the supported contracts',()=>{
   const jobs=plan();
-  assert.equal(jobs.length,520);
+  assert.equal(jobs.length,440);
   assert.equal(catalog.length,13);
   assert.equal(new Set(jobs.map(j=>[j.id,j.task,j.target,j.shell].join('/'))).size,jobs.length);
   for(const id of models){
     const own=jobs.filter(j=>j.id===id);
-    assert.equal(own.filter(j=>j.shell==='bash').length,13);
-    assert.equal(own.filter(j=>j.shell==='tools').length,13);
+    assert.equal(own.filter(j=>j.shell==='bash').length,11);
+    assert.equal(own.filter(j=>j.shell==='tools').length,11);
   }
   for(const id of controls)assert.throws(()=>plan([id]),/non-control/);
   assert.throws(()=>create('reader','wasm'));
@@ -103,7 +103,7 @@ test('source changes are atomic and the shell cannot be dispatched when disabled
   assert.match(app.project.read('app.js'),/return 1/);
 });
 test('the real Session sees public examples, then freezes files before independent grading',async()=>{
-  const job=plan()[0],requests=[];
+  const job=plan().find(j=>j.target==='python'&&j.shell==='tools'),requests=[];
   const client={id:job.id,connect:async()=>job.id,chat:async(messages,tools)=>{
     assert.ok(!JSON.stringify(messages).includes('4321'));
     assert.ok(!tools.some(t=>t.function.name==='bash'));
@@ -125,7 +125,7 @@ test('the published trial matrix has one sanitized result per planned job',()=>{
   const {paired,report}=require('../bench/applet-report');
   const fields=new Set('model app shell score prior stop failedToExecute unavailable calls bash missing missingInterpreter elapsedMs usd requests priced runtimeMs assetBytes'.split(' '));
   assert.ok(rows.every(r=>Object.keys(r).every(k=>fields.has(k))));
-  assert.deepEqual(rows.map(r=>[r.model,r.app,r.shell].join('/')).sort(),
+  assert.deepEqual(rows.filter(r=>!['meeting-docker','meeting-wasm'].includes(r.app)).map(r=>[r.model,r.app,r.shell].join('/')).sort(),
     plan().map(j=>[j.id,j.task+'-'+j.target,j.shell].join('/')).sort());
   assert.equal(paired(rows).n,260);
   assert.equal(report(rows),require('node:fs').readFileSync(path.resolve(__dirname,'../bench/results/applet-trials.md'),'utf8').replaceAll('\r\n','\n'));

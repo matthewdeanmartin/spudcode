@@ -27,28 +27,7 @@ async function evaluate({target,source,inputs,files,entry,argv,stdin}){
     const main=new Function('"use strict";\n'+source+'\nreturn main;')();
     return inputs.map(x=>main(x));
   }
-  if(target==='wasm'){
-    importScripts('/wabt.js');
-    const wabt=await WabtModule();
-    const mod=wabt.parseWat('app.wat',source);
-    try{
-      mod.validate();
-      const compiled=await WebAssembly.compile(mod.toBinary({}).buffer);
-      if(WebAssembly.Module.imports(compiled).length)throw Error('app.wat must be self-contained. Remove imports.');
-      if(!WebAssembly.Module.exports(compiled).some(e=>e.name==='main'&&e.kind==='function'))
-        throw Error('app.wat must export a function named "main".');
-      const instance=await WebAssembly.instantiate(compiled,{});
-      // A typed import checks the actual Wasm signature before JS can coerce values.
-      const contract=new Uint8Array([0,97,115,109,1,0,0,0,1,8,1,96,3,127,127,127,1,127,
-        2,9,1,0,4,109,97,105,110,0,0]);
-      try{await WebAssembly.instantiate(contract,{'':instance.exports})}
-      catch{throw Error('app.wat main needs (param i32 i32 i32) (result i32).')}
-      return inputs.map((x,i)=>{
-        try{return instance.exports.main(...x)}
-        catch(e){throw Error('app.wat main trapped on input '+(i+1)+': '+e.message)}
-      });
-    }finally{mod.destroy()}
-  }
+  if(target==='wasm')throw Error('WAT projects are archived. View the source instead.');
   if(target!=='python'&&target!=='python-cli')throw Error('Unknown runtime');
   importScripts('/pyodide.js');
   const py=await loadPyodide({indexURL:location.origin+'/'});

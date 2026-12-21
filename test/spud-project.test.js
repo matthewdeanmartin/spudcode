@@ -19,7 +19,7 @@ test('host filesystem stays outside the project',async()=>{
   await assert.rejects(toolbox({mode:'workspace',stack:'lua'}));
 });
 test('all six starter pairs can be opened without a host runtime',async()=>{
-  for(const stack of Object.keys(require('../containers/templates'))){
+  for(const stack of Object.keys(require('../src/spud/legacy-starters'))){
     const t=await toolbox({mode:'workspace',starter:true,stack});
     assert.equal(t.project.names.length,2);
   }

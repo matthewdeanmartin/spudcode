@@ -89,5 +89,5 @@ test('fork creates an independent project and edit-only workspaces reject Docker
   assert.equal((await app.handle(input,ctx)).project,input.name);
   assert.deepEqual(library.read('Example').files,input.files);
   await assert.rejects(app.handle(input,ctx),/exists/);
-  await assert.rejects(app.handle({...input,action:'run'},ctx),/Docker workspace/);
+  await assert.rejects(app.handle({...input,action:'run'},ctx),/Host execution retired/);
 });

@@ -230,7 +230,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       if(req.url==='/state')return json(200,{
         benchmark:bench.active?bench.current?.id:undefined,serverMode:mode,browserStart,extras:types.extras,
         projectPreference:session.options?.preferred,override:threads?.current.connection,
-        detached:session.detached,environment:session.environment,runtime:session.runtime,editingMode:session.unguided||tools.modular?'tools':session.options?.editingMode||session.tuning.editingMode,background:!!jobs&&!session.model.demo&&!session.runtime,
+        detached:session.detached,environment:session.environment,runtime:session.runtime,editingMode:session.unguided||tools.modular?'tools':session.options?.editingMode||session.tuning.editingMode,background:!browserStart&&!!jobs&&!session.model.demo&&!session.runtime,
         provider:session.model.provider||'local',router:router.status(),localEndpoint,
         tempId:session.name?undefined:session.tempId,hasEvents:!!events.length,hasArtifact:!!(threads||session.temporary)?.current.artifact,hasWork,hasContext:!!session.history.length,temporarySessions:session.temporary?.items.length,
         timing:Threads.timing(events,session.active),sessionLinks:true,canSave:!!(library&&tools.project),
@@ -354,12 +354,13 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         return json(409,{error:'Reopen the project from Jobs after the background task ends.'});
       if(session.active)return json(409,{error:'Task already running'});
       if(req.url==='/browser-start'&&library){
+        if(session.runtime?.target==='wasm')throw Error('WAT projects are archived. View the source instead.');
         if(bench.active||changing||projectMode(session)!=='browser')throw Error('Choose an idle browser project.');
         return json(200,turns.start(session,input));
       }
       if(projectMode(session)==='browser'&&['/run','/check','/resume','/background'].includes(req.url))
         throw Error('Browser turns must run in the open tab.');
-      if(req.url==='/background'&&session.runtime)throw Error('This template requires an open workspace.');
+      if(req.url==='/background'&&(browserStart||session.runtime))throw Error('This template requires an open workspace.');
       if(req.url==='/save-recording'&&library){
         changing=true;
         try{return json(200,await records.save(library,session,input))}finally{changing=false}
