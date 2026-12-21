@@ -14,7 +14,7 @@ These are writing targets. Token counts vary by tokenizer. The release checks mi
 
 ## Request a guide
 
-In the installed file toolbox, call `use_skill` with a name from the schema. For example, use `{"name":"handoff"}` when another model will finish a blocked task.
+In a browser project with tools enabled, call `use_skill` with a name from the schema. For example, use `{"name":"handoff"}` when another model will finish a blocked task.
 
 | Name | When to request it |
 | --- | --- |
@@ -24,6 +24,10 @@ In the installed file toolbox, call `use_skill` with a name from the schema. For
 | `checks` | Choose ordinary and boundary inputs |
 | `tdd` | Plan a failing behavioral test before a repair |
 | `handoff` | Summarize observed evidence and gaps |
+| `javascript`, `typescript`, `python` | Check a calculation, module contract or worker function |
+| `queries`, `documents` | Check SQL rows or independently reopen a document |
+
+In a project’s Instructions tab, import a folder or ZIP containing SKILL.md with a name and description in YAML front matter. Review it before saving. LITE.md supplies the short version. Without it, Lite requests show a fallback notice and the full text. Put optional text in references/. Attached scripts and assets stay inert. The package is limited to 32 files and 64 KiB. Avoid private content because active guides and requested references can reach the selected model.
 
 A guide cannot enable execution in Edit only. Browser applets use their own tool menu and brief. Investigate filters the menu. If the skill tool is absent, follow the supplied brief. An operator can paste the relevant short body into project instructions where supported.
 

@@ -11,7 +11,7 @@ Work from the user's installed release. Identify the objective, allowed data bou
 
 In the checkout read `llms.txt`. Use `node scripts/handbook.cjs --read spudcode-capabilities.json` for the release inventory without starting a server. With Node.js 22.13+ run `node scripts/handbook.cjs` for documentation without installing packages. Resolve `/llms.txt` and `/spudcode-capabilities.json` against the printed loopback origin. In a public Pages deployment use the site subpath. The manifest describes the release. Confirm actual model, runtime and tool availability before promising execution.
 
-Use `node bin/spud.js --templates` for the template catalog on a prepared machine. For air-gapped deployment follow `docs/offline.md`. Check for missing packages before using npm launchers. Skip hosted providers in an isolated environment.
+Open Projects to browse available runtimes. For air-gapped deployment follow `docs/offline.md`. Check for missing packages before using npm launchers. Skip hosted providers in an isolated environment.
 
 ## Prepare a bounded task
 
@@ -25,9 +25,8 @@ Paste `[[[3,125],375],[[0,50],0],[[-1,50],-1]]` under **Edit as JSON**. Select *
 
 ## Operate within available access
 
-- With terminal access on a staged machine start `node bin/spud.js --web --mode browser --no-browser`. Keep the one-time link private. Use the browser interface for custom project settings and examples.
-- For a prepared Docker workspace and approved local provider, a one-shot example is `node bin/spud.js --mode sandbox --template python-cli --task "Implement a CLI that doubles one integer. Test zero and negative inputs."`. Review the printed snapshot before retaining it.
-- For **Benchmarks → New benchmark**, select a supplied challenge and the intended provider explicitly. Match runtime, tool menu and limits when comparing recordings. For a custom task use the manual workflow in `docs/author-benchmarks.md`. The picker has no custom grader import.
+- Start the installed workspace with `npm start`. Keep the sign-in link private. In Bench Studio, import or write public examples, try a known good and a deliberately wrong answer, then publish locally. Keep independent cases in a separate private file.
+- Use a local provider for sensitive data. Compare identical checks and limits. Verify the exported static site under its intended subpath.
 - If you only have text access, deliver a paste-ready task, example pairs, exact UI steps and expected outputs. State what remains unexecuted. Do not simulate successful tool calls or use internal browser endpoints as a public API.
 
 ## Return evidence

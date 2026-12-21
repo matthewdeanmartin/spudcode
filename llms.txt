@@ -76,6 +76,11 @@
 - [spud-patch](skills/spud-patch/SKILL.md)
 - [spud-checks](skills/spud-checks/SKILL.md)
 - [spud-handoff](skills/spud-handoff/SKILL.md)
+- [spud-javascript](skills/spud-javascript/SKILL.md)
+- [spud-typescript](skills/spud-typescript/SKILL.md)
+- [spud-python](skills/spud-python/SKILL.md)
+- [spud-queries](skills/spud-queries/SKILL.md)
+- [spud-documents](skills/spud-documents/SKILL.md)
 
 ## Template guidance
 

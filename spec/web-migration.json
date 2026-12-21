@@ -224,5 +224,10 @@
   "project/applet-sql": "projects?create=1",
   "project/applet-lua": "projects?create=1",
   "project/applet-markdown": "projects?create=1",
-  "project/applet-schema": "projects?create=1"
+  "project/applet-schema": "projects?create=1",
+  "skill/spud-documents": "help",
+  "skill/spud-javascript": "help",
+  "skill/spud-python": "help",
+  "skill/spud-queries": "help",
+  "skill/spud-typescript": "help"
 }
