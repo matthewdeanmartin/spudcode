@@ -207,6 +207,16 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         return json(200,item.record);
       }
       if(req.url==='/convert-project'&&library&&browserStart)return json(200,await legacy.copy(library,input,session.model));
+      if(req.url==='/project-git'&&library){
+        const saved=library.read(input.name);
+        if(!saved.runtime||saved.runtime.target==='docker'||saved.token!==input.projectToken)
+          throw Error('Reopen the saved browser project before reviewing Git changes.');
+        const git=require('./project-git').managed(library.root,saved);
+        if(input.action==='status')return json(200,await git.preview(input.paths));
+        if(input.action==='commit')return json(200,await git.commit(input));
+        if(input.action==='push')return json(200,await git.push(input));
+        throw Error('Choose a Git action.');
+      }
       if(req.url==='/project'&&library){
         const saved=library.read(input.name);
         if(saved.name!==input.name)throw Error('Unknown project');

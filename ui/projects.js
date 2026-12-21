@@ -47,7 +47,7 @@ const SaveWork={props:['state','disabled'],setup(props){
 const ProjectSummary={setup(){
   const entry=destination.value,name=entry.project,data=ref(null),error=ref(''),message=ref(''),preview=ref(null),working=ref(false);
   const path='projects/'+encodeURIComponent(name);
-  const tab=!demoSite&&['task','instructions','execution','models'].includes(entry.params.tab)?entry.params.tab:'overview';
+  const tab=!demoSite&&['task','instructions','execution','models','git'].includes(entry.params.tab)?entry.params.tab:'overview';
   const skill=ref(null),skillText=ref(''),origin=ref('');
   async function showSkill(input,from){
     skill.value=await api('skill-pack',input);
@@ -106,12 +106,42 @@ const ProjectSummary={setup(){
       go('workspace');
     });
   }
+  const reviewGit=ref(null),remote=ref(''),commitText=ref(''),included=ref([]),approved=ref(false);
+  async function git(action){
+    const r=await api('project-git',{action,name,projectToken:data.value.token,paths:included.value,token:reviewGit.value?.token,
+      id:reviewGit.value?.parent,message:commitText.value,remote:remote.value});
+    approved.value=false;
+    if(action==='status')reviewGit.value=r;
+    else if(action==='commit'){
+      await git('status');
+      message.value='Committed locally '+r.id;
+    }else message.value='Pushed '+r.id+' to '+r.branch;
+  }
   function settings(d){
     const o=options.value;
     if(tab==='task'&&!draft.value)return h('p','This project has no custom function task.');
 
     return h('section',{class:'projectOptions'},[
-      tab==='task'?[
+      tab==='git'?[
+        h('h2','Project Git history'),
+        h('p','The local repository has a dedicated branch with independent history. Select the full snapshot. Omitted paths are removed from the next commit. Your other checkouts stay untouched.'),
+        ...Object.keys(d.files).map(p=>h('label',[formControl('input',{type:'checkbox',checked:included.value.includes(p),onChange:e=>{
+          reviewGit.value=null;included.value=e.target.checked?[...included.value,p]:included.value.filter(k=>k!==p);
+        }}),p])),
+        button('Review snapshot',()=>act(()=>git('status')),working.value||!included.value.length),
+        reviewGit.value?h('div',[
+          h('p',reviewGit.value.branch+' · '+(reviewGit.value.parent||'No commits yet')),
+          h('pre',reviewGit.value.diff),
+          ...reviewGit.value.review.findings.map(f=>feedback(f.path+' · '+f.line+' · '+f.message,'warning')),
+          h('label',['Commit message',formControl('input',{value:commitText.value,onInput:e=>commitText.value=e.target.value})]),
+          button('Commit locally',()=>act(()=>git('commit')),working.value||!commitText.value.trim()||reviewGit.value.review.blocked||reviewGit.value.diff==='No changes'),
+          reviewGit.value.parent&&reviewGit.value.diff==='No changes'?h('div',[
+            h('label',['HTTPS repository URL',formControl('input',{value:remote.value,onInput:e=>{remote.value=e.target.value;approved.value=false}})]),
+            h('label',[formControl('input',{type:'checkbox',checked:approved.value,onChange:e=>approved.value=e.target.checked}),' I approve sending this branch and its history to '+remote.value]),
+            button('Push reviewed commit',()=>act(()=>git('push')),working.value||!approved.value||!remote.value)
+          ]):null
+        ]):null
+      ]:tab==='task'?[
         h('h2','Task & examples'),
         h('p','The model receives these examples in every session. Run checks compares your function against the same pairs.'),
         functionFields(draft.value,d.runtime.target,context.value.extras),
@@ -182,7 +212,7 @@ const ProjectSummary={setup(){
           h('option',{value:'sandbox'},'Docker · Linux'),h('option',{value:'workspace'},'Edit only')
         ])]):h('p','This archived project has no runner. Use Files to review its source.')
       ],
-      tab!=='execution'||o.browser||['site','web','page'].includes(d.runtime?.target)||context.value.serverMode==='sandbox'&&!d.runtime&&d.template!=='session'?button(tab==='task'?'Save task & examples':'Save settings',()=>act(save),working.value):null,
+      tab==='git'?null:tab!=='execution'||o.browser||['site','web','page'].includes(d.runtime?.target)||context.value.serverMode==='sandbox'&&!d.runtime&&d.template!=='session'?button(tab==='task'?'Save task & examples':'Save settings',()=>act(save),working.value):null,
       message.value?h('p',{role:'status'},message.value):null,
       tab==='instructions'&&preview.value?.preview?h('section',[h('h3','Instruction preview'),
         !preview.value.live?h('p','Preview for edit-only tools. Open this workspace to include its active command tools.'):null,
@@ -207,7 +237,7 @@ const ProjectSummary={setup(){
     return panel(name,[
       toolPanel('',[
         link('projects','All projects'),
-        ...demoSite?[]:Object.entries({overview:'Overview',...(draft.value?{task:'Task & examples'}:{}),instructions:'Instructions',models:'Models',execution:'Execution'}).map(([id,title])=>
+        ...demoSite?[]:Object.entries({overview:'Overview',...(draft.value?{task:'Task & examples'}:{}),instructions:'Instructions',models:'Models',execution:'Execution',...(d?.runtime?{git:'Git'}:{})}).map(([id,title])=>
           h('a',{href:routes.format(path,{tab:id==='overview'?null:id}),'aria-current':tab===id?'page':undefined},title)),
         d?button('Open workspace',open,working.value):null,
         d&&Object.keys(d.files).length?link(routes.filePath(name),'Browse files'):null
