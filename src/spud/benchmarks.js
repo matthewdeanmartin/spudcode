@@ -10,7 +10,8 @@ class Benchmarks{
   }
   list(){
     const rows=[];
-    if(this.active)rows.push(summary(this.current));
+    if(this.workers){for(const w of this.workers.values())rows.push(summary(w.current))}
+    else if(this.active)rows.push(summary(this.current));
     if(fs.existsSync(this.root))for(const file of fs.readdirSync(this.root)){
       if(!/^[a-f0-9-]{36}\.summary\.json$/.test(file))continue;
       try{
@@ -26,10 +27,11 @@ class Benchmarks{
   }
   read(id){
     if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))throw Error('Unknown run');
+    if(this.workers?.has(id))return this.workers.get(id).current;
     if(this.current?.id===id)return this.current;
     return require('../../bench/provider').account(require('../../bench/hunt').corrected(JSON.parse(fs.readFileSync(path.join(this.root,id+'.json'),'utf8'))));
   }
-  start(endpoint,{model,app,mode,seconds,profile,studio,workflow='guided',editingMode='tools',campaign='',variant='a',shell=process.env.SPUD_SHELL||'auto'},selected,guard){
+  start(endpoint,{model,app,mode,seconds,profile,studio,batch,profileId,sampleId,workflow='guided',editingMode='tools',campaign='',variant='a',shell=process.env.SPUD_SHELL||'auto'},selected,guard){
     if(this.active)throw Error('Benchmark busy');
     if(typeof campaign!=='string'||campaign.length>80||/[\x00-\x1f]/.test(campaign))throw Error('Use a campaign name up to 80 characters');
     campaign=campaign.trim()||undefined;
@@ -57,8 +59,8 @@ class Benchmarks{
     if(guard)client=guard(client);
     fs.mkdirSync(this.root,{recursive:true,mode:0o700});
     const id=randomUUID(),controller=new AbortController();
-    this.active=controller;
-    const r=this.current={...metadata(),schemaVersion:2,workflow,benchName:studio?.name,editingMode,campaign,provider:client.provider||'local',id,model,app,mode,shell,seconds,started:Date.now(),status:'running',events:[]};
+    this.active=controller;this.queue=null;
+    const r=this.current={...metadata(),schemaVersion:2,workflow,batch,profileId,sampleId,benchName:studio?.name,editingMode,campaign,provider:client.provider||'local',id,model,app,mode,shell,seconds,started:Date.now(),status:'running',events:[]};
     this.done=this.runner(client,e=>r.events.push(e),app,{provider:client.provider||'local',record:true,mode,shell,profile,variant,workflow,studio,editingMode,budgetMs:seconds*1000,signal:controller.signal})
       .then(out=>{
         if(controller.signal.aborted)throw Error('Cancelled');

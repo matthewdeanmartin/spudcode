@@ -74,7 +74,7 @@ group('Application navigation, layout and composition',{
   'gallery-applet':'gallery.galleryResult',
   'bench-studio':'bench-studio.pages.benchStudio bench-studio.evaluationPanel bench-studio.starter',
   history:'bench.pages.bench bench.runLink',
-  'benchmark-setup':'bench.setupPage',
+  'benchmark-setup':'bench.setupPage bench.planFields',
   licenses:'shell.pages.licenses',
   help:'help.pages.help help.diagram',
   glossary:'help.terms help.definitions',

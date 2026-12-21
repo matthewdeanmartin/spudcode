@@ -143,6 +143,30 @@ pages.bench={setup(){
     else{outcome.value=evidence.value;evidence.value=''}
   }
   const connection=ref(null),sampleId=ref('');
+  const plan=ref(''),order=ref([]),tries=ref(1),limit=ref(''),allowHosted=ref(false),queue=ref(null);
+  const hosted=()=>order.value.some(m=>m.provider==='openrouter');
+  function selection(){
+    return {...connection.value,workflow:workflow.value,shell:appletShell.value,editingMode:editMode(),
+      profileId:office()?.target==='site'?siteProfile.value:profileId.value,sampleId:sampleId.value};
+  }
+  function planFields(){
+    return h('section',[
+      dropdown('Run strategy',plan,[['','Single model'],['escalate','Model escalation · stop at first perfect score']]),
+      !plan.value?null:[
+        h('p','Choose a model, preset and workflow above. Add each configuration in order, starting with the least expensive. Only the listed configurations run.'),
+        button('Add selected model',()=>order.value.push(selection()),!connection.value?.id||order.value.length>=12,'usa-button--outline'),
+        h('ol',order.value.map((m,i)=>h('li',[
+          h('strong',m.id),' · '+(m.endpoint||m.provider)+' · '+m.workflow+' · '+m.shell+' · '+(m.profileId||'Automatic'),
+          button('Move up',()=>order.value.splice(i-1,0,...order.value.splice(i,1)),i===0,'usa-button--unstyled'),
+          button('Remove',()=>order.value.splice(i,1),false,'usa-button--unstyled')
+        ]))),
+        h('label',['Attempts per model',formControl('input',{type:'number',min:1,max:5,value:tries.value,onInput:e=>tries.value=Number(e.target.value)})]),
+        hosted()?[h('label',[formControl('input',{type:'checkbox',checked:allowHosted.value,onChange:e=>allowHosted.value=e.target.checked}),' Allow hosted models to receive the public challenge and code']),
+          h('label',['Shared OpenRouter budget (USD)',formControl('input',{type:'number',min:0.001,step:0.001,value:limit.value,onInput:e=>limit.value=e.target.value})]),
+          h('p','Each hosted request reserves the full context and output allowance at catalog rate ceilings. Missing charges stop the queue.')]:null
+      ]
+    ]);
+  }
   const peer=ref(null);
   const runs=ref([]),current=ref(null),app=ref('meeting-web'),strategy=ref('guided'),seconds=ref(150),error=ref(''),busy=ref(false);
   const shell=ref(context.value.shell||'auto');
@@ -179,6 +203,7 @@ pages.bench={setup(){
   }
   Vue.watch(app,()=>{
     if(applet()){
+      order.value=[];allowHosted.value=false;
       seconds.value=Math.min(seconds.value,appletLimit());
       if(office())appletShell.value='tools';
       if(applet().target!=='page'&&['ui','vision'].includes(appletShell.value))appletShell.value='tools';
@@ -204,7 +229,7 @@ pages.bench={setup(){
   }
   async function update(){
     const data=await api('runs');
-    runs.value=data.rows;busy.value=data.busy;
+    runs.value=data.rows;busy.value=data.busy;queue.value=data.queue;
     for(const row of data.rows)if(row.benchName)challengeTitles[row.app]=row.benchName+' · '+row.app.split('-').at(-1);
     if(current.value?.status==='running')await view(current.value.id);
     if(!current.value&&entry.run){
@@ -264,8 +289,10 @@ pages.bench={setup(){
   function start(){
     busy.value=true;
     act(async()=>{
-      const r=await api('start-bench',{workflow:workflow.value,campaign:campaign.value,editingMode:editMode(),...connection.value,selected:connection.value.id,model:connection.value.id,sampleId:applet()?'':sampleId.value,app:app.value,variant:hunt()?layout.value:undefined,profileId:office()?.target==='site'?siteProfile.value:applet()?'':profileId.value,mode:applet()?'applet':hunt()?'hunt':snippet()?'shell':strategy.value,shell:applet()?appletShell.value:shell.value,seconds:Number(seconds.value)});
-      go('bench/'+r.id,{app:app.value});
+      const r=await api('start-bench',{...selection(),selected:connection.value?.id,model:connection.value?.id,app:app.value,mode:'applet',
+        seconds:Number(seconds.value),campaign:campaign.value,...plan.value?{plan:plan.value,order:order.value,tries:tries.value,
+          allowHosted:allowHosted.value,limit:Number(limit.value)}:{}});
+      go(r.id?'bench/'+r.id:'bench',{app:app.value});
     }).finally(()=>busy.value=false);
   }
   function setupPage(){
@@ -312,10 +339,13 @@ pages.bench={setup(){
         suiteStarter()&&recommended&&recommended!==profileId.value?button('Use recommended preset',()=>{sampleId.value='';profileId.value=recommended},false,'usa-button--outline'):null,
         !applet()&&editMode()==='tools'&&profileId.value?h('p',snippet()?'The challenge fixes the command menu.':'The harness profile supplies the command tools.'):null,
         applet()||editMode()==='whole-files'?null:hunt()?link('analytics/hunt','Compare scavenger hunts'):snippet()?link('analytics/shells','Compare command benchmarks'):profileId.value?null:dropdown('Command tools',shell,commandOptions(shell.value)),
+        applet()?dropdown('Sampling preset',sampleId,[['','Model defaults'],...(state.profiles?.items||[]).filter(p=>p.scope==='sampling').map(p=>[p.id,p.name])]):null,
+        applet()&&office()?.target!=='site'?dropdown('Harness preset',profileId,[['','Automatic · recommended'],['startup','Startup defaults'],...(state.profiles?.items||[]).filter(p=>p.scope==='harness').map(p=>[p.id,p.name])]):null,
+        planFields(),
         h('label',['Campaign (optional)',formControl('input',{type:'text',maxLength:80,value:campaign.value,onInput:e=>campaign.value=e.target.value,placeholder:'Group these runs in Analytics'})]),
         h('label',['Session limit in seconds ',formControl('input',{type:'number',min:1,max:applet()?appletLimit():snippet()?480:766,value:seconds.value,onInput:e=>seconds.value=e.target.value})]),
         missing?feedback('Browser benchmarks require the full install. Stop SpudCode and run make web or npm run web.','warning'):null,
-        context.value.benchmark?link('bench/'+context.value.benchmark,'View running benchmark'):button('Start benchmark',start,missing||!connection.value?.id||busy.value)
+        context.value.benchmark?link('bench/'+context.value.benchmark,'View running benchmark'):button(plan.value?'Start queue':'Start benchmark',start,missing||busy.value||(plan.value?!order.value.length||hosted()&&(!allowHosted.value||!(Number(limit.value)>0)):!connection.value?.id))
       ])
     ]);
   }
@@ -345,6 +375,15 @@ pages.bench={setup(){
         ]):null
       ]),
       feedback(error.value),
+      queue.value?h('section',[
+        h('h2','Benchmark queue'),
+        h('p',{role:'status'},queue.value.plan+(queue.value.winner?' · All checks passed':'')+(queue.value.ledger.limit?' · USD '+queue.value.ledger.spent.toFixed(5)+' charged or held of '+queue.value.ledger.limit:'')),
+        feedback(queue.value.ledger.block),
+        h('ol',queue.value.rows.map(row=>h('li',[
+          row.run?link('bench/'+row.run,row.model):row.model,' · attempt '+row.attempt+' · '+row.status,
+          row.score!=null?' · '+row.score+'/'+row.total:null,row.reason?' · '+row.reason:null
+        ])))
+      ]):null,
       busy.value?h('div',{class:'activeBenchmark'},[
         link('bench/'+runs.value.find(item=>item.status==='running')?.id,'Benchmark in progress'),
         button('Stop benchmark',()=>act(()=>api('stop-bench')),false,'usa-button--secondary')

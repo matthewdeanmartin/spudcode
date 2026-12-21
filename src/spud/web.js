@@ -288,7 +288,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         return json(200,require('./inventory').inventory(archive,published,bench.list(),batches.list(),
           require('../../bench/results/harness-trends.json')));
       }
-      if(req.url==='/runs')return json(200,{rows:[...bench.list(),...archive.list(),...archive.link(recorded).map(({events,...row})=>row)],busy:!!bench.active});
+      if(req.url==='/runs')return json(200,{rows:[...bench.list(),...archive.list(),...archive.link(recorded).map(({events,...row})=>row)],busy:!!bench.active,queue:bench.queue});
       if(req.url==='/benchmark'){
         if(typeof input.id!=='string')throw Error('Choose a recording');
         if(input.id.startsWith('batch-'))return json(200,archive.read(input.id));
@@ -357,6 +357,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         if(mode!=='sandbox'&&!browserApp||session.model.demo||process.env.CI||process.env.GITHUB_ACTIONS)throw Error('Requires an installed sandbox outside CI');
         if(changing||session.active)throw Error('Session busy');
         const site=studio?.target==='site'||browserApp?.journey||browserApp?.data;
+        async function prepareRun(input){
         const recommended=input.profileId==='startup'?null:presets.recommend(input.model,input.provider||'local',input.endpoint,site?'site':undefined);
         const profile=input.profileId&&input.profileId!=='startup'?presets.find(input.profileId):recommended;
         if(input.profileId&&input.profileId!=='startup'&&!profile)throw Error('Unknown profile');
@@ -369,8 +370,16 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         const client=cloud?router.client(input.model):localClient(input.endpoint);
         const editingMode=input.editingMode==='auto'?combined?.editingMode||'tools':input.editingMode;
         if(cloud)await client.connect(new AbortController().signal,editingMode);
+        return {client,options:{model:input.model,provider:input.provider,app:input.app,mode:input.mode,seconds:input.seconds,
+          profileId:input.profileId,sampleId:input.sampleId,shell:input.shell,workflow:input.workflow,campaign:input.campaign,
+          variant:input.variant,studio,editingMode,profile:combined}};
+        }
+        const jobs=require('./run-queue');
+        const plan=input.plan?await jobs.prepare(input,prepareRun,router):null;
+        const single=plan?null:await prepareRun(input);
         if(changing||session.active||bench.active||optimizer.active)throw Error('Workspace busy');
-        return json(202,bench.start(client.endpoint,{...input,studio,editingMode,profile:combined},client));
+        if(plan)return json(202,jobs.schedule(bench,plan));
+        return json(202,bench.start(single.client.endpoint,single.options,single.client));
       }
       if(changing)return json(409,{error:'Loading project'});
       if(req.url==='/cancel'){session.cancel();return json(200,{})}
