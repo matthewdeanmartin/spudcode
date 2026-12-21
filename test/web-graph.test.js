@@ -42,3 +42,10 @@ test('contract joins valid and invalid cases and catches changed state after rej
     check:()=>({ok:false,text:'expected 4 got 3'}),implement(text){assert.match(text,/ordinary.*4,4.*exceptions.*-1,null/)}});
   assert.equal(r.ok,false);assert.match(r.text,/expected 4/);
 });
+
+test('characterization catches a previously passing example even if the total stays constant',async()=>{
+  let changed=false;
+  const r=await methods.run('characterize',{check:()=>({ok:false,text:'one passed',checks:[{name:'A',passed:!changed},{name:'B',passed:changed}]}),
+    implement(){changed=true}});
+  assert.match(r.text,/Lost passing checks A/);
+});

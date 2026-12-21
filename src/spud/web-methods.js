@@ -1,6 +1,6 @@
 'use strict';
 const {execute}=require('./graph');
-const choices=[['contract','Design by contract'],['behavior','Behavior-driven development'],['acceptance','Acceptance test-driven development']];
+const choices=[['characterize','Characterization and refactoring'],['contract','Design by contract'],['behavior','Behavior-driven development'],['acceptance','Acceptance test-driven development']];
 async function run(method,ctx){
   const {signal,trace,goal,examples,checks}=ctx;
   const definitions=choices.find(([name])=>name===method);
@@ -47,15 +47,26 @@ async function run(method,ctx){
     }));
     inputs.push('invariants');
   }
+  if(method==='characterize'){
+    add('preserve',['starter'],({starter})=>({
+      type:'plan',text:'Make a scoped refactor and check preserved behavior before the requested change. Then verify both. '+
+        'Previously passing public checks '+JSON.stringify(starter.checks?.filter(c=>c.passed).map(c=>c.name)||starter.ok)+' '+starter.text
+    }));
+    inputs.push('preserve');
+  }
   add('implementation',inputs,async(data,abort)=>{
     const advice=Object.values(data).filter(d=>d?.type==='plan').map(d=>d.text).join('\n');
     const result=await ctx.implement(advice.slice(0,3200),abort);
     return {type:'implementation',reason:result?.reason};
   },{types:{starter:'score'},writes:'submission',when:({starter})=>!skipPassing||!starter.ok,ms:ctx.ms});
   add('regressions',['implementation'],suite);
-  add('report',['starter','implementation','regressions'],({starter,implementation,regressions})=>({
-    type:'report',ok:regressions.ok,reason:implementation?.reason,
+  add('compare',['starter','regressions'],({starter,regressions})=>({
+    type:'diff',lost:(starter.checks||[]).filter(c=>c.passed&&!regressions.checks?.some(r=>r.name===c.name&&r.passed)).map(c=>c.name)
+  }));
+  add('report',['starter','implementation','regressions','compare'],({starter,implementation,regressions,compare})=>({
+    type:'report',ok:regressions.ok&&!compare.lost.length,reason:implementation?.reason,
     text:(implementation?'After implementation':'Starter already passed')+' · '+regressions.text+
+      (compare.lost.length?' · Lost passing checks '+compare.lost.join(', '):'')+
       (starter.ok&&!regressions.ok?' · Regression detected':'')
   }));
   const results=await execute(nodes,{signal,trace});

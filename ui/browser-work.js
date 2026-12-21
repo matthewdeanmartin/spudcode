@@ -112,7 +112,7 @@ async function browserTurn(s,task,controller,notify,loop){
           goal:task,examples:r.target==='site'?[]:app.examples,checks:settings.checks,signal,
           ms:((start.loop?start.loop.minutes*start.loop.tries:settings.minutes||13)+1)*60000,
           trace:(name,status)=>{if(status!=='started')emit('recommendation',name+' · '+status)},
-          check:abort=>{runtime.reset();return tools.execute('run_tests',{},abort)},
+          check:abort=>{runtime.reset();return tools.evaluatePublic(app.project.snapshot(),abort)},
           implement:async(advice,abort)=>{
             abort.addEventListener('abort',()=>session.cancel(),{once:true});
             session.options={...start.options,instructions:[start.options?.instructions,advice].filter(Boolean).join('\n')};
