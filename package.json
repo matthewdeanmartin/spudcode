@@ -64,6 +64,8 @@
     "ml-regression-multivariate-linear": "2.0.4",
     "papaparse": "5.7.2",
     "parse5": "7.3.0",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "5.4.624",
     "simple-statistics": "8.0.0",
     "smol-toml": "1.9.1",
     "sql.js": "1.17.0",

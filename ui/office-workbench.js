@@ -122,6 +122,7 @@ add('Mailing-list cleanup','Choose a table with name and email columns. Keep uni
     return {name:'contacts.zip',bytes:zipSync({'clean.csv':csv(clean),'exceptions.csv':csv(exceptions)}),preview:clean.length+' accepted, '+exceptions.length+' exceptions\n'+JSON.stringify(exceptions.slice(0,5))};
   });
 require('./office-word')({add,example,table,unpack,fail});
+require('./office-pdf')({add,example,table,report,fail});
 let result,busy=false;
 function reset(){
   result=null;$('save').disabled=true;$('run').disabled=busy||!$('files').files.length;

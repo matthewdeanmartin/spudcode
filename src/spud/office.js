@@ -5,7 +5,7 @@ function vendor(){
   if(cache)return cache;
   const result=require('esbuild').buildSync({entryPoints:[path.resolve(__dirname,'../../ui/office-workbench.js')],
     bundle:true,write:false,minify:true,format:'iife',platform:'browser',legalComments:'inline',target:'es2022'});
-  const notices=['@e965/xlsx','fflate'].map(id=>fs.readFileSync(path.join(__dirname,'../../node_modules',id,'LICENSE'),'utf8'));
+  const notices=['@e965/xlsx','fflate','pdf-lib','pdfjs-dist'].map(id=>fs.readFileSync(path.join(__dirname,'../../node_modules',id,id==='pdf-lib'?'LICENSE.md':'LICENSE'),'utf8'));
   cache={'vendor/spud-office.js':result.outputFiles[0].text+'\n/*'+notices.join('\n').replaceAll('*/','* /')+'*/'};
   return cache;
 }
