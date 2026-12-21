@@ -1,9 +1,16 @@
 'use strict';
-const WorkflowPicker={props:['label','value','disabled','agent','scripts','investigate','tdd','browser','modular'],emits:['change'],setup(props,{emit}){
+const WorkflowPicker={props:['label','value','disabled','agent','scripts','investigate','tdd','browser','modular','methods'],emits:['change'],setup(props,{emit}){
   const open=ref(false);
   return ()=>{
     const items=[
       ['guided','Guided checks','The model chooses its steps. SpudCode can run checks during editing and suggest fixes.'],
+      ...props.methods?[
+        ['guided:acceptance','Acceptance test-driven development','Start from examples. Skip implementation if every approved example already passes.'],
+        ['guided:behavior','Behavior-driven development','Translate your examples or recorded actions into journeys. Useful for interactive sites.'],
+        ['guided:contract','Design by contract','Separate ordinary inputs and exceptional cases. Useful for calculations and validation.'],
+        ['guided:characterize','Characterization and refactoring','Track existing passing behavior during a change. Use this for existing code.'],
+        ['guided:cleanroom','Cleanroom','Spend an extra model request on independent sample checks. These never change your grade.']
+      ]:[],
       ...(props.tdd?[['tdd','Test first (TDD)','Change a test first, demonstrate a failing assertion, then implement the fix.']]:[]),
       ...(props.investigate?[['investigate','Investigate · no saved edits','Inspect the project and answer questions. Changes cannot be saved.']]:[]),
       ...(props.agent?[['agent','Unguided Agent, bounded tools','The model chooses when to inspect, edit, run project checks and finish. It cannot issue shell commands or run separate scripts. Project code and tests can still execute in the sandbox.']]:[]),
@@ -13,7 +20,9 @@ const WorkflowPicker={props:['label','value','disabled','agent','scripts','inves
           ' Only file tools save project changes.')]]:[])
     ];
     return h('div',{class:'workflowPicker'},[
-      choice(props.label,props.value,items,v=>emit('change',v),{disabled:props.disabled}),
+      props.methods?h('label',[props.label,formControl('select',{'aria-label':props.label,value:props.value,disabled:props.disabled,onChange:e=>emit('change',e.target.value)},
+        ['Guided','Investigation and autonomous work'].map((label,i)=>h('optgroup',{label},items.filter(([v])=>v.startsWith('guided')===!i).map(([value,title])=>h('option',{value},title))))) ]):
+        choice(props.label,props.value,items,v=>emit('change',v),{disabled:props.disabled}),
       h('span',{class:'stepHelp'},[actionButton('i',()=>open.value=true,{'aria-label':'About workflows','aria-haspopup':'dialog'})]),
       open.value?modal('Choose a workflow',()=>open.value=false,[
         h('dl',items.flatMap(([,label,text])=>[h('dt',[h('strong',label)]),h('dd',text)])),
@@ -38,7 +47,7 @@ function readFunction(d){
     throw Error('Provide at least one pair of input and expected output, such as [[2,4]].');
   return {prompt:d.prompt,examples};
 }
-function functionFields(d,target,extras={}){
+function functionFields(d,target,extras={},methods=true){
   function toggle(){
     try{
       const {examples}=readFunction(d);
@@ -60,7 +69,7 @@ function functionFields(d,target,extras={}){
       button('Add example',()=>d.rows.push(['','']),false,'usa-button--unstyled')
     ],
     feedback(d.error),
-    h(WorkflowPicker,{label:'Workflow for new sessions',value:d.workflow,onChange:v=>d.workflow=v,
+    h(WorkflowPicker,{methods,label:'Workflow for new sessions',value:d.workflow,onChange:v=>d.workflow=v,
       agent:true,investigate:true,browser:target!=='docker',scripts:target!=='docker'})
   ]);
 }
@@ -110,7 +119,7 @@ const NewProject={setup(){
         ...t.target==='page'?[['ui','Layout inspection'],['vision','Layout inspection with screenshots']]:[]]):null,
       shell.value==='vision'?h('p','Inspection sends screenshots to the selected model. Choose one that accepts images.'):null,
       t.spec?functionFields(draft.value,t.target,context.value.extras):t.env!=='conversation'?h(WorkflowPicker,{
-        label:'Workflow',value:workflow.value,modular:t.task==='modular',onChange:v=>workflow.value=v,agent:true,investigate:true,
+        methods:t.env==='browser',label:'Workflow',value:workflow.value,modular:t.task==='modular',onChange:v=>workflow.value=v,agent:true,investigate:true,
         tdd:!edit&&t.env==='sandbox'&&['python','javascript'].includes(t.stack),browser:t.env==='browser',
         scripts:!edit&&t.env==='browser'
       }):null,

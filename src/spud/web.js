@@ -515,7 +515,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
           if(!saved&&input.siteBench&&config.runtime?.target==='site'){
             const b=require('./bench-pack').validate(input.siteBench);
             if(b.target!=='site')throw Error('Choose a website bench.');
-            Object.assign(config.options,records.options({instructions:b.spec.prompt,browser:{checks:JSON.stringify(b.spec.examples)}}));
+            Object.assign(config.options,records.options({instructions:b.spec.prompt,browser:{...config.options.browser,checks:JSON.stringify(b.spec.examples)}}));
           }
           if(!saved&&input.benchVersion){
             const b=require('./bench-pack').handle({...input.benchVersion,action:'read'},library.root);

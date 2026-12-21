@@ -122,6 +122,12 @@ function creation(input,mode){
   const env=input.environment||(!t.available&&t.editable?'workspace':t.env);
   if(!(env===t.env&&t.available||env==='workspace'&&t.editable))throw Error('This project environment is unavailable');
   const p={template:t.id,environment:{workspace:'edit',sandbox:'docker',browser:'browser',conversation:'conversation'}[env],options:{editOnly:env==='workspace'}};
+  if(env==='browser'&&input.workflow?.startsWith('guided:')){
+    const method=input.workflow.slice(7);
+    if(!require('./web-methods').choices.some(([id])=>id===method))throw Error('Unknown guided workflow.');
+    p.options.browser={method};
+    input={...input,workflow:'guided'};
+  }
   if(t.spec)p.options.workflow=functionWorkflow(input.workflow);
   else if(env!=='conversation'&&input.workflow&&input.workflow!=='guided')p.options.workflow=input.workflow;
   if(t.target)p.runtime=runtime(t.target,t.task||input.task||'custom',t.task?undefined:input.spec||t.spec,input.shell||(t.target==='page'?'ui':'tools'));
