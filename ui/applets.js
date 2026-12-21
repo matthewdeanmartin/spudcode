@@ -226,7 +226,7 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     add('run_tests',app.target==='site'?'Load the site and check the rendered page':'Check public examples');
     const scriptSchemas=[];
     if(options.agentScripts||modular){
-      add('run_js','Run a synchronous JavaScript snippet in a browser worker. Use console.log, return a value and inspect project.list() or project.read(path). No Node or host access.','source');
+      add('run_js','Run a synchronous JavaScript snippet in a browser worker. Use console.log, return a value and inspect project.list(), project.csv(path) or project.read(path). No Node or host access.','source');
       if(options.stateful){
         const params=schemas.at(-1).function.parameters;
         params.properties.handle={type:'string',description:'Optional open scratch handle. Read and modify the state object. JSON only.'};
@@ -236,6 +236,10 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
         add('scratch','Manage named state for run_js. Open before use. Edits and retries discard handles.','action','handle');
         schemas.at(-1).function.parameters.properties.action.enum=['open','inspect','reset','close'];
         scriptSchemas.push(schemas.pop());
+        if(modular){
+          add('save_scratch','Save a named scratch JSON field to a new project .json file. Inspect it before saving.','handle','field','path');
+          scriptSchemas.push(schemas.pop());
+        }
       }
     }
     if(shell||options.agentScripts===true){
@@ -296,6 +300,14 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
       stack:entry.endsWith('.py')?'python':'javascript',async execute(name,args,signal,strategy){
       const {path,content,old_str,new_str,command}=args;
       const ok=text=>({ok:true,text});
+      if(name==='save_scratch'&&modular&&strategy==='agent-scripts'&&options.stateful){
+        const state=currentScratch().get(args.handle);
+        if(!state||!Object.hasOwn(state,args.field))throw Error('Missing scratch field.');
+        if(!path?.endsWith('.json')||project.names.includes(path))throw Error('Choose a new JSON path.');
+        const changed=project.write(path,JSON.stringify(state[args.field],null,2));
+        clearScratch();
+        return {...ok('Saved '+path),changed};
+      }
       if(name==='scratch'&&strategy==='agent-scripts'&&options.stateful&&(options.agentScripts||modular)){
         const {handle,action}=args,store=currentScratch();
         if(typeof handle!=='string'||!/^[-_a-zA-Z0-9]{1,32}$/.test(handle))throw Error('Use a short handle name.');

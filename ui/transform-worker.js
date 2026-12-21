@@ -8,7 +8,12 @@ onmessage=({data:{files,transform,probe,state},ports})=>{
       const log=(...parts)=>{
         if(logs.length<25)logs.push(parts.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(0,500));
       };
-      const api=Object.freeze({list:()=>Object.keys(files),read:path=>{
+      const api=Object.freeze({list:()=>Object.keys(files),csv:path=>{
+        if(!Object.hasOwn(files,path)||!path.endsWith('.csv'))throw Error('Choose a project CSV.');
+        const data=Papa.parse(files[path],{header:true,delimiter:',',skipEmptyLines:true});
+        if(data.errors.length)throw Error(data.errors[0].message);
+        return data.data;
+      },read:path=>{
         if(!Object.hasOwn(files,path))throw Error('Unknown file');
         return files[path];
       }});

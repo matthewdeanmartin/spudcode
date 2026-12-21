@@ -30,7 +30,7 @@ async function runner(parent){
     if(req.url==='/transform.js'){
       res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-eval'; worker-src 'none'; connect-src 'none'");
       res.setHeader('Content-Type','text/javascript');
-      return res.end(['modular','transform-worker'].map(name=>fs.readFileSync(path.resolve(__dirname,'../../ui/'+name+'.js'),'utf8')).join('\n'));
+      return res.end(fs.readFileSync(require.resolve('papaparse'),'utf8')+'\n;'+['modular','transform-worker'].map(name=>fs.readFileSync(path.resolve(__dirname,'../../ui/'+name+'.js'),'utf8')).join('\n'));
     }
     if(req.url==='/')return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end('<!doctype html><body><script src="/render.js"></script><script src="/frame.js"></script>');
     if(req.url==='/documents.js'){

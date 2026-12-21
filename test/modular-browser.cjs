@@ -56,6 +56,17 @@ async function test(){
       await api('restore',{id:undo});
       const original=await get();
       const runner=await appletRunner((await api('artifact',{action:'runtime'})).origin);
+      const app=Applets.create('modular','site');
+      app.project.write('monthly.csv','team,amount\nA,21\nB,40');
+      const tools=Applets.toolbox(app,job=>runner.execute(job),false,false,{agentScripts:'js',stateful:true});
+      const probe=(name,args)=>tools.execute(name,{handle:'sales',...args},undefined,'agent-scripts');
+      await probe('scratch',{action:'open'});
+      await probe('run_js',{source:"state.rows=project.csv('monthly.csv')"});
+      await probe('run_js',{source:'state.total=state.rows.reduce((s,r)=>s+Number(r.amount),0)'});
+      const preview=await probe('run_js',{source:'return state.total'});
+      if(JSON.parse(preview.text).value!==61)throw Error('Wrong scratch total');
+      await probe('save_scratch',{field:'total',path:'summary.json'});
+      if(app.project.read('summary.json')!=='61')throw Error('Missing summary');
       const cancelled=new AbortController();
       setTimeout(()=>cancelled.abort(),100);
       const stop=await runner.execute({files,transform:'while(true){}'},cancelled.signal).catch(e=>e.message);
