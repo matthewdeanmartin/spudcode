@@ -592,11 +592,11 @@ main.wrap.demoHome {display:block;width:100%;padding-block:clamp(1rem,4vw,3.5rem
 .demoIntro p {font-size:1.15rem;line-height:1.5;margin:1rem 0}
 .demoIntro .practiceNote {margin-bottom:.4rem}
 .demoIntro .practiceNote,.demoIntro figcaption,.homeLessons span {font-size:1rem;color:#4c6173}
-.featuredRun {padding:clamp(.8rem,2vw,1.6rem);min-width:0;background:#f0f6fb;border:1px solid #c3d0db;border-radius:.5rem}
-.featuredRun p {margin:.55rem 0;font-size:1rem}
+.featuredRun {padding:clamp(.8rem,2vw,1.6rem);min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:.5rem}
+.featuredRun p {margin:.55rem 0;font-size:var(--font-size-sm)}
 .featuredRun h2 {margin:0 0 .5rem}
 .featuredRun select,.featuredPlayer input {width:100%;max-width:100%}
-.featuredPlayer ol {font-size:1rem;height:10rem;overflow:auto;background:white;padding:.7rem .5rem .7rem 2.8rem;border-left:4px solid #047567;line-height:1.65;overflow-wrap:anywhere}
+.featuredPlayer ol {font-size:var(--font-size-sm);height:10rem;overflow:auto;background:var(--surface);padding:.7rem .5rem .7rem 2.8rem;border-left:4px solid var(--primary);line-height:1.65;overflow-wrap:anywhere}
 .featuredPlayer li.bad {color:var(--danger)}
 .featuredPlayer li[aria-current] {font-weight:bold}
 .featuredPlayer .playbar {flex-wrap:wrap}

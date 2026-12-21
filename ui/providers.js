@@ -171,20 +171,25 @@ const ProviderPicker={props:['state','disabled','value','mode','editingMode','re
 }};
 const ModelDownload={emits:['ready'],setup(_, {emit}){
   const data=ref(null),id=ref(''),method=ref(''),target=ref('file'),error=ref(''),pending=ref(false);
+  const source=ref('download'),folder=ref(''),file=ref(''),tag=ref('qwen2.5-coder:1.5b');
+  const options=ref({port:8080,context:4096,layers:-1,threads:0});
   let timer,closed=false;
-  async function update(action){
+  async function update(action,extra={}){
     clearTimeout(timer);
     pending.value=true;
     error.value='';
     try{
-      const result=await api('model-setup',{action,id:id.value,method:method.value,target:target.value});
+      const result=await api('model-setup',{action,id:id.value,method:method.value,target:target.value,options:options.value,...extra});
       if(closed)return;
       const {tools:t,models,job}=result;
-      if(!data.value||job?.busy){
-        id.value=job?.id||models[0].id;
-        method.value=job?.method||(t.hf||t.python?'hf':t.curl?'curl':t.powershell?'powershell':'');
-        target.value=job?.target||'file';
+      if(!data.value){
+        id.value=models.find(m=>m.id===job?.id)?.id||result.hardware?.pick||models[0].id;
+        method.value=t.hf||t.python?'hf':t.curl?'curl':t.powershell?'powershell':'';
+        folder.value=result.folder||'';
+        if(result.options)options.value=result.options;
+        target.value=t.ollama&&models.find(m=>m.id===id.value)?.parts===1?'ollama':t.llama?'llama':'file';
       }
+      if(action==='files')file.value=result.files?.[0]||'';
       data.value=result;
       if(job?.busy)timer=setTimeout(()=>update('status'),1500);
     }catch(e){error.value=e.message}
@@ -202,9 +207,43 @@ const ModelDownload={emits:['ready'],setup(_, {emit}){
     ];
     const targets=[['file','Save the GGUF only']];
     if(t.ollama&&model?.parts===1)targets.push(['ollama','Register with Ollama']);
-    if(t.llama)targets.push(['llama','Start llama.cpp on port 8080']);
+    if(t.llama)targets.push(['llama','Start llama.cpp on port '+options.value.port]);
+    const {files=[],managed=[],hardware,fast,binary,release}=data.value||{};
+    const advanced=()=>disclosure('llama.cpp launch settings',[
+      ...[['Port','port'],['Context tokens','context'],['CPU threads (0 for automatic)','threads'],['GPU layers (−1 for automatic, 0 for CPU)','layers']].map(([label,key])=>
+        h('label',[label,formControl('input',{type:'number',disabled,value:options.value[key],onInput:e=>options.value[key]=Number(e.target.value)})])),
+      h('p','Settings apply when starting a new server. Stop a managed server before switching models on the same port.')
+    ],{level:3});
     return h('section',{class:'connection modelDownload'},[
       h('h2','Download a local model'),
+      choice('Model source',source.value,[['download','Recommended GGUF downloads'],['disk','Use a file on this computer'],['ollama','Ollama library']],v=>{
+        source.value=v;
+        if(v==='disk')update('files');
+      },{disabled}),
+      ...managed.map(endpoint=>button('Stop managed server on '+new URL(endpoint).port,()=>update('shutdown',{endpoint}),disabled,'usa-button--outline')),
+      source.value!=='ollama'&&!t.llama&&data.value?h('p',[
+        release?button('Install llama.cpp '+release,()=>update('start',{target:'file',method:'release'}),disabled,'usa-button--outline'):null,
+        h('a',{href:'https://github.com/ggml-org/llama.cpp/releases'},'Official llama.cpp releases'),
+        release?' · Downloads and verifies a platform build from GitHub.':' · Set SPUD_LLAMA_SERVER to the full executable path.'
+      ]):null,
+      source.value!=='download'&&!t.ollama?h('p',[h('a',{href:'https://ollama.com/download'},'Install Ollama'),' and restart SpudCode.']):null,
+      source.value==='disk'?[
+        h('label',['Extra model folder on this computer',formControl('input',{value:folder.value,onInput:e=>folder.value=e.target.value})]),
+        button('Remember folder and rescan',()=>update('files',{folder:folder.value.trim()}),disabled,'usa-button--outline'),
+        files.length?choice('Found GGUF files',file.value,files.map(f=>[f,f]),v=>file.value=v,{disabled}):null,
+        h('label',['Full path to a trusted GGUF file',formControl('input',{value:file.value,onInput:e=>file.value=e.target.value})]),
+        binary?h('p',['Using ',h('code',binary)]):null,
+        t.llama?advanced():null,
+        t.llama?button('Start llama.cpp',()=>update('start',{method:'local',file:file.value,target:'llama'}),disabled||!file.value):null,
+        t.ollama?button('Import a copy into Ollama',()=>update('start',{method:'local',file:file.value,target:'ollama'}),disabled||!file.value,'usa-button--outline'):null
+      ]:source.value==='ollama'?[
+        choice('Ollama model',tag.value,['qwen2.5-coder:1.5b','qwen2.5-coder:7b','qwen3:14b'].map(s=>[s,s]),v=>tag.value=v,{disabled}),
+        h('p','Starts Ollama on port 11434 if needed. The model comes directly from its library.'),
+        button('Download with Ollama',()=>update('start',{method:'pull',id:tag.value,target:'ollama'}),disabled||!t.ollama)
+      ]:[
+      hardware?h('p',hardware.free.toFixed(1)+' GB of '+hardware.total.toFixed(1)+' GB RAM free. '+(hardware.pick?'Estimates exclude GPU memory and large context windows.':'No listed model fits the current free RAM estimate.')):null,
+      ...[[hardware?.pick,'Choose for websites'],[fast,'Choose for small edits']].filter(([v])=>v).map(([v,title])=>
+        button(title+' · '+models.find(m=>m.id===v)?.name,()=>{id.value=v;if(target.value==='ollama'&&models.find(m=>m.id===v).parts>1)target.value='file'},disabled,'usa-button--unstyled')),
       h('p','Choose by free RAM or VRAM. Downloads come from Hugging Face and stay on the computer running SpudCode.'),
       model?choice('Local model',id.value,models.map(m=>[m.id,m.name+' · '+(m.size/1e9).toFixed(2)+' GB']),v=>{
         id.value=v;
@@ -216,15 +255,17 @@ const ModelDownload={emits:['ready'],setup(_, {emit}){
       method.value==='hf'&&!t.hf?h('p','Installs huggingface_hub from PyPI in a private Python environment.'):null,
       data.value&&!methods.length?feedback('Install Python, curl or PowerShell and restart SpudCode.'):null,
       model?choice('After download',target.value,targets,v=>target.value=v,{disabled}):null,
-      model&&(!t.llama||!t.ollama)?h('p','For more options, install '+[!t.ollama?'Ollama':'',!t.llama?'llama-server':''].filter(Boolean).join(' or ')+' on PATH and restart SpudCode.'):null,
+      model?.sites?h('p','Hosted benchmark · '+model.sites+' of 10 websites passed all checks. Local GGUF results can differ.'):null,
+      target.value==='llama'?advanced():null,
       target.value==='ollama'?h('p','Starts Ollama if needed and creates or updates '+id.value+'. Allow space for a second copy.'):null,
       target.value==='llama'?h('p','Runs llama-server on 127.0.0.1 while SpudCode is open. Existing servers stay running.'):null,
-      busy?button('Stop setup',()=>update('stop'),pending.value,'usa-button--outline'):
-        model?button('Download and verify',()=>update('start'),disabled||!methods.length):null,
+      !busy&&model?button('Download and verify',()=>update('start'),disabled||!methods.length):null],
+      busy?button('Stop setup',()=>update('stop'),pending.value,'usa-button--outline'):null,
       job?h('div',{class:'downloadResult'},[
-        h('strong',models.find(m=>m.id===job.id)?.name),
+        h('strong',job.method==='release'?'llama.cpp':job.method==='local'?'Existing GGUF':models.find(m=>m.id===job.id)?.name||job.id),
         feedback(job.error||job.message,job.error?'error':busy?'info':'success'),
-        job.file?h('p',['Verified file ',h('code',job.file)]):null,
+        job.log?disclosure('Server startup log',[h('pre',job.log)],{level:3}):null,
+        job.file?h('p',[job.method==='local'?'Selected file ':'Verified file ',h('code',job.file)]):null,
         job.ready?button('Select in provider settings',()=>emit('ready',job.ready),false,'usa-button--outline'):null
       ]):null,
       error.value?feedback([error.value,' ',button('Refresh setup',()=>update('status'),pending.value,'usa-button--unstyled')]):null

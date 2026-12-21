@@ -28,7 +28,7 @@ window.sample=(()=>{
   if(location.hash.startsWith('#/analytics/shells'))rows.push({...first,id:'example-shell',recording:'example-shell',app:'shell-bash'});
   const state={name:params.has('empty')?'':'Trip',active:1,threads:[{id:1,title:'Totals',count:events.length},{id:2,title:'Receipts',count:0}],
     available:['read_file','write_file'],strategy:'guided',agent:true,scripts:true,investigate:true,mode:'browser',environment:'browser',
-    library:true,model,provider:'local',endpoint:'http://127.0.0.1:11434/v1',localEndpoint:'http://127.0.0.1:11434/v1',
+    library:true,router:{ready:true,source:'system keychain'},model,provider:'local',endpoint:'http://127.0.0.1:11434/v1',localEndpoint:'http://127.0.0.1:11434/v1',
     files:Object.keys(files),hasEvents:true,hasArtifact:true,sessionLinks:true,
     profiles:{canTune:true,items:[{id:'small',name:'Short replies',scope:'sampling'}],sample:'small',startup:{shell:'tools'},effective:{sampling:{temperature:0.3},shell:'tools'}}};
   if(params.has('empty'))Object.assign(state,{serverMode:'sandbox',mode:'sandbox',environment:'docker',tempId:'example',

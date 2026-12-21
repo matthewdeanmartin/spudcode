@@ -337,6 +337,11 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       }
       if(req.url==='/discovery'&&!session.model.demo)return json(200,{services:await require('./discovery').inventory()});
       if(req.url==='/model-setup'&&!session.model.demo){
+        if(input.action==='files')return json(200,installer.scanFiles(input.folder));
+        if(input.action==='shutdown'){
+          if(bench.active||session.active||optimizer.active)throw Error('Finish active work before stopping a server.');
+          return json(200,installer.shutdown(input.endpoint));
+        }
         if(input.action==='start')return json(200,installer.start(input));
         if(input.action==='stop')installer.stop();
         return json(200,installer.status());
