@@ -35,7 +35,7 @@ async function check(){
     await page.getByRole('button',{name:'Send task'}).click();
     await page.getByText('Ready for review.',{exact:true}).first().waitFor({timeout:20000});
     const {events}=await page.evaluate(()=>api('state'));
-    const script=events.find(e=>e.kind==='tool'&&e.name==='bash');
+    const script=events.find(e=>e.kind==='tool'&&e.name==='run_js');
     assert.ok(script?.ok&&script.text.includes('42'),JSON.stringify(events.map(e=>[e.kind,e.name,e.text,e.reason])));
     assert.ok(events.some(e=>e.kind==='check'&&e.ok&&e.final));
     assert.equal(events.filter(e=>e.kind==='attempt').length,1);

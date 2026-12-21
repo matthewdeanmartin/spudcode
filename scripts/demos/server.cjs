@@ -33,7 +33,7 @@ function responses(id){
       ['transform',{source:"if(project.read('plan.txt')!=='use 2')throw Error('missing plan');project.write('src/lib/step.js','export const step=2;');project.write('src/count.js',\"import {step} from './lib/step.js'; export const next = x => x + step;\");return project.search('step')"}],
       ['interact',{actions:['?*','add','!result=2']}]
     ],
-    unguided:[['bash',{command:'node -e "console.log(6*7)"'}],write('app.js','function main(x){return x*2}')],
+    unguided:[['run_js',{source:'console.log(6*7)'}],write('app.js','function main(x){return x*2}')],
     gallery:[write('app.js',`function onLoad(){
       const input=document.createElement('input');
       input.id='refunds';input.type='checkbox';

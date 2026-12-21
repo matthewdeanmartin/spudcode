@@ -1,8 +1,22 @@
 'use strict';
 // Served only on the isolated runner origin with the shared text validator prefixed.
-onmessage=({data:{files,transform},ports})=>{
+onmessage=({data:{files,transform,probe},ports})=>{
   const send=ports[0].postMessage.bind(ports[0]);
   try{
+    if(probe){
+      const logs=[];
+      const log=(...parts)=>{
+        if(logs.length<25)logs.push(parts.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ').slice(0,500));
+      };
+      const api=Object.freeze({list:()=>Object.keys(files),read:path=>{
+        if(!Object.hasOwn(files,path))throw Error('Unknown file');
+        return files[path];
+      }});
+      const value=new Function('project','console','"use strict";\n'+transform)(api,Object.freeze({log,warn:log,error:log}));
+      if(value?.then)throw Error('Use synchronous code.');
+      send({result:{text:JSON.stringify({logs,value}).slice(0,4000)}});
+      return;
+    }
     const project=Modular.project(files);
     const ops=[];
     function edit(op){

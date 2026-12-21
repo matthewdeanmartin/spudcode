@@ -217,7 +217,11 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     add('patch','Replace one unique exact substring','path','old_str','new_str');
     add('run_tests',app.target==='site'?'Load the site and check the rendered page':'Check public examples');
     const scriptSchemas=[];
-    if(shell||options.agentScripts){
+    if(options.agentScripts||modular){
+      add('run_js','Run a synchronous JavaScript snippet in a browser worker. Use console.log, return a value and inspect project.list() or project.read(path). No Node or host access.','source');
+      scriptSchemas.push(schemas.pop());
+    }
+    if(shell||options.agentScripts===true){
       add('bash','Bash command in a sandbox copy. Use file tools for saved changes.','command');
       scriptSchemas.push(schemas.at(-1));
       if(!shell)schemas.pop();
@@ -269,12 +273,17 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
         (app.target==='site'?' run_tests checks startup. Use interact to exercise the page.':'')+
         (data?' Read vendor/spud-data.js for the spreadsheet API.':'')+
         (!projectSpec&&examples.length?' Public examples: '+JSON.stringify(examples):''),
-      scriptBrief:modular&&!options.agentScripts?'Use transform to persist scripted edits.':(modular?'Only transform can persist scripted edits. ':'')+(app.target==='docker'?'Bash runs in a fresh Docker copy each call.':
+      scriptBrief:options.agentScripts==='js'?'Use run_js for calculations and read-only probes in a browser worker.'+(modular?' Use transform for atomic scripted edits.':''):modular&&!options.agentScripts?'Use transform to persist scripted edits.':(modular?'Only transform can persist scripted edits. ':'')+(app.target==='docker'?'Bash runs in a fresh Docker copy each call.':
         'Virtual Bash with node -e and python3 -c. JavaScript runs in a browser worker without Node process, global or a DOM. Use globalThis for JavaScript globals and interact for page behavior. Scratch files last for this task. Interpreter writes are discarded.'),
       websiteApplet:app.target==='site',...(data?{dataApplet:true,wholeFiles:{paths:editable}}:{}),projectSpec,advice,lintJS,debugTools,starterJS:templates.web.starter,browserJS:['web','page','site'].includes(app.target),
       stack:entry.endsWith('.py')?'python':'javascript',async execute(name,args,signal,strategy){
       const {path,content,old_str,new_str,command}=args;
       const ok=text=>({ok:true,text});
+      if(name==='run_js'&&strategy==='agent-scripts'&&(options.agentScripts||modular)){
+        if(typeof args.source!=='string'||args.source.length>16000)throw Error('Provide up to 16000 characters of JavaScript.');
+        const result=await execute({probe:true,transform:args.source,files:project.snapshot()},signal);
+        return ok(result.text);
+      }
       if(name==='interact'&&app.target==='site')return execute({preview:true,files:project.snapshot(),actions:args.actions},signal);
       if(name==='lint_js'&&lintJS){
         const text=await lintJS(project.read('app.js'),signal);

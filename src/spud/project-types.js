@@ -90,7 +90,7 @@ async function prepare(mode,p,shell){
   return bind(app,r,execute,env);
 }
 function bind(app,r,execute,env){
-  const tools=Applets.toolbox(app,execute,['bash','probes'].includes(r.shell),r.shell==='probes',{agentScripts:env==='browser'&&extras.bash&&extras.python,inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision'});
+  const tools=Applets.toolbox(app,execute,['bash','probes'].includes(r.shell),r.shell==='probes',{agentScripts:env==='browser'&&'js',inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision'});
   if(env==='workspace'){
     tools.scriptSchemas=[];
     tools.debugTools=[];
