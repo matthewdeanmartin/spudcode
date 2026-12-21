@@ -52,3 +52,12 @@ test('ask and compact policies are enforced before transport',()=>{
   assert.equal(prepare({...call,approved:true},{consult:'ask'},'local').limit,512);
   assert.throws(()=>prepare(call,{...policy,compact:true},'local'),/off/);
 });
+
+test('paired review and retry use equal ceilings and identical starting files',async()=>{
+  const rows=await require('../bench/review-pairs').compare({files:{x:0},limit:512,
+    async request({stage,files,limit}){assert.equal(limit,256);if(stage==='review')assert.equal(files.x,0);
+      return {files:{x:1},usage:{cost:.001},findings:['replace zero']}},
+    async check({x}){return {perfect:x===1,passed:x,public:String(x)}}});
+  assert.deepEqual(rows.map(r=>r.cost),[.002,.002]);
+  assert.equal(rows[1].trace[0].report.passed,0);
+});

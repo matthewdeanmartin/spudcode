@@ -100,6 +100,8 @@ async function browserTurn(s,task,controller,notify,loop,ask){
       abort.throwIfAborted();
       const reply=await request(prefix+'browser-chat',{id,attempt,consult:query,messages:[],tools:[],events:events.splice(0)},null,abort);
       event({kind:'usage',at:Date.now(),ms:reply.ms,input:reply.usage?.prompt_tokens,output:reply.usage?.completion_tokens,cost:reply.usage?.cost,finish:reply.status});
+      event({kind:'recommendation',at:Date.now(),text:'Consultation · '+query.role+' · '+reply.model+' · '+reply.status+' · '+reply.ms+' ms'+
+        (reply.answer?.cited?' · '+reply.answer.cited.length+' cited, '+reply.answer.unsupported.length+' unsupported':'')});
       if(JSON.stringify(frozen)!==JSON.stringify(app.project.snapshot()))throw Error('Review expired after an edit.');
       return reply;
     }
