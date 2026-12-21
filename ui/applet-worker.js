@@ -23,6 +23,10 @@ async function shell({files,command,snippets}){
   return {exit:r.exitCode,text:'Scratch only · cwd '+cwd+'\n'+(r.stdout+r.stderr).slice(-2500)};
 }
 async function evaluate({target,source,inputs,files,entry,argv,stdin}){
+  if(target==='lua'){
+    importScripts('/lua.js');
+    return inputs.map(data=>SpudLua.run(source,data));
+  }
   if(target==='sql'){
     importScripts('/sql.js');
     const SQL=await initSqlJs();

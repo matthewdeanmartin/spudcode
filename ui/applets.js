@@ -19,6 +19,7 @@ const Applets=(()=>{
       signature:'Build all three files. index.html must contain a form with three labeled number inputs named people, minutes, rate (in cents), a submit button and an output element. Write real styling in style.css. In app.js define synchronous function main(data) returning integer cents from the input array. SpudCode supplies event handlers and renders the result in cents. No scripts in HTML, no DOM in JS.'},
     wasm:{title:'WebAssembly · WAT',entry:'app.wat',starter:'(module (func (export "main") (param i32 i32 i32) (result i32) i32.const 0))',
       signature:'Write a complete WebAssembly text module in app.wat exporting main with three i32 parameters (people, minutes, hourlyRateCents) and i32 result. No imports.'},
+    lua:{title:'Lua function',entry:'app.lua',starter:'function main(data) return nil end',signature:'Define main(data) in app.lua. Use dense arrays indexed from 1 or tables with string keys. No imports. Return a JSON value.'},
     sql:{title:'SQLite report',entry:'report.sql',starter:'SELECT * FROM sales ORDER BY id;',
       signature:'Write SQLite in report.sql. Each input supplies schema and seed SQL in a fresh database. Return one query result with distinct column names. Rows are objects. Use ORDER BY unless the input sets unordered.'},
     typescript:{title:'TypeScript function',entry:'app.ts',starter:'function main(data: unknown): unknown { return null; }\n',
@@ -33,7 +34,7 @@ const Applets=(()=>{
         signature:source.signature,project:source.project(initial)};
     }
     const site=target==='site'&&['website','form','data'].includes(task);
-    const custom=task==='custom'&&['web','sql','typescript','python','wasm','docker'].includes(target);
+    const custom=task==='custom'&&['web','lua','sql','typescript','python','wasm','docker'].includes(target);
     if(!site&&!custom&&(!Object.hasOwn(tasks,task)||!Object.hasOwn(templates,target)||['page','wasm'].includes(target)&&task!=='meeting'))throw Error('Unsupported project');
     if(custom&&(!spec||typeof spec.prompt!=='string'||!spec.prompt.trim()||!Array.isArray(spec.examples)||!spec.examples.length||
       spec.examples.some(pair=>!Array.isArray(pair)||pair.length!==2||target==='wasm'&&
