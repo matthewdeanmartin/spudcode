@@ -76,6 +76,12 @@ class Benchmarks{
       });
     return {id};
   }
+  cancelAttempt(id,index){
+    const row=this.queue?.rows[index];
+    if(this.queue?.id!==id||!row||!Number.isInteger(index))throw Error('Queue changed.');
+    if(row.status==='queued')row.status='cancelled';
+    else if(row.status==='running')this.workers?.get(row.run)?.cancel();
+  }
   cancel(){this.active?.abort()}
 }
 module.exports={Benchmarks};

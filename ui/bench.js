@@ -143,7 +143,7 @@ pages.bench={setup(){
     else{outcome.value=evidence.value;evidence.value=''}
   }
   const connection=ref(null),sampleId=ref('');
-  const plan=ref(''),order=ref([]),tries=ref(1),limit=ref(''),allowHosted=ref(false),queue=ref(null);
+  const parallel=ref(2),plan=ref(''),order=ref([]),tries=ref(1),limit=ref(''),allowHosted=ref(false),queue=ref(null);
   const hosted=()=>order.value.some(m=>m.provider==='openrouter');
   function selection(){
     return {...connection.value,workflow:workflow.value,shell:appletShell.value,editingMode:editMode(),
@@ -151,9 +151,10 @@ pages.bench={setup(){
   }
   function planFields(){
     return h('section',[
-      dropdown('Run strategy',plan,[['','Single model'],['escalate','Model escalation · stop at first perfect score'],['repair','Escalating repair · keep the best submission']]),
+      dropdown('Run strategy',plan,[['','Single model'],['escalate','Model escalation · stop at first perfect score'],['repair','Escalating repair · keep the best submission'],['compare','Model comparison · run every configuration']]),
       !plan.value?null:[
         h('p','Choose a model, preset and workflow above. Add each configuration in order, starting with the least expensive. Only the listed configurations run.'),
+        plan.value==='compare'?[h('label',['Concurrent browsers',formControl('input',{type:'number',min:1,max:4,value:parallel.value,onInput:e=>parallel.value=Number(e.target.value)})]),h('p','One job at a time on each local inference endpoint. Concurrent runs share hardware and can affect timings.')]:null,
         plan.value==='repair'?h('p','The next attempt receives the best graded files and score so far, including code from local attempts if you allow hosted models. Stops at the first perfect score.'):null,
         button('Add selected model',()=>order.value.push(selection()),!connection.value?.id||order.value.length>=12,'usa-button--outline'),
         h('ol',order.value.map((m,i)=>h('li',[
@@ -291,7 +292,7 @@ pages.bench={setup(){
     busy.value=true;
     act(async()=>{
       const r=await api('start-bench',{...selection(),selected:connection.value?.id,model:connection.value?.id,app:app.value,mode:'applet',
-        seconds:Number(seconds.value),campaign:campaign.value,...plan.value?{plan:plan.value,order:order.value,tries:tries.value,
+        seconds:Number(seconds.value),campaign:campaign.value,...plan.value?{plan:plan.value,parallel:parallel.value,order:order.value,tries:tries.value,
           allowHosted:allowHosted.value,limit:Number(limit.value)}:{}});
       go(r.id?'bench/'+r.id:'bench',{app:app.value});
     }).finally(()=>busy.value=false);
@@ -380,14 +381,15 @@ pages.bench={setup(){
         h('h2','Benchmark queue'),
         h('p',{role:'status'},queue.value.plan+(queue.value.winner?' · All checks passed':'')+(queue.value.ledger.limit?' · USD '+queue.value.ledger.spent.toFixed(5)+' charged or held of '+queue.value.ledger.limit:'')),
         feedback(queue.value.ledger.block),
-        h('ol',queue.value.rows.map(row=>h('li',[
+        h('ol',queue.value.rows.map((row,index)=>h('li',[
           row.run?link('bench/'+row.run,row.model):row.model,' · attempt '+row.attempt+' · '+row.status,
-          row.score!=null?' · '+row.score+'/'+row.total:null,row.reason?' · '+row.reason:null
+          row.score!=null?' · '+row.score+'/'+row.total:null,row.reason?' · '+row.reason:null,
+          ['running','queued'].includes(row.status)?button('Cancel attempt '+(index+1),()=>act(()=>api('stop-attempt',{queue:queue.value.id,index})),false,'usa-button--unstyled'):null
         ])))
       ]):null,
       busy.value?h('div',{class:'activeBenchmark'},[
         link('bench/'+runs.value.find(item=>item.status==='running')?.id,'Benchmark in progress'),
-        button('Stop benchmark',()=>act(()=>api('stop-bench')),false,'usa-button--secondary')
+        button(queue.value?'Stop queue':'Stop benchmark',()=>act(()=>api('stop-bench')),false,'usa-button--secondary')
       ]):null,
       inspection.value?h(Inspector,{data:inspection.value,source:inspection.value.source,onClose:()=>inspection.value=null}):null,
       h('div',{class:'historyFilters'},[...filters.map(([key,f])=>{

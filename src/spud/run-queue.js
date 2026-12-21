@@ -32,7 +32,7 @@ function meter(client,ledger,price){
 }
 async function prepare(input,make,router){
   const {order,plan,tries,allowHosted,limit}=input;
-  if(!['escalate','repair'].includes(plan)||!Array.isArray(order)||!order.length||order.length>12||!Number.isInteger(tries)||tries<1||tries>5)
+  if(!['escalate','repair','compare'].includes(plan)||!Array.isArray(order)||!order.length||order.length>12||!Number.isInteger(tries)||tries<1||tries>5)
     throw Error('Choose 1–12 models and 1–5 attempts per model.');
   const hosted=order.some(m=>m.provider==='openrouter');
   if(hosted&&(allowHosted!==true||!Number.isFinite(limit)||limit<=0||limit>1000||input.shell==='vision'))
@@ -49,7 +49,9 @@ async function prepare(input,make,router){
     const selected=cloud?router.client(m.id,price.limits):client;
     for(let i=1;i<=tries;i++)jobs.push({client:selected,options,price,attempt:i});
   }
-  return {plan,jobs,limit:hosted?limit:0,parallel:1};
+  const parallel=plan==='compare'?input.parallel:1;
+  if(!Number.isInteger(parallel)||parallel<1||parallel>4)throw Error('Use 1–4 parallel browser jobs.');
+  return {plan,jobs,limit:hosted?limit:0,parallel};
 }
 function schedule(owner,{jobs,limit,plan,parallel}){
   if(owner.active)throw Error('Benchmark busy');
@@ -82,15 +84,25 @@ function schedule(owner,{jobs,limit,plan,parallel}){
         cost:r.cost,reason:r.stopReason,elapsedMs:r.elapsedMs});
       if(plan==='repair'&&r.status==='finished'&&r.files&&Number.isFinite(r.score)&&(!best||r.score>=best.score))
         best={id:r.id,files:r.files,score:r.score,total:row.total};
-      if(perfect(r))queue.winner=r.id;
+      if(plan!=='compare'&&perfect(r))queue.winner=r.id;
     }catch(e){row.status='error';row.reason=e.message}
     finally{owner.workers.delete(row.run)}
   }
   owner.done=(async()=>{
-    for(let i=0;i<jobs.length;i++){
-      if(controller.signal.aborted||ledger.block||queue.winner)break;
-      await next(i);
-    }
+    const running=new Map(),local=new Set();
+    const endpoint=i=>jobs[i].options.provider==='local'?jobs[i].client.endpoint:null;
+    do{
+      while(!controller.signal.aborted&&!ledger.block&&!queue.winner&&running.size<parallel){
+        const i=rows.findIndex((r,k)=>r.status==='queued'&&!local.has(endpoint(k)));
+        if(i<0)break;
+        const key=endpoint(i);
+        if(key)local.add(key);
+        rows[i].status='starting';
+        running.set(i,next(i).finally(()=>{running.delete(i);local.delete(key)}));
+      }
+      if(!running.size)break;
+      await Promise.race(running.values());
+    }while(true);
     for(const row of rows)if(row.status==='queued')row.status=controller.signal.aborted?'cancelled':'skipped';
   })().finally(()=>{owner.active=null;owner.workers=null});
   return {queue:id,id:owner.current?.id};

@@ -328,6 +328,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         }
         throw Error('Select a validated result.');
       }
+      if(req.url==='/stop-attempt'){bench.cancelAttempt(input.queue,input.index);return json(200,{})}
       if(req.url==='/stop-bench'){if(input.id&&bench.current?.id!==input.id)throw Error('Run changed');optimizer.pause();bench.cancel();return json(200,{})}
       if(req.url==='/model-setup'&&!session.model.demo){
         if(input.action==='start')return json(200,installer.start(input));

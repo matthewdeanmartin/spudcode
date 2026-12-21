@@ -33,6 +33,24 @@ test('repairs inherit only the strongest graded files and score',async t=>{
   assert.match(history[2].repairNote,/2 of 3/);
   assert.doesNotMatch(JSON.stringify(history[2]),/secret fixture/);
 });
+test('comparisons overlap independent endpoints, respect endpoint locks and cancel by queue ID',async t=>{
+  const active=new Set(),observed=[];
+  const b=suite(t,async(c,emit,app,{signal})=>{
+    assert.ok(!active.has(c.endpoint));active.add(c.endpoint);
+    observed.push([c.id,active.size]);
+    await new Promise(done=>{signal.addEventListener('abort',done,{once:true});setTimeout(done,50)});
+    active.delete(c.endpoint);
+    return {score:3,total:3};
+  });
+  const {queue}=schedule(b,{jobs:[job('a'),job('b'),job('c',8222),job('d')],plan:'compare',parallel:2,limit:0});
+  assert.throws(()=>b.cancelAttempt('wrong',1));
+  b.cancelAttempt(queue,3);
+  b.cancelAttempt(queue,2);
+  await b.done;
+  assert.deepEqual(observed,[['a',1],['c',2],['b',1]]);
+  assert.deepEqual(b.queue.rows.map(r=>r.status),['finished','finished','cancelled','cancelled']);
+  assert.equal(b.list().length,3);
+});
 test('hosted queues require opt-in and reserve across overlapping requests',async()=>{
   await assert.rejects(prepare({plan:'escalate',order:[{provider:'openrouter'}],tries:1,limit:1}),/Allow hosted/);
   const ledger={spent:0,reserved:0,limit:0.1};
