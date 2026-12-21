@@ -49,3 +49,10 @@ test('characterization catches a previously passing example even if the total st
     implement(){changed=true}});
   assert.match(r.text,/Lost passing checks A/);
 });
+
+test('cleanroom samples are independently derived and kept out of implementation',async()=>{
+  const r=await methods.run('cleanroom',{goal:'double',examples:[[2,4]],sample:({goal})=>{assert.equal(goal,'double');return [[15,30]]},
+    check:()=>({ok:true,text:'pass'}),implement(text){assert.doesNotMatch(text,/15|30/)},
+    trial:cases=>({ok:false,text:JSON.stringify(cases)})});
+  assert.match(r.text,/15,30/);assert.equal(r.ok,true);assert.match(r.text,/Decline/);
+});
