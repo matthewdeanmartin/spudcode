@@ -5,7 +5,7 @@ const commandOptions=shell=>shell?.includes(',')?[...shellOptions,[shell,shell.s
 const shellTitles={'shell-bash':'Bash','shell-powershell':'PowerShell','shell-python':'Python -c','shell-node':'Node -e'};
 const huntTitles={'hunt-bash':'Hunt · Bash','hunt-powershell':'Hunt · PowerShell','hunt-python':'Hunt · Python -c','hunt-node':'Hunt · Node -e','hunt-tools':'Hunt · Structured tools','hunt-all':'Hunt · All tools'};
 const appletCatalog=demoSite?[]:Applets.catalog.filter(a=>!['wasm','docker'].includes(a.target));
-const challengeTitles={kiosk:'Kiosk blog',dating:'Second Date',password:'Password generator',reader:'CLI reader',...(demoSite?{}:{...shellTitles,...huntTitles,...Object.fromEntries(appletCatalog.map(a=>[a.id,a.title]))})};
+const challengeTitles={kiosk:'Kiosk blog',dating:'Second Date',password:'Password generator',reader:'Text reader',...(demoSite?{}:{...shellTitles,...huntTitles,...Object.fromEntries(appletCatalog.map(a=>[a.id,a.title]))})};
 const appletMenus={tools:'File tools and checks',bash:'File tools, checks and Bash',probes:'Bash with browser Python and JS probes',ui:'File tools, checks and layout inspection',vision:'Layout inspection with screenshots'};
 const runVariant=r=>r.editingMode==='whole-files'?'Whole files':r.mode==='applet'?appletMenus[r.shell]:r.mode;
 function downloadApplet(r){

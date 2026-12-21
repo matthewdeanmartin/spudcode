@@ -26,6 +26,24 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
     }
     catch(e){error.value=e.message}
   }
+  const tutorial={
+    meeting:[['People',6],['Minutes',30],['Hourly rate in cents',8000]],
+    dating:[['Weights','1 0 0 0 0'],['Guesses, one pair per line','1 0\n9 0',true]],
+    reader:[['Text','A\nB',true],['Page',2],['Page size',1],['Save bookmark','home'],['Load bookmark','']],
+    password:[['Length',16],['Character classes','lower,upper,digit,symbol'],['Exclude','']],
+    kiosk:[['Post title','Welcome'],['Post body','Hello',true]]
+  }[a.task];
+  const values=ref(tutorial?.map(row=>row[1]));
+  let previous;
+  function useFields(){
+    const v=values.value;
+    const examples={meeting:v,dating:v.join('\n'),
+      reader:{text:v[0],page:v[1],size:v[2],save:v[3]||undefined,load:v[4]||undefined,bookmarks:previous?.bookmarks||{}},
+      password:{length:v[0],classes:v[1],exclude:v[2]},
+      kiosk:{posts:Array.isArray(previous)?previous:[],action:['post',v[0],v[1]]}};
+    input.value=JSON.stringify(examples[a.task]);
+    return run();
+  }
   const data={files:a.files,template:a.template,target:a.target,task:a.task,spec:a.spec,shell:a.shell};
   const recording=ref(false),steps=ref(''),replaying=ref(false);
   function record(value){
@@ -100,6 +118,7 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
         const job=python?{target:'python-cli',entry,files:a.files,argv,stdin:input.value}:
           {target:a.target,display,source:a.files[entry],files:a.files,initial:page?sample?.[0]:undefined,inputs:page?[]:[JSON.parse(input.value)]};
         const result=await runner.execute(job,signal);
+        if(!page&&tutorial)previous=result[0];
         if(!page)output.value=python?result||'No output':JSON.stringify(result[0],null,2)??'No return value';
       }else{
         const r=await request(prefix+'artifact',{...data,action:'run',stdin:input.value,argv},null,signal);
@@ -167,6 +186,13 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
       ]),
       available&&!site&&!page&&kind!=='source'?h('div',{class:'artifactInput'},[
         kind==='cli'&&!['powershell','sqlite'].includes(id)?field('Arguments as JSON',params):null,
+        tutorial?h('div',[
+          ...tutorial.map(([label,initial,multi],i)=>h('label',[label,formControl(multi?'textarea':'input',{
+            type:multi?undefined:typeof initial==='number'?'number':'text',value:values.value[i],
+            onInput:e=>values.value[i]=typeof initial==='number'?e.target.valueAsNumber:e.target.value})])),
+          button('Try these values',useFields,busy.value),
+          button('Clear example state',()=>{previous=undefined;values.value=tutorial.map(row=>row[1]);input.value=JSON.stringify(sample[0]);output.value=''},busy.value,'usa-button--outline')
+        ]):null,
         field(kind==='http'?'Request path':id==='powershell'?'Parameters as JSON':id==='sqlite'?'Seed SQL (defaults to project seed)':kind==='cli'?'Standard input':'Input as JSON',input,kind==='cli'),
         web&&sample?h('div',[
           button('Reset example',()=>{input.value=JSON.stringify(sample[0]);output.value=error.value=''},busy.value,'usa-button--unstyled'),
