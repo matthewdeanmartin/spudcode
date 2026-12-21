@@ -81,6 +81,8 @@ out
 # Nuxt.js build / generate output
 .nuxt
 dist
+SpudCode-*-Windows-*.zip*
+SpudCode-win32-*/
 .output
 
 # NitroJS

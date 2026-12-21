@@ -52,6 +52,8 @@ function build(dest){
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="referrer" content="no-referrer"><title>SpudCode · Interactive demo</title>
+<meta name="description" content="Replay real AI coding sessions, try the generated blog and practice reviewing files with Eliza. No account or installation required.">
+<link rel="canonical" href="https://matthewdeanmartin.github.io/spudcode/demo.html">
 ${['tokens.css','components.css','style.css','viewer.css'].map(f=>'<link rel="stylesheet" href="./'+f+'" integrity="'+integrity(output[f])+'">').join('\n')}
 ${scripts.map(f=>'<script defer src="./'+f+'" integrity="'+integrity(output[f])+'"></script>').join('\n')}
 </head><body><div id="app"></div></body></html>`;

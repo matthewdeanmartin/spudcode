@@ -2,7 +2,7 @@
 
 **Disconnected computer?** Start with [air-gapped installation](./offline.md) before running any package commands.
 
-Want to try the interface first? [Open the public demo](https://matthewdeanmartin.github.io/spudcode/) and press **Play**. On Home you can replay three real sessions, step through tool calls and open a session in the viewer. The public recordings omit source and private messages. **Try a file review** uses Eliza, a simulated assistant. Install SpudCode to connect your own model, run code or create private benchmarks.
+Want to try the interface first? [Open the public demo](https://matthewdeanmartin.github.io/spudcode/demo.html) and press **Play**. On Home you can replay four real sessions, step through tool calls and open a session in the viewer. Choose **Try the website** on the first recording to publish a post and comment in the generated blog. The demo resets it when you close the preview. The other recordings show screenshots or sample output. Private messages are omitted. **Try a file review** uses Eliza, a simulated assistant. Install SpudCode to connect your own model, run code or create private benchmarks.
 
 ## Start with a browser project
 

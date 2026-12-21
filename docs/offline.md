@@ -4,6 +4,8 @@ Prepare the transfer on a connected staging computer with the same OS, processor
 
 ## Prepare a transfer folder
 
+Build this folder for your own machines. SpudCode publishes the builder and source code only. Keep the generated folder, ZIP and any included model weights out of Git, release assets and public sites.
+
 Use a trusted, committed Git checkout on a connected staging machine. Run `npm run prepare:offline -- --node --llama` to create a fresh folder under `dist`. This copies the staging Node executable with its license, installs locked packages and includes a verified llama.cpp build where supported. The app comes from the current commit. Uncommitted edits, installed credentials and personal projects stay behind.
 
 To include a model, use `npm run prepare:offline -- --node --model spud-ministral-3-3b`. Check redistribution permissions for the model and included software. The builder reuses verified files in the SpudCode cache or runs `hf download` for missing parts. Install the Hugging Face CLI first. To use an existing local runtime and Node installation, omit all options.

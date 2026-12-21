@@ -24,4 +24,15 @@
   --space-1:.5rem;
   --space-2:1rem;
   --space-3:1.5rem;
+  --paper:#fffdf6;
+  --print:#112e47;
+  --brand-blue:#134bba;
+  --grid-blue:#d8eaff;
+  --check:#007653;
+  --font-size-hero:clamp(2.55rem,5.65vw,4.9rem);
+  --font-size-title:clamp(1.9rem,3.5vw,3.05rem);
+  --font-size-lead:clamp(1.2rem,1.7vw,1.45rem);
+  --font-size-label:.86rem;
+  --font-size-body:1.125rem;
+  --font-size-brand:1.65rem;
 }

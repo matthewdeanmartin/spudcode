@@ -278,7 +278,7 @@ async function mount(){
         if(!target)return;
         target.focus();target.scrollIntoView({block:'nearest'});
       }},'Skip to main content'),
-      h('a',{class:'brand',href:'https://github.com/matthewdeanmartin/spudcode'},'🥔 SpudCode'),projectContext(),
+      h('a',{class:'brand',href:demoSite?'./':'https://github.com/matthewdeanmartin/spudcode'},'🥔 SpudCode'),projectContext(),
       h('span',{class:'subtitle'},demoSite?'Interactive demo':'Local coding assistant')
     ])),
     mainNav(),

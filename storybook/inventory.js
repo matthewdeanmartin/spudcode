@@ -83,6 +83,7 @@ group('Application navigation, layout and composition',{
   'installed-home':'app.pages.home',
   practice:'eliza.demoModels',
   launch:'start.html',
+  product:'product.html',
   studio:'studio.html',
   environment:'choose.html'
 });

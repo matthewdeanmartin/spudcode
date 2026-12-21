@@ -1,6 +1,6 @@
 # 🥔 SpudCode
 
-**[Watch a real model build an app](https://matthewdeanmartin.github.io/spudcode/)** · No installation, account or API key. On Home, press **Play** to watch Qwen work through failing tests. Compare two runs of the same task, or try the interactive controls with Eliza, a simulated assistant.
+[SpudCode overview](https://matthewdeanmartin.github.io/spudcode/) · **[Watch a real model build an app](https://matthewdeanmartin.github.io/spudcode/demo.html)** · No installation, account or API key. On Home, press **Play** to watch Qwen work through failing tests. Choose **Try the website** to publish a post in the blog it built. Compare two runs of the same task, or try the interactive controls with Eliza, a simulated assistant.
 
 **Build an app from a bench.** Describe the result, give examples, and have a local model build and check it in a browser sandbox. SpudCode targets small models below 35B parameters and supports hosted comparisons through OpenRouter. Expect to inspect and sometimes repair the result. Even a strong average can hide a broken workflow.
 
@@ -77,7 +77,7 @@ Use synthetic data for hosted trials. [Liquid’s OpenRouter listing](https://op
 
 The installed app includes a searchable offline handbook.
 
-- **Get started** — [Installation](docs/install.md) · [Browser demo](https://matthewdeanmartin.github.io/spudcode/) · [Video tours](https://matthewdeanmartin.github.io/spudcode/docs/tour.html) · [Offline installation](docs/offline.md) · [Windows HTTPS setup](docs/local-https.md)
+- **Get started** — [Installation](docs/install.md) · [Browser demo](https://matthewdeanmartin.github.io/spudcode/demo.html) · [Video tours](https://matthewdeanmartin.github.io/spudcode/docs/tour.html) · [Offline installation](docs/offline.md) · [Windows HTTPS setup](docs/local-https.md)
 - **Build an app** — [User guide](docs/index.md) · [Write a spec](docs/author-projects.md) · [Browser projects](docs/browser-projects.md) · [Projects and checks](docs/projects.md) · [Review a failed run](docs/kiosk-review.md)
 - **Compare models** — [Benchmarks](docs/benchmarks.md) · [Website results](bench/results/small-web.md) · [Spreadsheet results](bench/results/data-tiers.md) · [Local memory measurements](bench/results/local-coding-models.md) · [Model tuning results](bench/results/web-presets.md)
 - **For agents** — [Agent guides](docs/agents/overview.md) · [Operator skill](operator-skills/spudcode-operator/SKILL.md) · [Machine-readable index](llms.txt)

@@ -38,7 +38,10 @@ export default defineConfig(async()=>{
       }
     }]},
     themeConfig:{
-      nav:[{text:installed?'Back to SpudCode':'Interactive demo',link:installed?'/../#/help':'/../',target:'_self'}],
+      nav:installed?[{text:'Back to SpudCode',link:'/../#/help',target:'_self'}]:[
+        {text:'SpudCode',link:'/../',target:'_self'},
+        {text:'Interactive demo',link:'/../demo.html',target:'_self'}
+      ],
       sidebar,search:{provider:'local',options:{translations:{button:{buttonText:'Search handbook',buttonAriaLabel:'Search handbook'}}}}
     }
   }

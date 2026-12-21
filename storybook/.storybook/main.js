@@ -17,6 +17,8 @@ function stage(name,source,transform){
 }
 for(const [name,[source]] of assets)stage(path.basename(name),path.join(ui,source));
 stage('vue.js',path.join(ui,'vendor/vue.js'));
+stage('product-fixture.html',path.join(ui,'product.html'));
+for(const name of ['product.css','spud.svg','legacy-links.js'])stage(name,path.join(ui,name));
 // Use the real entry points. Only the network boundary and demo data are fixtures.
 const fixture=html=>html.replace('<head>','<head><script src="/data-fixture.js"></script>')
   .replace('<script defer src="/session.js"></script>','').replace('<script src="/session.js" defer></script>','');

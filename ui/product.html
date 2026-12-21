@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SpudCode — Build and test web apps with local AI coding models</title>
+  <meta name="description" content="Build small web apps with local AI. Give a model examples, test the result in a browser sandbox and compare runs. Try SpudCode free without installing anything.">
+  <link rel="canonical" href="https://matthewdeanmartin.github.io/spudcode/">
+  <link rel="icon" href="./spud.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SpudCode">
+  <meta property="og:title" content="SpudCode — Build and test web apps with local AI">
+  <meta property="og:description" content="Watch a small model build a blog. Try the result, then compare coding models against your own tests.">
+  <meta property="og:url" content="https://matthewdeanmartin.github.io/spudcode/">
+  <meta property="og:image" content="https://matthewdeanmartin.github.io/spudcode/docs/media/tip.png">
+  <meta property="og:image:alt" content="SpudCode building a tip calculator in the browser">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="./tokens.css">
+  <link rel="stylesheet" href="./components.css">
+  <link rel="stylesheet" href="./product.css">
+  <script src="./legacy-links.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context":"https://schema.org",
+    "@type":"SoftwareApplication",
+    "name":"SpudCode",
+    "url":"https://matthewdeanmartin.github.io/spudcode/",
+    "description":"An open-source AI coding workspace for building, testing and comparing small web apps in a browser sandbox.",
+    "applicationCategory":"DeveloperApplication",
+    "operatingSystem":"Windows, macOS, Linux",
+    "softwareRequirements":"Node.js 22.13 or newer and a modern web browser",
+    "license":"https://github.com/matthewdeanmartin/spudcode/blob/main/LICENSE",
+    "installUrl":"https://matthewdeanmartin.github.io/spudcode/docs/install.html",
+    "screenshot":"https://matthewdeanmartin.github.io/spudcode/docs/media/tip.png",
+    "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}
+  }
+  </script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="./"><img width="43" height="43" src="./spud.svg" alt="">SpudCode</a>
+    <nav aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="./docs/">Docs</a>
+      <a href="https://github.com/matthewdeanmartin/spudcode">GitHub</a>
+      <a class="demoLink" href="./demo.html">Try the demo <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="wrap hero">
+    <div>
+      <p class="eyebrow"><span aria-hidden="true">●</span> Open source · Browser sandbox</p>
+      <h1>Build web apps <br>with <em>local AI.</em></h1>
+      <p class="intro">Give a small coding model a task and a few examples. SpudCode tests the app in your browser so you can see what works.</p>
+      <div class="actions">
+        <a class="usa-button start" href="./demo.html"><span aria-hidden="true">▶</span> Try the live demo</a>
+        <a class="install" href="./docs/install.html">Install SpudCode <span aria-hidden="true">→</span></a>
+      </div>
+      <p class="quiet">The demo needs no account, API key or download.</p>
+    </div>
+    <figure aria-label="Highlights of a real Qwen 3 14B benchmark recording">
+      <div class="run">
+        <div class="runHead"><span class="dots" aria-hidden="true">● ● ●</span> Recorded session</div>
+        <div class="paper">
+          <p class="model">Qwen 3 14B · OpenRouter</p>
+          <h2>Kiosk blog</h2>
+          <p>Publish a post, add a comment and keep both after a reload.</p>
+          <ol>
+            <li><time datetime="PT43S">0:43</time> Wrote four files</li>
+            <li><time datetime="PT44S">0:44</time> <strong>Model tests failed</strong></li>
+            <li><time datetime="PT2M53S">2:53</time> Edited store.mjs</li>
+          </ol>
+          <div class="score"><strong>9/9</strong> independent storage checks</div>
+          <div class="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <a href="./demo.html#/home?recording=baseline-8">Replay the build and try the blog <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <img src="./spud.svg" width="124" height="124" alt="">
+    </figure>
+  </div>
+  <section id="how">
+    <div class="wrap">
+      <p class="eyebrow">Benchmark-driven development</p>
+      <h2>What would convince you it works?</h2>
+      <p class="lead">Suppose you need a tip calculator. Give the model one example, then save another for a test it won’t see.</p>
+      <div class="steps">
+        <article>
+          <span>01 / Specify</span>
+          <h3>Show one example</h3>
+          <p>In Benchmark Studio, describe a form that updates as you type. A 20% tip on $50 should show $10.</p>
+          <a href="./docs/author-benchmarks.html">Write a benchmark</a>
+        </article>
+        <article>
+          <span>02 / Test</span>
+          <h3>Change the inputs</h3>
+          <p>Have the browser enter $32 and 15%. Does the tip change to $4.80? Inspect the result and retry a failed check.</p>
+          <a href="./docs/tour.html#tip">Watch the calculator walkthrough</a>
+        </article>
+        <article>
+          <span>03 / Compare</span>
+          <h3>Pick a working model</h3>
+          <p>Try the same task with several models. Compare scores, time and reported cost. Keep a solution as an editable project.</p>
+          <a href="./docs/benchmarks.html">Compare model runs</a>
+        </article>
+      </div>
+    </div>
+  </section>
+  <section class="wrap split">
+    <div>
+      <p class="eyebrow">Real runs, visible mistakes</p>
+      <h2>How can a 9/9 app still break?</h2>
+      <p>Qwen 3.5 9B passed every storage check for a blog. The publish button still failed because the page imported a function the JavaScript module didn’t export.</p>
+      <p>The score tells you which checks passed. Open the result to see what those checks missed.</p>
+      <a href="./demo.html#/home?recording=kiosk-10">See the 9/9 recording and its result <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="paths">
+      <h2>Choose where inference runs</h2>
+      <h3>On your computer</h3>
+      <p>Connect Ollama or llama.cpp, reuse a GGUF file and check tool calling. SpudCode is designed for small models under 35B parameters.</p>
+      <a href="./docs/install.html#connect-a-coding-model">Set up a local coding model</a>
+      <h3>On a disconnected network</h3>
+      <p>Build your own offline folder with the dependencies and model files approved for your machine. Browser projects need no Docker installation.</p>
+      <a href="./docs/offline.html">Prepare an offline installation</a>
+      <h3>Through OpenRouter</h3>
+      <p>Optionally compare hosted models on the same task. Prompts and tool output leave your machine, and provider charges may apply.</p>
+      <a href="./docs/fast-feedback.html">Connect a hosted model</a>
+    </div>
+  </section>
+  <section class="bottom">
+    <div class="wrap">
+      <h2>Have a spreadsheet to untangle?</h2>
+      <p>Open Excel or CSV files, filter rows and export a new workbook in the installed app. These tools work without a model.</p>
+      <a href="./docs/install.html#work-with-a-spreadsheet">Work with spreadsheets <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+</main>
+<footer class="wrap bar">
+  <a class="brand" href="./"><img src="./spud.svg" width="36" height="36" alt="">SpudCode</a>
+  <nav aria-label="Footer"><a href="./demo.html">Interactive demo</a><a href="./docs/">Handbook</a><a href="https://github.com/matthewdeanmartin/spudcode">Source code</a></nav>
+</footer>
+</body>
+</html>

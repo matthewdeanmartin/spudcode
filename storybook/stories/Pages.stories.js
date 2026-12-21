@@ -1,6 +1,7 @@
 import {page} from './production.js';
 export default {title:'Screens/Application'};
 export const Launch=page('Provider launcher','','start');
+export const Product=page('Product site','','product');
 export const Environment=page('Environment chooser','','choose');
 export const Studio=page('Browser Studio','','studio');
 export const Projects=page('Project library','projects');
