@@ -22,6 +22,7 @@ jobs:
       - run: npm test
       - run: npm run design-check
       - run: npm run test:applets
+      - run: npm run test:studio
       - run: npm run test:gallery
       - run: npm run test:data
 

@@ -314,6 +314,7 @@ pages.bench={setup(){
       h('div',{class:'benchHeading'},[
         h('div',[h('h1','Benchmark history'),infoTip('About benchmark playback','These models come from recorded runs. Playback works even when no model is connected.')]),
         !demoSite?h('div',[
+          link('bench/studio','Bench Studio'),
           link('analytics/recordings?evidence=websites','Passing websites'),
           formControl('input',{id:'trace-import',type:'file',hidden:true,accept:'.json','aria-label':'Private trace',onChange:inspectFile}),
           button('Import trace…',()=>document.getElementById('trace-import').click(),false,'usa-button--unstyled'),
@@ -374,6 +375,77 @@ pages.bench={setup(){
           window.replay?h(window.replay,{run:r,key:r.id,peer:peer.value}):h('pre',r.events.map(e=>[e.kind,e.name,e.target,e.text].filter(Boolean).join(' ')).join('\n'))
         ]):null
       ])
+    ]);
+  };
+}};
+
+if(!demoSite)pages.benchStudio={setup(){
+  const key='spudcode.studio.draft.v1';
+  const fresh=()=>({name:'',target:'web',draft:functionDraft({prompt:'Double the supplied number.',examples:[[2,4],[-1,-2]]})});
+  const editor=ref(fresh()),error=ref(''),notice=ref(''),busy=ref(false);
+  const savedDrafts=ref([]),activeDraft=ref(0);
+  try{
+    const data=JSON.parse(localStorage.getItem(key));
+    if(Array.isArray(data?.drafts)){savedDrafts.value=data.drafts;activeDraft.value=data.active}
+    const saved=savedDrafts.value[activeDraft.value]||data;
+    if(saved?.draft&&Array.isArray(saved.draft.rows))editor.value=saved;
+  }catch{error.value='Could not restore the local draft.'}
+  Vue.watch(editor,()=>{
+    notice.value='';
+    try{
+      savedDrafts.value[activeDraft.value]=editor.value;
+      localStorage.setItem(key,JSON.stringify({drafts:savedDrafts.value,active:activeDraft.value}));
+    }
+    catch{error.value='Draft storage is unavailable. Export your bench before leaving.'}
+  },{deep:true});
+  function addDraft(next){
+    savedDrafts.value[activeDraft.value]=editor.value;
+    activeDraft.value=savedDrafts.value.length;
+    editor.value=next;
+    error.value='';
+  }
+  function manifest(){
+    const {target,draft,name}=editor.value,spec=readFunction(draft);
+    Applets.create('custom',target,undefined,spec);
+    return {format:'spud-bench',version:1,name,target,spec};
+  }
+  async function act(fn){
+    if(busy.value)return;
+    busy.value=true;error.value=notice.value='';
+    try{await fn()}catch(e){error.value=e.message}finally{busy.value=false}
+  }
+  async function load(event){
+    const input=event.target,file=input.files[0];
+    input.value='';
+    if(!file)return;
+    if(file.size>65536)throw Error('Use a JSON bench under 64 KiB.');
+    const b=JSON.parse(await file.text());
+    if(b.format!=='spud-bench'||b.version!==1||!['web','python'].includes(b.target))throw Error('Choose a version 1 SpudCode bench.');
+    Applets.create('custom',b.target,undefined,b.spec);
+    addDraft({name:typeof b.name==='string'?b.name:'',target:b.target,draft:functionDraft(b.spec)});
+  }
+  async function create(){
+    const b=manifest();
+    await api('switch',{id:'applet-'+b.target,name:b.name.trim(),spec:b.spec,workflow:editor.value.draft.workflow});
+    await refreshContext();go('workspace');
+  }
+  return ()=>{
+    const e=editor.value;
+    return panel('Bench Studio',[
+      h('p','Describe a function and show what it should return. Your project gets its own copy of these examples. Draft changes stay in this browser at this address.'),
+      toolPanel('',[
+        savedDrafts.value.length?choice('Draft',String(activeDraft.value),savedDrafts.value.map((d,i)=>[String(i),(i+1)+' · '+(d.name||'Untitled')]),v=>{activeDraft.value=+v;editor.value=savedDrafts.value[+v];error.value=''}):null,
+        button('New bench',()=>addDraft(fresh()),busy.value,'usa-button--outline'),
+        button('Duplicate',()=>addDraft({...JSON.parse(JSON.stringify(e)),name:(e.name||'Bench')+' copy'}),busy.value,'usa-button--outline'),
+        h('label',['Import bench',formControl('input',{type:'file',accept:'.json',disabled:busy.value,onChange:ev=>act(()=>load(ev))})]),
+        button('Export bench',()=>act(()=>downloadArtifact('bench.json',JSON.stringify(manifest(),null,2),'application/json')),busy.value,'usa-button--outline')
+      ]),
+      h('label',['Project name',formControl('input',{value:e.name,maxlength:60,onInput:ev=>e.name=ev.target.value})]),
+      choice('Language',e.target,[['web','JavaScript'],['python','Python · Pyodide']],value=>e.target=value),
+      functionFields(e.draft,e.target,context.value.extras),
+      feedback(error.value),notice.value?h('p',{role:'status'},notice.value):null,
+      button('Open in new project',()=>act(create),busy.value||!e.name.trim()),
+      link('bench','Benchmark history')
     ]);
   };
 }};

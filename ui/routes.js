@@ -67,6 +67,7 @@ const routes=(()=>{
       case 'gallery':
         return !demo&&!tail.length&&(!id||key(id))&&(!sub||key(sub))?{...result,app:id,run:sub}:bad;
       case 'bench':
+        if(id==='studio')return demo||sub?bad:{...result,page:'benchStudio'};
         if(id==='new')return demo||sub?bad:{...result,setup:true};
         return !sub&&(!id||key(id))&&(params.compare===undefined||key(params.compare))?{...result,run:id}:bad;
       case 'projects':

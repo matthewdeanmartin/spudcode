@@ -15,6 +15,7 @@ pages.home={setup(){
     ]),
     h('section',{class:'homeLessons'},[h('h2','Try a model'),h('div',[
       ['gallery','Browse the gallery','Generate an app and try it with example data.'],
+      ['bench/studio','Bench Studio','Define an app with examples and turn it into a project.'],
       ['bench','Run a benchmark','Compare models on the same task.'],
       ['settings/models','Choose a model','Connect a local server or select a hosted model.']
     ].map(([id,title,note])=>h('a',{href:'#/'+id},[h('strong',title),h('span',note)])))])
