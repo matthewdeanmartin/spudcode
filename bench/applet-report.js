@@ -60,7 +60,7 @@ function report(rows){
     'Points are summed over matched attempts, nine per model per condition. Wins and losses refer to offering Bash. Perfect counts both conditions.','',
     '| Challenge and target | Pairs | Tools | + Bash | Wins | Ties | Losses | Used Bash | Perfect |',
     '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |'];
-  for(const c of catalog){
+  for(const c of catalog.filter(c=>['meeting','dating','kiosk','reader','password'].includes(c.task))){
     const group=rows.filter(r=>r.app===c.id),p=paired(group);
     lines.push('| '+[c.title,p.n,p.tools,p.bash,p.wins,p.ties,p.losses,p.used,count(group,r=>r.score===9)].join(' | ')+' |');
   }

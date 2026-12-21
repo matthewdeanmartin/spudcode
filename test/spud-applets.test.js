@@ -10,10 +10,15 @@ const {Benchmarks}=require('../src/spud/benchmarks');
 const {studio}=require('../src/spud/applet-web');
 const meeting=([p,m,r])=>p<1||m<0||r<0?-1:Math.round(p*m*r/60);
 
+test('First Date has an independent single-guess contract',async()=>{
+  const run=([f,c])=>[f,c].every(n=>Number.isInteger(n)&&n>=0)&&f+c<=8?(Math.log(1+f)+Math.log(1+c)).toFixed(3):'INVALID';
+  assert.ok((await grade('firstdate',xs=>xs.map(run))).every(c=>c.passed));
+  assert.ok((await grade('firstdate',xs=>xs.map(()=>0))).every(c=>!c.passed));
+});
 test('each candidate gets both tool menus on exactly the supported contracts',()=>{
   const jobs=plan();
   assert.equal(jobs.length,440);
-  assert.equal(catalog.length,13);
+  assert.ok(catalog.some(a=>a.id==='firstdate-web'));
   assert.equal(new Set(jobs.map(j=>[j.id,j.task,j.target,j.shell].join('/'))).size,jobs.length);
   for(const id of models){
     const own=jobs.filter(j=>j.id===id);

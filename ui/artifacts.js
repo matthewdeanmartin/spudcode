@@ -28,6 +28,7 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
   }
   const tutorial={
     meeting:[['People',6],['Minutes',30],['Hourly rate in cents',8000]],
+    firstdate:[['Flowers',1],['Chocolates',0]],
     dating:[['Weights','1 0 0 0 0'],['Guesses, one pair per line','1 0\n9 0',true]],
     reader:[['Text','A\nB',true],['Page',2],['Page size',1],['Save bookmark','home'],['Load bookmark','']],
     password:[['Length',16],['Character classes','lower,upper,digit,symbol'],['Exclude','']],
@@ -37,7 +38,7 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
   let previous;
   function useFields(){
     const v=values.value;
-    const examples={meeting:v,dating:v.join('\n'),
+    const examples={meeting:v,firstdate:v,dating:v.join('\n'),
       reader:{text:v[0],page:v[1],size:v[2],save:v[3]||undefined,load:v[4]||undefined,bookmarks:previous?.bookmarks||{}},
       password:{length:v[0],classes:v[1],exclude:v[2]},
       kiosk:{posts:Array.isArray(previous)?previous:[],action:['post',v[0],v[1]]}};

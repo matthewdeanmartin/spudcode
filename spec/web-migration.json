@@ -229,5 +229,7 @@
   "skill/spud-javascript": "help",
   "skill/spud-python": "help",
   "skill/spud-queries": "help",
-  "skill/spud-typescript": "help"
+  "skill/spud-typescript": "help",
+  "applet/firstdate-web": "bench/new?app=firstdate-web",
+  "applet/firstdate-python": "bench/new?app=firstdate-python"
 }

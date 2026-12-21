@@ -49,7 +49,9 @@ async function grade(task,run){
     const out=await run(dating.inputs());
     return dating.gradeTranscripts('',dating.inputs().map((_,i)=>({status:typeof out[i]==='string'?0:1,stdout:out[i]}))).checks;
   }
-  const rows={meeting:()=>meetings,reader,kiosk,password:passwords}[task]();
+  const firstdate=()=>[[0,0],[1,1],[8,0],[3,5],[0,5],[-1,0],[3,-2],[6,3],[1.5,2]].map(([x,y])=>[
+    'Guess '+x+' and '+y,[x,y],x<0||y<0||!Number.isInteger(x)||x+y>8?'INVALID':(Math.log1p(x)+Math.log1p(y)).toFixed(3)]);
+  const rows={firstdate,meeting:()=>meetings,reader,kiosk,password:passwords}[task]();
   const results=await run(rows.map(r=>r[1]));
   if(!Array.isArray(results)||results.length!==rows.length)throw Error('Incomplete results');
   return rows.map(([name,,want],i)=>({name,passed:typeof want==='function'?want(results[i],results):equal(results[i],want)}));

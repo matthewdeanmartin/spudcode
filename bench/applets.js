@@ -12,7 +12,7 @@ function plan(ids=models){
   if(ids.some(id=>!models.includes(id)||/haiku|luna/i.test(id)))throw Error('Choose a non-control candidate');
   const jobs=[];
   for(const {task,target} of Applets.catalog){
-    if(['docker','wasm'].includes(target))continue;
+    if(!['meeting','dating','kiosk','reader','password'].includes(task)||['docker','wasm'].includes(target))continue;
     for(const pass of [0,1])ids.forEach((id,i)=>jobs.push({task,target,id,shell:(i+pass)%2?'bash':'tools'}));
   }
   return jobs;
