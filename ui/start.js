@@ -4,6 +4,7 @@
   const service=el('service'),status=el('status'),failure=el('failure'),connect=el('connect');
   const names={ollama:'Ollama',llama:'llama.cpp',local:'Configured local server',openrouter:'OpenRouter'};
   const token=location.hash.slice(1);
+  const label=id=>names[id]||(id.startsWith('llama')?'llama.cpp':id.startsWith('ollama')?'Ollama':'Local server');
   history.replaceState(null,'','/');
   let prefix,data;
   async function post(path,input={}){
@@ -20,9 +21,9 @@
     const start=row?.count===null&&['ollama','llama'].includes(id);
     el('modelPath').hidden=!(start&&id==='llama');
     el('gguf').placeholder=data.gguf?'Use SPUD_GGUF or enter a different path':'Full path to an existing .gguf file';
-    connect.textContent=id==='openrouter'?'Use OpenRouter':(start?'Start ':'Connect to ')+names[id];
+    connect.textContent=id==='openrouter'?'Use OpenRouter':(start?'Start ':'Connect to ')+label(id);
     el('description').textContent=id==='openrouter'?
-      (data.cloud?'Key detected. Choose a model in Workspace.':'Set OPENROUTER_API_KEY in the checkout’s .env file, then try again.')+
+      (data.cloud?'Key detected. Choose a model in Workspace.':'Continue to sign in or use an existing API key.')+
         ' Prompts and tool results go to external providers. Charges may apply.':
       start?(id==='ollama'?'Starts ollama serve. Use an existing Ollama model.':'Starts llama-server with a model you already have.')+
         ' No model will be downloaded.':
@@ -40,7 +41,7 @@
     for(const row of data.services){
       if(row.id==='local'&&row.count===null)continue;
       const detail=row.count===null?'offline':row.count+' model'+(row.count===1?'':'s');
-      service.add(new Option(names[row.id]+' · '+detail,row.id));
+      service.add(new Option(label(row.id)+' · '+new URL(row.endpoint).port+' · '+detail,row.id));
     }
     service.add(new Option('OpenRouter · cloud','openrouter'));
     if([...service.options].some(o=>o.value===previous))service.value=previous;
@@ -54,17 +55,23 @@
     try{await task()}catch(e){failure.textContent=e.message}
     finally{controls.forEach(c=>c.disabled=!data)}
   }
-  async function open(later){
+  async function open(later,setup=false){
+    if(!later&&service.value==='openrouter'&&!data.cloud)later=setup=true;
     const start=!later&&selected();
     const provider=later?'later':service.value;
     const file=start&&provider==='llama'?el('gguf').value.trim().replace(/^"(.+)"$/,'$1'):'';
     const title=status.textContent;
     status.textContent=start?'Starting '+names[provider]+'…':'Opening SpudCode…';
-    try{location.replace((await post('open',{provider,start,file})).url)}
+    try{
+      const url=new URL((await post('open',{provider,start,file})).url);
+      if(setup)url.hash+=service.value==='openrouter'?'/openrouter':'/models';
+      location.replace(url.href);
+    }
     catch(e){status.textContent=title;throw e}
   }
   service.onchange=()=>{failure.textContent='';selected()};
   el('refresh').onclick=()=>act(check);
+  el('setup').onclick=()=>act(()=>open(true,true));
   connect.onclick=()=>act(()=>open(false));
   el('later').onclick=()=>act(()=>open(true));
   await act(async()=>{prefix=(await post('bootstrap')).prefix;await check()});

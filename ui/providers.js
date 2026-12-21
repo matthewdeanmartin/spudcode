@@ -17,6 +17,7 @@ const ProviderPicker={props:['state','disabled','value','mode','editingMode','re
   const model=ref(initial.id||initial.model||''),ids=ref([]),error=ref(''),loading=ref(false),filter=ref('');
   const granite=ref(props.state.router?.graniteTps),saved=ref(''),tested=ref(false);
   const picks=ref([]),memory=new Map(),modelField=ref(null);
+  const remember=ref(true);
   let ticket=0;
   const input=()=>({...providerInput(key.value,endpoint.value),id:model.value});
   const active=()=>props.state.provider===input().provider&&(key.value==='openrouter'||props.state.endpoint===input().endpoint)&&props.state.model===model.value;
@@ -57,7 +58,7 @@ const ProviderPicker={props:['state','disabled','value','mode','editingMode','re
     const s=props.state;
     loading.value=true;error.value=saved.value='';
     try{
-      const result=await api('provider',{...input(),discovery:configuration?'text':undefined,graniteTps:configuration&&key.value==='openrouter'?Number(granite.value):undefined,
+      const result=await api('provider',{...input(),remember:configuration&&remember.value,discovery:configuration?'text':undefined,graniteTps:configuration&&key.value==='openrouter'?Number(granite.value):undefined,
         ...(workspace?{name:s.name,active:s.active,tempId:s.tempId,reset}:{})});
       ids.value=result.ids;
       await refreshContext();
@@ -103,6 +104,7 @@ const ProviderPicker={props:['state','disabled','value','mode','editingMode','re
       ids.value.length>20?h('label',['Filter ',formControl('input',{type:'search',placeholder:'Search models',value:filter.value,onInput:e=>filter.value=e.target.value})]):null,
       h('label',[label+' ',formControl('select',{ref:modelField,id:workspace?'model':undefined,'aria-label':label,value:model.value,disabled:locked||!ids.value.length,onChange:e=>choose(e.target.value)},
         [...new Set([model.value,...choices])].filter(Boolean).map(id=>h('option',{value:id,title:id},id)).concat(!model.value?h('option',{value:''},loading.value?'Looking up models…':'Choose model'):[]))]),
+      configuration&&!cloud?h('label',{class:'rememberServer'},[formControl('input',{type:'checkbox',checked:remember.value,onChange:e=>remember.value=e.target.checked}),' Remember this server and model on this computer']):null,
       configuration||workspace||error.value?button(error.value?'Retry':'Refresh models',()=>discover(),locked,'usa-button--unstyled'):null,
       configuration||dirty?button(configuration?'Connect provider':'Use model',()=>apply(),locked||!tested.value,workspace?'':'usa-button--outline'):null,
       dirty||props.review?button('Keep current',()=>emit('keep'),locked,'usa-button--unstyled'):null,
@@ -182,9 +184,29 @@ const ModelDownload={emits:['ready'],setup(_, {emit}){
   };
 }};
 pages.models={setup(){
-  const selected=ref(null),selection=ref(0);
+  const selected=ref(routeParams().service==='openrouter'?{provider:'openrouter'}:null),selection=ref(0);
+  const services=ref([]),checking=ref(false),error=ref('');
+  async function scan(){
+    checking.value=true;error.value='';
+    try{services.value=(await api('discovery')).services}
+    catch(e){error.value=e.message}finally{checking.value=false}
+  }
+  function choose(v){selected.value=v;selection.value++}
+  onMounted(scan);
   return ()=>panel('Providers',[
-    h('p','Choose a service to configure. Connecting changes the running workspace across tabs.'),
+    h('p','Connect a model for this workspace. Changes apply across tabs. You can edit and preview projects without a model.'),
+    h('section',{class:'nearby'},[
+      h('h2','On this computer'),
+      ...services.value.filter(s=>s.count!==null||s.loading).map(s=>h('div',{key:s.endpoint},[
+        h('strong',s.kind+' · '+new URL(s.endpoint).port),
+        h('span',s.loading?'Loading model…':s.count===0?'Running without models':s.count===1?s.ids[0]:s.count+' models available'),
+        s.loaded?h('span',s.loaded.length?'In memory · '+s.loaded.join(', '):'No model in memory'):null,
+        s.count?button('Choose '+s.kind+' on '+new URL(s.endpoint).port,()=>choose({provider:'local',endpoint:s.endpoint,id:s.loaded?.find(id=>s.ids.includes(id))}),false,'usa-button--outline'):null
+      ])),
+      !checking.value&&!services.value.some(s=>s.count)?h('p','No models ready yet. Start a server below or enter its loopback address.'):null,
+      button(checking.value?'Looking for servers…':'Check again',scan,checking.value,'usa-button--unstyled'),
+      button('Set up OpenRouter',()=>choose({provider:'openrouter'}),false,'usa-button--unstyled'),feedback(error.value)
+    ]),
     context.value.provider?h(ProviderPicker,{key:selection.value,value:selected.value,state:context.value,mode:'settings'}):null,
     context.value.profiles?.canTune?link('settings/harness',context.value.profiles.recommendation?'Review recommended preset':'Tune this model'):null,
     !demoSite&&context.value.provider?h(ModelDownload,{onReady:v=>{

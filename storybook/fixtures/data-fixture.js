@@ -76,7 +76,8 @@ window.sample=(()=>{
       case 'benchmark':return rows.find(r=>r.id===data.id);
       case 'milestones':return {rows:rows.map(r=>({...r,...milestones.measure(r)}))};
       case 'tool-metrics':return {rows:rows.map(r=>({...r,calls:[{tool:'bash',family:'Python',ok:true}]}))};
-      case 'status':return {services:[{id:'ollama',endpoint:state.endpoint,count:1,model},{id:'llama',count:null}]};
+      case 'discovery':return {services:[{endpoint:state.endpoint,kind:'Ollama',ids:[model],count:1,loaded:[model]}]};
+      case 'status':return {services:[{id:'ollama',endpoint:state.endpoint,count:1,model},{id:'llama',endpoint:'http://127.0.0.1:8080/v1',count:null}]};
       case 'info':return {...state,local:true};
       case 'model-setup':return {models:[{id:'pear',name:'Pear Instruct',size:2100000000,parts:1,ram:'4 GB free',repo:'example/pear'}],
         tools:{python:true,curl:true,powershell:true,llama:true,ollama:true},

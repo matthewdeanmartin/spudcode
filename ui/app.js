@@ -12,6 +12,7 @@ pages.home={setup(){
         h('h2','Workspace'),
         h('p',context.value.name||'Temporary session'),
         h('p',{class:'usa-hint'},context.value.modelLabel||context.value.model||'Choose a model in Settings.'),
+        !context.value.model||context.value.model==='Auto'?link('settings/models','Set up a model'):null,
         link('workspace',context.value.name?'Continue in workspace':'Open workspace')])
     ]),
     h('section',{class:'homeLessons'},[h('h2','Try a model'),h('div',[

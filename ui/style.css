@@ -538,6 +538,9 @@ main.wrap.panel,.preferences{padding-block:1rem}
 .modelPicks span{display:flex;align-items:baseline;flex-wrap:wrap;gap:.4rem}
 .panel .connection .modelPicks .usa-button{margin:0}
 .modelDownload{margin-top:2rem;border-top:1px solid var(--navy);overflow-wrap:anywhere}
+.nearby>div{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;border-bottom:1px solid var(--line);padding:.65rem 0;overflow-wrap:anywhere}
+.nearby>div button{margin-left:auto}
+.connection .rememberServer input[type=checkbox]{display:inline-block;width:auto}
 .modelDownload label{display:block;margin-top:1rem}
 .downloadResult{margin-top:1rem}
 .connection :is(select,input){background:var(--surface);border:1px solid #687884;color:var(--navy);font-weight:400;padding:.45rem}

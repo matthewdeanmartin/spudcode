@@ -47,8 +47,10 @@ async function request(path,data,token,signal){
   return value;
 }
 async function connect(){
-  const token=/^#[0-9a-f]{64}$/.test(location.hash)?location.hash.slice(1):'';
-  if(token)history.replaceState(null,'',location.pathname);
+  const [,token='',setup]=location.hash.match(/^#([0-9a-f]{64})(?:\/(models|openrouter))?$/)||[];
+  if(token){
+    history.replaceState(null,'',location.pathname+(setup?'#/settings/models'+(setup==='openrouter'?'?service=openrouter':''):''));
+  }
   try{
     const access=await request('/bootstrap',{},token);
     prefix=access.prefix;canLaunch=access.canLaunch;
