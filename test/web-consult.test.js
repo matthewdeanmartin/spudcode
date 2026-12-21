@@ -46,3 +46,9 @@ test('a sequential review panel reports conflicting fixes, unavailable reviewers
   assert.equal(result.disagreements.length,1);assert.match(result.failures[0],/unavailable/);
   await assert.rejects(run(AbortSignal.abort()));
 });
+
+test('ask and compact policies are enforced before transport',()=>{
+  assert.throws(()=>prepare(call,{consult:'ask'},'local'),/approval/);
+  assert.equal(prepare({...call,approved:true},{consult:'ask'},'local').limit,512);
+  assert.throws(()=>prepare(call,{...policy,compact:true},'local'),/off/);
+});

@@ -63,7 +63,7 @@ function browserRuntime(r,settings={},scripts=false,notify=()=>{}){
   }
   return {execute,reset,close:reset};
 }
-async function browserTurn(s,task,controller,notify,loop){
+async function browserTurn(s,task,controller,notify,loop,ask){
   const check=task===null,signal=controller.signal;
   const start=await api('browser-start',{name:s.name,active:s.active,tempId:s.tempId,provider:s.provider,selected:s.model,endpoint:s.endpoint,check,loop});
   const {id,runtime:r}=start;
@@ -93,6 +93,11 @@ async function browserTurn(s,task,controller,notify,loop){
         const result=await tools.evaluatePublic(frozen,abort).catch(e=>({text:e.message}));
         Object.assign(query.context,{$goal:task.slice(0,1600),$diff:diff.slice(0,4000),$checks:result.text.slice(0,1200)});
       }
+      if(settings.consult==='ask'){
+        if(!await ask?.(query,abort))throw new DOMException('Consultation declined.','AbortError');
+        query.approved=true;
+      }
+      abort.throwIfAborted();
       const reply=await request(prefix+'browser-chat',{id,attempt,consult:query,messages:[],tools:[],events:events.splice(0)},null,abort);
       event({kind:'usage',at:Date.now(),ms:reply.ms,input:reply.usage?.prompt_tokens,output:reply.usage?.completion_tokens,cost:reply.usage?.cost,finish:reply.status});
       if(JSON.stringify(frozen)!==JSON.stringify(app.project.snapshot()))throw Error('Review expired after an edit.');

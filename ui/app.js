@@ -449,6 +449,19 @@ if(!demoSite)pages.jobs={setup(){
 pages.workspace={setup(){
   const state=ref({mode:'connecting',files:[],available:[]}),feed=ref([]),text=ref(''),error=ref('');
   const folder=ref(null),folderNotice=ref('');
+  const consultation=Vue.shallowRef(null);
+  function askConsultation(query,signal){
+    return new Promise(resolve=>{
+      function finish(value){
+        signal.removeEventListener('abort',cancel);
+        consultation.value=null;resolve(value);
+      }
+      const cancel=()=>finish(false);
+      if(signal.aborted)return cancel();
+      signal.addEventListener('abort',cancel,{once:true});
+      consultation.value={query,finish};
+    });
+  }
   const modelDialog=ref(false),applying=ref(false),kept=ref('');
   const reviewKey=Vue.computed(()=>{
     const s=state.value,p=s.override||s.projectPreference;
@@ -711,7 +724,7 @@ pages.workspace={setup(){
         else if(e.kind==='answer')browserStatus.value='Saving session…';
         else if(['request','runtime','tool','error'].includes(e.kind))
           browserStatus.value=[e.name,e.text].filter(Boolean).join(' · ').slice(0,180);
-      },check?undefined:loopOptions());
+      },check?undefined:loopOptions(),askConsultation);
       if(!check){text.value='';attachment.value='';repeat.value=false}
     }finally{
       locked.value=false;controller=null;browserStatus.value='';
@@ -842,6 +855,12 @@ pages.workspace={setup(){
                   {disabled:busy||applying.value,'aria-haspopup':'dialog'})
               ]):null
             ]),
+            consultation.value?modal('Allow one consultation?',()=>consultation.value?.finish(false),[
+              h('p','Send this context to '+s.model+' via '+s.provider+' using the current task budget.'),
+              h('pre',JSON.stringify(consultation.value.query,null,2)),
+              button('Allow once',()=>consultation.value.finish(true)),
+              button('Decline',()=>consultation.value.finish(false),false,'usa-button--outline')
+            ]):null,
             modelDialog.value?modal('Choose a workspace model',()=>modelDialog.value=false,[
               h(ProviderPicker,{mode:'workspace',state:s,editingMode:s.editingMode,disabled:busy,review:review.value,
                 value:review.value?undefined:s,

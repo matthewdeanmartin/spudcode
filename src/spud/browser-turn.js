@@ -37,7 +37,7 @@ function turns(){
     const l=lease;
     if(!l||l.id!==input.id||session!==l.session)throw Error('Browser turn expired or changed.');
     if(path==='/browser-abort'){release();return {}}
-    if(l.busy&&l.loop&&(path==='/browser-save'||input.attempt>l.attempt)){
+    if(l.busy&&(path==='/browser-save'||l.loop&&input.attempt>l.attempt)){
       // A timed-out client can drop its fetch before the model broker finishes.
       l.interrupt.abort();
       await l.idle;
@@ -72,17 +72,17 @@ function turns(){
           session.model.provider==='openrouter'&&!sampling?.reasoning;
         const reply=await session.model.chat(child?child.messages:input.messages,child?[]:input.tools,AbortSignal.any([l.controller.signal,l.interrupt.signal]),
           child?{...sampling,max_tokens:Math.min(sampling?.max_tokens||2048,child.limit)}:retry?{...sampling,reasoning:{effort:'low'}}:sampling);
-        if(session.model.provider==='openrouter'&&l.settings.cost){
+        if(session.model.provider==='openrouter'&&(l.settings.cost||child)){
           const cost=reply.usage?.cost;
           if(!Number.isFinite(cost)||cost<0)l.stop='OpenRouter did not report cost. Further requests stopped.';
-          else if((l.spent+=cost)>=l.settings.cost)l.stop='OpenRouter task spend limit reached ($'+l.spent.toFixed(5)+').';
+          else if((l.spent+=cost)>=(l.settings.cost||Infinity))l.stop='OpenRouter task spend limit reached ($'+l.spent.toFixed(5)+').';
         }
         if(child)return {model:session.model.id,usage:reply.usage,ms:Date.now()-started,status:reply.finish||'unknown',
           answer:input.consult.role==='advisor'?String(reply.message?.content||'').slice(0,10000):
             require('./consult').classify(String(reply.message?.content||'').slice(0,10000),input.consult.context||{}),budgetStop:l.stop};
         return l.stop?{...reply,budgetStop:l.stop}:reply;
       }finally{
-        if(l.interrupt.signal.aborted&&l.settings.cost&&session.model.provider==='openrouter')l.stop='Interrupted request cost unknown. Further requests stopped.';
+        if(l.interrupt.signal.aborted&&(l.settings.cost||child)&&session.model.provider==='openrouter')l.stop='Interrupted request cost unknown. Further requests stopped.';
         l.busy=false;done();
       }
     }

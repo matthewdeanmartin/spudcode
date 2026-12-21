@@ -151,6 +151,11 @@ const ProjectSummary={setup(){
           h('option',{value:''},'Follow model settings'),...(context.value.profiles?.items||[]).filter(p=>p.scope==='harness').map(p=>h('option',{value:p.id},p.name+' v'+p.version))
         ])]),
         o.browser?h('div',[
+          choice('Model consultations',o.browser.consult||'off',[['off','Off'],['ask','Ask before each request'],['allowed','Allowed']],v=>o.browser.consult=v),
+          o.browser.consult&&o.browser.consult!=='off'?h('div',[
+            h('label',[formControl('input',{type:'checkbox',checked:o.browser.localOnly!==false,onChange:e=>o.browser.localOnly=e.target.checked}),' Local model only for consultations']),
+            h('p','The same model can receive your goal, public check results and selected source files in up to three separate requests. These share the task budget. Compact tools disable consultation.')
+          ]):null,
           choice('Guided workflow method',o.browser.method||'',[['','Standard guided'],...(window.SpudHarness?.methods?.choices||[])],v=>o.browser.method=v),
           h('p','Applies to Guided sessions. The workflow records checks and skipped steps in your session.'),
           h('h3','Browser task limits'),
