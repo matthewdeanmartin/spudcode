@@ -180,11 +180,54 @@ if(!demoSite)pages.benchStudio={setup(){
     editor.value=next;
     error.value='';
   }
+  const path=ref(''),newPath=ref('');
+  function defaults(e){
+    return Applets.create(e.target==='site'?'modular':'custom',e.target,undefined,e.target==='site'?undefined:readFunction(e.draft)).project.snapshot();
+  }
+  function starter(e){
+    const names=Object.keys(e.files||{}),file=names.includes(path.value)?path.value:names[0];
+    const site=e.target==='site';
+    function add(name,text){
+      const files={...(e.files||defaults(e)),[name]:text};
+      if(!name||!Object.hasOwn(files,name))throw Error('Enter a file name.');
+      Applets.create(site?'modular':'custom',e.target,files,site?undefined:readFunction(e.draft));
+      e.files=files;path.value=name;newPath.value='';
+    }
+    return h('section',[
+      h('h2','Starter files'),
+      h('p','Every run gets a clean copy. All starter files are public to the model. The bench including files must fit in 64 KiB.'),
+      !e.files?button('Customize starter',()=>act(()=>{e.files=defaults(e)}),false,'usa-button--outline'):[
+        toolPanel('',[
+          choice('Starter file',file,names.map(n=>[n,n]),v=>path.value=v),
+          site?h('label',['New file path',formControl('input',{value:newPath.value,placeholder:'src/game.js',onInput:v=>newPath.value=v.target.value})]):null,
+          site?button('Add file',()=>act(()=>add(newPath.value.trim(),'')),!newPath.value.trim()||names.includes(newPath.value.trim())):null,
+          site&&!['app.js','style.css','index.html'].includes(file)?button('Remove file',()=>{delete e.files[file]},false,'usa-button--outline'):null,
+          h('label',['Load text into selected file',formControl('input',{type:'file',onChange:v=>act(async()=>{
+            const f=v.target.files[0];v.target.value='';
+            if(!f)return;
+            if(f.size>65536)throw Error('Use text up to 64 KiB.');
+            add(file,new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));
+          })})])
+        ]),
+        h('label',['Starter source',formControl('textarea',{rows:8,spellcheck:false,value:e.files[file],onInput:v=>e.files[file]=v.target.value})]),
+        button('Restore default starter',async()=>{if(await SpudUI.decide({title:'Discard customized starter files?',message:'This restores the original template.',action:'Restore starter'}))delete e.files},false,'usa-button--outline')
+      ],
+      site?button('Check starter interactions',()=>act(async()=>{
+        const b=await api('bench-pack',{action:'validate',bench:manifest()});
+        controller=new AbortController();
+        try{
+          const result=await checkWebsite(b.files||defaults(e),controller.signal,b.spec.examples,{target:'site',task:'modular'});
+          if(result.ok)notice.value='Starter passed the interaction checks.';
+          else error.value=result.text;
+        }finally{controller=null}
+      }),busy.value,'usa-button--outline'):null
+    ]);
+  }
   function manifest(){
     const {target,draft,name}=editor.value;
     const spec=target==='site'?{prompt:draft.prompt,examples:JSON.parse(editor.value.actions||'[]')}:readFunction(draft);
     editor.value.id??=crypto.randomUUID();
-    return {format:'spud-bench',version:1,id:editor.value.id,revision:editor.value.revision||1,name,target,spec};
+    return {format:'spud-bench',version:1,id:editor.value.id,revision:editor.value.revision||1,name,target,...(editor.value.files?{files:editor.value.files}:{}),spec};
   }
   async function act(fn){
     if(busy.value)return;
@@ -201,7 +244,7 @@ if(!demoSite)pages.benchStudio={setup(){
     const b=await api('bench-pack',toml?{action:'toml',bench:new TextDecoder().decode(bytes)}:bytes[0]===80&&bytes[1]===75?
       {action:'unpack',zip:btoa(String.fromCharCode(...bytes))}:
       {action:'validate',bench:JSON.parse(new TextDecoder().decode(bytes))});
-    addDraft({id:b.id,revision:b.revision,name:b.name,target:b.target,...(b.target==='site'?{actions:JSON.stringify(b.spec.examples),draft:functionDraft({prompt:b.spec.prompt,examples:[[2,4]]})}:{draft:functionDraft(b.spec)})});
+    addDraft({id:b.id,revision:b.revision,name:b.name,target:b.target,files:b.files,...(b.target==='site'?{actions:JSON.stringify(b.spec.examples),draft:functionDraft({prompt:b.spec.prompt,examples:[[2,4]]})}:{draft:functionDraft(b.spec)})});
     await nextTick();
     notice.value=toml?'Converted public equality examples to main(data). Hidden tests and command settings were excluded.':'Loaded public bench.';
   }
@@ -224,12 +267,12 @@ if(!demoSite)pages.benchStudio={setup(){
   }
   async function compare(revision){
     const current=manifest(),old=await api('bench-pack',{action:'read',id:current.id,revision});
-    difference.value=['name','target','spec'].filter(k=>!Applets.equal(old[k],current[k]))
+    difference.value=['name','target','spec','files'].filter(k=>!Applets.equal(old[k],current[k]))
       .map(k=>k+' in version '+revision+'\n'+JSON.stringify(old[k],null,2)+'\nDraft\n'+JSON.stringify(current[k],null,2)).join('\n')||'This draft matches version '+revision+'.';
   }
   async function create(){
     const b=await publish();
-    await api('switch',{id:'applet-'+b.target,name:b.name.trim(),benchVersion:{id:b.id,revision:b.revision},...(b.target==='site'?{siteBench:b}:{spec:b.spec}),workflow:editor.value.draft.workflow});
+    await api('switch',{id:b.target==='site'?'applet-modular':'applet-'+b.target,name:b.name.trim(),benchVersion:{id:b.id,revision:b.revision},...(b.target==='site'?{siteBench:b}:{spec:b.spec}),workflow:editor.value.draft.workflow});
     await refreshContext();go('workspace');
   }
   return ()=>{
@@ -239,6 +282,11 @@ if(!demoSite)pages.benchStudio={setup(){
       toolPanel('',[
         savedDrafts.value.length?choice('Draft',String(activeDraft.value),savedDrafts.value.map((d,i)=>[String(i),(i+1)+' · '+(d.name||'Untitled')]),v=>{activeDraft.value=+v;editor.value=savedDrafts.value[+v];error.value=''}):null,
         button('New bench',()=>addDraft(fresh()),busy.value,'usa-button--outline'),
+        choice('Copy built-in examples','',[['','Choose a task'],...Object.entries(Applets.tasks).map(([id,t])=>[id,t.title])],id=>{
+          if(!id)return;
+          const a=Applets.create(id,'web');
+          addDraft({...fresh(),name:a.title,draft:functionDraft({prompt:a.prompt,examples:a.examples})});
+        }),
         button('Duplicate',()=>addDraft({...JSON.parse(JSON.stringify(e)),id:crypto.randomUUID(),revision:1,name:(e.name||'Bench')+' copy'}),busy.value,'usa-button--outline'),
         h('label',['Import bench',formControl('input',{type:'file',accept:'.json,.zip,.toml',disabled:busy.value,onChange:ev=>act(()=>load(ev))})]),
         button('Export bench',()=>act(async()=>downloadArtifact('bench.json',JSON.stringify(await api('bench-pack',{action:'validate',bench:manifest()}),null,2),'application/json')),busy.value,'usa-button--outline'),
@@ -248,13 +296,14 @@ if(!demoSite)pages.benchStudio={setup(){
         }),busy.value,'usa-button--outline')
       ]),
       h('label',['Project name',formControl('input',{value:e.name,maxlength:60,onInput:ev=>e.name=ev.target.value})]),
-      choice('Language',e.target,[['web','JavaScript'],['typescript','TypeScript'],['sql','SQLite'],['lua','Lua'],['markdown','Markdown'],['schema','JSON Schema'],['python','Python · Pyodide'],['site','Interactive website']],value=>e.target=value),
+      choice('Language',e.target,[['web','JavaScript'],['typescript','TypeScript'],['sql','SQLite'],['lua','Lua'],['markdown','Markdown'],['schema','JSON Schema'],['python','Python · Pyodide'],['site','Interactive website']],async value=>{if(e.files&&!await SpudUI.decide({title:'Change language?',message:'This resets the starter files.',action:'Change language'}))return;delete e.files;e.target=value}),
       e.target==='site'?h('section',[
         h('label',['Website goal',formControl('textarea',{value:e.draft.prompt,onInput:ev=>e.draft.prompt=ev.target.value})]),
         h('label',['Interaction checks',formControl('textarea',{placeholder:'["add","!result=1"]',value:e.actions||'',onInput:ev=>e.actions=ev.target.value})]),
         h('p','Enter a JSON list of actions. For example, ["add","!result=1"] clicks the button with ID add and checks the result.'),
         h(WorkflowPicker,{label:'Workflow',methods:true,browser:true,agent:true,investigate:true,scripts:true,value:e.draft.workflow,onChange:v=>e.draft.workflow=v}),
       ]):functionFields(e.draft,e.target,context.value.extras),
+      starter(e),
       h('label',['Load public fixture file',formControl('input',{type:'file',accept:'.json',onChange:ev=>act(async()=>{
         const file=ev.target.files[0];ev.target.value='';
         if(!file)return;

@@ -523,9 +523,11 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
             const b=require('./bench-pack').handle({...input.benchVersion,action:'read'},library.root);
             if(config.runtime?.target!==b.target||JSON.stringify(b.spec)!==JSON.stringify(b.target==='site'?input.siteBench.spec:input.spec))
               throw Error('Published bench changed. Refresh before creating a project.');
+            if(b.files)config.starter=b.files;
             config.options.benchVersion={id:b.id,revision:b.revision};
           }
           const next=await types.prepare(mode,config,selectedShell);
+          if(!saved&&config.starter)next.project.replace(config.starter);
           const nextSession=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback,temporary:true,
             strategy:saved?undefined:config.options?.workflow});
           nextSession.environment=config.environment;

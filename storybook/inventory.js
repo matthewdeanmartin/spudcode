@@ -72,7 +72,7 @@ group('Application navigation, layout and composition',{
   saved:'app.pages.session',
   gallery:'gallery.pages.gallery gallery.galleryCard',
   'gallery-applet':'gallery.galleryResult',
-  'bench-studio':'bench-studio.pages.benchStudio bench-studio.evaluationPanel',
+  'bench-studio':'bench-studio.pages.benchStudio bench-studio.evaluationPanel bench-studio.starter',
   history:'bench.pages.bench bench.runLink',
   'benchmark-setup':'bench.setupPage',
   licenses:'shell.pages.licenses',

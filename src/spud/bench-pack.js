@@ -9,25 +9,32 @@ function keys(object,allowed){
 function validate(input){
   if(input?.format!=='spud-bench'||input.version!==1||!['web','typescript','python','lua','sql','markdown','schema','site'].includes(input.target))
     throw Error('Choose a version 1 SpudCode bench.');
-  keys(input,['format','version','id','name','target','spec','revision']);
+  keys(input,['format','version','id','name','target','spec','revision','files']);
   const {name='',id=randomUUID(),target,spec,revision=1}=input;
   if(typeof id!=='string'||!/^[-a-zA-Z0-9_]{1,80}$/.test(id)||typeof name!=='string'||name.length>60||
     !Number.isSafeInteger(revision)||revision<1)throw Error('Check bench ID, name and revision.');
+  const starter={};
+  if(input.files!==undefined){
+    if(!input.files||typeof input.files!=='object'||Array.isArray(input.files)||Buffer.byteLength(JSON.stringify(input))>65536)
+      throw Error('Use a text starter and bench totaling at most 64 KiB.');
+    starter.files=Applets.create(target==='site'?'modular':'custom',target,input.files,spec).project.snapshot();
+  }
   if(target==='site'){
     keys(spec,['prompt','examples']);
     if(typeof spec.prompt!=='string'||!spec.prompt.trim()||!Array.isArray(spec.examples)||!spec.examples.length)
       throw Error('Add a website goal and actions.');
     const {browser}=require('./project-records').options({instructions:spec.prompt,browser:{checks:JSON.stringify(spec.examples)}});
-    return {format:'spud-bench',version:1,id,revision,name,target,spec:{prompt:spec.prompt,examples:JSON.parse(browser.checks)}};
+    return {format:'spud-bench',version:1,id,revision,name,target,...starter,spec:{prompt:spec.prompt,examples:JSON.parse(browser.checks)}};
   }
   keys(spec,['prompt','examples']);
   const app=Applets.create('custom',target,undefined,spec);
+  if(spec.examples.length>64)throw Error('Use up to 64 public examples.');
   const seen=[];
   for(const [x,y] of spec.examples){
     if(seen.some(([a,b])=>Applets.equal(a,x)&&!Applets.equal(b,y)))throw Error('Conflicting results for the same input.');
     seen.push([x,y]);
   }
-  return {format:'spud-bench',version:1,id,revision,name,target,spec:{prompt:app.prompt,examples:app.examples}};
+  return {format:'spud-bench',version:1,id,revision,name,target,...starter,spec:{prompt:app.prompt,examples:app.examples}};
 }
 function pack(input){
   const {spec,...meta}=validate(input);
