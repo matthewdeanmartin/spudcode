@@ -11,6 +11,10 @@ function browserOptions(input){
   if(input===undefined)return {};
   if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Invalid browser project settings.');
   const browser={compact:input.compact===true};
+  if(input.method){
+    if(!require('./web-methods').choices.some(([key])=>key===input.method))throw Error('Choose a supported method.');
+    browser.method=input.method;
+  }
   if(input.skill){
     const skill=require('./skill-pack').validate(input.skill);
     if(require('./skills').names.includes(skill.name))throw Error('Use a distinct project skill name.');

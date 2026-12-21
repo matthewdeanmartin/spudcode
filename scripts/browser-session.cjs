@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 // Only portable session logic. Never follow arbitrary imports into the host runtime.
-const allowed=['spud/refactor','spud/feedback','spud/command-advice','spud/investigation','spud/shells','spud/explore','spud/arguments','spud/guidance','spud/batch','spud/projection','spud/threads','spud/session','spud/unguided','spud/workflow','spud/tdd','spud/tap','spud/events','spud/recovery','spud/repair-hints','spud/fork-recovery','spud/public-route','governor/early_stop','spud/revisions','spud/edits',
+const allowed=['spud/graph','spud/web-methods','spud/refactor','spud/feedback','spud/command-advice','spud/investigation','spud/shells','spud/explore','spud/arguments','spud/guidance','spud/batch','spud/projection','spud/threads','spud/session','spud/unguided','spud/workflow','spud/tdd','spud/tap','spud/events','spud/recovery','spud/repair-hints','spud/fork-recovery','spud/public-route','governor/early_stop','spud/revisions','spud/edits',
   'spud/whole-files','spud/expectations','governor/progress','governor/quality_monitor','tools/tool_call_extractor','tools/liquid_tool_parser','managed/feedback'];
 module.exports=function bundle(){
   const factories=allowed.map(id=>{
@@ -37,5 +37,5 @@ function bootstrap(){
     }
     return cache[id];
   }
-  window.SpudHarness={refactor:load('spud/refactor'),Threads:load('spud/threads').Threads,diff:load('spud/revisions').diff,applyDiff:load('spud/edits').applyDiff,Session:load('spud/session').Session,render:load('spud/events').render};
+  window.SpudHarness={methods:load('spud/web-methods'),refactor:load('spud/refactor'),Threads:load('spud/threads').Threads,diff:load('spud/revisions').diff,applyDiff:load('spud/edits').applyDiff,Session:load('spud/session').Session,render:load('spud/events').render};
 }

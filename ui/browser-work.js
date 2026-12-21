@@ -105,6 +105,26 @@ async function browserTurn(s,task,controller,notify,loop){
       try{result=await tools.execute('run_tests',{},signal)}catch(e){result={ok:false,text:e.message}}
       event({kind:result.ok?'answer':'error',at:Date.now(),text:result.text});
       event({kind:'stop',at:Date.now(),reason:result.ok?'verified':'failed_check'});
+    }else if(settings.method&&start.strategy==='guided'){
+      const emit=(kind,text,extra={})=>event({kind,at:Date.now(),text,...extra});
+      try{
+        const report=await SpudHarness.methods.run(settings.method,{
+          goal:task,examples:r.target==='site'?[]:app.examples,checks:settings.checks,signal,
+          ms:((start.loop?start.loop.minutes*start.loop.tries:settings.minutes||13)+1)*60000,
+          trace:(name,status)=>{if(status!=='started')emit('recommendation',name+' · '+status)},
+          check:abort=>{runtime.reset();return tools.execute('run_tests',{},abort)},
+          implement:async(advice,abort)=>{
+            abort.addEventListener('abort',()=>session.cancel(),{once:true});
+            session.options={...start.options,instructions:[start.options?.instructions,advice].filter(Boolean).join('\n')};
+            return session.run(task,start.loop);
+          }
+        });
+        emit('check',report.text,{ok:report.ok,final:true});
+        if(!report.reason)emit('answer',report.text);
+        emit('stop','',{reason:['deadline','cancelled','spend_limit','error'].includes(report.reason)?report.reason:report.ok?'verified':'failed_check'});
+      }catch(e){
+        emit('error',e.message);emit('stop','',{reason:signal.aborted?'cancelled':'error'});
+      }
     }else await session.run(task,start.loop);
     await api('browser-save',{id,files:app.project.snapshot(),history:session.history,events});
     committed=true;

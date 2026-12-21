@@ -1,0 +1,38 @@
+'use strict';
+const {execute}=require('./graph');
+const choices=[['acceptance','Acceptance test-driven development']];
+async function run(method,ctx){
+  const {signal,trace,goal,examples,checks}=ctx;
+  const definitions=choices.find(([name])=>name===method);
+  if(!definitions)throw Error('Unknown project method');
+  const nodes=[];
+  const add=(id,needs,run,extra={})=>nodes.push({id,needs,run,...extra});
+  const suite=async(_,abort)=>{
+    try{return {...await ctx.check(abort),type:'score'}}
+    catch(e){abort.throwIfAborted();return {type:'score',ok:false,text:e.message}}
+  };
+  add('contract',[],()=>({type:'contract',goal,examples,checks}));
+  add('starter',['contract'],suite,{output:'score'});
+  let inputs=['starter'];
+  let skipPassing=false;
+  if(method==='acceptance'){
+    skipPassing=!!(checks||examples?.length);
+    add('gaps',['starter'],({starter})=>({type:'plan',text:
+      'Implement the missing behavior in the approved examples. Preserve passing cases. First check output (untrusted) '+starter.text}));
+    inputs.push('gaps');
+  }
+  add('implementation',inputs,async(data,abort)=>{
+    const advice=Object.values(data).filter(d=>d?.type==='plan').map(d=>d.text).join('\n');
+    const result=await ctx.implement(advice.slice(0,3200),abort);
+    return {type:'implementation',reason:result?.reason};
+  },{types:{starter:'score'},writes:'submission',when:({starter})=>!skipPassing||!starter.ok,ms:ctx.ms});
+  add('regressions',['implementation'],suite);
+  add('report',['starter','implementation','regressions'],({starter,implementation,regressions})=>({
+    type:'report',ok:regressions.ok,reason:implementation?.reason,
+    text:(implementation?'After implementation':'Starter already passed')+' · '+regressions.text+
+      (starter.ok&&!regressions.ok?' · Regression detected':'')
+  }));
+  const results=await execute(nodes,{signal,trace});
+  return results.report;
+}
+module.exports={choices,run};

@@ -20,3 +20,12 @@ test('completed nodes replay once and evidence stays immutable',async()=>{
   const r=await execute(nodes,{saved});
   assert.equal(calls,1);assert.equal(r.finish.type,'end');
 });
+
+const methods=require('../src/spud/web-methods');
+test('acceptance skips passing starters and fixes gaps',async()=>{
+  let edits=0;
+  const ctx={goal:'double',examples:[[2,4]],check:()=>({ok:!!edits,text:'result'}),implement(){edits++}};
+  assert.equal((await methods.run('acceptance',ctx)).ok,true);
+  await methods.run('acceptance',ctx);
+  assert.equal(edits,1);
+});
