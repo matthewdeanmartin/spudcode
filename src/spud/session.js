@@ -80,7 +80,7 @@ class Session {
   get canScript(){return this.canAgent&&!!this.tools.scriptSchemas?.length}
   get availableTools(){
     const menu=this.unguided?unguided.menu(this.tools,this.strategy):
-      this.tools.schemas.filter(s=>this.strategy!=='investigate'||investigation.permitted(s.function.name));
+      this.tools.schemas.filter(s=>this.strategy!=='investigate'||investigation.permitted(s.function.name)||this.tools.updateOperating&&s.function.name==='use_skill');
     return this.options?.browser?.compact?menu.filter(s=>['list_files','read_file','write_file','patch','run_tests','use_skill'].includes(s.function.name)):menu;
   }
   get supportsTdd(){return available(this.tools)}
