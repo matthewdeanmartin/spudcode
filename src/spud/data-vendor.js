@@ -25,6 +25,7 @@ function vendor(){
   return cache;
 }
 function resources(files){
+  if(files['index.html']?.includes('vendor/spud-office.js'))return {...files,...require('./office').vendor()};
   return /<script\b[^>]*\bsrc\s*=\s*["']?(?:\.\/)?vendor\/spud-data\.js\b/i.test(files['index.html']||'')?
     {...files,...vendor()}:files;
 }

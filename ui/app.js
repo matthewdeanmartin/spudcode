@@ -6,7 +6,8 @@ pages.home={setup(){
         h('p','Start a project or try a small app with the model you have.'),
         button('New project',()=>go('projects',{create:1,env:'browser'})),
         link('projects','Open a project'),
-        link('gallery/spreadsheet','Work with Excel or CSV')]),
+        link('gallery/spreadsheet','Work with Excel or CSV'),
+        link('gallery/office','Office tools')]),
       h('div',{class:'panel'},[
         h('h2','Workspace'),
         h('p',context.value.name||'Temporary session'),

@@ -87,7 +87,7 @@ if(!demoSite)pages.gallery={setup(){
   }
   onMounted(async()=>{
     try{
-      if(entry.app==='spreadsheet'){
+      if(['office','spreadsheet'].includes(entry.app)){
         reference.value=await api('gallery',{app:entry.app});
         return;
       }
@@ -116,9 +116,9 @@ if(!demoSite)pages.gallery={setup(){
     try{await api('stop-bench',{id:entry.run})}catch(e){error.value=e.message}
   }
   return ()=>{
-    if(entry.app==='spreadsheet')return panel('Excel and CSV',[
+    if(['office','spreadsheet'].includes(entry.app))return panel(entry.app==='office'?'Office tools':'Excel and CSV',[
       link('home','Home'),feedback(error.value),
-      h('p','Filter, sort and summarize a worksheet locally. Use Export options to save the tool for offline use.'),
+      h('p',entry.app==='office'?'Try a built-in example or select your own files. No model or upload to a service is required.':'Filter, sort and summarize a worksheet locally. Use Export options to save the tool for offline use.'),
       reference.value?h('div',{class:'galleryResult'},[h(ArtifactPanel,{artifact:reference.value,preview:true})]):null
     ]);
     const state=context.value,item=selected.value,c=connection.value;
@@ -140,6 +140,7 @@ if(!demoSite)pages.gallery={setup(){
     const busy=rows.value.find(r=>r.status==='running'&&r.id===state.benchmark);
     return panel(item?.title||'App Gallery',[
       entry.app?link('gallery','Back to Gallery'):h('p','Try a working example or time your model building the same app from scratch.'),
+      !entry.app?link('gallery/office','Open local office tools'):null,
       feedback(error.value),
       state.extras?.bench===false?feedback('To generate apps, restart with npm run web. Working examples are available here.','warning'):null,
       state.benchmark&&!running?(busy?link('gallery/'+busy.app+'/'+busy.id,'View running app'):link('bench/'+state.benchmark,'View running benchmark')):null,

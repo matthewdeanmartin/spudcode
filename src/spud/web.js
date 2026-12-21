@@ -180,6 +180,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       if(req.url==='/project-types')return json(200,{items:offered()});
       if(req.url==='/gallery'){
         const gallery=require('../../bench/office/web/gallery');
+        if(input.app==='office')return json(200,require('./office').artifact());
         if(input.app==='spreadsheet')return json(200,require('./spreadsheet')());
         if(input.app)return json(200,gallery.reference(input.app));
         const apps=new Map(gallery.items.map(item=>[item.id,item]));
