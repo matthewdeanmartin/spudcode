@@ -1,0 +1,13 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {validate,pack,unpack}=require('../src/spud/bench-pack');
+const b={format:'spud-bench',version:1,name:'Double',target:'web',id:'double',revision:1,spec:{prompt:'Double n',examples:[[0,0],[2,4]]}};
+test('public function packs round-trip and reject unknown fields, paths and conflicting examples',()=>{
+  assert.deepEqual(unpack(pack(b)),b);
+  for(const invalid of [{version:2},{id:'../'},{setup:'x'},{private:[]},{spec:{...b.spec,hidden:[]}},
+    {spec:{...b.spec,examples:[[{x:1},1],[{x:1},2]]}}])assert.throws(()=>validate({...b,...invalid}));
+  for(const entry of [{'../other':Buffer.from('')},{'bench.json':Buffer.alloc(65537)}]){
+    const data=Buffer.from(require('fflate').zipSync(entry)).toString('base64');
+    assert.throws(()=>unpack(data),/Only bench/);
+  }
+});

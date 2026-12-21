@@ -381,7 +381,7 @@ pages.bench={setup(){
 
 if(!demoSite)pages.benchStudio={setup(){
   const key='spudcode.studio.draft.v1';
-  const fresh=()=>({name:'',target:'web',draft:functionDraft({prompt:'Double the supplied number.',examples:[[2,4],[-1,-2]]})});
+  const fresh=()=>({id:crypto.randomUUID(),revision:1,name:'',target:'web',draft:functionDraft({prompt:'Double the supplied number.',examples:[[2,4],[-1,-2]]})});
   const editor=ref(fresh()),error=ref(''),notice=ref(''),busy=ref(false);
   const savedDrafts=ref([]),activeDraft=ref(0);
   try{
@@ -407,7 +407,8 @@ if(!demoSite)pages.benchStudio={setup(){
   function manifest(){
     const {target,draft,name}=editor.value,spec=readFunction(draft);
     Applets.create('custom',target,undefined,spec);
-    return {format:'spud-bench',version:1,name,target,spec};
+    editor.value.id??=crypto.randomUUID();
+    return {format:'spud-bench',version:1,id:editor.value.id,revision:editor.value.revision||1,name,target,spec};
   }
   async function act(fn){
     if(busy.value)return;
@@ -418,14 +419,15 @@ if(!demoSite)pages.benchStudio={setup(){
     const input=event.target,file=input.files[0];
     input.value='';
     if(!file)return;
-    if(file.size>65536)throw Error('Use a JSON bench under 64 KiB.');
-    const b=JSON.parse(await file.text());
-    if(b.format!=='spud-bench'||b.version!==1||!['web','python'].includes(b.target))throw Error('Choose a version 1 SpudCode bench.');
-    Applets.create('custom',b.target,undefined,b.spec);
-    addDraft({name:typeof b.name==='string'?b.name:'',target:b.target,draft:functionDraft(b.spec)});
+    if(file.size>65536)throw Error('Use a bench under 64 KiB.');
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    const b=await api('bench-pack',bytes[0]===80&&bytes[1]===75?
+      {action:'unpack',zip:btoa(String.fromCharCode(...bytes))}:
+      {action:'validate',bench:JSON.parse(new TextDecoder().decode(bytes))});
+    addDraft({id:b.id,revision:b.revision,name:b.name,target:b.target,draft:functionDraft(b.spec)});
   }
   async function create(){
-    const b=manifest();
+    const b=await api('bench-pack',{action:'validate',bench:manifest()});
     await api('switch',{id:'applet-'+b.target,name:b.name.trim(),spec:b.spec,workflow:editor.value.draft.workflow});
     await refreshContext();go('workspace');
   }
@@ -436,9 +438,13 @@ if(!demoSite)pages.benchStudio={setup(){
       toolPanel('',[
         savedDrafts.value.length?choice('Draft',String(activeDraft.value),savedDrafts.value.map((d,i)=>[String(i),(i+1)+' · '+(d.name||'Untitled')]),v=>{activeDraft.value=+v;editor.value=savedDrafts.value[+v];error.value=''}):null,
         button('New bench',()=>addDraft(fresh()),busy.value,'usa-button--outline'),
-        button('Duplicate',()=>addDraft({...JSON.parse(JSON.stringify(e)),name:(e.name||'Bench')+' copy'}),busy.value,'usa-button--outline'),
-        h('label',['Import bench',formControl('input',{type:'file',accept:'.json',disabled:busy.value,onChange:ev=>act(()=>load(ev))})]),
-        button('Export bench',()=>act(()=>downloadArtifact('bench.json',JSON.stringify(manifest(),null,2),'application/json')),busy.value,'usa-button--outline')
+        button('Duplicate',()=>addDraft({...JSON.parse(JSON.stringify(e)),id:crypto.randomUUID(),revision:1,name:(e.name||'Bench')+' copy'}),busy.value,'usa-button--outline'),
+        h('label',['Import bench',formControl('input',{type:'file',accept:'.json,.zip',disabled:busy.value,onChange:ev=>act(()=>load(ev))})]),
+        button('Export bench',()=>act(async()=>downloadArtifact('bench.json',JSON.stringify(await api('bench-pack',{action:'validate',bench:manifest()}),null,2),'application/json')),busy.value,'usa-button--outline'),
+        button('Export ZIP',()=>act(async()=>{
+          const {zip}=await api('bench-pack',{action:'pack',bench:manifest()});
+          downloadArtifact('bench.zip',Uint8Array.from(atob(zip),c=>c.charCodeAt(0)),'application/zip');
+        }),busy.value,'usa-button--outline')
       ]),
       h('label',['Project name',formControl('input',{value:e.name,maxlength:60,onInput:ev=>e.name=ev.target.value})]),
       choice('Language',e.target,[['web','JavaScript'],['python','Python · Pyodide']],value=>e.target=value),
