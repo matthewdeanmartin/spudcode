@@ -36,7 +36,7 @@
     "test:data": "node test/data-browser.cjs && node test/spreadsheet-browser.cjs",
     "test:office": "node test/office-browser.cjs && node test/office-workbench.cjs",
     "verify:packs": "node scripts/web-packs.cjs",
-    "test:continuation": "node test/continuation-browser.cjs",
+    "test:continuation": "node test/continuation-browser.cjs && node test/limit-recovery.cjs",
     "test:applets": "node test/python-export.cjs && node test/typescript-browser.cjs && node test/applet-browser.cjs && node test/unguided-browser.cjs && node test/modular-browser.cjs",
     "setup": "npm ci --ignore-scripts --no-audit --no-fund",
     "test:offline": "node test/e2e_offline.js",

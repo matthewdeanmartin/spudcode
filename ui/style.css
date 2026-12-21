@@ -641,3 +641,8 @@ main.wrap.demoHome {display:block;width:100%;padding-block:clamp(1rem,4vw,3.5rem
 .galleryOptions select{max-width:100%}
 .galleryFailures{background:var(--danger-light);padding:1rem 2rem}
 .galleryResult .previewMount iframe:not([hidden]){height:clamp(28rem,70vh,58rem)}
+
+.limitRecovery{padding:1rem;border-inline-start:4px solid var(--accent);background:var(--panel);overflow-wrap:anywhere}
+.limitRecovery h3{margin-top:0}
+.limitRecovery .row{display:flex;flex-wrap:wrap;gap:.75rem;margin-bottom:.8rem}
+.limitRecovery input{max-width:11rem}

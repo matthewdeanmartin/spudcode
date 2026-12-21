@@ -243,7 +243,15 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         const t=source.get(input.id??source.active);
         return json(200,{title:source===session.temporary?'Temporary session':t.title,events:t.events,artifact:t.artifact,checkpoint:t.checkpoint,schemaVersion:2});
       }
+      if(req.url==='/browser-keep'){
+        const thread=(session.threads||session.temporary)?.current;
+        if(session.active||!thread?.offer||thread.offer.id!==input.id)throw Error('Refresh the current session.');
+        delete thread.offer;session.persist?.();
+        if(session.saveError)throw Error(session.saveError);
+        return json(200,{});
+      }
       if(req.url==='/state')return json(200,{
+        continuation:require('./continuation').current(session),
         benchmark:bench.active?bench.current?.id:undefined,serverMode:mode,browserStart,extras:types.extras,
         projectPreference:session.options?.preferred,override:threads?.current.connection,
         detached:session.detached,environment:session.environment,runtime:session.runtime,editingMode:session.unguided||tools.modular?'tools':session.options?.editingMode||session.tuning.editingMode,background:!browserStart&&!!jobs&&!session.model.demo&&!session.runtime,
@@ -342,7 +350,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       if(req.url==='/start-bench'){
         const browserApp=require('../../bench/office/web/catalog').find(input.app)||
           require('../../ui/applets').catalog.some(a=>a.id===input.app&&a.target!=='docker');
-        if(browserStart&&(!browserApp||input.app==='meeting-wasm'))throw Error('Choose a browser benchmark.');
+        if(browserStart&&(!browserApp||['meeting-wasm','meeting-docker'].includes(input.app)||['bash','probes'].includes(input.shell)))throw Error('Choose a browser benchmark.');
         if(browserApp&&!types.extras.bench)throw Error(types.fullInstall);
         if(mode!=='sandbox'&&!browserApp||session.model.demo||process.env.CI||process.env.GITHUB_ACTIONS)throw Error('Requires an installed sandbox outside CI');
         if(changing||session.active)throw Error('Session busy');

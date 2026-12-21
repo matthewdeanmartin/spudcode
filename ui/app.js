@@ -713,7 +713,8 @@ pages.workspace={setup(){
   const validLoop=()=>!loopOptions()||Number.isInteger(+tries.value)&&+tries.value>=1&&+tries.value<=10&&
     Number.isInteger(+minutes.value)&&+minutes.value>=1&&+minutes.value<=120;
   onUnmounted(()=>controller?.abort());
-  async function inBrowser(check=false){
+  const extra=ref({minutes:5,turns:8,tokens:'',cost:.05});
+  async function inBrowser(check=false,extend){
     if(controller)return;
     controller=new AbortController();
     locked.value=true;browserStatus.value='Starting browser…';
@@ -725,8 +726,8 @@ pages.workspace={setup(){
         else if(e.kind==='answer')browserStatus.value='Saving session…';
         else if(['request','runtime','tool','error'].includes(e.kind))
           browserStatus.value=[e.name,e.text].filter(Boolean).join(' · ').slice(0,180);
-      },check?undefined:loopOptions(),askConsultation);
-      if(!check){text.value='';attachment.value='';repeat.value=false}
+      },check||extend?undefined:loopOptions(),askConsultation,extend);
+      if(!check&&!extend){text.value='';attachment.value='';repeat.value=false}
     }finally{
       locked.value=false;controller=null;browserStatus.value='';
       if(!closed){generation++;clearTimeout(timer);await poll()}
@@ -820,6 +821,26 @@ pages.workspace={setup(){
           ]):null,
           !demoSite?timingStrip(stats,s.busy):null
           ]),
+          !demoSite&&!busy&&s.continuation?h('section',{class:'limitRecovery'},[
+            h('h3',({deadline:'Hit the time limit',turn_budget:'Hit the turn limit',tool_budget:'Hit the tool limit',spend_limit:'Reached a billing limit',token_limit:'Hit the output token limit'})[s.continuation.reason]||'Task paused'),
+            h('p','Saved your current work. '+s.continuation.evidence),
+            h('p',Math.ceil(s.continuation.elapsed/1000)+' seconds · '+s.continuation.calls+' model requests · '+s.continuation.outputs+' reported output tokens'+
+              (s.provider==='openrouter'?' · $'+s.continuation.cost.toFixed(5)+' reported':'')),
+            s.continuation.stale?feedback('The files, model or workflow changed. Start a new task from these files.'):
+            s.continuation.unknown?feedback('Usage could not be confirmed. Check the provider before starting a new task.'):
+            h('div',[
+              h('p','Continue the same goal from this revision? Set the additional allowance for one attempt.'),
+              h('div',{class:'row'},[
+                ...[['minutes','Extra minutes',1,120],['turns','Extra requests',1,100],['tokens','Extra output tokens (optional)',64,1000000],
+                  ...(s.provider==='openrouter'?[['cost','Extra USD threshold',.001,100]]:[])].map(([key,label,min,max])=>
+                  h('label',[label,formControl('input',{type:'number',min,max,step:key==='cost'?'any':1,value:extra.value[key],onInput:e=>extra.value[key]=e.target.value})]))
+              ]),
+              s.provider==='openrouter'?h('p','The last request can cross the dollar threshold. Missing usage stops further calls.'):null,
+              button('Continue',()=>action(()=>inBrowser(false,{id:s.continuation.id,minutes:+extra.value.minutes,turns:+extra.value.turns,
+                tokens:extra.value.tokens===''?undefined:+extra.value.tokens,cost:+extra.value.cost})),busy)
+            ]),
+            button('Keep current work',()=>action(()=>api('browser-keep',{id:s.continuation.id})),busy,'usa-button--outline')
+          ]):null,
           focused&&(events.length||!s.name)?h('div',{class:'sessionTools'},[
             events.length?density(full):null,h(SessionActions,{state:s}),
             !s.name&&s.library?h(SaveWork,{state:s,disabled:busy}):null

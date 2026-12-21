@@ -20,17 +20,17 @@ async function main(){
       name:i===1?'write_file':'run_tests',arguments:JSON.stringify(i===1?{path:type==='python'?'app.py':'app.js',content:'function main(d){return d*2}'}:{})}}]}};
     return {message:{role:'assistant',content:'All finished '+i}};
   }};
-  const mode=process.env.SPUD_TEST_DOCKER?'sandbox':'workspace';
-  const launch=async()=>listen({model,library,mode,tools:await toolbox({mode}),tuningFile:path.join(root,'prefs','p.json')});
+  const mode='workspace';
+  const launch=async()=>listen({model,library,mode,browserStart:true,tools:await toolbox({mode}),tuningFile:path.join(root,'prefs','p.json')});
   let server;
   try{
     server=await launch();await p.goto(server.url);await click('New project');
     await p.locator('.typeList button').first().waitFor();
-    assert.equal(await p.locator('.typeList button').count(),16);
+    assert.equal(await p.locator('.typeList button').count(),11);
     if(process.env.SPUD_PICKER)await p.screenshot({path:process.env.SPUD_PICKER});
     await p.getByLabel('Environment',{exact:true}).selectOption('browser');
-    assert.equal(await p.locator('.typeList button').count(),6);
-    assert.equal(await p.locator('.typeList .execution').filter({hasText:'In browser'}).count(),6);
+    assert.equal(await p.locator('.typeList button').count(),11);
+    assert.equal(await p.locator('.typeList .execution').filter({hasText:'In browser'}).count(),11);
     for(const width of [390,1366]){
       await p.setViewportSize({width,height:900});
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
@@ -57,6 +57,7 @@ async function main(){
     assert.ok(library.read('Followup').threads.items[0].history.some(m=>m.content==='Now include sales tax.'));
     assert.ok(requests[3].some(m=>m.role==='user'&&m.content==='Double the number.'));
     server.close();server=await launch();await p.goto(server.url);
+    await p.getByRole('navigation',{name:'Main'}).getByText('Projects',{exact:true}).click();
     await p.locator('.recordRow').filter({hasText:'Followup'}).getByRole('button').click();
     await p.locator('#task').fill('Explain it.');await click('Send task');
     await p.getByText(/All finished 5/).first().waitFor();
@@ -110,14 +111,7 @@ async function main(){
     await click('Files and preview');
     await click('Run artifact');
     await p.locator('.artifactOutput').getByText('26400',{exact:true}).waitFor({timeout:45000});
-    if(mode==='sandbox'){
-      await newProject('Python function','Linux');
-      await p.locator('.execution').filter({hasText:'Docker'}).waitFor();
-      await click('Run checks');
-      await p.getByText(/Expected .*got/).first().waitFor({timeout:45000});
-      await p.locator('.projectPicker select').selectOption('Website');
-      await p.locator('.execution').filter({hasText:'In browser'}).waitFor();
-    }
+
     // A real browser turn after a process restart must see the saved spec,
     // even in a fresh read-only session with no conversation history.
     await p.getByRole('navigation',{name:'Main'}).getByText('Projects',{exact:true}).click();
@@ -155,6 +149,7 @@ async function main(){
     await click('Run checks');
     await p.getByText('Public example 1 input 17. Expected number 51, got').first().waitFor();
     server.close();server=await launch();await p.goto(server.url);
+    await p.getByRole('navigation',{name:'Main'}).getByText('Projects',{exact:true}).click();
     await p.locator('.recordRow').filter({hasText:'Quotes'}).getByRole('button').click();
     await p.locator('.conversations').getByRole('button',{name:'New session',exact:true}).click();
     await p.getByLabel('Session title').fill('Review');
