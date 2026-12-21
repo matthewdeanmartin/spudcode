@@ -407,7 +407,51 @@ if(!demoSite)pages.benchStudio={setup(){
     }
     return results;
   }
-  const wrong=ref('');
+  const wrong=ref(''),proposal=ref(null);
+  async function generate(){
+    const e=editor.value,target=e.target,seed=Number(e.seed??42),refText=source.value;
+    if(!Number.isSafeInteger(seed))throw Error('Use an integer seed.');
+    const variant=wrong.value||refText.replace(/===|!==|<=|>=|[+*]/,op=>({'===':'!==','!==':'===','<=':'<','>=':'>','+':'-','*':'+'})[op]);
+    if(variant===refText)throw Error('Supply a different wrong variant to compare.');
+    let state=seed>>>0;
+    const random=()=>((state=Math.imul(1664525,state)+1013904223>>>0)%201)-100;
+    const sequence=Array.isArray(readFunction(e.draft).examples[0][0]);
+    const inputs=sequence?[[],[0],[-1,1],...Array.from({length:6},()=>Array.from({length:5},random))]:
+      [0,-1,1,100,-100,...Array.from({length:7},random)];
+    proposal.value=null;
+    const snapshot=JSON.stringify(e);
+    controller=new AbortController();
+    async function differs(x){
+      const [{actual:y}]=await evaluate(target,refText,[[x,null]],controller.signal);
+      const [{actual,ok}]=await evaluate(target,variant,[[x,y]],controller.signal);
+      return ok?null:{x,y,actual,seed,variant};
+    }
+    try{
+      for(const input of inputs){
+        let best=await differs(input);
+        if(!best)continue;
+        if(sequence){
+          for(let i=input.length-1;i>=0;i--)best=await differs(best.x.filter((_,j)=>j!==i))||best;
+        }else{
+          while(Math.abs(best.x)>1){
+            const smaller=await differs(Math.trunc(best.x/2));
+            if(!smaller)break;
+            best=smaller;
+          }
+        }
+        if(snapshot===JSON.stringify(editor.value))proposal.value=best;
+        return;
+      }
+      notice.value='No difference found for seed '+seed+'.';
+    }finally{controller=null}
+  }
+  function acceptExample(){
+    const {x,y}=proposal.value,d=editor.value.draft,spec=readFunction(d);
+    if(spec.examples.some(([k])=>Applets.equal(k,x)))throw Error('This input already has an example.');
+    spec.examples.push([x,y]);
+    editor.value.draft=functionDraft(spec,d.workflow,d.json);
+  }
+  Vue.watch([wrong,source],()=>proposal.value=null);
   async function verifyPublic(){
     report.value=[];
     const b=await api('bench-pack',{action:'validate',bench:manifest()});
@@ -475,6 +519,13 @@ if(!demoSite)pages.benchStudio={setup(){
         onInput:ev=>{source.value=ev.target.value;grade.value='';report.value=[]}})]),
       h('label',['Plausible wrong variant',formControl('textarea',{rows:2,value:wrong.value,disabled:busy.value,
         onInput:ev=>{wrong.value=ev.target.value;report.value=[]}})]),
+      ['web','typescript'].includes(e.target)?h('div',[
+        h('p','Compare integer or integer-list inputs against the submission. Leave the wrong variant empty to mutate one operator automatically. Check the proposed output before accepting.'),
+        h('label',['Example seed',formControl('input',{type:'number',value:e.seed??42,onInput:event=>e.seed=event.target.value})]),
+        button('Find counterexample',()=>act(generate),busy.value||!source.value.trim(),'usa-button--outline'),
+        proposal.value?h('div',[h('pre',JSON.stringify(proposal.value,null,2)),
+          button('Add proposed example',()=>act(acceptExample),busy.value)]):null
+      ]):null,
       button('Validate bench',()=>act(verifyPublic),busy.value||!source.value.trim()),
       ...report.value.map(r=>feedback(r.text,r.ok?'success':'warning')),
       h('label',['Private checks · JSON pairs',formControl('input',{key:e.id+e.target,type:'file',accept:'.json',disabled:busy.value,onChange:ev=>act(()=>privatePack(ev))})]),
@@ -493,7 +544,7 @@ if(!demoSite)pages.benchStudio={setup(){
     if(saved?.draft&&Array.isArray(saved.draft.rows))editor.value=saved;
   }catch{error.value='Could not restore the local draft.'}
   Vue.watch(editor,()=>{
-    notice.value='';report.value=[];difference.value='';scoreboard.value=[];candidates.value=[];
+    proposal.value=null;notice.value='';report.value=[];difference.value='';scoreboard.value=[];candidates.value=[];
     try{
       savedDrafts.value[activeDraft.value]=editor.value;
       localStorage.setItem(key,JSON.stringify({drafts:savedDrafts.value,active:activeDraft.value}));

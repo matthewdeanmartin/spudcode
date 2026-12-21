@@ -29,6 +29,9 @@ async function check(){
     await page.getByLabel('Plausible wrong variant').fill('function main(n){return n+2}');
     await page.getByText('Validate bench').click();
     await page.getByText('Wrong variant · 1 of 2 passed').waitFor();
+    await page.getByText('Find counterexample').click();
+    await page.getByText('Add proposed example').waitFor();
+    assert.equal(await page.getByLabel('Expected output 3').count(),0);
     await page.getByLabel(/Private checks/).setInputFiles({name:'private.json',mimeType:'application/json',buffer:Buffer.from('[[71234,142468],[-2,-4]]')});
     await page.getByText('Run private checks').click();
     await page.getByText('2 of 2 private checks passed.').waitFor();
