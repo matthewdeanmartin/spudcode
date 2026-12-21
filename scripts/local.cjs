@@ -45,7 +45,15 @@ async function start({launch=openBrowser,open=true}={}){
     const library=new (require('../src/spud/library').Library)();
     return require('../src/spud/web').workspace({mode,tools,model,library,browserStart:true},{origin,browser},previous);
   });
-  const server=https.createServer(tls,live.handle);
+  const launcher=fs.readFileSync(__filename,'utf8');
+  const server=https.createServer(tls,(req,res)=>{
+    if(req.url==='/'||req.url==='/bootstrap'){
+      let current=false;
+      try{current=fs.readFileSync(__filename,'utf8')===launcher}catch{}
+      res.setHeader('X-SpudCode-Launcher',current?'current':'restart');
+    }
+    return live.handle(req,res);
+  });
   await new Promise((resolve,reject)=>server.once('error',reject).listen(443,'127.0.0.2',resolve));
   let timer;
   const update=()=>{clearTimeout(timer);timer=setTimeout(live.update,300)};

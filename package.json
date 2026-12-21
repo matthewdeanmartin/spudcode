@@ -22,6 +22,7 @@
     "demo:pages": "npm run docs:setup && npm run build:pages && npm run preview:site",
     "local:setup": "pwsh -NoProfile -File scripts/local-https.ps1",
     "local": "node scripts/local.cjs",
+    "local:restart": "pwsh -NoProfile -File scripts/restart-local.ps1",
     "start:web": "node scripts/start.cjs",
     "preweb": "node scripts/web-deps.cjs",
     "web": "node scripts/web.cjs",

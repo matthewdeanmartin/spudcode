@@ -29,7 +29,7 @@ function reportTable(caption,headers,rows,limit){
   return h(ReportTable,{key:JSON.stringify([caption,headers]),caption,headers,rows,limit});
 }
 const demoSite=!!window.SpudDemo;
-const disconnected=ref(''),notice=ref('');
+const disconnected=ref(''),notice=ref(''),launcherWarning=ref('');
 let prefix,canLaunch=false;
 async function request(path,data,token,signal){
   const headers={'Content-Type':'application/json'};
@@ -37,6 +37,8 @@ async function request(path,data,token,signal){
   let res;
   try{res=await fetch(path,{method:'POST',headers,signal,body:JSON.stringify(data)})}
   catch{throw Error('The local server is unreachable. Restart SpudCode if it stopped.')}
+  if(path==='/bootstrap'&&location.hostname==='spudcode.local'&&res.headers.get('X-SpudCode-Launcher')!=='current')
+    launcherWarning.value='The HTTPS launcher changed. Finish active tasks, run npm run local:restart and reopen the site.';
   const value=await res.json();
   if(!res.ok){
     if(res.status===403)disconnected.value=value.error;
@@ -237,6 +239,7 @@ async function mount(){
     h('nav',{'aria-label':'Main'},h('div',{class:'wrap'},Object.entries({
       home:'Home',projects:'Projects',workspace:'Workspace',files:'Files',viewer:'Session viewer',jobs:'Jobs',bench:'Benchmarks',analytics:'Analytics',gallery:'Gallery',models:'Settings',help:'Help'
     }).filter(([id])=>pages[id]).map(([id,title])=>link(id==='files'&&(destination.value.project||context.value.name)?routes.filePath(destination.value.project||context.value.name):id,title,route.value===id)))),
+    launcherWarning.value?feedback(launcherWarning.value,'warning'):null,
     h(pages[route.value],{key:routeKey.value}),
     h('footer',h('div',{class:'wrap'},[
       h('span',[h('a',{href:'https://github.com/matthewdeanmartin/spudcode'},'SpudCode'),' · ',

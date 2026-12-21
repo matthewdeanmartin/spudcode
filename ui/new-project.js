@@ -84,7 +84,7 @@ const NewProject={setup(){
   onMounted(async()=>{
     try{
       if(temporary&&!tempId)tempId=(await api('state')).tempId;
-      all.value=(await api('project-types')).items;
+      all.value=(await api('project-types')).items.filter(t=>t.env==='conversation'||t.env==='browser'&&!['wasm','docker'].includes(t.target));
     }catch(e){error.value=e.message}
   });
   async function create(){
@@ -101,11 +101,10 @@ const NewProject={setup(){
     const edit=editing.value,unguided=['agent','agent-scripts'].includes(draft.value?.workflow||workflow.value);
     return h('section',{class:'typeDetail','aria-label':'Template details'},[
       h('h2',t.title),h('p',t.guide||t.description),
-      t.editable&&t.available?h('label',['Agent environment ',formControl('select',{value:edit?'workspace':'sandbox',onChange:e=>{editing.value=e.target.value==='workspace';workflow.value='guided'}},[
-        h('option',{value:'sandbox'},'Docker · Linux'),h('option',{value:'workspace'},'Edit only')])]):h('strong',{class:'execution'},edit?'Edit only':t.environment),
-      !t.available?feedback(t.install||'Docker execution is unavailable on this server. '+(edit?'You can still edit the source.':'Start a Docker workspace to create this project.'),'warning'):null,
+      h('strong',{class:'execution'},t.environment),
+      !t.available?feedback(t.install||'Install the browser runtime to use this project.','warning'):null,
       h('dl',Object.entries({'Starter files':Object.keys(t.files).join(', ')||'None',Tools:edit?'File editing':t.tools,
-        Checks:edit?'Requires Docker':t.checks,Export:t.export}).flatMap(([k,v])=>[h('dt',k),h('dd',v)])),
+        Checks:t.checks,Export:t.export}).flatMap(([k,v])=>[h('dt',k),h('dd',v)])),
       unguided?null:t.target&&!t.bash?h('p','Optional Bash tools are included with make web.'):t.target?dropdown('Agent tools',shell,[['tools','File tools and checks'],['bash','Include Bash'],
         ...t.target!=='docker'?[['probes','Bash with Python and JavaScript snippets']]:[],
         ...t.target==='page'?[['ui','Layout inspection'],['vision','Layout inspection with screenshots']]:[]]):null,
@@ -133,7 +132,7 @@ const NewProject={setup(){
     !selected.value?feedback(error.value)||h('p','No matching templates.'):h('div',{class:'typePicker'},[
       h('section',{'aria-label':'Templates',class:'typeList'},visible.value.map(t=>h('button',{type:'button',key:t.id,
         'aria-pressed':selected.value===t,onClick:()=>choose(t)},[
-        h('strong',t.title),h('span',{class:t.env==='browser'?'execution':''},t.environment+(t.available?'':' · unavailable')+(t.editable?' · Edit only available':'')),
+        h('strong',t.title),h('span',{class:t.env==='browser'?'execution':''},t.environment+(t.available?'':' · unavailable')),
         h('small',t.description)
       ]))),detail(selected.value)
     ])
