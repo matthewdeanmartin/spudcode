@@ -4,10 +4,10 @@ const {toolbox}=require('../src/spud/tools');
 const {Session}=require('../src/spud/session');
 const {listen}=require('../src/spud/web');
 const {demoModel}=require('../scripts/demo-project.cjs');
-const {options}=require('../bin/spud');
+const {options}=require('../scripts/web.cjs');
 const {testReport}=require('../src/spud/workflow');
 test('template selection is explicit and does not grant execution',async()=>{
-  assert.equal(options(['--template','hono']).stack,'javascript');
+  assert.throws(()=>options(['--template','hono']));
   assert.throws(()=>options(['--stack','ruby','--template','hono']));
   await assert.rejects(toolbox({template:'bash',mode:'draft'}));
   await assert.rejects(toolbox({template:'bash',mode:'workspace',starter:true}));

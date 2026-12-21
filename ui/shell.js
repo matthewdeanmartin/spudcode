@@ -151,7 +151,7 @@ async function mount(){
           context.value.investigate?h('option',{value:'investigate'},'Investigate'):null])]),
         h('p',{role:'status'},notice.value),
         h('h2','Guided checks'),h('p','Implement → check layout → check syntax → run tests. Automated gates depend on the template and sandbox.'),
-        h('h2','Test first'),h('p','Write a failing test → implement → pass → refactor. Available for Python and JavaScript templates in Docker.'),
+        h('h2','Test first'),h('p','Write a failing test → implement → pass → refactor. Availability depends on the project.'),
         h('h2','Investigate'),h('p','Inspect files → collect evidence → report findings. The agent cannot save edits.'),
         link('help/checks','How checks and DAGs work')
       ]):['Guidance','Command tools','Harness'].includes(tab.value)?panel('Harness',[
@@ -161,7 +161,7 @@ async function mount(){
             catch(err){notice.value=err.message}finally{await refreshContext()}
           }
         },commandOptions(context.value.shell).map(([id,title])=>h('option',{value:id},title)))]):
-          h('p','Command tools are unavailable in this workspace. You can still prepare profiles for Docker.'),
+          h('p','Available tools depend on the project and workflow.'),
         h('p',{role:'status'},notice.value),
         h(ProfilePicker,{scope:'harness',key:'harness'}),
         context.value.profiles?.canTune?h(ModelSearch,{key:JSON.stringify([context.value.model,context.value.provider,context.value.endpoint])}):null,

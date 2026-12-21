@@ -19,12 +19,12 @@ function helpContent(h,link,demoSite){
   const chapters={
     projects:()=>[
       paragraph('A project keeps your work. A session keeps a conversation about it. Workspace is the screen where you work on the active session.'),
-      demoSite?null:paragraph('Start with ',link('projects?create=1','New project'),'. Filter templates by environment or language. Choose In browser to execute in this tab, including on a Docker machine. You can build directly from your own task without running a benchmark.'),
+      demoSite?null:paragraph('Start with ',link('projects?create=1','New project'),'. Filter templates by environment or language. Choose In browser to execute in this tab. You can build directly from your own task without running a benchmark.'),
       diagram('Example · One project, two conversations',[
         {nodes:[['Project','Meeting cost calculator']]},
         {edge:'keeps',nodes:[['Files and revisions','One shared copy of the calculator'],['Sessions','Separate conversation histories']]}
       ]),
-      demoSite?null:paragraph('In an empty temporary workspace, choose In browser, Docker (when available) or Edit only to pick a starter. Use Save to project to keep your files and conversations.'),
+      demoSite?null:paragraph('In an empty temporary workspace, choose In browser to pick a starter. Use Save to project to keep your files and conversations.'),
       heading('How do I start fresh with the same files?'),
       paragraph('Follow-up tasks use recent messages from this session. Choose New session to name a new conversation, or send /clear by itself to start one immediately. Your files and revisions stay in place. The model does not receive the command or the old conversation.'),
       heading('What changes when I switch sessions?'),
@@ -47,12 +47,12 @@ function helpContent(h,link,demoSite){
         {edge:'responds to',nodes:[['Agent loop','SpudCode reads the response and dispatches each tool call']]},
         {edge:'routes calls to',nodes:[['File tools','Read or patch the project draft'],['Sandbox','Run a command on a disposable copy']]}
       ]),
-      paragraph('For example, a patch changes the calculator in the project. Running a sample in Docker uses a copy. Each command starts fresh, so a directory change or a file written by Bash disappears after the call. Tool results can feed the next turn.'),
+      paragraph('For example, a patch changes the calculator in the project. Public checks run in the browser. Tool results can feed the next turn.'),
       heading('Three independent choices'),
       definitions([
-        ['Template','What are you building? The original Browser application starter uses HTML and JavaScript with Node checks in Docker. The new browser applets run directly in your tab.'],
+        ['Template','What are you building? Choose a JavaScript function, a browser website or a Python applet.'],
         ['Provider and model','Who answers the prompt? A local server can serve a model such as Qwen. OpenRouter sends the supplied context to an external provider.'],
-        ['Sandbox','Where does generated code run? Docker runs Linux tools. In browser runs applets in your browser. Draft has no project. Workspace mode offers file tools without execution.']
+        ['Sandbox','Where does generated code run? Browser projects execute in isolated pages and workers.']
       ]),
       paragraph('A named browser project saves its files and conversation in the local project library after each turn. Keep the tab open during the task. The optional temporary browser studio needs a download before closing.'),
       diagram('Browser project',[
@@ -91,7 +91,7 @@ function helpContent(h,link,demoSite){
         {edge:'both required here',nodes:[['Delivery decision','Use fresh evidence for this snapshot']]}
       ]),
       paragraph('DAG means directed acyclic graph. Each dependency points one way and no path loops back. Here a broken test file can block tests while the examples still run. A repair creates a new snapshot to check.'),
-      proposal('At handoff, add a security review for the intended use. A program that passes its examples in Docker might overwrite a real spreadsheet when run on your computer. Show those findings separately from functional results.')
+      proposal('At handoff, add a security review for the intended use. A program that passes its examples might still mishandle a real spreadsheet. Show those findings separately from functional results.')
     ]
   };
   const glossary=[
@@ -123,7 +123,7 @@ function helpContent(h,link,demoSite){
     ['Recording','Saved evidence of a run that you can inspect or replay without asking the model to repeat it.'],
     ['Revision','A recorded version of project files. Restoring a version changes which files you are working on.'],
     ['Run','One execution. In Benchmarks, one attempt on a challenge with a particular model and configuration.'],
-    ['Sandbox','The isolated environment where generated code and commands run. Choose Docker or browser execution when starting the web app.'],
+    ['Sandbox','The isolated environment where generated code and commands run. Browser applets run in this tab.'],
     ['Session','One conversation, potentially spanning many tasks. Sessions in a coding project share its files.'],
     ['Session Project','A conversation-only project without coding files, tools or automated checks.'],
     ['Shell','A command interpreter such as Bash or PowerShell. It runs inside the execution environment.'],
@@ -132,7 +132,7 @@ function helpContent(h,link,demoSite){
     ['Strategy','How SpudCode guides an attempt, for example with automatic checks or test-first development.'],
     ['Task','One request from you, such as “fix the rounding error”. It may take multiple model turns.'],
     ['TDD','Test-driven development. Write a failing test, make it pass, then improve the code while keeping tests green.'],
-    ['Template','Starting files, guidance and checks for a kind of project, such as a Python CLI.'],
+    ['Template','Starting files, guidance and checks for a kind of project, such as a Python function.'],
     ['Token','A unit of text the model reads or generates. A word may take several tokens.'],
     ['Tool call','A request from the model to use a named operation with arguments, such as read_file with a path.'],
     ['Tool result','The output or error returned to the agent after a tool call.'],

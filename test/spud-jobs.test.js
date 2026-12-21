@@ -61,26 +61,6 @@ test('detached worker survives web shutdown, checkpoints files and honors cancel
   assert.ok(!JSON.stringify(jobs.list()).includes(start.task));
 });
 
-test('CLI launcher can exit before the job gets a response',async t=>{
-  const root=fs.mkdtempSync(path.join(os.tmpdir(),'spud-launch-'));
-  const server=require('node:http').createServer((req,res)=>{
-    if(req.method==='GET')return res.end(JSON.stringify({data:[{id:'fixture'}]}));
-    res.end(JSON.stringify({choices:[{message:{content:'after exit'}}]}));
-  });
-  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  t.after(()=>{server.close();fs.rmSync(root,{recursive:true,force:true})});
-  // The synchronous launcher blocks this fixture server. Only an independent
-  // child that survives the CLI exit can get the reply.
-  const output=require('node:child_process').execFileSync(process.execPath,['bin/spud.js','--background','--mode','workspace',
-    '--endpoint','http://127.0.0.1:'+server.address().port+'/v1','--name','Trial','--task','hello'],
-    {env:{...process.env,USERPROFILE:root,HOME:root},encoding:'utf8',timeout:12000,windowsHide:true});
-  assert.match(output,/Started Trial/);
-  const library=new Library(path.join(root,'.spudcode','projects')),jobs=new Jobs(library);
-  await until(()=>jobs.list()[0]?.finished);
-  assert.equal(jobs.list()[0].status,'finished');
-  assert.equal(library.read('Trial').threads.items[0].events.at(-2).text,'after exit');
-});
-
 test('a worker exit between polling and liveness check preserves the committed outcome',t=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'spud-exit-'));
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));

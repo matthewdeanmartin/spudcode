@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {Project}=require('../src/spud/project');
 const {toolbox}=require('../src/spud/tools');
-const {options}=require('../bin/spud');
+const {options}=require('../scripts/web.cjs');
 test('host filesystem stays outside the project',async()=>{
   const p=new Project();
   for(const path of ['../x.py','C:\\tmp.py','/etc/passwd','a/b.py','a:stream.py','nul.py','.env','CON.txt','app.py\n'])
@@ -12,7 +12,7 @@ test('host filesystem stays outside the project',async()=>{
   assert.throws(()=>p.patch('hello.py','missing','x'));
   assert.ok(p.patch('hello.py','ok','$$'));
   assert.equal(p.read('hello.py'),'$$');
-  assert.equal(options([]).mode,'sandbox');
+  assert.equal(options([]).mode,'browser');
   const w=await toolbox({mode:'workspace'},p);
   for(const name of ['bash','run','run_tests','save'])await assert.rejects(w.execute(name,{}));
   await assert.rejects(toolbox({mode:'draft',include:['hello.py']}));

@@ -82,8 +82,8 @@ test('paired reporting compares matching models within each task and counts actu
   assert.deepEqual(result,{n:1,wins:1,losses:0,ties:0,tools:7,bash:9,used:1});
 });
 test('browser launches reject installed project options before provisioning',()=>{
-  const {options}=require('../bin/spud');
-  const args=['--web','--mode','browser'];
+  const {options}=require('../scripts/web.cjs');
+  const args=['--mode','browser'];
   assert.equal(options(args).mode,'browser');
   assert.throws(()=>options([...args,'--include','x.py']));
   assert.throws(()=>options([...args,'--open','sample']));

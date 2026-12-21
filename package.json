@@ -12,7 +12,6 @@
     "storybook:check": "npm ci --prefix storybook --ignore-scripts --no-audit --no-fund && npm --prefix storybook run check",
     "test": "node --test test/*.test.js",
     "audit:harness": "node scripts/audit-harness.js",
-    "bench:smoke": "node containers/smoke.js",
     "prestart": "node scripts/web-deps.cjs",
     "start": "node scripts/web.cjs",
     "demo:projects": "node scripts/demo-project.cjs",
@@ -35,14 +34,9 @@
     "bench:milestones": "node bench/milestones.js",
     "bench:agent": "node bench/router.js --all",
     "test:integration": "node bench/router.js --all",
-    "test:docker": "node containers/smoke.js && node containers/smoke-spud.js && node containers/smoke-feedback.js && node containers/smoke-checkpoint.js dag && node containers/smoke-kiosk.js && node containers/smoke-templates.js && node containers/smoke-benchmark.js && node containers/smoke-cli.js && node containers/smoke-tdd.js && node containers/smoke-shells.js",
     "help": "node scripts/help.cjs",
     "report": "node scripts/session-report.cjs",
-    "cli": "node bin/spud.js",
-    "cli:workspace": "npm run cli -- --mode workspace",
-    "web:workspace": "npm run web -- --mode workspace",
     "web:browser": "npm run web",
-    "web:docker": "npm run web -- --mode sandbox",
     "bench:applets": "node bench/applets.js",
     "bench:office": "node bench/office/web/run.js",
     "test:gallery": "node test/gallery-browser.cjs && node test/gallery-ui.cjs",
@@ -50,22 +44,17 @@
     "test:office": "node test/office-browser.cjs",
     "test:continuation": "node test/continuation-browser.cjs",
     "test:applets": "node test/applet-browser.cjs && node test/unguided-browser.cjs && node test/modular-browser.cjs",
-    "draft": "node bin/spud.js --mode draft",
-    "templates": "node bin/spud.js --templates",
-    "setup": "npm ci --ignore-scripts --no-audit --no-fund && npm run images",
-    "images": "node containers/managed.js build core && node containers/managed.js build automation && npm run image:grader",
-    "image:grader": "docker build -f containers/Dockerfile -t spudcode-worker:local .",
+    "setup": "npm ci --ignore-scripts --no-audit --no-fund",
     "test:offline": "node test/e2e_offline.js",
     "docs:setup": "npm ci --prefix docs --ignore-scripts --no-audit --no-fund",
     "docs": "npm run docs:setup && npm --prefix docs run dev",
     "preview:site": "node scripts/site.cjs --serve",
-    "record:cli": "node scripts/record-cli.cjs",
     "demos:list": "node scripts/demos/run.cjs list",
     "demos:check": "node scripts/demos/run.cjs check",
     "demos:record": "node scripts/demos/run.cjs record",
     "demos:capture": "node scripts/demos/capture.cjs",
     "demos:guide": "node scripts/demos/guide.cjs",
-    "media": "npm run record:cli && npm run demos:record && npm run demos:guide"
+    "media": "npm run demos:record && npm run demos:guide"
   },
   "dependencies": {
     "@e965/xlsx": "0.20.3",
@@ -82,9 +71,6 @@
     "simple-statistics": "8.0.0",
     "smol-toml": "1.9.1",
     "sql.js": "1.17.0"
-  },
-  "bin": {
-    "spud": "bin/spud.js"
   },
   "devDependencies": {
     "just-bash": "3.6.5",

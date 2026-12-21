@@ -50,21 +50,20 @@ The model picker lists the IDs returned by the server. A server running a single
 
 ## Add browser tools
 
-The minimal install includes websites, interactive forms, JavaScript functions and editing. For Python, WebAssembly, virtual Bash and headless browser benchmarks, stop the server and run `make web` or `npm run web`. Select **In browser**. This command installs the full package set without building Docker images. You can use `make start` again afterward.
+The minimal install includes websites, interactive forms, JavaScript functions and editing. For Python and headless browser benchmarks, stop the server and run `make web` or `npm run web`. Select **In browser**. This command installs the full package set. You can use `make start` again afterward.
 
-## Add Docker when you need Linux tools
+## Work with a spreadsheet
 
-Start Docker with Linux containers enabled. In the checkout run `npm run setup` to prepare the images, then `npm run web:docker`. The picker offers both Docker and browser projects. For a choice at launch use `npm run web` or `make web`. A browser project keeps its runtime when reopened. [Compare project types](./projects.md) and [learn about detached jobs](./fast-feedback.md).
+On Home choose **Work with Excel or CSV** and open an XLSX workbook or CSV file. Select the worksheet, filter the rows and pick a column to group by. Choose a numeric column to sum or leave it on Count only. Download the result as a new workbook. The original stays untouched. Export options lets you save a standalone HTML copy of the tool for offline use.
 
 ## If you get stuck
 
 | Symptom | Check |
 | --- | --- |
-| Only practice tools appear | Check the address. The public demo has a Home tab. Open the local launch link for live work. |
+| Only practice tools appear | Check the address. Open the local launch link for live work. |
 | Launch link expired | Use the connected browser profile or restart the web command and use the new link. |
 | Empty model list | Check that the server is running on the selected port and exposes an OpenAI-compatible /v1 endpoint. |
 | Model answers without editing | Confirm it supports tool calls. Look at the requested file path and tool result in X-ray. |
-| Docker templates unavailable | You can still run browser projects. For Linux checks start Docker, prepare images and restart in Docker mode. |
 | First Python run takes time | Wait for the browser to load Pyodide. Try the form first to verify the connection. |
 
 See [offline installation](./offline.md) for disconnected machines and [local HTTPS](./local-https.md) for a stable development address.

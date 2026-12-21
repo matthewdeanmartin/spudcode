@@ -7,7 +7,7 @@ const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const {Progress} = require('../src/governor/progress');
 const {pinFetch,toolEnvironment} = require('../src/security/runtime');
-const {benchmarkEnv,runOne} = require('../bench/harness');
+const {benchmarkEnv} = require('../bench/harness');
 const {TDDStateMachine} = require('../src/session/tdd_state');
 const {parseOutput,runTests} = require('../src/tools/run_tests');
 const {SnapshotManager} = require('../src/session/snapshot');
@@ -74,16 +74,6 @@ test('benchmark environment forwards only the selected credential and shell gets
   assert.equal(remote.OPENROUTER_API_KEY,'b');
   assert.equal(remote.OPENAI_API_KEY,undefined);
   assert.deepEqual(toolEnvironment(remote),{PATH:'bin',NO_COLOR:'1'});
-});
-
-test('failed local endpoint propagates through CLI, benchmark and process exit',async t=>{
-  const task = {id:'offline-error',lang:'test',prompt:'Write a file named game.py using write_file. Use Python and print the string hello world exactly once.',
-    verify:()=>false};
-  const result = await runOne(task,{model:'fixture',baseUrl:'http://127.0.0.1:1/v1',timeout:15});
-  assert.equal(result.timedOut,false);
-  assert.equal(result.stopReason,'inference_error');
-  assert.equal(result.exitCode,1);
-  assert.equal(result.toolCalls,0);
 });
 
 test('unrelated failure, filtered regression and missing executable cannot close a cycle',t=>{

@@ -29,16 +29,9 @@ Under **Edit as JSON**, paste these examples.
 
 Keep the independent review outside the prompt. After submission try eleven units at five cents. The undiscounted total is 55 cents. The discounted value is 49.5, so expect 50. A result of 55 suggests rounding per item. Ask for the actual output before diagnosing it.
 
-## Script a prepared workspace
+## Prepare a browser workspace
 
-```sh
-node bin/spud.js --templates
-node bin/spud.js --mode workspace --template python-cli --task "Add a CLI that doubles an integer. Include tests."
-```
-
-The second command sends a task to the configured model and prints the snapshot. Edit only cannot run the tests. For a prepared Docker machine use `--mode sandbox`. For a named project use `--name` on creation and `--open` to continue. Review [CLI behavior](../cli.md) before modifying saved work.
-
-The custom function editor and benchmark picker are interactive. If you cannot operate them directly, supply the exact task, examples and steps. Never report an action as executed solely because you prepared the command.
+Open **Projects → New project** and select a JavaScript or Python function. Paste the task and public examples into the project. Preview the generated files and run checks in the browser before handing off the result.
 
 ## Close the loop
 

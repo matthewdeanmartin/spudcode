@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {Session}=require('../src/spud/session');
 const {render}=require('../src/spud/events');
 const {LocalModel}=require('../src/spud/model');
-const {options}=require('../bin/spud');
+const {options}=require('../scripts/web.cjs');
 function mock(replies){
   return {connect:async()=>'fixture',chat:async(messages,tools)=>({message:replies.shift()})};
 }

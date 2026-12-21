@@ -18,7 +18,7 @@ This also has interesting features around "sandbox in a browser" for office work
 
 ## Installation
 
-The installed app needs Git, Node.js 22.13+ and npm. Browser projects work without Docker. Docker adds Linux environments for projects such as Flask services and shell scripts. Models can run locally through Ollama or llama.cpp, or remotely through OpenRouter.
+Install Node.js 22.13+ and npm, then run `npm run web`. Choose **Work with Excel or CSV** on Home to use the local worksheet tool without connecting a model. Models can run locally through Ollama or llama.cpp, or remotely through OpenRouter.
 
 The public demo uses a practice bot and recorded runs. Install SpudCode to use your own model.
 
@@ -26,13 +26,13 @@ The public demo uses a practice bot and recorded runs. Install SpudCode to use y
 
 SpudCode is a fork of SmallCode. Where Claude Code or OpenCode can explore a large repository to find the right change, SpudCode starts with a few files, a supported framework and a known way to run tests. That leaves more of a small model’s context for your problem.
 
-SpudCode has both a web interface and a CLI.
+The browser is the application interface.
 
 - **Start from a benchmark.** A built-in challenge doubles as a specification with automated checks. In the web app, you can keep a submitted solution as a project.
 - **Bring your own spec.** Describe the app and give examples of correct behavior. SpudCode guides the model through writing, testing and revising the code. If a calculation fails, the model can see the expected and actual totals, fix the code and try again.
 - **Improve an existing SpudCode app.** Reopen the project, ask for a change, inspect the result and restore an earlier revision if needed.
 
-Small models make mistakes, including in shell commands. SpudCode runs generated code in an isolated browser environment or a disposable Docker container. Review exported code before running it on your machine.
+Generated code runs in a browser sandbox. Review exported JavaScript before serving it on a separate origin.
 
 ## Best models
 
