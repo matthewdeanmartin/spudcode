@@ -1,0 +1,95 @@
+{
+  "id": "mistralai/mistral-5-nano",
+  "jobs": [
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "date",
+      "mode": "guided",
+      "max": 5,
+      "key": "6-date-guided"
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "date",
+      "mode": "agent",
+      "max": 5,
+      "key": "6-date-agent"
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "stock",
+      "mode": "guided",
+      "max": 6,
+      "key": "6-stock-guided"
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "stock",
+      "mode": "agent",
+      "max": 6,
+      "key": "6-stock-agent"
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "repair",
+      "mode": "repair",
+      "max": 2,
+      "key": "6-repair-repair"
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "repair",
+      "mode": "review",
+      "max": 2,
+      "key": "6-repair-review"
+    }
+  ],
+  "preset": {
+    "name": "Web · mistral-5-nano",
+    "shell": "auto",
+    "every": 3,
+    "repair": true,
+    "hints": true,
+    "adaptive": true,
+    "toolMenu": "standard",
+    "effort": "low",
+    "editingMode": "tools",
+    "scope": "harness",
+    "teach": false,
+    "includeSampling": true,
+    "sampling": {
+      "max_tokens": 16384
+    },
+    "id": "website/mistralai/mistral-5-nano",
+    "version": 1,
+    "provider": "openrouter",
+    "model": "mistralai/mistral-5-nano",
+    "reason": "Two tool-based calibration sites. Standard 18/18, alternate 18/18. Alternate selected on reported cost.",
+    "target": "site",
+    "origin": "bundled"
+  },
+  "price": {
+    "limits": {
+      "max_tokens": 16384,
+      "provider": {
+        "max_price": {
+          "prompt": 0.053,
+          "completion": 0.15,
+          "request": 0
+        },
+        "allow_fallbacks": false,
+        "zdr": true
+      }
+    },
+    "reserve": 0.0075456
+  },
+  "worst": 0.9809279999999999,
+  "seeds": [
+    124,
+    391,
+    177,
+    417,
+    229
+  ],
+  "requestBytes": 48000
+}

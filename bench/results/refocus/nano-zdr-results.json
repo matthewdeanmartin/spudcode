@@ -1,0 +1,1820 @@
+{
+  "ledger": {
+    "spent": 0.013630087350000002,
+    "reserved": 1.734723475976807e-18,
+    "unconfirmed": 0,
+    "requests": 106
+  },
+  "results": [
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "date",
+      "mode": "agent",
+      "max": 5,
+      "key": "6-date-agent",
+      "round": 1,
+      "score": 8,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 78,
+          "cost": 0.0000487971,
+          "reasoningTokens": 42
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 1065,
+          "cost": 0.000200772,
+          "reasoningTokens": 514
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 11,
+          "cost": 0.00007304715,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 134,
+          "cost": 0.000092508075,
+          "reasoningTokens": 0
+        }
+      ],
+      "elapsed": 8212,
+      "reason": "answered",
+      "files": {
+        "app.js": "function main(data) {\n  var lines = String(data).split(\"\\n\");\n  var header = lines.length ? lines[0].trim().split(/\\s+/) : [];\n  var coefficients = [];\n  var i;\n\n  if (header.length !== 5 || (header.length === 1 && header[0] === \"\")) {\n    return \"INVALID\";\n  }\n  for (i = 0; i < 5; i += 1) {\n    coefficients[i] = Number(header[i]);\n    if (!isFinite(coefficients[i])) {\n      return \"INVALID\";\n    }\n  }\n\n  var a = coefficients[0];\n  var b = coefficients[1];\n  var c = coefficients[2];\n  var d = coefficients[3];\n  var e = coefficients[4];\n  var output = [];\n  var validCount = 0;\n  var bestScore = -Infinity;\n\n  for (i = 1; i < lines.length; i += 1) {\n    var fields = lines[i].trim().split(/\\s+/);\n    var valid = fields.length === 2 && fields[0] !== \"\" && fields[1] !== \"\";\n    var f = valid ? Number(fields[0]) : NaN;\n    var guessC = valid ? Number(fields[1]) : NaN;\n\n    valid = valid && isFinite(f) && isFinite(guessC) &&\n      Math.floor(f) === f && Math.floor(guessC) === guessC &&\n      f >= 0 && guessC >= 0 && f + guessC <= 8;\n\n    if (!valid) {\n      output.push(\"INVALID\");\n      continue;\n    }\n\n    var x = Math.log(1 + f);\n    var y = Math.log(1 + guessC);\n    var score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n    output.push(score.toFixed(3));\n    validCount += 1;\n    if (score > bestScore) {\n      bestScore = score;\n    }\n\n    if (validCount === 3) {\n      output.push(\"BEST \" + bestScore.toFixed(3));\n      break;\n    }\n  }\n\n  return output.join(\"\\n\");\n}\n",
+        "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+        "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+      },
+      "usd": 0.000415124325,
+      "audit": 8
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "date",
+      "mode": "guided",
+      "max": 5,
+      "key": "6-date-guided",
+      "round": 1,
+      "score": 8,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 45,
+          "cost": 0.000041245875,
+          "reasoningTokens": 9
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 411,
+          "cost": 0.000101002275,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 6,
+          "cost": 0.000062481375,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 75,
+          "cost": 0.0000732996,
+          "reasoningTokens": 45
+        }
+      ],
+      "elapsed": 5605,
+      "reason": "answered",
+      "files": {
+        "app.js": "function main(data) {\n  var lines = String(data).split(\"\\n\");\n  var header = lines.shift();\n  if (!header) return \"\";\n  var coeff = header.trim().split(/\\s+/).map(Number);\n  var a = coeff[0], b = coeff[1], c = coeff[2], d = coeff[3], e = coeff[4];\n  var results = [];\n  var best = null;\n  var validCount = 0;\n\n  for (var i = 0; i < lines.length; i++) {\n    var line = lines[i].trim();\n    if (!line) continue;\n    var parts = line.split(/\\s+/);\n    var F = Number(parts[0]);\n    var C = Number(parts[1]);\n    var valid = parts.length === 2 &&\n      isFinite(F) && isFinite(C) &&\n      Math.floor(F) === F && Math.floor(C) === C &&\n      F >= 0 && C >= 0 && F + C <= 8;\n    if (!valid) {\n      results.push(\"INVALID\");\n      continue;\n    }\n\n    var x = Math.log(1 + F);\n    var y = Math.log(1 + C);\n    var score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n    results.push(score.toFixed(3));\n    validCount++;\n\n    if (best === null || score > best) best = score;\n\n    if (validCount === 3) {\n      results.push(\"BEST \" + best.toFixed(3));\n      break;\n    }\n  }\n\n  return results.join(\"\\n\");\n}\n",
+        "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+        "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+      },
+      "usd": 0.00027802912500000005,
+      "audit": 8
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "repair",
+      "mode": "repair",
+      "max": 2,
+      "key": "6-repair-repair",
+      "round": 1,
+      "score": 6,
+      "total": 6,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 279,
+          "cost": 0.00005068305,
+          "reasoningTokens": 183
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 170,
+          "cost": 0.00003740715,
+          "reasoningTokens": 75
+        }
+      ],
+      "elapsed": 4941,
+      "reason": "complete",
+      "files": {
+        "app.js": "function main({ invoices, payments }) {\n  const paid = new Map();\n\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}"
+      },
+      "stages": [
+        {
+          "action": "repair",
+          "source": "function main({invoices, payments}) {\n  const paid = new Map();\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}",
+          "feedback": "Public example passed. Check edge cases.",
+          "score": 6
+        },
+        {
+          "action": "repair",
+          "source": "function main({ invoices, payments }) {\n  const paid = new Map();\n\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}",
+          "feedback": "Public example passed. Check edge cases.",
+          "score": 6
+        }
+      ],
+      "usd": 0.00008809019999999999,
+      "audit": 6
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "repair",
+      "mode": "review",
+      "max": 2,
+      "key": "6-repair-review",
+      "round": 1,
+      "score": 6,
+      "total": 6,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 442,
+          "cost": 0.000074836575,
+          "reasoningTokens": 284
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 238,
+          "cost": 0.000052650675,
+          "reasoningTokens": 143
+        }
+      ],
+      "elapsed": 4776,
+      "reason": "complete",
+      "files": {
+        "app.js": "function main({ invoices, payments }) {\n  const paid = new Map();\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}"
+      },
+      "stages": [
+        {
+          "action": "review",
+          "source": "function main({invoices,payments}){const paid=new Map(payments);return invoices.map(([id,n])=>[id,n-(paid.get(id)||0)]).filter(r=>r[1]>=0)}",
+          "feedback": "- **Duplicate payments are overwritten:** `new Map(payments)` keeps only the last amount for each ID instead of summing payments.\n- **Zero balances are included:** `.filter(r=>r[1]>=0)` should retain only strictly positive balances (`> 0`).\n\n**Reproduction:** The provided example returns:\n```js\n[[\"A\", 90], [\"B\", 0]]\n```\ninstead of:\n```js\n[[\"A\", 60]]\n```\n`A` pays `10` instead of `30 + 10`, and `B` remains despite being fully paid.\n\n**Proposed fix:** Aggregate payment amounts by invoice ID, summing duplicates, and filter balances with `> 0`. Invoice order and ignoring unknown payments already work.",
+          "score": 3
+        },
+        {
+          "action": "repair",
+          "source": "function main({ invoices, payments }) {\n  const paid = new Map();\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}",
+          "feedback": "Public example passed. Check edge cases.",
+          "score": 6
+        }
+      ],
+      "usd": 0.00012748725,
+      "audit": 6
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "stock",
+      "mode": "agent",
+      "max": 6,
+      "key": "6-stock-agent",
+      "round": 1,
+      "score": 9,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 41,
+          "cost": 0.000101046825,
+          "reasoningTokens": 9
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 34,
+          "cost": 0.000033004125,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 2228,
+          "cost": 0.0004354317,
+          "reasoningTokens": 978
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 118,
+          "cost": 0.000117411525,
+          "reasoningTokens": 105
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 149,
+          "cost": 0.000194007825,
+          "reasoningTokens": 88
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 210,
+          "cost": 0.000079454925,
+          "reasoningTokens": 100
+        }
+      ],
+      "elapsed": 18260,
+      "reason": "answered",
+      "files": {
+        "index.html": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Order Form</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n  <script defer src=\"app.js\"></script>\n</head>\n<body>\n  <main id=\"app\">\n    <h1>Order Form</h1>\n    <form id=\"order-form\">\n      <div class=\"field\">\n        <label for=\"sku\">Product</label>\n        <select id=\"sku\" name=\"sku\">\n          <option value=\"A\" selected>A</option>\n          <option value=\"B\">B</option>\n        </select>\n      </div>\n      <div class=\"field\">\n        <label for=\"qty\">Quantity</label>\n        <input id=\"qty\" name=\"qty\" type=\"number\" value=\"1\" min=\"1\" step=\"1\">\n      </div>\n      <div class=\"actions\">\n        <button id=\"add\" type=\"button\">Add</button>\n        <button id=\"remove\" type=\"button\">Remove</button>\n        <button id=\"checkout\" type=\"button\">Checkout</button>\n      </div>\n    </form>\n    <output id=\"result\" for=\"sku qty\">0</output>\n  </main>\n</body>\n</html>\n",
+        "style.css": "* {\n  box-sizing: border-box;\n}\n\nbody {\n  margin: 0;\n  padding: 1rem;\n  font: 1rem system-ui, sans-serif;\n  color: #172033;\n  background: #f5f7fb;\n}\n\nmain {\n  width: 100%;\n  max-width: 32rem;\n  margin: 0 auto;\n}\n\nh1 {\n  font-size: 1.5rem;\n}\n\nform {\n  display: grid;\n  gap: 1rem;\n}\n\n.field {\n  display: grid;\n  gap: 0.35rem;\n  min-width: 0;\n}\n\nlabel {\n  font-weight: 600;\n}\n\nselect,\ninput,\nbutton {\n  min-width: 0;\n  font: inherit;\n}\n\nselect,\ninput {\n  width: 100%;\n  padding: 0.55rem;\n  border: 1px solid #8792a5;\n  border-radius: 0.25rem;\n  background: #fff;\n}\n\n.actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.6rem;\n}\n\nbutton {\n  flex: 1 1 7rem;\n  padding: 0.6rem 0.8rem;\n  border: 1px solid #294f85;\n  border-radius: 0.25rem;\n  color: #fff;\n  background: #294f85;\n  cursor: pointer;\n}\n\nbutton:hover {\n  background: #1d3d69;\n}\n\n#result {\n  display: block;\n  margin-top: 1.25rem;\n  padding: 1rem;\n  border: 1px solid #c5ccd8;\n  border-radius: 0.25rem;\n  background: #fff;\n  font-size: 1.25rem;\n  font-weight: 700;\n  overflow-wrap: anywhere;\n}\n",
+        "app.js": "const products = {\n  A: { price: 5, stock: 3 },\n  B: { price: 7, stock: 2 }\n};\n\nconst cart = { A: 0, B: 0 };\n\nconst skuSelect = document.getElementById(\"sku\");\nconst quantityInput = document.getElementById(\"qty\");\nconst result = document.getElementById(\"result\");\n\nfunction showCartTotal() {\n  const total = Object.keys(products).reduce((sum, sku) => {\n    return sum + cart[sku] * products[sku].price;\n  }, 0);\n  result.textContent = String(total);\n}\n\ndocument.getElementById(\"add\").addEventListener(\"click\", () => {\n  const sku = skuSelect.value;\n  const quantity = Number(quantityInput.value);\n  const available = products[sku].stock - cart[sku];\n\n  if (!Number.isInteger(quantity) || quantity < 1 || quantity > available) {\n    result.textContent = \"Unavailable\";\n    return;\n  }\n\n  cart[sku] += quantity;\n  showCartTotal();\n});\n\ndocument.getElementById(\"remove\").addEventListener(\"click\", () => {\n  cart[skuSelect.value] = 0;\n  showCartTotal();\n});\n\ndocument.getElementById(\"checkout\").addEventListener(\"click\", () => {\n  Object.keys(products).forEach((sku) => {\n    products[sku].stock -= cart[sku];\n    cart[sku] = 0;\n  });\n  showCartTotal();\n});\n"
+      },
+      "usd": 0.0009603569249999999,
+      "audit": 9
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "stock",
+      "mode": "guided",
+      "max": 6,
+      "key": "6-stock-guided",
+      "round": 1,
+      "score": 9,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 433,
+          "cost": 0.00015234615,
+          "reasoningTokens": 425
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 23,
+          "cost": 0.00002321055,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 3221,
+          "cost": 0.00057405645,
+          "reasoningTokens": 2040
+        }
+      ],
+      "elapsed": 15833,
+      "reason": "verified",
+      "files": {
+        "index.html": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Order Form</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n  <script defer src=\"app.js\"></script>\n</head>\n<body>\n  <main id=\"app\">\n    <h1>Order Form</h1>\n    <form id=\"order-form\">\n      <div class=\"field\">\n        <label for=\"sku\">Product</label>\n        <select id=\"sku\" name=\"sku\">\n          <option value=\"A\" selected>A</option>\n          <option value=\"B\">B</option>\n        </select>\n      </div>\n      <div class=\"field\">\n        <label for=\"qty\">Quantity</label>\n        <input id=\"qty\" name=\"qty\" type=\"number\" min=\"1\" step=\"1\" value=\"1\">\n      </div>\n      <div class=\"actions\">\n        <button id=\"add\" type=\"button\">Add</button>\n        <button id=\"remove\" type=\"button\">Remove</button>\n        <button id=\"checkout\" type=\"button\">Checkout</button>\n      </div>\n    </form>\n    <div id=\"result\" aria-live=\"polite\">0</div>\n  </main>\n</body>\n</html>\n",
+        "style.css": "* {\n  box-sizing: border-box;\n}\n\nbody {\n  font: 1rem system-ui, sans-serif;\n  margin: 1rem;\n}\n\nmain {\n  width: 100%;\n  max-width: 40rem;\n  margin: 0 auto;\n}\n\nh1 {\n  margin-top: 0;\n}\n\n#order-form {\n  display: grid;\n  gap: 1rem;\n}\n\n.field {\n  display: grid;\n  gap: 0.35rem;\n  min-width: 0;\n}\n\nlabel {\n  font-weight: 600;\n}\n\nselect,\ninput,\nbutton {\n  max-width: 100%;\n  font: inherit;\n}\n\nselect,\ninput {\n  width: 100%;\n  min-width: 0;\n  padding: 0.5rem;\n}\n\n.actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.5rem;\n}\n\nbutton {\n  padding: 0.5rem 0.75rem;\n  cursor: pointer;\n}\n\n#result {\n  margin-top: 1rem;\n  padding: 1rem;\n  border: 1px solid #777;\n  overflow-wrap: anywhere;\n}\n",
+        "app.js": "const prices = { A: 5, B: 7 };\nconst state = {\n  stock: { A: 3, B: 2 },\n  cart: { A: 0, B: 0 },\n  result: '0'\n};\n\nconst skuInput = document.getElementById('sku');\nconst qtyInput = document.getElementById('qty');\nconst resultElement = document.getElementById('result');\n\nfunction cartTotal() {\n  return state.cart.A * prices.A + state.cart.B * prices.B;\n}\n\nfunction render() {\n  resultElement.textContent = state.result;\n}\n\nfunction showCartTotal() {\n  state.result = String(cartTotal());\n  render();\n}\n\nfunction showUnavailable() {\n  state.result = 'Unavailable';\n  render();\n}\n\ndocument.getElementById('add').addEventListener('click', () => {\n  const sku = skuInput.value;\n  const quantity = Number(qtyInput.value);\n\n  if (!(sku in prices) || !Number.isInteger(quantity) || quantity <= 0) {\n    showUnavailable();\n    return;\n  }\n\n  const available = state.stock[sku] - state.cart[sku];\n  if (quantity > available) {\n    showUnavailable();\n    return;\n  }\n\n  state.cart[sku] += quantity;\n  showCartTotal();\n});\n\ndocument.getElementById('remove').addEventListener('click', () => {\n  const sku = skuInput.value;\n  if (!(sku in prices)) {\n    showUnavailable();\n    return;\n  }\n\n  state.cart[sku] = 0;\n  showCartTotal();\n});\n\ndocument.getElementById('checkout').addEventListener('click', () => {\n  for (const sku of Object.keys(prices)) {\n    state.stock[sku] -= state.cart[sku];\n    state.cart[sku] = 0;\n  }\n  showCartTotal();\n});\n\nrender();\n"
+      },
+      "usd": 0.00074961315,
+      "audit": 9
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "date",
+      "mode": "agent",
+      "max": 5,
+      "key": "6-date-agent",
+      "round": 2,
+      "score": 9,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 94,
+          "cost": 0.0000511731,
+          "reasoningTokens": 53
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 2379,
+          "cost": 0.000396680625,
+          "reasoningTokens": 1621
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 11,
+          "cost": 0.0000494208,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 352,
+          "cost": 0.000066089925,
+          "reasoningTokens": 268
+        }
+      ],
+      "elapsed": 12408,
+      "reason": "answered",
+      "files": {
+        "app.js": "function main(data) {\n  if (typeof data !== \"string\" || data.length === 0) {\n    return \"\";\n  }\n\n  var lines = data.split(/\\r\\n|\\n|\\r/);\n  // A line terminator at the end does not introduce another input line.\n  if (lines.length > 1 && lines[lines.length - 1] === \"\") {\n    lines.pop();\n  }\n\n  function tokens(line) {\n    var trimmed = line.trim();\n    return trimmed === \"\" ? [] : trimmed.split(/\\s+/);\n  }\n\n  function numberToken(token) {\n    if (!/^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?$/.test(token)) {\n      return null;\n    }\n    var value = Number(token);\n    return isFinite(value) ? value : null;\n  }\n\n  var header = tokens(lines[0]);\n  if (header.length !== 5) {\n    return \"INVALID\";\n  }\n\n  var coefficients = [];\n  for (var i = 0; i < 5; i += 1) {\n    var coefficient = numberToken(header[i]);\n    if (coefficient === null) {\n      return \"INVALID\";\n    }\n    coefficients.push(coefficient);\n  }\n\n  var a = coefficients[0];\n  var b = coefficients[1];\n  var c = coefficients[2];\n  var d = coefficients[3];\n  var e = coefficients[4];\n  var output = [];\n  var validCount = 0;\n  var best = -Infinity;\n\n  for (var lineIndex = 1; lineIndex < lines.length; lineIndex += 1) {\n    var guess = tokens(lines[lineIndex]);\n    var valid = guess.length === 2;\n    var f = null;\n    var cValue = null;\n\n    if (valid) {\n      f = numberToken(guess[0]);\n      cValue = numberToken(guess[1]);\n      valid = f !== null && cValue !== null &&\n        isFinite(f) && isFinite(cValue) &&\n        Math.floor(f) === f && Math.floor(cValue) === cValue &&\n        f >= 0 && cValue >= 0 && f + cValue <= 8;\n    }\n\n    if (!valid) {\n      output.push(\"INVALID\");\n      continue;\n    }\n\n    var x = Math.log(1 + f);\n    var y = Math.log(1 + cValue);\n    var score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n    output.push(score.toFixed(3));\n    validCount += 1;\n    if (score > best) {\n      best = score;\n    }\n\n    if (validCount === 3) {\n      output.push(\"BEST \" + best.toFixed(3));\n      break;\n    }\n  }\n\n  return output.join(\"\\n\");\n}\n",
+        "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+        "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+      },
+      "usd": 0.0005633644499999999,
+      "audit": 9
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "date",
+      "mode": "guided",
+      "max": 5,
+      "key": "6-date-guided",
+      "round": 2,
+      "score": 9,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 430,
+          "cost": 0.000098418375,
+          "reasoningTokens": 422
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 145,
+          "cost": 0.000056927475,
+          "reasoningTokens": 109
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 1603,
+          "cost": 0.000278845875,
+          "reasoningTokens": 1086
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 6,
+          "cost": 0.000068718375,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 128,
+          "cost": 0.0000874071,
+          "reasoningTokens": 100
+        }
+      ],
+      "elapsed": 12264,
+      "reason": "answered",
+      "files": {
+        "app.js": "function main(data) {\n  var lines = String(data).split(/\\r\\n|\\n|\\r/);\n  if (lines.length > 1 && lines[lines.length - 1] === \"\") lines.pop();\n\n  var coefficients = lines.length ? lines[0].trim().split(/\\s+/) : [];\n  if (coefficients.length !== 5) return \"INVALID\";\n\n  var values = coefficients.map(Number);\n  for (var i = 0; i < values.length; i++) {\n    if (!isFinite(values[i])) return \"INVALID\";\n  }\n\n  var a = values[0], b = values[1], c = values[2], d = values[3], e = values[4];\n  var results = [];\n  var validCount = 0;\n  var best = -Infinity;\n\n  for (var lineIndex = 1; lineIndex < lines.length; lineIndex++) {\n    var tokens = lines[lineIndex].trim() === \"\" ? [] : lines[lineIndex].trim().split(/\\s+/);\n    var guessValid = tokens.length === 2;\n    var F, C;\n\n    if (guessValid) {\n      F = Number(tokens[0]);\n      C = Number(tokens[1]);\n      guessValid = isFinite(F) && isFinite(C) &&\n        Number.isInteger(F) && Number.isInteger(C) &&\n        F >= 0 && C >= 0 && F + C <= 8;\n    }\n\n    if (!guessValid) {\n      results.push(\"INVALID\");\n      continue;\n    }\n\n    var x = Math.log(1 + F);\n    var y = Math.log(1 + C);\n    var score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n    results.push(score.toFixed(3));\n    validCount++;\n    if (score > best) best = score;\n\n    if (validCount === 3) {\n      results.push(\"BEST \" + best.toFixed(3));\n      break;\n    }\n  }\n\n  return results.join(\"\\n\");\n}\n",
+        "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+        "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+      },
+      "usd": 0.0005903172,
+      "audit": 9
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "repair",
+      "mode": "repair",
+      "max": 2,
+      "key": "6-repair-repair",
+      "round": 2,
+      "score": 6,
+      "total": 6,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 300,
+          "cost": 0.00005380155,
+          "reasoningTokens": 204
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 354,
+          "cost": 0.00006473115,
+          "reasoningTokens": 259
+        }
+      ],
+      "elapsed": 4448,
+      "reason": "complete",
+      "files": {
+        "app.js": "function main({ invoices, payments }) {\n  const paid = new Map();\n\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}"
+      },
+      "stages": [
+        {
+          "action": "repair",
+          "source": "function main({invoices, payments}) {\n  const paid = new Map();\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}",
+          "feedback": "Public example passed. Check edge cases.",
+          "score": 6
+        },
+        {
+          "action": "repair",
+          "source": "function main({ invoices, payments }) {\n  const paid = new Map();\n\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}",
+          "feedback": "Public example passed. Check edge cases.",
+          "score": 6
+        }
+      ],
+      "usd": 0.00011853269999999999,
+      "audit": 6
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "repair",
+      "mode": "review",
+      "max": 2,
+      "key": "6-repair-review",
+      "round": 2,
+      "score": 6,
+      "total": 6,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 350,
+          "cost": 0.000061174575,
+          "reasoningTokens": 195
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 234,
+          "cost": 0.00005190075,
+          "reasoningTokens": 138
+        }
+      ],
+      "elapsed": 4868,
+      "reason": "complete",
+      "files": {
+        "app.js": "function main({invoices, payments}) {\n  const paid = new Map();\n\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}"
+      },
+      "stages": [
+        {
+          "action": "review",
+          "source": "function main({invoices,payments}){const paid=new Map(payments);return invoices.map(([id,n])=>[id,n-(paid.get(id)||0)]).filter(r=>r[1]>=0)}",
+          "feedback": "- **Duplicate payments are overwritten:** `new Map(payments)` keeps only the last amount for each ID instead of summing all matching payments.\n- **Zero balances are included:** `r[1]>=0` should be `r[1]>0`, since only positive balances qualify.\n\n**Reproduction:** The provided example returns:\n```js\n[[\"A\", 90], [\"B\", 0]]\n```\nThe last `A` payment (`10`) replaces `30`, and `B` has a zero balance. Expected:\n```js\n[[\"A\", 60]]\n```\n\n**Proposed fix:** Aggregate each invoice ID’s payment amounts by summing them, then subtract that total and filter with `r[1] > 0`.",
+          "score": 3
+        },
+        {
+          "action": "repair",
+          "source": "function main({invoices, payments}) {\n  const paid = new Map();\n\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}",
+          "feedback": "Public example passed. Check edge cases.",
+          "score": 6
+        }
+      ],
+      "usd": 0.000113075325,
+      "audit": 6
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "stock",
+      "mode": "agent",
+      "max": 6,
+      "key": "6-stock-agent",
+      "round": 2,
+      "score": 9,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 401,
+          "cost": 0.000154506825,
+          "reasoningTokens": 373
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 34,
+          "cost": 0.000032796225,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 2198,
+          "cost": 0.0004307688,
+          "reasoningTokens": 767
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 113,
+          "cost": 0.0001258686,
+          "reasoningTokens": 100
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 205,
+          "cost": 0.0000708642,
+          "reasoningTokens": 89
+        }
+      ],
+      "elapsed": 16514,
+      "reason": "answered",
+      "files": {
+        "index.html": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Product Order Form</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n  <script defer src=\"app.js\"></script>\n</head>\n<body>\n  <main class=\"order-form\">\n    <h1>Order Form</h1>\n    <div class=\"field\">\n      <label for=\"sku\">Product</label>\n      <select id=\"sku\" name=\"sku\">\n        <option value=\"A\" selected>A</option>\n        <option value=\"B\">B</option>\n      </select>\n    </div>\n    <div class=\"field\">\n      <label for=\"qty\">Quantity</label>\n      <input id=\"qty\" name=\"qty\" type=\"number\" min=\"1\" step=\"1\" value=\"1\" required>\n    </div>\n    <div class=\"actions\">\n      <button id=\"add\" type=\"button\">Add</button>\n      <button id=\"remove\" type=\"button\">Remove</button>\n      <button id=\"checkout\" type=\"button\">Checkout</button>\n    </div>\n    <section aria-label=\"Order result\">\n      <h2>Result</h2>\n      <div id=\"result\" role=\"status\" aria-live=\"polite\">0</div>\n    </section>\n  </main>\n</body>\n</html>\n",
+        "style.css": "* {\n  box-sizing: border-box;\n}\n\nbody {\n  margin: 0;\n  padding: 2rem 1rem;\n  color: #1f2937;\n  background: #f8fafc;\n  font: 1rem system-ui, sans-serif;\n}\n\n.order-form {\n  width: 100%;\n  max-width: 36rem;\n  margin: 0 auto;\n  padding: 1.5rem;\n  background: #ffffff;\n  border: 1px solid #dbe2ea;\n  border-radius: 0.5rem;\n}\n\nh1,\nh2 {\n  margin-top: 0;\n}\n\n.field {\n  display: grid;\n  gap: 0.4rem;\n  margin-bottom: 1rem;\n}\n\nlabel {\n  font-weight: 600;\n}\n\nselect,\ninput,\nbutton {\n  width: 100%;\n  min-height: 2.75rem;\n  padding: 0.6rem;\n  font: inherit;\n}\n\nselect,\ninput {\n  max-width: 100%;\n  border: 1px solid #94a3b8;\n  border-radius: 0.25rem;\n  background: #ffffff;\n}\n\n.actions {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 0.75rem;\n  margin-bottom: 1.5rem;\n}\n\nbutton {\n  border: 0;\n  border-radius: 0.25rem;\n  color: #ffffff;\n  background: #1d4ed8;\n  cursor: pointer;\n}\n\nbutton:hover {\n  background: #1e40af;\n}\n\nbutton:focus-visible,\nselect:focus-visible,\ninput:focus-visible {\n  outline: 3px solid #f59e0b;\n  outline-offset: 2px;\n}\n\n#result {\n  min-height: 3rem;\n  padding: 1rem;\n  border: 1px solid #cbd5e1;\n  border-radius: 0.25rem;\n  background: #f1f5f9;\n  font-size: 1.25rem;\n  font-weight: 700;\n  overflow-wrap: anywhere;\n}\n\n@media (max-width: 24rem) {\n  body {\n    padding: 1rem 0.75rem;\n  }\n\n  .order-form {\n    padding: 1rem;\n  }\n\n  .actions {\n    grid-template-columns: 1fr;\n  }\n}\n",
+        "app.js": "const products = {\n  A: { price: 5, stock: 3 },\n  B: { price: 7, stock: 2 }\n};\n\nconst cart = { A: 0, B: 0 };\n\nconst sku = document.getElementById(\"sku\");\nconst qty = document.getElementById(\"qty\");\nconst result = document.getElementById(\"result\");\n\nfunction cartTotal() {\n  return Object.keys(products).reduce(\n    (total, skuValue) => total + cart[skuValue] * products[skuValue].price,\n    0\n  );\n}\n\nfunction showTotal() {\n  result.textContent = String(cartTotal());\n}\n\ndocument.getElementById(\"add\").addEventListener(\"click\", () => {\n  const product = products[sku.value];\n  const quantity = Number(qty.value);\n\n  if (!Number.isInteger(quantity) || quantity < 1 || quantity > product.stock - cart[sku.value]) {\n    result.textContent = \"Unavailable\";\n    return;\n  }\n\n  cart[sku.value] += quantity;\n  showTotal();\n});\n\ndocument.getElementById(\"remove\").addEventListener(\"click\", () => {\n  cart[sku.value] = 0;\n  showTotal();\n});\n\ndocument.getElementById(\"checkout\").addEventListener(\"click\", () => {\n  Object.keys(products).forEach((skuValue) => {\n    products[skuValue].stock -= cart[skuValue];\n    cart[skuValue] = 0;\n  });\n  showTotal();\n});\n\nshowTotal();\n"
+      },
+      "usd": 0.00081480465,
+      "audit": 9
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "stock",
+      "mode": "guided",
+      "max": 6,
+      "key": "6-stock-guided",
+      "round": 2,
+      "score": 9,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 348,
+          "cost": 0.00013972365,
+          "reasoningTokens": 340
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 56,
+          "cost": 0.00002811105,
+          "reasoningTokens": 15
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 2396,
+          "cost": 0.00045279135,
+          "reasoningTokens": 1223
+        }
+      ],
+      "elapsed": 13179,
+      "reason": "verified",
+      "files": {
+        "index.html": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Order Form</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n  <script defer src=\"app.js\"></script>\n</head>\n<body>\n  <main>\n    <h1>Order Form</h1>\n    <form id=\"order-form\">\n      <div class=\"field\">\n        <label for=\"sku\">Product</label>\n        <select id=\"sku\" name=\"sku\">\n          <option value=\"A\" selected>A</option>\n          <option value=\"B\">B</option>\n        </select>\n      </div>\n      <div class=\"field\">\n        <label for=\"qty\">Quantity</label>\n        <input id=\"qty\" name=\"qty\" type=\"number\" min=\"1\" step=\"1\" value=\"1\">\n      </div>\n      <div class=\"actions\">\n        <button id=\"add\" type=\"button\">Add</button>\n        <button id=\"remove\" type=\"button\">Remove</button>\n        <button id=\"checkout\" type=\"button\">Checkout</button>\n      </div>\n    </form>\n    <div id=\"result\" aria-live=\"polite\">0</div>\n  </main>\n</body>\n</html>\n",
+        "style.css": "* {\n  box-sizing: border-box;\n}\n\nbody {\n  margin: 0;\n  font: 1rem system-ui, sans-serif;\n  color: #172033;\n  background: #f5f7fb;\n}\n\nmain {\n  width: 100%;\n  max-width: 42rem;\n  margin: 0 auto;\n  padding: 1.5rem 1rem;\n}\n\nh1 {\n  margin-top: 0;\n}\n\n#order-form,\n.field {\n  display: grid;\n  gap: 0.5rem;\n}\n\n#order-form {\n  gap: 1rem;\n}\n\nlabel {\n  font-weight: 600;\n}\n\nselect,\ninput,\nbutton {\n  width: 100%;\n  min-width: 0;\n  padding: 0.65rem;\n  font: inherit;\n}\n\n.actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.5rem;\n}\n\n.actions button {\n  flex: 1 1 6rem;\n  cursor: pointer;\n}\n\n#result {\n  margin-top: 1.25rem;\n  padding: 12px;\n  border: 1px solid #b8c2d4;\n  border-radius: 0.35rem;\n  background: #fff;\n  font-size: 1.25rem;\n  font-weight: 700;\n  overflow-wrap: anywhere;\n}\n",
+        "app.js": "const products = {\n  A: { price: 5 },\n  B: { price: 7 }\n};\n\nconst state = {\n  stock: { A: 3, B: 2 },\n  cart: { A: 0, B: 0 }\n};\n\nconst skuControl = document.getElementById(\"sku\");\nconst qtyControl = document.getElementById(\"qty\");\nconst resultControl = document.getElementById(\"result\");\n\nfunction cartTotal() {\n  return Object.keys(products).reduce((total, sku) => {\n    return total + state.cart[sku] * products[sku].price;\n  }, 0);\n}\n\nfunction showTotal() {\n  resultControl.textContent = String(cartTotal());\n}\n\nfunction addToCart() {\n  const sku = skuControl.value;\n  const quantity = Number(qtyControl.value);\n  const available = state.stock[sku] - state.cart[sku];\n\n  if (!Number.isInteger(quantity) || quantity < 1 || quantity > available) {\n    resultControl.textContent = \"Unavailable\";\n    return;\n  }\n\n  state.cart[sku] += quantity;\n  showTotal();\n}\n\nfunction removeFromCart() {\n  state.cart[skuControl.value] = 0;\n  showTotal();\n}\n\nfunction checkout() {\n  for (const sku of Object.keys(products)) {\n    state.stock[sku] -= state.cart[sku];\n    state.cart[sku] = 0;\n  }\n  showTotal();\n}\n\ndocument.getElementById(\"add\").addEventListener(\"click\", addToCart);\ndocument.getElementById(\"remove\").addEventListener(\"click\", removeFromCart);\ndocument.getElementById(\"checkout\").addEventListener(\"click\", checkout);\n\nshowTotal();\n"
+      },
+      "usd": 0.00062062605,
+      "audit": 9
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "date",
+      "mode": "agent",
+      "max": 5,
+      "key": "6-date-agent",
+      "round": 3,
+      "score": 9,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 16,
+          "cost": 0.0000395901,
+          "reasoningTokens": 8
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 34,
+          "cost": 0.0000430947,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 3357,
+          "cost": 0.0005419656,
+          "reasoningTokens": 2755
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 11,
+          "cost": 0.000076529475,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 525,
+          "cost": 0.0001540539,
+          "reasoningTokens": 430
+        }
+      ],
+      "elapsed": 16567,
+      "reason": "answered",
+      "files": {
+        "app.js": "function main(data) {\n  if (typeof data !== \"string\") {\n    return \"\";\n  }\n\n  const lines = data.split(/\\r\\n|\\n|\\r/);\n  // A final line ending does not introduce another input line.\n  if (lines.length > 1 && lines[lines.length - 1] === \"\") {\n    lines.pop();\n  }\n\n  if (lines.length === 0) {\n    return \"\";\n  }\n\n  const header = lines[0].trim();\n  const headerParts = header === \"\" ? [] : header.split(/\\s+/);\n  if (headerParts.length !== 5) {\n    return \"INVALID\";\n  }\n\n  const coefficients = headerParts.map(Number);\n  if (!coefficients.every(Number.isFinite)) {\n    return \"INVALID\";\n  }\n  const [a, b, c, d, e] = coefficients;\n\n  const results = [];\n  let validCount = 0;\n  let best = -Infinity;\n\n  for (let i = 1; i < lines.length; i += 1) {\n    const line = lines[i].trim();\n    const parts = line === \"\" ? [] : line.split(/\\s+/);\n    let valid = parts.length === 2;\n    let F;\n    let C;\n\n    if (valid) {\n      F = Number(parts[0]);\n      C = Number(parts[1]);\n      valid = Number.isFinite(F) && Number.isFinite(C) &&\n        Number.isInteger(F) && Number.isInteger(C) &&\n        F >= 0 && C >= 0 && F + C <= 8;\n    }\n\n    if (!valid) {\n      results.push(\"INVALID\");\n      continue;\n    }\n\n    const x = Math.log(1 + F);\n    const y = Math.log(1 + C);\n    const score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n    results.push(score.toFixed(3));\n    validCount += 1;\n    if (score > best) {\n      best = score;\n    }\n\n    if (validCount === 3) {\n      results.push(\"BEST \" + best.toFixed(3));\n      break;\n    }\n  }\n\n  return results.join(\"\\n\");\n}\n",
+        "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+        "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+      },
+      "usd": 0.0008552337750000001,
+      "audit": 9
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "date",
+      "mode": "guided",
+      "max": 5,
+      "key": "6-date-guided",
+      "round": 3,
+      "score": 8,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 763,
+          "cost": 0.000147868875,
+          "reasoningTokens": 292
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 6,
+          "cost": 0.000060090525,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 65,
+          "cost": 0.00006942375,
+          "reasoningTokens": 0
+        }
+      ],
+      "elapsed": 6371,
+      "reason": "answered",
+      "files": {
+        "app.js": "function main(data) {\n  var lines = String(data).split(/\\r?\\n/);\n  var first = lines.length ? lines[0].trim().split(/\\s+/) : [];\n  if (first.length !== 5) return \"\";\n\n  var coefficients = first.map(Number);\n  for (var i = 0; i < 5; i++) {\n    if (!isFinite(coefficients[i])) return \"\";\n  }\n\n  var a = coefficients[0], b = coefficients[1], c = coefficients[2];\n  var d = coefficients[3], e = coefficients[4];\n  var output = [];\n  var validCount = 0;\n  var best = -Infinity;\n\n  for (var j = 1; j < lines.length; j++) {\n    var text = lines[j].trim();\n    var parts = text ? text.split(/\\s+/) : [];\n    if (parts.length !== 2) {\n      output.push(\"INVALID\");\n      continue;\n    }\n\n    var f = Number(parts[0]), cValue = Number(parts[1]);\n    if (!isFinite(f) || !isFinite(cValue) ||\n        Math.floor(f) !== f || Math.floor(cValue) !== cValue ||\n        f < 0 || cValue < 0 || f + cValue > 8) {\n      output.push(\"INVALID\");\n      continue;\n    }\n\n    var x = Math.log(1 + f), y = Math.log(1 + cValue);\n    var score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n    output.push(score.toFixed(3));\n    validCount++;\n    if (score > best) best = score;\n\n    if (validCount === 3) {\n      output.push(\"BEST \" + best.toFixed(3));\n      break;\n    }\n  }\n\n  return output.join(\"\\n\");\n}\n",
+        "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+        "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+      },
+      "usd": 0.00027738315,
+      "audit": 8
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "repair",
+      "mode": "repair",
+      "max": 2,
+      "key": "6-repair-repair",
+      "round": 3,
+      "score": 6,
+      "total": 6,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 392,
+          "cost": 0.00006746355,
+          "reasoningTokens": 297
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 846,
+          "cost": 0.000137741175,
+          "reasoningTokens": 705
+        }
+      ],
+      "elapsed": 6036,
+      "reason": "complete",
+      "files": {
+        "app.js": "function main({ invoices, payments }) {\n  const invoiceIds = new Set(invoices.map(([id]) => id));\n  const paid = new Map();\n\n  for (const [id, cents] of payments) {\n    if (!invoiceIds.has(id)) continue;\n    paid.set(id, (paid.get(id) ?? 0) + cents);\n  }\n\n  const result = [];\n  for (const [id, cents] of invoices) {\n    const stillOwed = cents - (paid.get(id) ?? 0);\n    if (stillOwed > 0) {\n      result.push([id, stillOwed]);\n    }\n  }\n\n  return result;\n}"
+      },
+      "stages": [
+        {
+          "action": "repair",
+          "source": "function main({ invoices, payments }) {\n  const paid = new Map();\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}",
+          "feedback": "Public example passed. Check edge cases.",
+          "score": 6
+        },
+        {
+          "action": "repair",
+          "source": "function main({ invoices, payments }) {\n  const invoiceIds = new Set(invoices.map(([id]) => id));\n  const paid = new Map();\n\n  for (const [id, cents] of payments) {\n    if (!invoiceIds.has(id)) continue;\n    paid.set(id, (paid.get(id) ?? 0) + cents);\n  }\n\n  const result = [];\n  for (const [id, cents] of invoices) {\n    const stillOwed = cents - (paid.get(id) ?? 0);\n    if (stillOwed > 0) {\n      result.push([id, stillOwed]);\n    }\n  }\n\n  return result;\n}",
+          "feedback": "Public example passed. Check edge cases.",
+          "score": 6
+        }
+      ],
+      "usd": 0.00020520472499999999,
+      "audit": 6
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "repair",
+      "mode": "review",
+      "max": 2,
+      "key": "6-repair-review",
+      "round": 3,
+      "score": 6,
+      "total": 6,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 464,
+          "cost": 0.000078103575,
+          "reasoningTokens": 285
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 258,
+          "cost": 0.00005671215,
+          "reasoningTokens": 163
+        }
+      ],
+      "elapsed": 6188,
+      "reason": "complete",
+      "files": {
+        "app.js": "function main({ invoices, payments }) {\n  const paid = new Map();\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}"
+      },
+      "stages": [
+        {
+          "action": "review",
+          "source": "function main({invoices,payments}){const paid=new Map(payments);return invoices.map(([id,n])=>[id,n-(paid.get(id)||0)]).filter(r=>r[1]>=0)}",
+          "feedback": "- **Duplicate payments are overwritten:** `new Map(payments)` keeps only the last amount for each invoice, rather than summing all payments.\n- **Zero balances are included:** `filter(r => r[1] >= 0)` should retain only strictly positive balances (`> 0`).\n\n**Reproduction**\n```js\nmain({\n  invoices: [[\"A\", 100], [\"B\", 60]],\n  payments: [[\"A\", 30], [\"B\", 60], [\"A\", 10]]\n});\n// Actual:   [[\"A\", 70], [\"B\", 0]]\n// Expected: [[\"A\", 60]]\n```\n\n**Proposed fix:** Aggregate payments by invoice ID, summing amounts for duplicate IDs, and change the filter to `r[1] > 0`. Invoice order and ignoring unknown payments already work.",
+          "score": 3
+        },
+        {
+          "action": "repair",
+          "source": "function main({ invoices, payments }) {\n  const paid = new Map();\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}",
+          "feedback": "Public example passed. Check edge cases.",
+          "score": 6
+        }
+      ],
+      "usd": 0.000134815725,
+      "audit": 6
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "stock",
+      "mode": "agent",
+      "max": 6,
+      "key": "6-stock-agent",
+      "round": 3,
+      "score": 9,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 45,
+          "cost": 0.000031311225,
+          "reasoningTokens": 9
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 34,
+          "cost": 0.000033264,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 2330,
+          "cost": 0.000450838575,
+          "reasoningTokens": 857
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 11,
+          "cost": 0.000183701925,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 246,
+          "cost": 0.000220262625,
+          "reasoningTokens": 118
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 193,
+          "cost": 0.000108011475,
+          "reasoningTokens": 48
+        }
+      ],
+      "elapsed": 23554,
+      "reason": "answered",
+      "files": {
+        "index.html": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Product Order Form</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n  <script defer src=\"app.js\"></script>\n</head>\n<body>\n  <main class=\"order-form\">\n    <h1>Order Form</h1>\n    <div class=\"field\">\n      <label for=\"sku\">Product</label>\n      <select id=\"sku\" name=\"sku\">\n        <option value=\"A\" selected>A</option>\n        <option value=\"B\">B</option>\n      </select>\n    </div>\n    <div class=\"field\">\n      <label for=\"qty\">Quantity</label>\n      <input id=\"qty\" name=\"qty\" type=\"number\" min=\"1\" step=\"1\" value=\"1\" required>\n    </div>\n    <div class=\"actions\">\n      <button id=\"add\" type=\"button\">Add</button>\n      <button id=\"remove\" type=\"button\">Remove</button>\n      <button id=\"checkout\" type=\"button\">Checkout</button>\n    </div>\n    <div id=\"result\" role=\"status\" aria-live=\"polite\">0</div>\n  </main>\n</body>\n</html>\n",
+        "style.css": "* {\n  box-sizing: border-box;\n}\n\nbody {\n  margin: 0;\n  padding: 2rem 1rem;\n  background: #f4f6f8;\n  color: #17202a;\n  font: 1rem/1.5 system-ui, sans-serif;\n}\n\n.order-form {\n  width: 100%;\n  max-width: 32rem;\n  margin: 0 auto;\n  padding: 1.5rem;\n  background: #fff;\n  border: 1px solid #d8dee4;\n  border-radius: 0.5rem;\n}\n\nh1 {\n  margin: 0 0 1.5rem;\n  font-size: 1.5rem;\n}\n\n.field {\n  margin-bottom: 1rem;\n}\n\nlabel {\n  display: block;\n  margin-bottom: 0.35rem;\n  font-weight: 600;\n}\n\nselect,\ninput {\n  display: block;\n  width: 100%;\n  min-height: 2.75rem;\n  padding: 0.6rem;\n  border: 1px solid #8996a3;\n  border-radius: 0.25rem;\n  background: #fff;\n  color: inherit;\n  font: inherit;\n}\n\n.actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.75rem;\n  margin-top: 1.25rem;\n}\n\nbutton {\n  min-height: 2.75rem;\n  padding: 0.6rem 1rem;\n  border: 1px solid #175cd3;\n  border-radius: 0.25rem;\n  background: #175cd3;\n  color: #fff;\n  font: inherit;\n  font-weight: 600;\n  cursor: pointer;\n}\n\nbutton:hover {\n  background: #124ca8;\n}\n\nbutton:focus-visible,\nselect:focus-visible,\ninput:focus-visible {\n  outline: 3px solid #84adff;\n  outline-offset: 2px;\n}\n\n#result {\n  margin-top: 1.5rem;\n  padding: 1rem;\n  border: 1px solid #d8dee4;\n  border-radius: 0.25rem;\n  background: #f4f6f8;\n  font-size: 1.25rem;\n  font-weight: 700;\n}\n\n@media (max-width: 30rem) {\n  body {\n    padding: 1rem 0.75rem;\n  }\n\n  .order-form {\n    padding: 1rem;\n  }\n\n  .actions {\n    flex-direction: column;\n  }\n\n  button {\n    width: 100%;\n  }\n}\n",
+        "app.js": "const products = {\n  A: { price: 5, stock: 3 },\n  B: { price: 7, stock: 2 }\n};\n\nconst cart = { A: 0, B: 0 };\n\nconst skuInput = document.getElementById(\"sku\");\nconst qtyInput = document.getElementById(\"qty\");\nconst result = document.getElementById(\"result\");\n\nfunction cartTotal() {\n  return Object.keys(products).reduce(\n    (total, sku) => total + cart[sku] * products[sku].price,\n    0\n  );\n}\n\nfunction showCartTotal() {\n  result.textContent = String(cartTotal());\n}\n\ndocument.getElementById(\"add\").addEventListener(\"click\", () => {\n  const sku = skuInput.value;\n  const quantity = Number(qtyInput.value);\n  const available = products[sku].stock - cart[sku];\n\n  if (!Number.isInteger(quantity) || quantity < 1 || quantity > available) {\n    result.textContent = \"Unavailable\";\n    return;\n  }\n\n  cart[sku] += quantity;\n  showCartTotal();\n});\n\ndocument.getElementById(\"remove\").addEventListener(\"click\", () => {\n  cart[skuInput.value] = 0;\n  showCartTotal();\n});\n\ndocument.getElementById(\"checkout\").addEventListener(\"click\", () => {\n  Object.keys(products).forEach((sku) => {\n    products[sku].stock -= cart[sku];\n    cart[sku] = 0;\n  });\n  showCartTotal();\n});\n\nshowCartTotal();\n"
+      },
+      "usd": 0.001027389825,
+      "audit": 9
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "stock",
+      "mode": "guided",
+      "max": 6,
+      "key": "6-stock-guided",
+      "round": 3,
+      "score": 9,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 35,
+          "cost": 0.00002291355,
+          "reasoningTokens": 9
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 34,
+          "cost": 0.0000961092,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 3588,
+          "cost": 0.000630167175,
+          "reasoningTokens": 2015
+        }
+      ],
+      "elapsed": 17979,
+      "reason": "verified",
+      "files": {
+        "index.html": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Order form</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n  <script defer src=\"app.js\"></script>\n</head>\n<body>\n  <main id=\"app\">\n    <h1>Order form</h1>\n    <form id=\"order-form\">\n      <div class=\"field\">\n        <label for=\"sku\">Product</label>\n        <select id=\"sku\" name=\"sku\">\n          <option value=\"A\" selected>A</option>\n          <option value=\"B\">B</option>\n        </select>\n      </div>\n      <div class=\"field\">\n        <label for=\"qty\">Quantity</label>\n        <input id=\"qty\" name=\"qty\" type=\"number\" min=\"1\" step=\"1\" value=\"1\">\n      </div>\n      <div class=\"actions\">\n        <button id=\"add\" type=\"button\">Add</button>\n        <button id=\"remove\" type=\"button\">Remove</button>\n        <button id=\"checkout\" type=\"button\">Checkout</button>\n      </div>\n    </form>\n    <div id=\"result\" role=\"status\" aria-live=\"polite\">0</div>\n  </main>\n</body>\n</html>\n",
+        "style.css": "* {\n  box-sizing: border-box;\n}\n\nbody {\n  margin: 0;\n  padding: 16px;\n  font: 1rem system-ui, sans-serif;\n  color: #172033;\n  background: #f7f8fa;\n}\n\nmain {\n  width: 100%;\n  max-width: 600px;\n  margin: 0 auto;\n}\n\nh1 {\n  margin: 0 0 20px;\n  font-size: 1.5rem;\n}\n\nform {\n  padding: 16px;\n  background: #fff;\n  border: 1px solid #d8dde5;\n  border-radius: 8px;\n}\n\n.field {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);\n  align-items: center;\n  gap: 12px;\n  margin-bottom: 14px;\n}\n\nlabel {\n  font-weight: 600;\n}\n\ninput,\nselect,\nbutton {\n  max-width: 100%;\n  font: inherit;\n}\n\ninput,\nselect {\n  width: 100%;\n  min-width: 0;\n  padding: 7px;\n  border: 1px solid #9aa4b2;\n  border-radius: 4px;\n  background: #fff;\n}\n\n.actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n\nbutton {\n  padding: 8px 14px;\n  border: 1px solid #315b8a;\n  border-radius: 4px;\n  color: #fff;\n  background: #315b8a;\n  cursor: pointer;\n}\n\nbutton:hover {\n  background: #244870;\n}\n\n#result {\n  margin-top: 16px;\n  padding: 8px;\n  border: 1px solid #d8dde5;\n  border-radius: 4px;\n  background: #fff;\n  font-size: 1.125rem;\n  overflow-wrap: anywhere;\n}\n\n@media (max-width: 400px) {\n  body {\n    padding: 12px;\n  }\n\n  form {\n    padding: 12px;\n  }\n\n  .field {\n    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);\n    gap: 8px;\n  }\n\n  button {\n    padding: 8px 10px;\n  }\n}\n",
+        "app.js": "\"use strict\";\n\nconst state = {\n  stock: { A: 3, B: 2 },\n  cart: { A: 0, B: 0 },\n  notice: null\n};\n\nconst skuInput = document.getElementById(\"sku\");\nconst qtyInput = document.getElementById(\"qty\");\nconst addButton = document.getElementById(\"add\");\nconst removeButton = document.getElementById(\"remove\");\nconst checkoutButton = document.getElementById(\"checkout\");\nconst result = document.getElementById(\"result\");\n\nconst prices = { A: 5, B: 7 };\n\nfunction cartTotal() {\n  return Object.keys(state.cart).reduce(\n    (total, sku) => total + state.cart[sku] * prices[sku],\n    0\n  );\n}\n\nfunction render() {\n  result.textContent = state.notice === null ? String(cartTotal()) : state.notice;\n}\n\nfunction addToCart() {\n  const sku = skuInput.value;\n  const quantity = Number(qtyInput.value);\n  const validQuantity = Number.isInteger(quantity) && quantity > 0;\n\n  if (!validQuantity || state.cart[sku] + quantity > state.stock[sku]) {\n    state.notice = \"Unavailable\";\n    render();\n    return;\n  }\n\n  const nextCart = { ...state.cart };\n  nextCart[sku] += quantity;\n  state.cart = nextCart;\n  state.notice = null;\n  render();\n}\n\nfunction removeFromCart() {\n  const sku = skuInput.value;\n  const nextCart = { ...state.cart };\n  nextCart[sku] = 0;\n  state.cart = nextCart;\n  state.notice = null;\n  render();\n}\n\nfunction checkout() {\n  const nextStock = { ...state.stock };\n  const nextCart = { A: 0, B: 0 };\n\n  Object.keys(state.cart).forEach((sku) => {\n    nextStock[sku] -= state.cart[sku];\n  });\n\n  state.stock = nextStock;\n  state.cart = nextCart;\n  state.notice = null;\n  render();\n}\n\naddButton.addEventListener(\"click\", addToCart);\nremoveButton.addEventListener(\"click\", removeFromCart);\ncheckoutButton.addEventListener(\"click\", checkout);\n\nrender();\n"
+      },
+      "usd": 0.000749189925,
+      "audit": 9
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "date",
+      "mode": "agent",
+      "max": 5,
+      "key": "6-date-agent",
+      "round": 4,
+      "score": 8,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 27,
+          "cost": 0.0000412236,
+          "reasoningTokens": 19
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 23,
+          "cost": 0.0000414612,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 886,
+          "cost": 0.0001725273,
+          "reasoningTokens": 396
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 11,
+          "cost": 0.000068213475,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 502,
+          "cost": 0.0001423224,
+          "reasoningTokens": 411
+        }
+      ],
+      "elapsed": 10345,
+      "reason": "answered",
+      "files": {
+        "app.js": "function main(data) {\n  var lines = String(data).split(\"\\n\");\n  var coefficients = lines[0].trim().split(/\\s+/).map(Number);\n  var output = [];\n\n  if (coefficients.length !== 5 || coefficients.some(function (value) {\n    return !isFinite(value);\n  })) {\n    return \"INVALID\";\n  }\n\n  var a = coefficients[0];\n  var b = coefficients[1];\n  var c = coefficients[2];\n  var d = coefficients[3];\n  var e = coefficients[4];\n  var validCount = 0;\n  var bestScore = -Infinity;\n\n  for (var i = 1; i < lines.length && validCount < 3; i++) {\n    var fields = lines[i].trim().split(/\\s+/);\n    var valid = fields.length === 2 && fields[0] !== \"\" && fields[1] !== \"\";\n    var f = valid ? Number(fields[0]) : NaN;\n    var cGuesses = valid ? Number(fields[1]) : NaN;\n\n    if (valid) {\n      valid = /^\\d+$/.test(fields[0]) && /^\\d+$/.test(fields[1]) &&\n        isFinite(f) && isFinite(cGuesses) && f + cGuesses <= 8;\n    }\n\n    if (!valid) {\n      output.push(\"INVALID\");\n      continue;\n    }\n\n    var x = Math.log(1 + f);\n    var y = Math.log(1 + cGuesses);\n    var score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n    output.push(score.toFixed(3));\n    validCount++;\n    if (score > bestScore) {\n      bestScore = score;\n    }\n  }\n\n  if (validCount === 3) {\n    output.push(\"BEST \" + bestScore.toFixed(3));\n  }\n\n  return output.join(\"\\n\");\n}\n",
+        "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+        "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+      },
+      "usd": 0.0004657479750000001,
+      "audit": 8
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "date",
+      "mode": "guided",
+      "max": 5,
+      "key": "6-date-guided",
+      "round": 4,
+      "score": 9,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 693,
+          "cost": 0.000137473875,
+          "reasoningTokens": 679
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 811,
+          "cost": 0.0001561923,
+          "reasoningTokens": 397
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 6,
+          "cost": 0.000058323375,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 146,
+          "cost": 0.0000796851,
+          "reasoningTokens": 128
+        }
+      ],
+      "elapsed": 9767,
+      "reason": "answered",
+      "files": {
+        "app.js": "function main(data) {\n  var lines = String(data).split(/\\r?\\n/);\n  var coefficients = lines[0].trim().split(/\\s+/).map(Number);\n  var a = coefficients[0], b = coefficients[1], c = coefficients[2],\n      d = coefficients[3], e = coefficients[4];\n  var results = [];\n  var validCount = 0;\n  var best = -Infinity;\n\n  for (var i = 1; i < lines.length; i++) {\n    if (i === lines.length - 1 && lines[i] === \"\") break;\n\n    var parts = lines[i].trim().split(/\\s+/);\n    var valid = parts.length === 2 &&\n      /^\\d+$/.test(parts[0]) && /^\\d+$/.test(parts[1]);\n    var f, cValue;\n\n    if (valid) {\n      f = Number(parts[0]);\n      cValue = Number(parts[1]);\n      valid = f + cValue <= 8;\n    }\n\n    if (!valid) {\n      results.push(\"INVALID\");\n      continue;\n    }\n\n    var x = Math.log(1 + f);\n    var y = Math.log(1 + cValue);\n    var score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n    results.push(score.toFixed(3));\n    validCount++;\n    if (score > best) best = score;\n\n    if (validCount === 3) {\n      results.push(\"BEST \" + best.toFixed(3));\n      break;\n    }\n  }\n\n  return results.join(\"\\n\");\n}\n",
+        "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+        "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+      },
+      "usd": 0.00043167465,
+      "audit": 9
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "repair",
+      "mode": "repair",
+      "max": 2,
+      "key": "6-repair-repair",
+      "round": 4,
+      "score": 6,
+      "total": 6,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 296,
+          "cost": 0.00005320755,
+          "reasoningTokens": 200
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 216,
+          "cost": 0.00004423815,
+          "reasoningTokens": 121
+        }
+      ],
+      "elapsed": 4228,
+      "reason": "complete",
+      "files": {
+        "app.js": "function main({ invoices, payments }) {\n  const paid = new Map();\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}"
+      },
+      "stages": [
+        {
+          "action": "repair",
+          "source": "function main({invoices, payments}) {\n  const paid = new Map();\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}",
+          "feedback": "Public example passed. Check edge cases.",
+          "score": 6
+        },
+        {
+          "action": "repair",
+          "source": "function main({ invoices, payments }) {\n  const paid = new Map();\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}",
+          "feedback": "Public example passed. Check edge cases.",
+          "score": 6
+        }
+      ],
+      "usd": 0.00009744570000000001,
+      "audit": 6
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "repair",
+      "mode": "review",
+      "max": 2,
+      "key": "6-repair-review",
+      "round": 4,
+      "score": 6,
+      "total": 6,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 650,
+          "cost": 0.000105724575,
+          "reasoningTokens": 469
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 251,
+          "cost": 0.0000557766,
+          "reasoningTokens": 136
+        }
+      ],
+      "elapsed": 5443,
+      "reason": "complete",
+      "files": {
+        "app.js": "function main({ invoices, payments }) {\n  const paid = new Map();\n\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n\n  const result = [];\n  for (const [id, cents] of invoices) {\n    const stillOwed = cents - (paid.get(id) || 0);\n    if (stillOwed > 0) {\n      result.push([id, stillOwed]);\n    }\n  }\n\n  return result;\n}"
+      },
+      "stages": [
+        {
+          "action": "review",
+          "source": "function main({invoices,payments}){const paid=new Map(payments);return invoices.map(([id,n])=>[id,n-(paid.get(id)||0)]).filter(r=>r[1]>=0)}",
+          "feedback": "**Findings**\n\n1. **Multiple payments for the same invoice are overwritten.** `new Map(payments)` keeps only the last entry for each ID, rather than summing payments.\n2. **Fully paid invoices are returned.** The filter uses `>= 0` instead of `> 0`.\n\n**Reproduction**\n\n```js\nmain({\n  invoices: [[\"A\", 100], [\"B\", 60]],\n  payments: [[\"A\", 30], [\"B\", 60], [\"A\", 10]]\n});\n```\n\nActual: `[[\"A\", 90], [\"B\", 0]]`  \nExpected: `[[\"A\", 60]]`\n\n**Proposed fix**\n\nAggregate payment cents by summing all payments for each invoice ID, then change the filter to keep only balances strictly greater than zero. Invoice order and ignoring unknown payments can remain unchanged.",
+          "score": 3
+        },
+        {
+          "action": "repair",
+          "source": "function main({ invoices, payments }) {\n  const paid = new Map();\n\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n\n  const result = [];\n  for (const [id, cents] of invoices) {\n    const stillOwed = cents - (paid.get(id) || 0);\n    if (stillOwed > 0) {\n      result.push([id, stillOwed]);\n    }\n  }\n\n  return result;\n}",
+          "feedback": "Public example passed. Check edge cases.",
+          "score": 6
+        }
+      ],
+      "usd": 0.000161501175,
+      "audit": 6
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "stock",
+      "mode": "agent",
+      "max": 6,
+      "key": "6-stock-agent",
+      "round": 4,
+      "score": 9,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 43,
+          "cost": 0.000031014225,
+          "reasoningTokens": 9
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 824,
+          "cost": 0.000150423075,
+          "reasoningTokens": 788
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 2022,
+          "cost": 0.00033461505,
+          "reasoningTokens": 688
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 26,
+          "cost": 0.000108219375,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 322,
+          "cost": 0.000086003775,
+          "reasoningTokens": 228
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 290,
+          "cost": 0.000252472275,
+          "reasoningTokens": 95
+        }
+      ],
+      "elapsed": 21963,
+      "reason": "turn_budget",
+      "files": {
+        "index.html": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Two-Product Order Form</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n  <script defer src=\"app.js\"></script>\n</head>\n<body>\n  <main>\n    <h1>Order Form</h1>\n    <form id=\"order-form\">\n      <div class=\"field\">\n        <label for=\"sku\">Product</label>\n        <select id=\"sku\" name=\"sku\">\n          <option value=\"A\" selected>A</option>\n          <option value=\"B\">B</option>\n        </select>\n      </div>\n      <div class=\"field\">\n        <label for=\"qty\">Quantity</label>\n        <input id=\"qty\" name=\"qty\" type=\"number\" min=\"1\" step=\"1\" value=\"1\" required>\n      </div>\n      <div class=\"actions\">\n        <button id=\"add\" type=\"button\">Add</button>\n        <button id=\"remove\" type=\"button\">Remove</button>\n        <button id=\"checkout\" type=\"button\">Checkout</button>\n      </div>\n    </form>\n    <div id=\"result\" role=\"status\" aria-live=\"polite\">0</div>\n  </main>\n</body>\n</html>\n",
+        "style.css": "* {\n  box-sizing: border-box;\n}\n\nbody {\n  margin: 0;\n  padding: 2rem 1rem;\n  font: 1rem system-ui, sans-serif;\n  color: #172033;\n  background: #f5f7fb;\n}\n\nmain {\n  width: 100%;\n  max-width: 42rem;\n  margin: 0 auto;\n}\n\nh1 {\n  margin-top: 0;\n}\n\n#order-form {\n  display: grid;\n  gap: 1rem;\n  padding: 1.25rem;\n  border: 1px solid #cbd3e1;\n  border-radius: 0.5rem;\n  background: #fff;\n}\n\n.field {\n  display: grid;\n  gap: 0.4rem;\n  min-width: 0;\n}\n\nlabel {\n  font-weight: 600;\n}\n\nselect,\ninput,\nbutton {\n  min-width: 0;\n  font: inherit;\n}\n\nselect,\ninput {\n  width: 100%;\n  padding: 0.6rem;\n  border: 1px solid #8793a8;\n  border-radius: 0.25rem;\n  background: #fff;\n}\n\n.actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.75rem;\n}\n\nbutton {\n  flex: 1 1 7rem;\n  padding: 0.65rem 1rem;\n  border: 1px solid #274c77;\n  border-radius: 0.25rem;\n  color: #fff;\n  background: #274c77;\n  cursor: pointer;\n}\n\nbutton:hover {\n  background: #1b3854;\n}\n\n#result {\n  margin-top: 1rem;\n  padding: 12px;\n  border: 1px solid #cbd3e1;\n  border-radius: 0.25rem;\n  background: #fff;\n  font-size: 1.25rem;\n  font-weight: 700;\n  overflow-wrap: anywhere;\n}\n",
+        "app.js": "const stock = { A: 3, B: 2 };\nconst prices = { A: 5, B: 7 };\nconst cart = { A: 0, B: 0 };\n\nconst skuInput = document.getElementById(\"sku\");\nconst qtyInput = document.getElementById(\"qty\");\nconst result = document.getElementById(\"result\");\n\nfunction cartTotal() {\n  return Object.keys(cart).reduce((total, sku) => total + cart[sku] * prices[sku], 0);\n}\n\nfunction showCartTotal() {\n  result.textContent = String(cartTotal());\n}\n\ndocument.getElementById(\"add\").addEventListener(\"click\", () => {\n  const sku = skuInput.value;\n  const quantity = Number(qtyInput.value);\n\n  if (!Number.isInteger(quantity) || quantity < 1) {\n    result.textContent = \"Invalid quantity\";\n    return;\n  }\n\n  if (quantity > stock[sku] - cart[sku]) {\n    result.textContent = \"Unavailable\";\n    return;\n  }\n\n  cart[sku] += quantity;\n  showCartTotal();\n});\n\ndocument.getElementById(\"remove\").addEventListener(\"click\", () => {\n  cart[skuInput.value] = 0;\n  showCartTotal();\n});\n\ndocument.getElementById(\"checkout\").addEventListener(\"click\", () => {\n  for (const sku of Object.keys(cart)) {\n    stock[sku] -= cart[sku];\n    cart[sku] = 0;\n  }\n  showCartTotal();\n});\n"
+      },
+      "usd": 0.0009627477750000001,
+      "audit": 9
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "stock",
+      "mode": "guided",
+      "max": 6,
+      "key": "6-stock-guided",
+      "round": 4,
+      "score": 9,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 17,
+          "cost": 0.00002024055,
+          "reasoningTokens": 9
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 1568,
+          "cost": 0.00025264305,
+          "reasoningTokens": 529
+        }
+      ],
+      "elapsed": 8493,
+      "reason": "verified",
+      "files": {
+        "index.html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>Order Form</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n  <script src=\"app.js\" defer></script>\n</head>\n<body>\n  <main>\n    <h1>Order Form</h1>\n    <div class=\"field\">\n      <label for=\"sku\">Product</label>\n      <select id=\"sku\">\n        <option value=\"A\" selected>A</option>\n        <option value=\"B\">B</option>\n      </select>\n    </div>\n    <div class=\"field\">\n      <label for=\"qty\">Quantity</label>\n      <input type=\"number\" id=\"qty\" min=\"1\" step=\"1\" value=\"1\">\n    </div>\n    <div class=\"actions\">\n      <button type=\"button\" id=\"add\">Add</button>\n      <button type=\"button\" id=\"remove\">Remove</button>\n      <button type=\"button\" id=\"checkout\">Checkout</button>\n    </div>\n    <div id=\"result\" aria-live=\"polite\">0</div>\n  </main>\n</body>\n</html>\n",
+        "style.css": "* {\n  box-sizing: border-box;\n}\n\nbody {\n  margin: 0;\n  font-family: Arial, sans-serif;\n  color: #222;\n  background: #f5f5f5;\n}\n\nmain {\n  width: 100%;\n  max-width: 600px;\n  margin: 0 auto;\n  padding: 24px 16px;\n}\n\nh1 {\n  margin-top: 0;\n}\n\n.field {\n  margin-bottom: 16px;\n}\n\nlabel {\n  display: block;\n  margin-bottom: 6px;\n  font-weight: bold;\n}\n\nselect,\ninput {\n  width: 100%;\n  max-width: 100%;\n  padding: 8px;\n  font: inherit;\n}\n\n.actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 8px;\n  margin-bottom: 16px;\n}\n\nbutton {\n  padding: 8px 16px;\n  font: inherit;\n  cursor: pointer;\n}\n\n#result {\n  padding: 8px;\n  background: #fff;\n  border: 1px solid #ccc;\n  overflow-wrap: anywhere;\n}\n",
+        "app.js": "\"use strict\";\n\nconst products = {\n  A: { price: 5, stock: 3 },\n  B: { price: 7, stock: 2 }\n};\n\nconst cart = { A: 0, B: 0 };\n\nconst sku = document.getElementById(\"sku\");\nconst qty = document.getElementById(\"qty\");\nconst result = document.getElementById(\"result\");\n\nfunction cartTotal() {\n  return Object.keys(cart).reduce((total, skuValue) => {\n    return total + cart[skuValue] * products[skuValue].price;\n  }, 0);\n}\n\nfunction showTotal() {\n  result.textContent = String(cartTotal());\n}\n\ndocument.getElementById(\"add\").addEventListener(\"click\", () => {\n  const product = sku.value;\n  const quantity = Number(qty.value);\n  const available = products[product].stock - cart[product];\n\n  if (!Number.isInteger(quantity) || quantity < 1 || quantity > available) {\n    result.textContent = \"Unavailable\";\n    return;\n  }\n\n  cart[product] += quantity;\n  showTotal();\n});\n\ndocument.getElementById(\"remove\").addEventListener(\"click\", () => {\n  cart[sku.value] = 0;\n  showTotal();\n});\n\ndocument.getElementById(\"checkout\").addEventListener(\"click\", () => {\n  Object.keys(cart).forEach((product) => {\n    products[product].stock -= cart[product];\n    cart[product] = 0;\n  });\n  showTotal();\n});\n"
+      },
+      "usd": 0.0002728836,
+      "audit": 9
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "date",
+      "mode": "agent",
+      "max": 5,
+      "key": "6-date-agent",
+      "round": 5,
+      "score": 9,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 156,
+          "cost": 0.0000603801,
+          "reasoningTokens": 120
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 585,
+          "cost": 0.000129492,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 11,
+          "cost": 0.00003975345,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 1340,
+          "cost": 0.000238305375,
+          "reasoningTokens": 1222
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 11,
+          "cost": 0.00008240265,
+          "reasoningTokens": 0
+        }
+      ],
+      "elapsed": 10542,
+      "reason": "turn_budget",
+      "files": {
+        "app.js": "function main(data) {\n    var text = String(data);\n    var lines = text.split(/\\r?\\n/);\n    if (lines.length > 1 && lines[lines.length - 1] === \"\") lines.pop();\n    var output = [];\n    var best = -Infinity;\n    var validCount = 0;\n    var a = 0, b = 0, c = 0, d = 0, e = 0;\n    var haveCoefficients = false;\n\n    for (var i = 0; i < lines.length; i++) {\n        var line = lines[i];\n        if (line === \"\" && output.length === 0 && !haveCoefficients) continue;\n\n        if (!haveCoefficients) {\n            var coeff = line.trim().split(/\\s+/);\n            if (coeff.length === 5) {\n                a = Number(coeff[0]);\n                b = Number(coeff[1]);\n                c = Number(coeff[2]);\n                d = Number(coeff[3]);\n                e = Number(coeff[4]);\n                if (isFinite(a) && isFinite(b) && isFinite(c) && isFinite(d) && isFinite(e)) {\n                    haveCoefficients = true;\n                    continue;\n                }\n            }\n            output.push(\"INVALID\");\n            continue;\n        }\n\n        if (validCount >= 3) break;\n\n        var parts = line.trim().split(/\\s+/);\n        var valid = parts.length === 2;\n        var F, C;\n        if (valid) {\n            F = Number(parts[0]);\n            C = Number(parts[1]);\n            valid = isFinite(F) && isFinite(C) &&\n                    Math.floor(F) === F && Math.floor(C) === C &&\n                    F >= 0 && C >= 0 && F + C <= 8;\n        }\n\n        if (!valid) {\n            output.push(\"INVALID\");\n            continue;\n        }\n\n        var x = Math.log(1 + F);\n        var y = Math.log(1 + C);\n        var score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n        output.push(score.toFixed(3));\n        validCount++;\n        if (score > best) best = score;\n\n        if (validCount === 3) {\n            output.push(\"BEST \" + best.toFixed(3));\n            break;\n        }\n    }\n\n    return output.join(\"\\n\");\n}\n",
+        "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+        "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+      },
+      "usd": 0.000550333575,
+      "audit": 9
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "date",
+      "mode": "guided",
+      "max": 5,
+      "key": "6-date-guided",
+      "round": 5,
+      "score": 8,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 31,
+          "cost": 0.000039166875,
+          "reasoningTokens": 23
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 70,
+          "cost": 0.000045789975,
+          "reasoningTokens": 34
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 904,
+          "cost": 0.000139879575,
+          "reasoningTokens": 505
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 6,
+          "cost": 0.000062585325,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 71,
+          "cost": 0.00007280955,
+          "reasoningTokens": 34
+        }
+      ],
+      "elapsed": 8291,
+      "reason": "answered",
+      "files": {
+        "app.js": "function main(data) {\n  var lines = String(data).split(/\\r?\\n/);\n  var coefficients = lines[0].trim().split(/\\s+/).map(Number);\n  var a = coefficients[0], b = coefficients[1], c = coefficients[2];\n  var d = coefficients[3], e = coefficients[4];\n  var output = [];\n  var validCount = 0;\n  var best = -Infinity;\n\n  for (var i = 1; i < lines.length; i++) {\n    var text = lines[i].trim();\n    var parts = text ? text.split(/\\s+/) : [];\n    var valid = parts.length === 2 &&\n      /^[0-9]+$/.test(parts[0]) && /^[0-9]+$/.test(parts[1]);\n    var f = valid ? Number(parts[0]) : 0;\n    var guessedC = valid ? Number(parts[1]) : 0;\n\n    if (!valid || f + guessedC > 8) {\n      output.push(\"INVALID\");\n      continue;\n    }\n\n    var x = Math.log(1 + f);\n    var y = Math.log(1 + guessedC);\n    var score = a * x + b * y + c * x * x + d * y * y + e * x * y;\n    output.push(score.toFixed(3));\n    if (score > best) best = score;\n    validCount++;\n\n    if (validCount === 3) {\n      output.push(\"BEST \" + best.toFixed(3));\n      break;\n    }\n  }\n\n  return output.join(\"\\n\");\n}\n",
+        "index.html": "<h1>Second Date</h1>\n<p>Enter input and run the app.</p>",
+        "style.css": "body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }"
+      },
+      "usd": 0.00036023129999999997,
+      "audit": 8
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "repair",
+      "mode": "repair",
+      "max": 2,
+      "key": "6-repair-repair",
+      "round": 5,
+      "score": 6,
+      "total": 6,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 360,
+          "cost": 0.00006271155,
+          "reasoningTokens": 265
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 442,
+          "cost": 0.000077747175,
+          "reasoningTokens": 347
+        }
+      ],
+      "elapsed": 8136,
+      "reason": "complete",
+      "files": {
+        "app.js": "function main({ invoices, payments }) {\n  const paid = new Map();\n\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}"
+      },
+      "stages": [
+        {
+          "action": "repair",
+          "source": "function main({ invoices, payments }) {\n  const paid = new Map();\n\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}",
+          "feedback": "Public example passed. Check edge cases.",
+          "score": 6
+        },
+        {
+          "action": "repair",
+          "source": "function main({ invoices, payments }) {\n  const paid = new Map();\n\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}",
+          "feedback": "Public example passed. Check edge cases.",
+          "score": 6
+        }
+      ],
+      "usd": 0.00014045872500000002,
+      "audit": 6
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "repair",
+      "mode": "review",
+      "max": 2,
+      "key": "6-repair-review",
+      "round": 5,
+      "score": 6,
+      "total": 6,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 453,
+          "cost": 0.000076470075,
+          "reasoningTokens": 267
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 206,
+          "cost": 0.000049353975,
+          "reasoningTokens": 110
+        }
+      ],
+      "elapsed": 6024,
+      "reason": "complete",
+      "files": {
+        "app.js": "function main({invoices, payments}) {\n  const paid = new Map();\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}"
+      },
+      "stages": [
+        {
+          "action": "review",
+          "source": "function main({invoices,payments}){const paid=new Map(payments);return invoices.map(([id,n])=>[id,n-(paid.get(id)||0)]).filter(r=>r[1]>=0)}",
+          "feedback": "- **Payments aren’t accumulated:** `new Map(payments)` keeps only the last payment per invoice, so `[\"A\",30]` is overwritten by `[\"A\",10]`.\n- **Zero balances are returned:** `.filter(r=>r[1]>=0)` includes fully paid invoices; it should require `>0`.\n\n**Reproduction**\n```js\nmain({invoices:[[\"A\",100],[\"B\",60]],payments:[[\"A\",30],[\"B\",60],[\"A\",10]]});\n// Actual:   [[\"A\",90],[\"B\",0]]\n// Expected: [[\"A\",60]]\n```\n\n**Proposed fix:** Aggregate payment amounts by invoice ID (summing duplicates) instead of constructing the `Map` directly, and filter balances with `r[1] > 0`. Unknown payments can remain ignored by looking up only invoice IDs.",
+          "score": 3
+        },
+        {
+          "action": "repair",
+          "source": "function main({invoices, payments}) {\n  const paid = new Map();\n  for (const [id, cents] of payments) {\n    paid.set(id, (paid.get(id) || 0) + cents);\n  }\n  return invoices\n    .map(([id, cents]) => [id, cents - (paid.get(id) || 0)])\n    .filter(([, stillOwed]) => stillOwed > 0);\n}",
+          "feedback": "Public example passed. Check edge cases.",
+          "score": 6
+        }
+      ],
+      "usd": 0.00012582405,
+      "audit": 6
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "stock",
+      "mode": "agent",
+      "max": 6,
+      "key": "6-stock-agent",
+      "round": 5,
+      "score": 9,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 472,
+          "cost": 0.000165050325,
+          "reasoningTokens": 437
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 23,
+          "cost": 0.00003152655,
+          "reasoningTokens": 0
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 1702,
+          "cost": 0.00028647135,
+          "reasoningTokens": 439
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 84,
+          "cost": 0.00018284805,
+          "reasoningTokens": 13
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "stop",
+          "tokens": 205,
+          "cost": 0.00016063245,
+          "reasoningTokens": 62
+        }
+      ],
+      "elapsed": 21732,
+      "reason": "answered",
+      "files": {
+        "index.html": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Order Form</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n  <script defer src=\"app.js\"></script>\n</head>\n<body>\n  <main>\n    <h1>Order Form</h1>\n    <div class=\"field\">\n      <label for=\"sku\">Product</label>\n      <select id=\"sku\">\n        <option value=\"A\" selected>A</option>\n        <option value=\"B\">B</option>\n      </select>\n    </div>\n    <div class=\"field\">\n      <label for=\"qty\">Quantity</label>\n      <input id=\"qty\" type=\"number\" min=\"1\" step=\"1\" value=\"1\">\n    </div>\n    <div class=\"actions\">\n      <button id=\"add\" type=\"button\">Add</button>\n      <button id=\"remove\" type=\"button\">Remove</button>\n      <button id=\"checkout\" type=\"button\">Checkout</button>\n    </div>\n    <output id=\"result\" aria-live=\"polite\">0</output>\n  </main>\n</body>\n</html>\n",
+        "style.css": "* {\n  box-sizing: border-box;\n}\n\nbody {\n  margin: 0;\n  padding: 2rem 1rem;\n  font: 1rem system-ui, sans-serif;\n  color: #17202a;\n  background: #f5f7fa;\n}\n\nmain {\n  width: 100%;\n  max-width: 36rem;\n  margin: 0 auto;\n  padding: 1.5rem;\n  background: #ffffff;\n  border: 1px solid #d8dee7;\n  border-radius: 0.5rem;\n}\n\nh1 {\n  margin-top: 0;\n  font-size: 1.5rem;\n}\n\n.field {\n  display: flex;\n  flex-direction: column;\n  gap: 0.4rem;\n  margin-bottom: 1rem;\n}\n\nlabel {\n  font-weight: 600;\n}\n\nselect,\ninput,\nbutton {\n  width: 100%;\n  min-height: 2.75rem;\n  padding: 0.6rem;\n  font: inherit;\n}\n\n.actions {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 0.5rem;\n  margin-bottom: 1.25rem;\n}\n\nbutton {\n  cursor: pointer;\n  color: #ffffff;\n  background: #175cd3;\n  border: 1px solid #175cd3;\n  border-radius: 0.3rem;\n}\n\nbutton:hover {\n  background: #124a9e;\n}\n\n#result {\n  display: block;\n  min-height: 3rem;\n  padding: 0.75rem;\n  overflow-wrap: anywhere;\n  font-size: 1.25rem;\n  font-weight: 700;\n  background: #eef4ff;\n  border: 1px solid #b2ccff;\n  border-radius: 0.3rem;\n}\n\n@media (max-width: 24rem) {\n  main {\n    padding: 1rem;\n  }\n\n  .actions {\n    grid-template-columns: 1fr;\n  }\n}\n",
+        "app.js": "const products = {\n  A: { price: 5, stock: 3 },\n  B: { price: 7, stock: 2 }\n};\n\nconst cart = { A: 0, B: 0 };\nconst skuControl = document.getElementById(\"sku\");\nconst quantityControl = document.getElementById(\"qty\");\nconst result = document.getElementById(\"result\");\n\nfunction cartTotal() {\n  return Object.keys(products).reduce((total, sku) => {\n    return total + cart[sku] * products[sku].price;\n  }, 0);\n}\n\nfunction showCartTotal() {\n  result.textContent = String(cartTotal());\n}\n\ndocument.getElementById(\"add\").addEventListener(\"click\", () => {\n  const sku = skuControl.value;\n  const quantity = Number(quantityControl.value);\n  const unitsInCart = cart[sku];\n\n  if (!Number.isInteger(quantity) || quantity < 1 ||\n      unitsInCart + quantity > products[sku].stock) {\n    result.textContent = \"Unavailable\";\n    return;\n  }\n\n  cart[sku] = unitsInCart + quantity;\n  showCartTotal();\n});\n\ndocument.getElementById(\"remove\").addEventListener(\"click\", () => {\n  cart[skuControl.value] = 0;\n  showCartTotal();\n});\n\ndocument.getElementById(\"checkout\").addEventListener(\"click\", () => {\n  Object.keys(products).forEach((sku) => {\n    products[sku].stock -= cart[sku];\n    cart[sku] = 0;\n  });\n  showCartTotal();\n});\n"
+      },
+      "usd": 0.000826528725,
+      "audit": 9
+    },
+    {
+      "id": "mistralai/mistral-5-nano",
+      "task": "stock",
+      "mode": "guided",
+      "max": 6,
+      "key": "6-stock-guided",
+      "round": 5,
+      "score": 9,
+      "total": 9,
+      "trace": [
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 18,
+          "cost": 0.00002038905,
+          "reasoningTokens": 10
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 1466,
+          "cost": 0.00023749605,
+          "reasoningTokens": 1430
+        },
+        {
+          "status": 200,
+          "limit": 16384,
+          "effort": "low",
+          "provider": "Mistral",
+          "finish": "tool_calls",
+          "tokens": 1765,
+          "cost": 0.000288186525,
+          "reasoningTokens": 769
+        }
+      ],
+      "elapsed": 17643,
+      "reason": "verified",
+      "files": {
+        "index.html": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <link rel=\"stylesheet\" href=\"style.css\">\n  <script defer src=\"app.js\"></script>\n</head>\n<body>\n  <main id=\"app\">\n    <h1>Order form</h1>\n    <div class=\"field\">\n      <label for=\"sku\">Product</label>\n      <select id=\"sku\" name=\"sku\">\n        <option value=\"A\" selected>A</option>\n        <option value=\"B\">B</option>\n      </select>\n    </div>\n    <div class=\"field\">\n      <label for=\"qty\">Quantity</label>\n      <input id=\"qty\" name=\"qty\" type=\"number\" min=\"1\" step=\"1\" value=\"1\">\n    </div>\n    <div class=\"actions\">\n      <button id=\"add\" type=\"button\">Add</button>\n      <button id=\"remove\" type=\"button\">Remove</button>\n      <button id=\"checkout\" type=\"button\">Checkout</button>\n    </div>\n    <div id=\"result\" aria-live=\"polite\">0</div>\n  </main>\n</body>\n</html>\n",
+        "style.css": "* {\n  box-sizing: border-box;\n}\n\nbody {\n  font: 1rem system-ui;\n  margin: 0;\n  padding: 2rem 1rem;\n}\n\nmain {\n  width: 100%;\n  max-width: 32rem;\n  margin: 0 auto;\n}\n\nh1 {\n  font-size: 1.5rem;\n}\n\n.field {\n  display: flex;\n  flex-direction: column;\n  gap: 0.35rem;\n  margin-bottom: 1rem;\n}\n\nlabel {\n  font-weight: 600;\n}\n\nselect,\ninput,\nbutton {\n  font: inherit;\n  max-width: 100%;\n}\n\nselect,\ninput {\n  width: 100%;\n  padding: 0.5rem;\n}\n\n.actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.5rem;\n  margin-bottom: 1rem;\n}\n\nbutton {\n  padding: 0.5rem 0.75rem;\n  cursor: pointer;\n}\n\n#result {\n  padding: 4px;\n  border: 1px solid #999;\n  min-height: 2rem;\n  overflow-wrap: anywhere;\n}\n",
+        "app.js": "const prices = { A: 5, B: 7 };\nconst stock = { A: 3, B: 2 };\nconst cart = { A: 0, B: 0 };\n\nconst skuInput = document.getElementById('sku');\nconst qtyInput = document.getElementById('qty');\nconst result = document.getElementById('result');\n\nfunction cartTotal() {\n  return cart.A * prices.A + cart.B * prices.B;\n}\n\nfunction showTotal() {\n  result.textContent = String(cartTotal());\n}\n\ndocument.getElementById('add').addEventListener('click', () => {\n  const sku = skuInput.value;\n  const quantity = Number(qtyInput.value);\n  const available = stock[sku] - cart[sku];\n\n  if (!Number.isInteger(quantity) || quantity < 1 || quantity > available) {\n    result.textContent = 'Unavailable';\n    return;\n  }\n\n  cart[sku] += quantity;\n  showTotal();\n});\n\ndocument.getElementById('remove').addEventListener('click', () => {\n  cart[skuInput.value] = 0;\n  showTotal();\n});\n\ndocument.getElementById('checkout').addEventListener('click', () => {\n  stock.A -= cart.A;\n  stock.B -= cart.B;\n  cart.A = 0;\n  cart.B = 0;\n  showTotal();\n});\n\nshowTotal();\n"
+      },
+      "usd": 0.0005460716250000001,
+      "audit": 9
+    }
+  ]
+}

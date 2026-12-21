@@ -35,7 +35,7 @@ function report(n){
   fs.writeFileSync(path.join(dir,'runs.csv'),cols.join(',')+'\n'+csv.join('\n')+'\n');
   const graded=rows.filter(r=>r.score!=null&&r.total);
   const total=sum(rows,r=>r.usd),success=graded.filter(perfect);
-  const first=rows.find(r=>r.round===1),diff=graded.filter(r=>r.audit!==r.score);
+  const diff=graded.filter(r=>r.audit!==r.score);
   const lines=['# Browser refocus · '+n+' of 5 rounds','',
     success.length+' perfect submissions among '+graded.length+' graded. '+(rows.length-graded.length)+' ungraded. OpenRouter reported $'+money(total)+' across '+sum(rows,r=>r.trace.length)+' requests. '+diff.length+' independent rechecks differed or failed.','',
     'Every round starts fresh. The same seven models get Second Date in Guided and unguided bounded modes. Qwen4 and Mistral Nano also get Stock Cart and an invoice repair with two equal-budget routes. One route edits twice. The other reviews the broken source before one edit. Only the public example feeds back. The invoice experiment uses direct source responses. All generated code runs inside the browser sandbox.','',
@@ -51,6 +51,7 @@ function report(n){
   lines.push('','Flips count perfect versus imperfect outcomes that changed between adjacent graded rounds. [Detailed scores](runs.csv) preserve original and rechecked results. Round files include synthetic source snapshots, provider status, public steps and review notes.','',
     '## Most frequent misses','',...[...misses].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([label,count])=>'- '+label+' · '+count),
     '','## Incomplete cells','',...rows.filter(r=>r.score==null||!r.total).map(r=>'- Round '+r.round+' · '+r.key+' · '+(r.error||r.trace.at(-1)?.status||r.reason)));
+  if(n===5)lines.push('',...conclusions(rows,total));
   console.log('Graded',graded.length,'perfect',success.length,'mismatches',diff.length,'USD',total);
   fs.writeFileSync(path.join(dir,'README.md'),lines.join('\n')+'\n');
 }
@@ -59,3 +60,24 @@ if(require.main===module){
   audit(round).then(()=>report(round)).catch(e=>{console.error(e.message);process.exitCode=1});
 }
 module.exports={report};
+
+function conclusions(rows,total){
+  const supplemental=require('./results/refocus/nano-zdr-results.json');
+  const {results,ledger}=supplemental;
+  const uncertain=sum(rows,r=>r.trace.filter(t=>!Number.isFinite(t.cost)&&![400,404,429].includes(t.status)).length*plan.profiles[r.id].price.reserve);
+  const known=total+ledger.spent-ledger.unconfirmed;
+  const extra=results.map(r=>[r.round,r.task,r.mode,r.score,r.total,r.audit,r.elapsed,money(r.usd)].join(','));
+  fs.writeFileSync(path.join(dir,'nano-zdr.csv'),['round,task,mode,score,total,audit,elapsed,usd',...extra].join('\n')+'\n');
+  return ['## Supplement and receipts','',
+    'Nano received HTTP 404 at the catalog price ceiling on all 30 main submissions. A [separate series](nano-zdr.json) quoted the [Mistral zero-data-retention route](https://openrouter.ai/api/v1/models/mistralai/mistral-5-nano/endpoints) and repeated all five rounds. It reached '+results.filter(perfect).length+'/'+results.length+' perfect submissions, with '+results.filter(r=>r.audit!==r.score).length+' replay discrepancies. [Scores](nano-zdr.csv) and [artifacts](nano-zdr-results.json) stay separate from the frozen comparison.','',
+    'Across both series, confirmed charges total $'+money(known)+'. Four interrupted Qwen3 requests lacked final receipts. Holding $'+money(uncertain)+' for them at the full frozen request ceiling brings the combined accounting bound to $'+money(known+uncertain+ledger.unconfirmed)+' of $5. The exact interrupted charges are unknown.','',
+    '## What failed','',
+    '- Second Date was sensitive to whitespace. Many submissions ignored a blank line between guesses or treated the terminating newline as an extra guess. These are different contract decisions. The next prompt version separates them. The frozen grades stay unchanged.',
+    '- One round-five Ministral 3B submission declared the same variable twice. The worker rejected it before running any check. Treat this ungraded cell as broken code. Four other ungraded cells timed out. The remaining 30 are Nano routing failures.',
+    '- Qwen4 passed Stock Cart on both routes in all five rounds. The two-repair route solved five of five invoice tasks. Review then repair solved four. Nano passed all ten invoice and ten Stock Cart submissions in the supplement. This small experiment gives no reason to turn review on by default.',
+    '- Below 35B, none of the four smaller models delivered a perfect Second Date in this sample. The short request budget, single task and ambiguous whitespace behavior limit that conclusion. These data do not measure workstation speed or the reliability of every project type.',
+    '',
+    '## Reproduce the contracts','',
+    'Use the source at commit 0fdfe95 with the recorded presets. For a local replay, call verify from bench/refocus.js with a fresh bench/applet-browser.js instance, task ID and saved files. No model call is needed to regrade. The frozen scripts use an explicit campaign opt-in for paid requests. No output from these synthetic tests should be deployed without review.'
+  ];
+}
