@@ -222,5 +222,7 @@
   "legacy/lotto": "port:applet-web",
   "project/applet-typescript": "projects?create=1",
   "project/applet-sql": "projects?create=1",
-  "project/applet-lua": "projects?create=1"
+  "project/applet-lua": "projects?create=1",
+  "project/applet-markdown": "projects?create=1",
+  "project/applet-schema": "projects?create=1"
 }

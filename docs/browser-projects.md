@@ -1,6 +1,14 @@
 # Browser projects
 
-Start `make web` and choose **In browser**, or open **Projects → New project** from any installed workspace. Filter **Environment** to **In browser**. A Docker installation also includes these choices. The server saves named projects and brokers inference. Your tab runs the agent and its browser tools.
+Start `make web` and choose **In browser**, or open **Projects → New project** from any installed workspace. Filter **Environment** to **In browser**. The server saves named projects and brokers inference. Your tab runs the agent and its browser tools.
+
+## Pick a runtime
+
+- **TypeScript** checks strict types in a worker. In a modular website, create `src/math.ts` and import it as `./src/math.js`. Standalone exports contain the emitted JavaScript.
+- **Python** uses Pyodide. Download the browser app ZIP and serve the extracted folder on a separate static HTTP origin. It includes the interpreter. Load a JSON file or paste input, then choose Run.
+- **SQLite** creates a new in-memory database per example. Give each input a `schema` and `seed` SQL string. Expected results are arrays of rows. Add `"unordered": true` to ignore row order while preserving duplicates.
+- **Lua** runs pure functions with a JSON bridge. Use string keys for objects and dense numeric arrays starting at one. OS access, imports and external bindings are unavailable.
+- **Markdown** checks required headings, links, literal text and local heading anchors. Links are never fetched. **JSON Schema** checks a draft 7 schema against sample values with expected true or false results.
 
 ## Try a project
 
@@ -75,7 +83,6 @@ The project includes HTML, CSS and JavaScript. SpudCode supplies the page and st
 | Interactive website | index.html, style.css, app.js | HTML, styling and DOM event handlers run together in the isolated website preview. |
 | JavaScript function | index.html, style.css, app.js | Static text and styles above trusted controls. The worker calls a synchronous main(data) with a JSON value. |
 | Interactive form | index.html, style.css, app.js | A working price and quantity example with live updates. Edit the fields, styles and handler together. |
-| WebAssembly | app.wat | WABT compiles a text module locally. Export main with three signed 32-bit integers and one signed 32-bit result. No imports. |
 | Browser Python | app.py | Pyodide runs main(data) with JSON-compatible arguments and results. Use the bundled standard library. |
 
 [Watch the working form](./tour.md#template) or [build a tip calculator with Granite](./tour.md#tip).

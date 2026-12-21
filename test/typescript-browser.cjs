@@ -32,6 +32,13 @@ async function check(){
       try{return await runner.execute({source:'function main(d) return {d.name, d.n*2, os==nil and io==nil and require==nil} end',inputs:[{name:'Café',n:3}]})}
       finally{runner.close()}
     }),[['Café',6,true]]);
+    assert.deepEqual(await p.evaluate(async()=>{
+      const md=browserRuntime({target:'markdown'}),schema=browserRuntime({target:'schema'});
+      try{
+        return [await md.execute({source:'# Title\n[Jump](#missing)',inputs:[{headings:['Title']}]}),
+          await schema.execute({source:'{"type":"integer"}',inputs:[1,'1']})];
+      }finally{md.close();schema.close()}
+    }),[[['Missing anchor #missing']],[true,false]]);
     console.log('SQLite transactions, isolation and unordered grading passed');
     console.log('TypeScript worker, cross-file diagnostics and emitted JavaScript passed');
   }finally{app.close();await browser.close()}

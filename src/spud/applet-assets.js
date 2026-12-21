@@ -14,7 +14,7 @@ async function listen(handle){
   return {origin:'http://127.0.0.1:'+server.address().port,close(){server.close();server.closeAllConnections()}};
 }
 async function runner(parent){
-  let bash,typeLibs,lua;
+  let bash,typeLibs,lua,documents;
   const sites=new Map();
   const server=await listen((req,res)=>{
     if(req.headers.host!==new URL(server.origin).host||req.method!=='GET')return res.writeHead(403).end();
@@ -33,6 +33,13 @@ async function runner(parent){
       return res.end(['modular','transform-worker'].map(name=>fs.readFileSync(path.resolve(__dirname,'../../ui/'+name+'.js'),'utf8')).join('\n'));
     }
     if(req.url==='/')return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end('<!doctype html><body><script src="/render.js"></script><script src="/frame.js"></script>');
+    if(req.url==='/documents.js'){
+      try{
+        documents??=require('esbuild').buildSync({entryPoints:[path.resolve(__dirname,'../../ui/document-runtime.js')],
+          bundle:true,write:false,platform:'browser',globalName:'SpudDocuments',format:'iife',minify:true}).outputFiles[0].contents;
+        return res.writeHead(200,{'Content-Type':'text/javascript'}).end(documents);
+      }catch{return res.writeHead(500).end()}
+    }
     if(req.url==='/lua.js'){
       try{
         lua??=require('esbuild').buildSync({entryPoints:[path.resolve(__dirname,'../../ui/lua-runtime.js')],

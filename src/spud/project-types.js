@@ -9,6 +9,8 @@ const applets=[
   ['site','Interactive website','HTML, CSS, JavaScript','Build a complete website with DOM events and styling. Preview it at desktop and phone widths.','Page load and script errors','website'],
   ['site','Modular website','HTML, CSS, JavaScript','Build an offline application with ES modules and nested source folders.','Page startup and saved interaction checks','modular'],
   ['web','JavaScript function','JavaScript','Turn JSON input into a result in a browser worker. Includes a simple input page.','Input and expected result pairs'],
+  ['markdown','Markdown document','Markdown','Prepare a guide with required sections and links.','Heading hierarchy and required content'],
+  ['schema','JSON Schema','JSON','Define a schema using valid and invalid examples.','Expected validity for each value'],
   ['lua','Lua function','Lua','Run a Lua function in an offline browser worker.','Expected results'],
   ['sql','SQLite report','SQL','Run SQL on a fresh in-memory database for each example.','Expected rows and columns'],
   ['typescript','TypeScript function','TypeScript','Type-check and run a function in a browser worker.','Compiler diagnostics and expected results'],
@@ -38,7 +40,9 @@ function list(mode){
   const items=applets.map(([target,title,language,description,checks,task])=>{
     const env=target==='docker'?'sandbox':'browser';
     const examples=target==='wasm'?[[[1,2,3],6]]:[[2,4]];
-    const spec=target==='sql'?{prompt:'Return the total sales amount as total.',examples:[[{schema:'CREATE TABLE sales(id INTEGER, amount INTEGER);',seed:'INSERT INTO sales VALUES (1,5),(2,8);'},[{total:13}]]]}:task?undefined:{prompt:target==='wasm'?'Add three integers.':'Double the supplied number.',examples};
+    const spec=target==='markdown'?{prompt:'Write a guide with a Getting started section.',examples:[[{headings:['Getting started']},[]]]}:
+      target==='schema'?{prompt:'Accept only positive integers.',examples:[[1,true],[0,false],[1.5,false]]}:
+      target==='sql'?{prompt:'Return the total sales amount as total.',examples:[[{schema:'CREATE TABLE sales(id INTEGER, amount INTEGER);',seed:'INSERT INTO sales VALUES (1,5),(2,8);'},[{total:13}]]]}:task?undefined:{prompt:target==='wasm'?'Add three integers.':'Double the supplied number.',examples};
     const app=Applets.create(task||'custom',target,undefined,spec);
     return {id:templateId({target,task}),title,language,description,checks,env,target,task,spec,
       guide:({
@@ -47,6 +51,8 @@ function list(mode){
         form:'Adapt a working quantity and price example into a quote, order form or calculator. Edit the HTML fields and JavaScript together.',
         site:'Create interactive pages, dashboards or games. Write your own interface and event handlers. Preview the website at multiple screen widths.',
         web:'Give the app JSON input and display a computed result. Choose Interactive website for direct access to page elements.',
+        schema:'Use valid and invalid examples. Edit schema.json in the browser.',
+        markdown:'Edit guide.md. Specify required headings, links and contains as lists. Use [] for a clean result.',
         lua:'Write main(data) in app.lua. Lua arrays start at 1. Only pure libraries are available.',
         sql:'Edit report.sql. Supply schema and seed as input fields and an array of expected rows.',
         typescript:'Edit app.ts. Type errors include line numbers. Export standalone HTML to run the compiled JavaScript.',

@@ -451,7 +451,7 @@ if(!demoSite)pages.benchStudio={setup(){
   async function score(name){
     const b=await api('bench-pack',{action:'validate',bench:manifest()});
     const project=await api('project',{name});
-    const file=b.target==='web'?'app.js':b.target==='typescript'?'app.ts':b.target==='sql'?'report.sql':b.target==='lua'?'app.lua':'app.py';
+    const file=Applets.templates[b.target].entry;
     const submission=project.files[file];
     if(typeof submission!=='string'||project.runtime.target!==b.target)throw Error('Choose a compatible project.');
     controller=new AbortController();
@@ -471,7 +471,7 @@ if(!demoSite)pages.benchStudio={setup(){
       ...scoreboard.value.map(row=>h('p',row.text)),
       h('p','Only the browser runs this function. Private examples stay in this tab and are omitted from exports, prompts and project files. Each case starts fresh.'),
       h('label',['Submission source',formControl('textarea',{rows:4,value:source.value,disabled:busy.value,
-        placeholder:e.target==='lua'?'function main(n) return n*2 end':e.target==='sql'?'SELECT SUM(amount) AS total FROM sales':e.target==='typescript'?'function main(n: number) {return n * 2}':e.target==='web'?'function main(n) { return n * 2 }':'def main(n): return n * 2',
+        placeholder:e.target==='markdown'?'# Guide':e.target==='schema'?'{"type":"integer"}':e.target==='lua'?'function main(n) return n*2 end':e.target==='sql'?'SELECT SUM(amount) AS total FROM sales':e.target==='typescript'?'function main(n: number) {return n * 2}':e.target==='web'?'function main(n) { return n * 2 }':'def main(n): return n * 2',
         onInput:ev=>{source.value=ev.target.value;grade.value='';report.value=[]}})]),
       h('label',['Plausible wrong variant',formControl('textarea',{rows:2,value:wrong.value,disabled:busy.value,
         onInput:ev=>{wrong.value=ev.target.value;report.value=[]}})]),
@@ -577,7 +577,7 @@ if(!demoSite)pages.benchStudio={setup(){
         }),busy.value,'usa-button--outline')
       ]),
       h('label',['Project name',formControl('input',{value:e.name,maxlength:60,onInput:ev=>e.name=ev.target.value})]),
-      choice('Language',e.target,[['web','JavaScript'],['typescript','TypeScript'],['sql','SQLite'],['lua','Lua'],['python','Python · Pyodide'],['site','Interactive website']],value=>e.target=value),
+      choice('Language',e.target,[['web','JavaScript'],['typescript','TypeScript'],['sql','SQLite'],['lua','Lua'],['markdown','Markdown'],['schema','JSON Schema'],['python','Python · Pyodide'],['site','Interactive website']],value=>e.target=value),
       e.target==='site'?h('section',[
         h('label',['Website goal',formControl('textarea',{value:e.draft.prompt,onInput:ev=>e.draft.prompt=ev.target.value})]),
         h('label',['Interaction checks',formControl('textarea',{placeholder:'["add","!result=1"]',value:e.actions||'',onInput:ev=>e.actions=ev.target.value})]),
