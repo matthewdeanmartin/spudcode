@@ -47,7 +47,7 @@ const Artifact=(()=>{
     const starter=!!r.initial&&Object.keys(files).length===Object.keys(r.initial).length&&Object.keys(files).every(k=>files[k]===r.initial[k]);
     return {files,starter,app:r.app,template:r.template,stack:r.stack,target:r.target,task:r.task,model:r.model,
       ...(r.task==='custom'?{spec:benchmarkSpec(r)}:{}),
-      origin:'Benchmark submission',score:r.score,cost:r.cost,id:r.id,at:r.started,execution:r.mode==='applet'&&r.target!=='docker'?'Browser':'Docker'};
+      origin:'Benchmark submission',score:r.score,total:r.total||r.details?.checks?.length,cost:r.cost,id:r.id,at:r.started,execution:r.mode==='applet'&&r.target!=='docker'?'Browser':'Docker'};
   }
   function environment(mode,chat=false){
     return chat||mode==='draft'?'Conversation only':mode==='sandbox'?'Docker · Linux':mode==='workspace'?'Edit only · Agent commands disabled':mode==='browser'?'In browser':'Environment unavailable';

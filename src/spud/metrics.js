@@ -48,7 +48,7 @@ function outcome(r){
   return 'No checks passed';
 }
 function matchingSave(r){
-  if(r.score!==9||!r.files||!r.events?.length)return null;
+  if(r.score!==(r.total||r.details?.checks?.length||9)||!r.files||!r.events?.length)return null;
   const hash=require('./revisions').version(r.files);
   const event=r.events.find(e=>['change','edit','restore'].includes(e.kind)&&e.after===hash);
   const ms=event?.at-r.events[0].at;

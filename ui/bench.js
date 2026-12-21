@@ -18,7 +18,14 @@ function downloadApplet(r){
 }
 const challenge=id=>challengeTitles[id]||id;
 const denominator=r=>r.details?.checks?.length||r.total||(r.app?.startsWith('office-original-')?6:9);
-const scoreText=r=>r.noResponse?'*/9 · Empty replies':r.providerError&&r.score==null?'Provider error':r.score==null?'—':r.score+'/'+denominator(r);
+const outcomeOptions=[['','All attempts'],['perfect','Perfect'],['partial','Partial'],['zero','Zero'],['ungraded','Ungraded']];
+const artifactOptions=[['','Any artifact status'],['retained','With saved artifact'],['site','Websites'],['page','Forms'],['web','JavaScript functions'],['python','Python'],['missing','No artifact']];
+function matchesGrade(r,outcome,artifact){
+  const graded=Number.isFinite(r.score)&&!r.noResponse;
+  const key=!graded?'ungraded':r.score===denominator(r)?'perfect':r.score===0?'zero':'partial';
+  return (!outcome||key===outcome)&&(!artifact||(artifact==='retained'?r.hasArtifact:artifact==='missing'?!r.hasArtifact:r.target===artifact));
+}
+const scoreText=r=>r.noResponse?'Empty reply':r.providerError&&r.score==null?'Provider error':r.score==null?'—':r.score+'/'+denominator(r);
 function demoLink(r){
   const preview=r.target==='site'||r.target==='page';
   const label=r.target==='site'?'Open website':r.target==='page'?'Open form':r.target==='web'?'Try JavaScript':'Open artifact';
@@ -127,10 +134,14 @@ pages.bench={setup(){
       openViewer(benchmarkSnapshot(run));
     }catch(err){error.value=err instanceof SyntaxError?'Invalid benchmark JSON.':err.message}
   }
-  const evidence=ref('');
+  const evidence=ref(''),outcome=ref(''),artifact=ref('');
   const history={model:ref(''),app:ref(''),mode:ref('')};
   const filter=ref('');
-  if(!entry.setup)rememberFilters({...history,evidence,filter});
+  if(!entry.setup)rememberFilters({...history,evidence,outcome,artifact,filter});
+  if(['websites','zero','ungraded'].includes(evidence.value)){
+    if(evidence.value==='websites'){artifact.value='site';outcome.value='perfect';evidence.value='artifact'}
+    else{outcome.value=evidence.value;evidence.value=''}
+  }
   const connection=ref(null),sampleId=ref('');
   const peer=ref(null);
   const runs=ref([]),current=ref(null),app=ref('meeting-web'),strategy=ref('guided'),seconds=ref(150),error=ref(''),busy=ref(false);
@@ -180,7 +191,7 @@ pages.bench={setup(){
   async function view(id){if(current.value?.id!==id)peer.value=null;current.value=await api('benchmark',{id})}
   function runLink(item){
     const selected=current.value?.id===item.id;
-    const query={...Object.fromEntries(Object.entries(history).map(([k,v])=>[k,v.value])),evidence:evidence.value,filter:filter.value};
+    const query={...Object.fromEntries(Object.entries(history).map(([k,v])=>[k,v.value])),outcome:outcome.value,artifact:artifact.value,evidence:evidence.value,filter:filter.value};
     return h('a',{key:item.id,class:['runItem',{selected}],href:routes.format('bench/'+encodeURIComponent(item.id),query),
       'aria-current':selected?'page':undefined},[
       h('strong',challenge(item.app)),h('b',scoreText(item)),
@@ -310,16 +321,17 @@ pages.bench={setup(){
   }
   if(entry.setup)return setupPage;
   function matchesEvidence(item){
+    if(!matchesGrade(item,outcome.value,artifact.value))return false;
     if(evidence.value==='zero')return item.score===0;
     if(evidence.value==='ungraded')return item.noResponse||item.providerError;
-    if(evidence.value==='websites')return item.target==='site'&&item.score===9&&item.hasArtifact&&!item.recording;
+    if(evidence.value==='websites')return item.target==='site'&&item.score===denominator(item)&&item.hasArtifact&&!item.recording;
     if(evidence.value==='artifact')return item.hasArtifact&&!item.recording;
     return !evidence.value||recordingType(item)===evidence.value;
   }
   return ()=>{
-    const r=current.value;
     const filters=Object.entries(history);
     const visible=runs.value.filter(item=>matchesEvidence(item)&&filters.every(([key,f])=>!f.value||item[key]===f.value)&&[item.app,challenge(item.app),item.model,item.mode,item.stopReason,item.hosts,item.outcome,item.campaign].join(' ').toLowerCase().includes(filter.value.toLowerCase()));
+    const r=visible.some(row=>row.id===current.value?.id)?current.value:null;
     const pair=r?.tag&&runs.value.find(item=>item.tag&&item.app===r.app&&item.model===r.model&&item.mode===(r.mode==='Neutral'?'Greeting':'Neutral'));
     return h('main',{id:'main',tabindex:-1,class:'wrap panel benchHistory'},[
       h('div',{class:'benchHeading'},[
@@ -343,7 +355,11 @@ pages.bench={setup(){
         const choices=[...new Set(runs.value.map(row=>row[key]))].sort();
         return dropdown(label[0].toUpperCase()+label.slice(1),f,[['','All'],...choices.map(value=>[value,key==='app'?challenge(value):value])]);
       }),
-        dropdown('Recording detail',evidence,[['','All recordings'],...demoSite?[]:[['zero','Zero scores'],['ungraded','Empty replies and provider errors'],['websites','Passing websites'],['artifact','With final artifacts']],...Object.entries(recordingLabels).filter(([k])=>k!=='scores')])
+        dropdown('Recording detail',evidence,[['','All recordings'],...demoSite?[]:[['artifact','With final artifacts']],...Object.entries(recordingLabels).filter(([k])=>k!=='scores')])
+      ]),
+      toolPanel('runOutcomes',[
+        dropdown('Artifact',artifact,artifactOptions),
+        ...outcomeOptions.map(([id,title])=>actionButton(title,()=>outcome.value=id,{'aria-pressed':outcome.value===id}))
       ]),
       appletResults(visible,history.app.value),
       h('div',{class:'runGrid'},[

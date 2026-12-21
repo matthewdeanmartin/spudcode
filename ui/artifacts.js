@@ -162,7 +162,7 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
     return h('section',{class:['artifact',{fileView:props.filesView}],'aria-label':'Artifact'},[
       toolPanel('artifactTools',[
       props.gallery?null:props.filesView?[h('strong',info.title),h('span',names.length+(names.length===1?' file':' files'))]:
-      h('div',{class:'artifactRow'},[h('strong',info.title),h('span',[a.origin||'Current project',a.model,a.execution&&'Agent environment · '+a.execution,Number.isFinite(a.score)&&a.score+'/9',Number.isFinite(a.cost)&&'$'+a.cost.toFixed(4),
+      h('div',{class:'artifactRow'},[h('strong',info.title),h('span',[a.origin||'Current project',a.model,a.execution&&'Agent environment · '+a.execution,Number.isFinite(a.score)&&a.score+'/'+(a.total||9),Number.isFinite(a.cost)&&'$'+a.cost.toFixed(4),
         a.at&&new Date(a.at).toLocaleString(),names.length+(names.length===1?' file':' files')].filter(Boolean).join(' · '))]),
       names.some(n=>!a.files[n].trim())?feedback('Blank files · '+names.filter(n=>!a.files[n].trim()).join(', ')+'. Check any entry files before previewing.','warning'):null,
       a.starter?h('span',['Unchanged starter ',infoTip('About unchanged starter',site&&!['form','data'].includes(a.task)?'A blank page is expected until the app adds content.':'This run kept the original files.')]):null,

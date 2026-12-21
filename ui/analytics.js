@@ -22,7 +22,7 @@ function benchmarkAnalytics(){
     if(!rows?.length)return null;
     const points=rows.reduce((s,r)=>s+(r.score??0),0);
     const submitted=rows.filter(r=>Number.isFinite(r.score)).length;
-    const perfect=rows.filter(r=>r.score===9).length;
+    const perfect=rows.filter(r=>r.score===(r.total||(r.app?.startsWith('office-original-')?6:9))).length;
     return {n:rows.length,points,score:points/rows.length,submitted,perfect,
       success:100*perfect/rows.length,submission:100*submitted/rows.length,
       time:median(rows.map(r=>r.elapsedMs)),cost:median(rows.map(r=>r.cost)),
@@ -267,7 +267,7 @@ function benchmarkAnalytics(){
       const submitted=attempts.some(r=>Number.isFinite(r.score));
       const reason=!complete?'Incomplete':x==null?'Unknown '+resource:!submitted?'No submission':score*100<max*minimum?'Below floor':'';
       items.push({model,score,time,cost,size,sizeSource:sizes.get(model)?.[1],x,reason,cells,n:attempts.length,
-        perfect:[...cells.values()].filter(rs=>rs.every(r=>r.score===9)).length});
+        perfect:[...cells.values()].filter(rs=>rs.every(r=>r.score===(r.total||(r.app?.startsWith('office-original-')?6:9)))).length});
     }
     const eligible=items.filter(r=>!r.reason);
     for(const r of items)r.front=!r.reason&&!eligible.some(other=>other.x<=r.x&&other.score>=r.score&&
@@ -380,7 +380,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
       const data=await api('analytics');
       audit.value={history:data.history,interruptions:data.interruptions||[],reasons:data.reasons||{},excluded:data.excluded||0,captures:data.captures};
       rows.value=data.rows;
-      for(const row of data.rows)labels[row.app]??=row.app;
+      for(const row of data.rows)labels[row.app]??=row.benchName||row.app;
       if(source.value&&!catalog.value.has(source.value)){
         notice.value='The selected dataset is unavailable. Choose another dataset.';source.value='';
       }
@@ -814,7 +814,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
       ...byCheck
     ];
   }
-  const evidence=ref('');
+  const evidence=ref(''),outcome=ref(''),artifact=ref('');
   const huntMetric=ref('score');
   const huntLabels={score:'Exact answers',fileHits:'Correct paths',toolCalls:'Tool calls',failed:'Failed calls',repeats:'Repeated requests',
     readRepeats:'Repeated read_file calls',outputBytes:'Tool output bytes',firstPathMs:'Time to first path',inputTokens:'Input tokens',
@@ -853,7 +853,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     combined:{suite:suiteId,axis,floor,zoom,focus},memory:{precision,allowance,capacity},
     gains:{app,baseRun},reliability:{repeatTask},compare:{app,left,right,separate},
     'cross-tabs':{app,metric,layout,selected,order,separate},scores:{boardId,historyId},
-    recordings:{app,model,evidence,separate},hunt:{huntBatch,huntBase,huntMetric},
+    recordings:{app,model,evidence,artifact,outcome,separate},hunt:{huntBatch,huntBase,huntMetric},
     capabilities:{suite:suiteId},finish:{suite:suiteId}
   };
   const filters={source,method,condition,...fields[entry.report]};
@@ -862,6 +862,14 @@ if(typeof window!=='undefined')pages.analytics={setup(){
   const clean=Object.fromEntries(Object.entries(entry.params).filter(([k])=>Object.hasOwn(filters,k)||nested[entry.report]?.includes(k)));
   if(Object.keys(clean).length!==Object.keys(entry.params).length)history.replaceState(null,'',routes.format(entry.path,clean));
   rememberFilters(filters,['source']);
+  if(entry.report==='recordings'&&evidence.value==='websites'){
+    outcome.value||='perfect';artifact.value||='site';evidence.value='artifact';
+  }
+  if(entry.report==='recordings'&&['sites','functions','zero'].includes(evidence.value)){
+    if(evidence.value==='zero')outcome.value='zero';
+    else artifact.value=evidence.value==='sites'?'site':'web';
+    evidence.value='';
+  }
   if(!['all','best','latest'].includes(method.value))method.value='all';
   function matchedTable(pairs,titles){
     function values(label,rs){
@@ -894,11 +902,11 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     }
     const groups=[...all.values()].sort((a,b)=>a[0].model.localeCompare(b[0].model));
     const commandCell=r=>{
-      const label=hunt?huntValue(r):(r.score==null?'No submission':r.score+'/9')+' · '+seconds(r.elapsedMs);
+      const label=hunt?huntValue(r):(r.score==null?'No submission':r.score+'/'+denominator(r))+' · '+seconds(r.elapsedMs);
       const detail=hunt&&huntMetric.value==='score'&&r.stopReason!=='answered'?h('small',{class:'stopLabel'},r.stopReason):null;
       const value=r.recording?
         h('a',{href:'#/viewer/bench/'+encodeURIComponent(r.recording),title:hunt?'Open transcript and investigation files':'Open transcript and final code'},label):label;
-      return h('div',{class:hunt&&huntMetric.value==='score'?'huntScore '+(r.score===9?'perfect':r.score===0?'zero':''):''},[value,detail]);
+      return h('div',{class:hunt&&huntMetric.value==='score'?'huntScore '+(r.score===(r.total||(r.app?.startsWith('office-original-')?6:9))?'perfect':r.score===0?'zero':''):''},[value,detail]);
     };
     const menu=h('div',{class:'reportHead'},[h('h2',hunt?'Scavenger hunt':'Shell benchmarks'),demoSite?note(hunt?'Offline scores · Sprints 53 and 58 · OpenRouter':'Offline scores · Sprint 51 · OpenRouter'):[link('bench','Run a benchmark')]]);
     if(!entries.length)return [menu,empty('This selection contains no '+(hunt?'hunt':'shell')+' attempts. Choose another dataset or reset the filters.')];
@@ -939,38 +947,38 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     const interruptions=(audit.value.interruptions||[]).filter(r=>source.value==='Campaign · '+r.campaign&&
       (!model.value||model.value===r.model)&&(!app.value||app.value===r.app));
     const zeroes=attempts.filter(({r})=>r.score===0);
-    const retained=({r})=>!!(r.hasArtifact&&r.recording);
+    const retained=({r})=>!!(r.hasArtifact&&(r.recording||r.source==='My runs'));
     const matches=attempts.filter(item=>{
+      if(!matchesGrade(item.r,outcome.value,artifact.value))return false;
       if(evidence.value==='zero')return item.r.score===0;
-      if(evidence.value==='websites')return retained(item)&&item.r.target==='site'&&item.r.score===9;
+      if(evidence.value==='websites')return retained(item)&&item.r.target==='site'&&item.r.score===(r.total||(r.app?.startsWith('office-original-')?6:9));
       if(evidence.value==='sites')return item.r.target==='site';
       if(evidence.value==='functions')return retained(item)&&item.r.target==='web';
       return evidence.value==='artifact'?retained(item):!evidence.value||item.level===evidence.value;
     });
-    const target={websites:'site',sites:'site',functions:'web'}[evidence.value];
-    const stats=calc.stats((target?attempts.filter(({r})=>r.target===target):matches).map(({r})=>r));
+    const stats=calc.stats(matches.map(({r})=>r));
     const rows=matches.map(({r,label,level})=>[
       study?labels[r.app]:h('div',[modelCell(r.model),h('small',labels[r.app])]),
       ...demoSite?[]:[r.hasArtifact&&r.recording?demoLink(r):'—'],
-      label+' · '+(r.rubric||'v1'),r.score==null?'Missing':r.score+'/9',seconds(r.elapsedMs),h('div',[r.outcome||r.stopReason,r.hosts?h('small',r.hosts):null]),
+      label+' · '+(r.rubric||'v1'),r.score==null?'Missing':r.score+'/'+denominator(r),seconds(r.elapsedMs),h('div',[r.outcome||r.stopReason,r.hosts?h('small',r.hosts):null]),
       recordingLabels[level],
       level==='scores'?'—':actionButton(level==='full'?'Read transcript':'Open in Session Viewer',()=>{
         try{viewBenchmark(r)}catch(e){error.value=e.message}
       },{class:'reportLink'})
     ]);
     const choices=Object.entries(recordingLabels).map(([key,name])=>[key,name+' ('+attempts.filter(a=>a.level===key).length+')']);
-    if(!demoSite)choices.unshift(['zero','Zero scores ('+zeroes.length+')'],['websites','Passing websites'],['sites','All website attempts'],
-      ['functions','JavaScript functions'],['artifact','With final artifacts ('+attempts.filter(retained).length+')']);
+    if(!demoSite)choices.unshift(['artifact','With final artifacts ('+attempts.filter(retained).length+')']);
     return [
       study?note('Ternary Bonsai 2 9B · one before and after pair per challenge.'):null,
       tools(...(study?[]:[appChooser(true),choose('Model',model,[['','All models'],...models.map(m=>[m,m])])]),
-        choose('Recording detail',evidence,[['','All recordings and scores'],...choices])),
+        choose('Recording detail',evidence,[['','All recordings and scores'],...choices]),choose('Artifact',artifact,artifactOptions)),
+      tools(...outcomeOptions.map(([id,title])=>actionButton(title,()=>outcome.value=id,{'aria-pressed':outcome.value===id}))),
       note(demoSite?'This offline demo has public replays and scores. Open the installed app on the recording machine for transcripts and code.':
         ['This report follows the selected dataset and scoring rules. ',link('bench?evidence=artifact','Browse all local submissions, including interrupted runs')]),
       stats?note([h('strong',stats.perfect+' of '+stats.n+' '+(evidence.value==='websites'?'website ':'')+
-        'attempts passed all nine checks ('+fmt(stats.success)+'%).'),' Showing '+rows.length+' matching recordings.']):null,
-      zeroes.length?note('Zero scores · '+[...new Set(zeroes.map(({r})=>r.outcome||r.stopReason))].map(k=>k+' '+zeroes.filter(({r})=>(r.outcome||r.stopReason)===k).length).join(' · ')):null,
-      interruptions.length?note([interruptions.length+' ungraded in this campaign selection. ',...interruptions.map(r=>h('span',[
+        'attempts passed all required checks ('+fmt(stats.success)+'%).'),' Showing '+rows.length+' matching recordings.']):null,
+      zeroes.length&&(!outcome.value||outcome.value==='zero')?note('Zero scores · '+[...new Set(zeroes.map(({r})=>r.outcome||r.stopReason))].map(k=>k+' '+zeroes.filter(({r})=>(r.outcome||r.stopReason)===k).length).join(' · ')):null,
+      interruptions.length&&(!outcome.value||outcome.value==='ungraded')?note([interruptions.length+' ungraded in this campaign selection. ',...interruptions.map(r=>h('span',[
         link('bench/'+encodeURIComponent(r.id),r.model+' · '+(labels[r.app]||r.app)+' · '+r.outcome), ' '
       ]))]):null,
       rows.length>60?density(allRecordings):null,
@@ -1108,8 +1116,8 @@ if(typeof window!=='undefined')pages.analytics={setup(){
         h('div',{class:'datasetSummary'},[
           h('strong',[count(activeRows.value.length,'attempt'),count(calc.countModels(activeRows.value),'model'),count(conditions.value.length,'condition')].join(' · ')),
           h('span',' Selected '+data.length+' attempts · '+count(models.length,'model')+sub),
-          data.length&&report!=='recordings'?h('span',data.filter(r=>r.score===9).length+' of '+data.length+
-            ' passed all nine checks ('+fmt(calc.stats(data).success)+'%).'):null,
+          data.length&&report!=='recordings'?h('span',data.filter(r=>r.score===(r.total||(r.app?.startsWith('office-original-')?6:9))).length+' of '+data.length+
+            ' passed all required checks ('+fmt(calc.stats(data).success)+'%).'):null,
           noRevision?h('span',noRevision+' attempts lack a recorded revision.'):null
         ]),
         tools(select('Condition',condition.value,[['','All conditions'],...conditions.value.map(pair)],v=>navigate(report,name,{condition:v,method:method.value})),

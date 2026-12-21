@@ -670,3 +670,5 @@ main.wrap.demoHome {display:block;width:100%;padding-block:clamp(1rem,4vw,3.5rem
   .navGroup{flex-wrap:wrap}
   .navChoices{position:static;flex-basis:100%;box-shadow:none;min-width:0}
 }
+
+:is(.toolPanel,.reportTools) .usa-button[aria-pressed=true]{background:var(--primary);color:var(--surface);padding:.5rem .75rem}
