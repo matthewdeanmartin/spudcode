@@ -1,7 +1,16 @@
 'use strict';
 // Each turn gets its own execution frame and scratch shell. Only inference and
 // the project commit cross the authenticated workspace boundary.
+async function emittedFiles(files,signal){
+  if(!Object.keys(files).some(n=>n.endsWith('.ts')))return files;
+  const client=browserRuntime({target:'compile'});
+  try{
+    const js=await client.execute({files},signal);
+    return {...Object.fromEntries(Object.entries(files).filter(([n])=>!n.endsWith('.ts'))),...js};
+  }finally{client.close()}
+}
 async function checkWebsite(files,signal,actions,runtime){
+  files=await emittedFiles(files,signal);
   const {url}=await request(prefix+'artifact',{action:'preview',files,actions,...(runtime?.task==='modular'?{target:'site',task:'modular'}:{})},null,signal);
   const frame=document.createElement('iframe');
   frame.setAttribute('sandbox','allow-scripts');

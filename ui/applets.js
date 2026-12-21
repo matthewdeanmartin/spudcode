@@ -19,6 +19,8 @@ const Applets=(()=>{
       signature:'Build all three files. index.html must contain a form with three labeled number inputs named people, minutes, rate (in cents), a submit button and an output element. Write real styling in style.css. In app.js define synchronous function main(data) returning integer cents from the input array. SpudCode supplies event handlers and renders the result in cents. No scripts in HTML, no DOM in JS.'},
     wasm:{title:'WebAssembly · WAT',entry:'app.wat',starter:'(module (func (export "main") (param i32 i32 i32) (result i32) i32.const 0))',
       signature:'Write a complete WebAssembly text module in app.wat exporting main with three i32 parameters (people, minutes, hourlyRateCents) and i32 result. No imports.'},
+    typescript:{title:'TypeScript function',entry:'app.ts',starter:'function main(data: unknown): unknown { return null; }\n',
+      signature:'Write a strict TypeScript function main in app.ts. Use the input and output types shown by the examples. No imports or exports. Return a JSON value.'},
     python:{...python,title:'Browser Python · Pyodide'},
     docker:{...python,title:'Docker Python'}
   };
@@ -29,7 +31,7 @@ const Applets=(()=>{
         signature:source.signature,project:source.project(initial)};
     }
     const site=target==='site'&&['website','form','data'].includes(task);
-    const custom=task==='custom'&&['web','python','wasm','docker'].includes(target);
+    const custom=task==='custom'&&['web','typescript','python','wasm','docker'].includes(target);
     if(!site&&!custom&&(!Object.hasOwn(tasks,task)||!Object.hasOwn(templates,target)||['page','wasm'].includes(target)&&task!=='meeting'))throw Error('Unsupported project');
     if(custom&&(!spec||typeof spec.prompt!=='string'||!spec.prompt.trim()||!Array.isArray(spec.examples)||!spec.examples.length||
       spec.examples.some(pair=>!Array.isArray(pair)||pair.length!==2||target==='wasm'&&
@@ -97,7 +99,7 @@ form.addEventListener('submit', event => event.preventDefault());
 update();`
     });
     if(target==='page')Object.assign(defaults,{'index.html':'<form></form>','style.css':''});
-    if(target==='web')Object.assign(defaults,{'index.html':'<h1>'+challenge.title+'</h1>\n<p>Enter input and run the app.</p>',
+    if(['web','typescript'].includes(target))Object.assign(defaults,{'index.html':'<h1>'+challenge.title+'</h1>\n<p>Enter input and run the app.</p>',
       'style.css':'body { font: 18px system-ui; color: #162e51; padding: 1rem }\nh1 { font-size: 1.4rem }'});
     const names=Object.keys(defaults);
     let files;

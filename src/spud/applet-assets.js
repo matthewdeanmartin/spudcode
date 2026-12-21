@@ -1,6 +1,7 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const assets=new Map([
+  ['/typescript.js','node_modules/typescript/lib/typescript.js'],['/ts-compiler.js','ui/ts-compiler.js'],
   ['/worker.js','ui/applet-worker.js'],['/frame.js','ui/applet-frame.js'],['/render.js','ui/applet-render.js'],
   ['/snippets.js','ui/applet-snippets.js'],
   ['/bash.js','node_modules/just-bash/dist/bundle/browser.js'],
@@ -12,7 +13,7 @@ async function listen(handle){
   return {origin:'http://127.0.0.1:'+server.address().port,close(){server.close();server.closeAllConnections()}};
 }
 async function runner(parent){
-  let bash;
+  let bash,typeLibs;
   const sites=new Map();
   const server=await listen((req,res)=>{
     if(req.headers.host!==new URL(server.origin).host||req.method!=='GET')return res.writeHead(403).end();
@@ -31,6 +32,14 @@ async function runner(parent){
       return res.end(['modular','transform-worker'].map(name=>fs.readFileSync(path.resolve(__dirname,'../../ui/'+name+'.js'),'utf8')).join('\n'));
     }
     if(req.url==='/')return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end('<!doctype html><body><script src="/render.js"></script><script src="/frame.js"></script>');
+    if(req.url==='/type-libs.js'){
+      if(!typeLibs){
+        const dir=path.dirname(require.resolve('typescript'));
+        const names=fs.readdirSync(dir).filter(name=>/^lib\.[a-z0-9.]+\.d\.ts$/.test(name));
+        typeLibs='self.typeLibs='+JSON.stringify(Object.fromEntries(names.map(n=>[n,fs.readFileSync(path.join(dir,n),'utf8')])));
+      }
+      return res.writeHead(200,{'Content-Type':'text/javascript'}).end(typeLibs);
+    }
     const asset=assets.get(req.url);
     if(!asset)return res.writeHead(404).end();
     const type={'.wasm':'application/wasm','.js':'text/javascript','.zip':'application/zip','.json':'application/json'}[path.extname(asset)];

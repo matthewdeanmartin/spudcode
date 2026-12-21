@@ -7,10 +7,10 @@ const Modular=(()=>{
     'app.js':"import {next} from './src/count.js';\nconst result=document.querySelector('#result');\ndocument.querySelector('#add').onclick=()=>result.value=next(Number(result.value));\n",
     'src/count.js':'export const next = value => value + 1;\n'
   };
-  const signature='Build a modular offline website. Keep index.html, style.css and app.js. Use relative ES imports from app.js and local CSS links. Create optional JS, MJS, CSS, JSON, TXT, CSV or MD files in nested folders. No installs. Up to 128 files, 128 KiB each, 1 MiB total.';
+  const signature='Build a modular offline website. Keep index.html, style.css and app.js. Use relative ES imports from app.js and local CSS links. Create optional JS, MJS, TypeScript (.ts, import using .js), CSS, JSON, TXT, CSV or MD files in nested folders. No installs. Up to 128 files, 128 KiB each, 1 MiB total.';
   const bytes=text=>new TextEncoder().encode(text).length;
   function pathName(path){
-    if(typeof path!=='string'||path.length>180||!/^([a-zA-Z0-9_][\w.-]*\/){0,7}[a-zA-Z0-9_][\w.-]*\.(js|mjs|css|json|md|csv|txt)$/.test(path)&&path!=='index.html'||
+    if(typeof path!=='string'||path.length>180||!/^([a-zA-Z0-9_][\w.-]*\/){0,7}[a-zA-Z0-9_][\w.-]*\.(js|mjs|ts|css|json|md|csv|txt)$/.test(path)&&path!=='index.html'||
       path.split('/').some(s=>s.endsWith('.')||/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(s)))throw Error('Use a relative source path with a supported extension.');
     return path;
   }

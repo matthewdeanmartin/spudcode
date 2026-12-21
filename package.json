@@ -36,7 +36,7 @@
     "test:data": "node test/data-browser.cjs && node test/spreadsheet-browser.cjs",
     "test:office": "node test/office-browser.cjs",
     "test:continuation": "node test/continuation-browser.cjs",
-    "test:applets": "node test/applet-browser.cjs && node test/unguided-browser.cjs && node test/modular-browser.cjs",
+    "test:applets": "node test/typescript-browser.cjs && node test/applet-browser.cjs && node test/unguided-browser.cjs && node test/modular-browser.cjs",
     "setup": "npm ci --ignore-scripts --no-audit --no-fund",
     "test:offline": "node test/e2e_offline.js",
     "docs:setup": "npm ci --prefix docs --ignore-scripts --no-audit --no-fund",
@@ -63,7 +63,8 @@
     "parse5": "7.3.0",
     "simple-statistics": "8.0.0",
     "smol-toml": "1.9.1",
-    "sql.js": "1.17.0"
+    "sql.js": "1.17.0",
+    "typescript": "5.9.3"
   },
   "devDependencies": {
     "just-bash": "3.6.5",

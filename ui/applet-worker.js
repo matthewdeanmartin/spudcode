@@ -23,6 +23,12 @@ async function shell({files,command,snippets}){
   return {exit:r.exitCode,text:'Scratch only · cwd '+cwd+'\n'+(r.stdout+r.stderr).slice(-2500)};
 }
 async function evaluate({target,source,inputs,files,entry,argv,stdin}){
+  if(target==='compile'||target==='typescript'){
+    importScripts('/ts-compiler.js');
+    const js=compileTypeScript(target==='compile'?files:{'app.ts':source});
+    if(target==='compile')return js;
+    source=js['app.js'];target='web';
+  }
   if(target==='web'){
     const main=new Function('"use strict";\n'+source+'\nreturn main;')();
     return inputs.map(x=>main(x));

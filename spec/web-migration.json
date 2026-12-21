@@ -219,5 +219,6 @@
   "legacy/kiosk": "port:kiosk-web",
   "legacy/hunt": "archive:host shell",
   "legacy/shells": "archive:host shell",
-  "legacy/lotto": "port:applet-web"
+  "legacy/lotto": "port:applet-web",
+  "project/applet-typescript": "projects?create=1"
 }

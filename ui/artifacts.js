@@ -10,7 +10,7 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
   // Files uses a reactive project. Worker messages require plain snapshot data.
   const a=Vue.toRaw(props.artifact),info=Artifact.describe(a),{kind,entry,id,stack}=info;
   const names=Object.keys(a.files).sort(),file=ref(entry),search=ref('');
-  const site=kind==='browser',page=kind==='applet'&&a.target==='page',web=kind==='applet'&&a.target==='web';
+  const site=kind==='browser',page=kind==='applet'&&a.target==='page',web=kind==='applet'&&['web','typescript'].includes(a.target);
   const python=kind==='cli'&&stack==='python',local=site||kind==='applet';
   const docker=()=>context.value.mode==='sandbox';
   const runtime=ref(local||python&&!docker()?'browser':'docker');
@@ -63,7 +63,7 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
       const argv=kind==='cli'&&!['powershell','sqlite'].includes(id)?JSON.parse(params.value):[];
       if(!Array.isArray(argv)||argv.some(v=>typeof v!=='string'))throw Error('Arguments must be a JSON array of strings.');
       if(site){
-        const {url}=await request(prefix+'artifact',{...data,action:'preview',gallery:props.gallery?.id},null,signal);
+        const {url}=await request(prefix+'artifact',{...data,files:await emittedFiles(data.files,signal),action:'preview',gallery:props.gallery?.id},null,signal);
         signal.throwIfAborted();
         frame(url);
       }else if(runtime.value==='browser'){
@@ -101,7 +101,9 @@ const ArtifactPanel={props:['artifact','filesView','preview','gallery'],setup(pr
     try{
       if(action==='folder')message.value='Exported to '+await exportTree(a);
       else{
-        const r=await api('artifact',{...data,action,name:dialog.value==='fork'?name.value.trim():undefined});
+        const compile=action==='html'||action==='zip'&&site;
+        const prepared=compile?{...data,files:await emittedFiles(data.files),target:data.target==='typescript'?'web':data.target}:data;
+        const r=await api('artifact',{...prepared,action,name:dialog.value==='fork'?name.value.trim():undefined});
         if(action==='zip')downloadArtifact(title+'.zip',Uint8Array.from(atob(r.zip),c=>c.charCodeAt(0)),'application/zip');
         if(action==='html')downloadArtifact(title+'.html',r.html,'text/html;charset=utf-8');
         if(r.project)go('projects/'+encodeURIComponent(r.project));
