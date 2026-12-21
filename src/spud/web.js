@@ -33,6 +33,7 @@ const assets=new Map([
 
 function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/benchmarks'),runsRoot,browserStart=false,tuningFile,router=new (require('./router').Router)(),strategy,library,prior,name,tools,model,fallback,mode,stack='python'},auth,previous){
   // A live reload replaces the workspace only when both sessions and benchmarks are idle.
+  if(previous?.router)router=previous.router;
   if(previous)for(const name of ['spud','hunt','shells'])delete require.cache[require.resolve('../../bench/'+name)];
   const info=require('./public').about();
   const recorded=require('../../ui/runs.json').concat(require('../../ui/template-runs.json'),require('../../ui/skill-runs.json'),require('../../ui/tdd-runs.json'),require('../../ui/suite-runs.json'),require('../../ui/bonsai-runs.json'));
@@ -330,6 +331,10 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       }
       if(req.url==='/stop-attempt'){bench.cancelAttempt(input.queue,input.index);return json(200,{})}
       if(req.url==='/stop-bench'){if(input.id&&bench.current?.id!==input.id)throw Error('Run changed');optimizer.pause();bench.cancel();return json(200,{})}
+      if(req.url==='/credentials'&&!session.model.demo){
+        if(changing||bench.active||optimizer.active||session.active)throw Error('Finish the running job before changing credentials.');
+        return json(200,await router.credentials(input));
+      }
       if(req.url==='/discovery'&&!session.model.demo)return json(200,{services:await require('./discovery').inventory()});
       if(req.url==='/model-setup'&&!session.model.demo){
         if(input.action==='start')return json(200,installer.start(input));
@@ -715,9 +720,9 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       return json(404,{error:'Unknown request'});
     }catch(e){return json(400,{error:clean(e.message)})}
   }
-  return {handle,close(){installer.close();artifacts.close();optimizer.pause();bench.cancel();session.cancel()},
+  return {handle,close(){router.close?.();installer.close();artifacts.close();optimizer.pause();bench.cancel();session.cancel()},
     idle:()=>!changing&&!optimizer.active&&!bench.active&&!session.active,
-    snapshot:()=>({session,installer,artifacts,localEndpoint,selectedShell,startup,current,sample,remembered})};
+    snapshot:()=>({session,router,installer,artifacts,localEndpoint,selectedShell,startup,current,sample,remembered})};
 }
 
 async function listen(options){

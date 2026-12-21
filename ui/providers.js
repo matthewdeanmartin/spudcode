@@ -18,6 +18,52 @@ const ProviderPicker={props:['state','disabled','value','mode','editingMode','re
   const granite=ref(props.state.router?.graniteTps),saved=ref(''),tested=ref(false);
   const picks=ref([]),memory=new Map(),modelField=ref(null);
   const remember=ref(true);
+  const secret=ref(null),keepKey=ref(false),signIn=ref(''),limit=ref('1.00'),info=ref(null),accountMessage=ref(''),pendingKey=ref(false);
+  let loginTimer,closed=false;
+  async function account(action){
+    clearTimeout(loginTimer);
+    pendingKey.value=true;error.value=accountMessage.value='';
+    try{
+      const request={action,remember:keepKey.value,limit:Number(limit.value)};
+      if(action==='save'){request.key=secret.value.value.trim();secret.value.value=''}
+      const r=await api('credentials',request);
+      if(closed)return;
+      if(r.url)signIn.value=r.url;
+      if(r.url||r.waiting){loginTimer=setTimeout(()=>account('finish'),1600);return}
+      info.value=r.info;signIn.value='';
+      await refreshContext();
+      if(r.forgotten){
+        ids.value=[];model.value='';tested.value=false;
+        accountMessage.value='Disconnected. Keys in environment or .env files remain available on restart. Revoke unwanted keys at OpenRouter.';
+      }else{
+        accountMessage.value=r.warning||'Key verified. No inference request was sent.';
+        if(key.value==='openrouter')await discover();
+      }
+    }catch(e){error.value=e.message;signIn.value='';info.value=null}
+    finally{pendingKey.value=false}
+  }
+  function accountForm(s){
+    if(s.router?.disabled)return feedback('OpenRouter is disabled in this environment.','info');
+    const busy=pendingKey.value;
+    return h('div',{class:'routerSetup'},[
+      h('p',s.router?.ready?'Key detected in '+s.router.source+'.':'Use your OpenRouter account or paste a key.'),
+      s.router?.source?.endsWith('.env')?feedback('This key comes from a plaintext file. Move it into your system keychain and remove the file entry.','warning'):null,
+      h('label',{class:'rememberServer'},[formControl('input',{type:'checkbox',checked:keepKey.value,disabled:busy||!!signIn.value,onChange:e=>keepKey.value=e.target.checked}),' Save in the system keychain for future sessions']),
+      h('label',['Requested key limit in USD ',formControl('input',{type:'number',min:.01,step:.01,value:limit.value,onInput:e=>limit.value=e.target.value})]),
+      h('p',{class:'usa-hint'},'Applies to a new key only. Confirm the limit on OpenRouter. Existing keys keep their own limits.'),
+      signIn.value?h('a',{href:signIn.value,target:'_blank',rel:'noopener noreferrer'},'Continue on OpenRouter in a new tab'):button('Sign in with OpenRouter',()=>account('login'),busy),
+      h('label',['Existing API key ',formControl('input',{type:'password',ref:secret,autocomplete:'off',spellcheck:false})]),
+      button(s.router?.ready?'Replace key':'Use API key',()=>account('save'),busy,'usa-button--outline'),
+      s.router?.ready?button('Test connection',()=>account('verify'),busy,'usa-button--outline'):null,
+      s.router?.ready?button('Forget credentials',async()=>{
+        if(await SpudUI.decide({title:'Forget OpenRouter credentials?',message:'Remove the saved SpudCode key from this computer and disconnect this workspace.',action:'Forget credentials'}))await account('forget');
+      },busy,'usa-button--unstyled'):null,
+      h('a',{href:'https://openrouter.ai/settings/keys',target:'_blank',rel:'noopener noreferrer'},'Manage limits or revoke keys'),
+      accountMessage.value?feedback(accountMessage.value,'info'):null,
+      info.value?h('p','Key usage $'+info.value.usage.toFixed(4)+(info.value.limit==null?' · No per-key cap':' · Key limit $'+info.value.limit.toFixed(2))+
+        (info.value.limit_remaining==null?'':' · $'+info.value.limit_remaining.toFixed(4)+' remaining on this key')):null
+    ]);
+  }
   let ticket=0;
   const input=()=>({...providerInput(key.value,endpoint.value),id:model.value});
   const active=()=>props.state.provider===input().provider&&(key.value==='openrouter'||props.state.endpoint===input().endpoint)&&props.state.model===model.value;
@@ -30,6 +76,7 @@ const ProviderPicker={props:['state','disabled','value','mode','editingMode','re
     loading.value=true;error.value=saved.value=filter.value='';ids.value=[];picks.value=[];tested.value=false;
     model.value=preferred||'';update();
     try{
+      if(configuration&&key.value==='openrouter'&&!props.state.router?.ready)return;
       const auto=workspace&&key.value!=='openrouter'&&preferred==='Auto'&&active();
       const r=auto?await api('models'):await api('provider-models',{...providerInput(key.value,endpoint.value),editingMode:configuration?'whole-files':props.editingMode});
       if(token!==ticket)return;
@@ -46,6 +93,7 @@ const ProviderPicker={props:['state','disabled','value','mode','editingMode','re
   }
   function changeProvider(next){
     if(model.value&&ids.value.includes(model.value))memory.set(localKey(),model.value);
+    clearTimeout(loginTimer);signIn.value='';
     key.value=next;
     if(next==='local')endpoint.value=props.state.localEndpoint;
     discover();
@@ -80,7 +128,7 @@ const ProviderPicker={props:['state','disabled','value','mode','editingMode','re
       modelField.value?.focus();
     }
   });
-  onUnmounted(()=>ticket++);
+  onUnmounted(()=>{ticket++;closed=true;clearTimeout(loginTimer)});
   return ()=>{
     const cloud=key.value==='openrouter',s=props.state,locked=props.disabled||loading.value;
     const choices=ids.value.filter(id=>!filter.value||id.toLowerCase().includes(filter.value.toLowerCase()));
@@ -95,7 +143,7 @@ const ProviderPicker={props:['state','disabled','value','mode','editingMode','re
       configuration&&!cloud?h('label',['Endpoint ',formControl('input',{type:'url',value:input().endpoint,disabled:locked,onInput:e=>{
         key.value='local';endpoint.value=e.target.value;tested.value=false;ids.value=[];model.value='';saved.value='';
       }})]):null,
-      configuration&&cloud?h('p',s.router?.ready?'OpenRouter key detected in '+s.router.source+'.':'Set OPENROUTER_API_KEY in .env or ../.env and restart SpudCode.'):null,
+      configuration&&cloud?accountForm(s):null,
       configuration&&cloud?h('label',['Granite tokens per second for estimates ',formControl('input',{type:'number',min:0.01,step:0.01,value:granite.value,onInput:e=>granite.value=e.target.value})]):null,
       cloud&&picks.value.length?toolPanel('modelPicks',[
         h('strong','Recommended for websites'),

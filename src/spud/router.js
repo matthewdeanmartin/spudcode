@@ -21,7 +21,10 @@ function adapter(id,key,send=fetch,limits={}){
       throw Error('OpenRouter connection interrupted');
     }
     const body=await response.json().catch(()=>({}))||{};
-    if(response.ok&&JSON.stringify(body).includes(key))throw Error('Credential in provider response. Discarded.');
+    if(key&&JSON.stringify(body).includes(key)){
+      if(!response.ok)throw Error('OpenRouter failure '+response.status+' code '+Number(body.error?.code||0));
+      throw Error('Credential in provider response. Discarded.');
+    }
     const choice=body.choices?.[0];
     trace.push({status:response.status,...(params.max_tokens?{limit:params.max_tokens}:{}),
       ...(params.reasoning?.effort?{effort:params.reasoning.effort}:{}),
@@ -50,11 +53,21 @@ function config(env=process.env,root=path.resolve(__dirname,'../..')){
   }
   return values;
 }
+function installed(){
+  const settings=config();
+  if(!settings.disabled&&settings.source!=='environment'){
+    const key=require('./credentials').load();
+    if(key)return {...settings,key,source:'system keychain'};
+  }
+  return settings;
+}
 class Router{
   #settings;
   #send;
-  constructor(settings=config(),send=fetch){
-    this.#settings=settings;
+  #login;
+  #busy=false;
+  constructor(settings=installed(),send=fetch){
+    this.#settings={...settings};
     this.graniteTps=Number.isFinite(settings.graniteTps)&&settings.graniteTps>=0.01&&settings.graniteTps<=10000?settings.graniteTps:baseline;
     this.#send=send;
   }
@@ -62,9 +75,53 @@ class Router{
     const {key,source,model,disabled}=this.#settings;
     return {graniteTps:this.graniteTps,ready:!!key&&!disabled,source,model,disabled:!!disabled};
   }
+  close(){this.#login?.cancel();this.#login=null}
+  async credentials(input,store=require('./credentials').vault,persist=require('./discovery').save){
+    if(this.#settings.disabled)throw Error('OpenRouter is disabled in CI.');
+    if(this.#busy)throw Error('A credential check is already running.');
+    this.#busy=true;
+    try{
+      const {action}=input,auth=require('./credentials');
+      if(action==='verify'){
+        this.ensure();
+        return {info:await auth.verify(this.#send,this.#settings.key)};
+      }
+      if(action==='forget'){
+        this.close();
+        if(this.#settings.source==='system keychain'||require('./discovery').read().vault){
+          try{store().deleteCredential();persist({vault:false})}
+          catch{throw Error('Could not remove the saved credential. Unlock the system keychain and retry.')}
+        }
+        this.#settings.key=this.#settings.source=undefined;this.ids=null;
+        return {forgotten:true};
+      }
+      let key=input.key,remember=input.remember===true;
+      if(action==='login'){
+        this.close();
+        this.#login=await auth.authorize(this.#send,input.limit);
+        this.#login.remember=remember;
+        return {url:this.#login.url};
+      }
+      if(action==='finish'){
+        if(!this.#login)throw Error('Start sign-in again.');
+        key=this.#login.take();remember=this.#login.remember;
+        if(!key)return {waiting:true};
+      }else if(action!=='save')throw Error('Unknown credential action.');
+      this.close();
+      const info=await auth.verify(this.#send,key);
+      let source='this session',warning;
+      if(remember){
+        try{store().setPassword(key);persist({vault:true});source='system keychain'}
+        catch{warning='Could not confirm keychain storage. The key works in this session. Check the system keychain before closing.'}
+      }
+      if(config().source==='environment')warning='An environment key takes priority on the next launch.';
+      this.#settings={...this.#settings,key,source};this.ids=null;
+      return {info,source,warning};
+    }finally{this.#busy=false}
+  }
   ensure(){
     if(this.#settings.disabled)throw Error('OpenRouter is disabled in CI.');
-    if(!this.#settings.key)throw Error('Set OPENROUTER_API_KEY in .env or ../.env, then retry setup or restart SpudCode.');
+    if(!this.#settings.key)throw Error('Sign in under Settings → Providers or set OPENROUTER_API_KEY.');
   }
   async models(signal,editingMode){
     this.ensure();
@@ -92,6 +149,7 @@ class Router{
         return this.id;
       },
       async chat(messages,tools,signal,sampling){
+        router.ensure();
         const client=adapter(this.id,router.#settings.key,router.#send,limits);
         try{return await client.chat(messages,tools,signal,sampling)}
         finally{this.trace.push(...client.trace)}
