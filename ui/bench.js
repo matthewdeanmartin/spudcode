@@ -395,11 +395,10 @@ if(!demoSite)pages.benchStudio={setup(){
     held.value=examples;grade.value='';
   }
   async function evaluate(target,text,pairs,signal){
-    const {origin}=await api('artifact',{action:'runtime'});
     const results=[];
     for(const [input,expected] of pairs){
       signal.throwIfAborted();
-      const runner=await appletRunner(origin);
+      const runner=browserRuntime({target});
       try{
         const actual=await runner.execute({target,source:text,inputs:[input]},signal);
         if(!Array.isArray(actual)||actual.length!==1)throw Error('Invalid response from runner.');

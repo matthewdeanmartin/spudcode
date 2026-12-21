@@ -33,11 +33,29 @@ async function checkWebsite(files,signal,actions,runtime){
     frame.src=url;document.body.append(frame);
   });
 }
+function browserRuntime(r,settings={},scripts=false,notify=()=>{}){
+  let runner;
+  function reset(){runner?.close();runner=undefined}
+  async function execute(job,abort){
+    abort?.throwIfAborted();
+    if(job.preview){
+      const result=await checkWebsite(job.files,abort,job.actions,r);
+      if(!result.ok||job.actions||!settings.checks)return result;
+      return checkWebsite(job.files,abort,JSON.parse(settings.checks),r);
+    }
+    if(!runner){
+      const {origin}=await api('artifact',{action:'runtime'});
+      runner=await appletRunner(origin,m=>notify({kind:'runtime',text:m.ms+' ms · '+Math.round(m.transfer/1024)+' KiB transferred'}));
+    }
+    return runner.execute({...job,target:r.target,snippets:scripts||r.shell==='probes'},abort);
+  }
+  return {execute,reset,close:reset};
+}
 async function browserTurn(s,task,controller,notify,loop){
   const check=task===null,signal=controller.signal;
   const start=await api('browser-start',{name:s.name,active:s.active,tempId:s.tempId,provider:s.provider,selected:s.model,endpoint:s.endpoint,check,loop});
   const {id,runtime:r}=start;
-  let runner,committed=false;
+  let runtime,committed=false;
   const abandon=()=>fetch(prefix+'browser-abort',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id}),keepalive:true}).catch(()=>{});
   window.addEventListener('pagehide',abandon,{once:true});
   const events=[];
@@ -45,7 +63,7 @@ async function browserTurn(s,task,controller,notify,loop){
   function event(e){
     if(e.kind==='attempt'){
       attempt=e.attempt;
-      runner?.close();runner=undefined;
+      runtime?.reset();
     }
     events.push(e);notify(e);
   }
@@ -54,19 +72,8 @@ async function browserTurn(s,task,controller,notify,loop){
     const app=Applets.create(r.task,r.target,start.files,r.spec);
     const settings=start.options?.browser||{};
     const scripts=start.strategy==='agent-scripts';
-    async function execute(job,abort){
-      if(job.preview){
-        const result=await checkWebsite(job.files,abort,job.actions,r);
-        if(!result.ok||job.actions||!settings.checks)return result;
-        return checkWebsite(job.files,abort,JSON.parse(settings.checks),r);
-      }
-      if(!runner){
-        const {origin}=await api('artifact',{action:'runtime'});
-        runner=await appletRunner(origin,m=>notify({kind:'runtime',text:m.ms+' ms · '+Math.round(m.transfer/1024)+' KiB transferred'}));
-      }
-      return runner.execute({...job,target:r.target,snippets:scripts||r.shell==='probes'},abort);
-    }
-    const tools=Applets.toolbox(app,execute,['bash','probes'].includes(r.shell),r.shell==='probes',{agentScripts:scripts&&!!(s.extras?.bash&&s.extras?.python),inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision',
+    runtime=browserRuntime(r,settings,scripts,notify);
+    const tools=Applets.toolbox(app,runtime.execute,['bash','probes'].includes(r.shell),r.shell==='probes',{agentScripts:scripts&&!!(s.extras?.bash&&s.extras?.python),inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision',
       lint:async(source,signal)=>(await request(prefix+'lint-js',{source},null,signal)).text});
     if(!tools.projectSpec)tools.brief+=' Original task: '+app.prompt;
     const model={id:s.model,provider:s.provider,graniteTps:start.graniteTps,connect:async()=>s.model,
@@ -91,7 +98,7 @@ async function browserTurn(s,task,controller,notify,loop){
     committed=true;
   }finally{
     window.removeEventListener('pagehide',abandon);
-    runner?.close();
+    runtime?.close();
     if(!committed)await api('browser-abort',{id}).catch(()=>{});
   }
 }
