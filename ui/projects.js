@@ -115,6 +115,8 @@ const ProjectSummary={setup(){
             h('label',[label,formControl('input',{type:'number',min,max,step:key==='cost'?'any':1,placeholder:String(placeholder),value:o.browser[key]??'',onInput:e=>o.browser[key]=e.target.value===''?'':e.target.valueAsNumber})])),
           h('p','Blank fields use defaults. A request may cross the spend threshold. When enabled, missing cost data stops further OpenRouter requests. Local models ignore this setting.'),
           h('label',[formControl('input',{type:'checkbox',checked:!!o.browser.compact,onChange:e=>o.browser.compact=e.target.checked}),' Compact tools · limit model tools to list, read, write, patch and test. This also hides script tools.']),
+          h('label',[formControl('input',{type:'checkbox',checked:!!o.browser.stateful,onChange:e=>o.browser.stateful=e.target.checked}),' Keep named JavaScript scratch data between probes in tools and scripts mode']),
+          h('p',{class:'usa-hint'},'Edits, fresh attempts and closing the session discard scratch data. Verification always starts clean.'),
           d.runtime.target==='site'?h('label',['Interaction check (optional JSON)',formControl('textarea',{rows:3,placeholder:'["add","!result=1"]',value:o.browser.checks||'',onInput:e=>o.browser.checks=e.target.value}),
             h('span',{class:'usa-hint'},'Use up to 24 actions. Use id=value to fill, id to click, and !id=expected to compare text or a value. Checks run on a fresh page.')]):null
         ]):null,

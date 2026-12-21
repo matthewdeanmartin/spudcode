@@ -1,6 +1,6 @@
 'use strict';
 // Served only on the isolated runner origin with the shared text validator prefixed.
-onmessage=({data:{files,transform,probe},ports})=>{
+onmessage=({data:{files,transform,probe,state},ports})=>{
   const send=ports[0].postMessage.bind(ports[0]);
   try{
     if(probe){
@@ -12,9 +12,9 @@ onmessage=({data:{files,transform,probe},ports})=>{
         if(!Object.hasOwn(files,path))throw Error('Unknown file');
         return files[path];
       }});
-      const value=new Function('project','console','"use strict";\n'+transform)(api,Object.freeze({log,warn:log,error:log}));
+      const value=new Function('project','console','state','"use strict";\n'+transform)(api,Object.freeze({log,warn:log,error:log}),state);
       if(value?.then)throw Error('Use synchronous code.');
-      send({result:{text:JSON.stringify({logs,value}).slice(0,4000)}});
+      send({result:{text:JSON.stringify({logs,value}).slice(0,4000),state}});
       return;
     }
     const project=Modular.project(files);

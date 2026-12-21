@@ -198,6 +198,14 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     add('list_files',data?'List source files. Only app.js is editable.':'List editable files');
     add('read_file','Read one source file','path');
     let note='';
+    const scratch=new Map();
+    let snapshot;
+    function clearScratch(){scratch.clear();snapshot=undefined}
+    function currentScratch(){
+      const now=JSON.stringify(project.snapshot());
+      if(now!==snapshot){clearScratch();snapshot=now}
+      return scratch;
+    }
     if(modular){
       const properties=schemas.at(-1).function.parameters.properties;
       Object.assign(properties,{start:{type:'integer',description:'First line, starting at 1'},end:{type:'integer',description:'Last line, inclusive'}});
@@ -219,7 +227,16 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     const scriptSchemas=[];
     if(options.agentScripts||modular){
       add('run_js','Run a synchronous JavaScript snippet in a browser worker. Use console.log, return a value and inspect project.list() or project.read(path). No Node or host access.','source');
+      if(options.stateful){
+        const params=schemas.at(-1).function.parameters;
+        params.properties.handle={type:'string',description:'Optional open scratch handle. Read and modify the state object. JSON only.'};
+      }
       scriptSchemas.push(schemas.pop());
+      if(options.stateful){
+        add('scratch','Manage named state for run_js. Open before use. Edits and retries discard handles.','action','handle');
+        schemas.at(-1).function.parameters.properties.action.enum=['open','inspect','reset','close'];
+        scriptSchemas.push(schemas.pop());
+      }
     }
     if(shell||options.agentScripts===true){
       add('bash','Bash command in a sandbox copy. Use file tools for saved changes.','command');
@@ -268,7 +285,7 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
       const i=checks.findIndex(c=>!c.passed);
       return {checks,ok:i<0,text:i<0?'Public examples passed':mismatch(examples[i][0],examples[i][1],results[i],i)};
     };
-    return {project,modular,stateGuide,resetAttempt:()=>{note=''},workingNote:()=>note,evaluatePublic,schemas,brief:modular?brief+' '+stateGuide:brief,fileBrief,scriptSchemas,
+    return {project,modular,stateGuide,resetAttempt:()=>{note='';clearScratch()},workingNote:()=>note,evaluatePublic,schemas,brief:modular?brief+' '+stateGuide:brief,fileBrief,scriptSchemas,
       agentBrief:signature+pathsHint+' Offline sandbox.'+
         (app.target==='site'?' run_tests checks startup. Use interact to exercise the page.':'')+
         (data?' Read vendor/spud-data.js for the spreadsheet API.':'')+
@@ -279,9 +296,32 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
       stack:entry.endsWith('.py')?'python':'javascript',async execute(name,args,signal,strategy){
       const {path,content,old_str,new_str,command}=args;
       const ok=text=>({ok:true,text});
+      if(name==='scratch'&&strategy==='agent-scripts'&&options.stateful&&(options.agentScripts||modular)){
+        const {handle,action}=args,store=currentScratch();
+        if(typeof handle!=='string'||!/^[-_a-zA-Z0-9]{1,32}$/.test(handle))throw Error('Use a short handle name.');
+        if(action==='open'){
+          if(store.has(handle)||store.size>=4)throw Error('Choose an unused name. Up to four scratch handles.');
+          store.set(handle,{});
+        }else if(!store.has(handle))throw Error('Scratch handle expired or missing.');
+        else if(action==='inspect')return ok(JSON.stringify(store.get(handle)).slice(0,2000));
+        else if(action==='close')store.delete(handle);
+        else if(action==='reset')store.set(handle,{});
+        else throw Error('Unknown scratch action.');
+        return ok(handle+' · '+action);
+      }
       if(name==='run_js'&&strategy==='agent-scripts'&&(options.agentScripts||modular)){
         if(typeof args.source!=='string'||args.source.length>16000)throw Error('Provide up to 16000 characters of JavaScript.');
-        const result=await execute({probe:true,transform:args.source,files:project.snapshot()},signal);
+        const {handle}=args;
+        const prior=handle!==undefined&&options.stateful?currentScratch().get(handle):undefined;
+        if(handle!==undefined&&!prior)throw Error('Scratch handle expired or missing.');
+        const result=await execute({probe:true,transform:args.source,files:project.snapshot(),state:prior?structuredClone(prior):undefined},signal);
+        signal?.throwIfAborted();
+        if(prior){
+          if(currentScratch().get(handle)!==prior)throw Error('Scratch state changed. Run again.');
+          const json=JSON.stringify(result.state);
+          if(!json||new TextEncoder().encode(json).length>65536)throw Error('Use up to 64 KiB of JSON scratch data.');
+          currentScratch().set(handle,JSON.parse(json));
+        }
         return ok(result.text);
       }
       if(name==='interact'&&app.target==='site')return execute({preview:true,files:project.snapshot(),actions:args.actions},signal);

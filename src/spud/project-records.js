@@ -11,6 +11,7 @@ function browserOptions(input){
   if(input===undefined)return {};
   if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Invalid browser project settings.');
   const browser={compact:input.compact===true};
+  if(input.stateful===true)browser.stateful=true;
   for(const [key,min,max] of [['turns',1,100],['minutes',1,120],['cost',0.001,100],['context',8,256]]){
     const value=input[key];
     if(value==null||value==='')continue;
