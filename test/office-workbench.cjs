@@ -13,7 +13,7 @@ async function test(){
     fs.writeFileSync('.smallcode/exports/Office.html',html);
     await page.goto(require('node:url').pathToFileURL(require('node:path').resolve('.smallcode/exports/Office.html')).href);
     const count=await page.locator('#task option').count();
-    assert.ok(count>=4,JSON.stringify(errors));
+    assert.ok(count>=7,JSON.stringify(errors));
     for(let i=0;i<count;i++){
       await page.selectOption('#task',{index:i});
       await page.click('#sample');
@@ -29,6 +29,13 @@ async function test(){
         assert.equal(X.utils.sheet_to_json(book.Sheets.Duplicates).length,3);
       }
       if(i===2)assert.equal(X.utils.sheet_to_json(X.read(bytes).Sheets.Summary)[0].cents,1300);
+      if(i===4){
+        const unzip=require('fflate').unzipSync;
+        const letters=unzip(bytes);
+        const text=Buffer.from(unzip(letters['letter-2.docx'])['word/document.xml']).toString();
+        assert.match(text,/Renée/);assert.doesNotMatch(text,/Lee|\{\{/);
+      }
+      if(i===6)assert.match(bytes.toString(),/Moved[\s\S]*Removed.*Delete[\s\S]*Added/);
       console.log(i+1,download.suggestedFilename(),bytes.length);
     }
     assert.deepEqual(errors,[]);
