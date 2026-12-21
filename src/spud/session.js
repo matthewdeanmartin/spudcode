@@ -81,7 +81,7 @@ class Session {
   get availableTools(){
     const menu=this.unguided?unguided.menu(this.tools,this.strategy):
       this.tools.schemas.filter(s=>this.strategy!=='investigate'||investigation.permitted(s.function.name));
-    return this.options?.browser?.compact?menu.filter(s=>['list_files','read_file','write_file','patch','run_tests'].includes(s.function.name)):menu;
+    return this.options?.browser?.compact?menu.filter(s=>['list_files','read_file','write_file','patch','run_tests','use_skill'].includes(s.function.name)):menu;
   }
   get supportsTdd(){return available(this.tools)}
   setStrategy(value){
@@ -218,7 +218,8 @@ class Session {
     if(settings?.compact)messages[0].content+='\nUse only the supplied compact tool menu.';
     const whole=!this.tools.modular&&!agent&&!study&&(this.options?.editingMode??this.tuning.editingMode)==='whole-files'&&(this.tools.browserJS||this.tools.wholeFiles)?require('./whole-files'):null;
     const compactMenu=!settings?.compact&&!this.tools.modular&&!agent&&!study&&this.tools.browserJS&&this.tuning.toolMenu==='compact';
-    const schemas=whole?[]:this.availableTools.filter(s=>!compactMenu||!['list_files','patch'].includes(s.function.name));
+    const schemas=whole?[]:this.availableTools.filter(s=>!compactMenu||!['list_files','patch'].includes(s.function.name))
+      .map(s=>s.function.name==='use_skill'?structuredClone(s):s);
     let fileFeedback='',fileRetries=0;
     let retryWithLowEffort=false;
     const failedEdits=new Map();
@@ -273,6 +274,7 @@ class Session {
           messages.push({role:'user',content:reminder});
         }
         if(study?.finish){schemas.length=0;names.length=0}
+        this.tools.updateOperating?.(schemas,this.strategy,settings?.compact||compactMenu);
         if(whole){
           messages[messages.length-1]={role:'user',content:whole.task(this.tools,prompt,fileFeedback)};
           sent=0;

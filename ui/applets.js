@@ -227,10 +227,25 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     add('patch','Replace one unique exact substring','path','old_str','new_str');
     add('run_tests',app.target==='site'?'Load the site and check the rendered page':'Check public examples');
     const skills=options.skills||[];
+    let operating='';
+    function updateOperating(menu,phase,compact){
+      const names=menu.map(t=>t.function.name);
+      const schema=menu.find(t=>t.function.name==='use_skill');
+      if(!schema)return;
+      const readOnly=phase==='investigate';
+      if(readOnly){
+        schema.function.description='Read current investigation permissions.';
+        schema.function.parameters.properties.name.enum=['operating'];
+      }
+      operating=[app.target,phase,compact?'compact':'full','Available tools '+names.join(', '),
+        readOnly?'Read only. Cite evidence and flag uncertainty.':'Use the supplied schemas and preserve the project contract.',
+        names.includes('run_tests')?'Verify the saved revision with run_tests.':'',
+        names.includes('run_js')?'run_js operates in a browser worker.':''].filter(Boolean).join('\n');
+    }
     if(skills.length){
-      add('use_skill','Read optional guidance. '+skills.map(s=>s.name+' · '+s.description.slice(0,100)).join(', '),'name');
+      add('use_skill','Read operating for this tool menu or a guide. '+skills.map(s=>s.name+' · '+s.description.slice(0,100)).join(', '),'name');
       Object.assign(schemas.at(-1).function.parameters.properties,{
-        name:{type:'string',enum:skills.map(s=>s.name)},reference:{type:'string'},lite:{type:'boolean'}
+        name:{type:'string',enum:['operating',...skills.map(s=>s.name)]},reference:{type:'string'},lite:{type:'boolean'}
       });
     }
     const scriptSchemas=[];
@@ -298,7 +313,7 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
       const i=checks.findIndex(c=>!c.passed);
       return {checks,ok:i<0,text:i<0?'Public examples passed':mismatch(examples[i][0],examples[i][1],results[i],i)};
     };
-    return {project,modular,stateGuide,resetAttempt:()=>{note='';clearScratch()},workingNote:()=>note,evaluatePublic,schemas,brief:modular?brief+' '+stateGuide:brief,fileBrief,scriptSchemas,
+    return {project,modular,stateGuide,updateOperating,resetAttempt:()=>{note='';clearScratch()},workingNote:()=>note,evaluatePublic,schemas,brief:modular?brief+' '+stateGuide:brief,fileBrief,scriptSchemas,
       agentBrief:signature+pathsHint+' Offline sandbox.'+
         (app.target==='site'?' run_tests checks startup. Use interact to exercise the page.':'')+
         (data?' Read vendor/spud-data.js for the spreadsheet API.':'')+
@@ -310,6 +325,8 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
       const {path,content,old_str,new_str,command}=args;
       const ok=text=>({ok:true,text});
       if(name==='use_skill'){
+        if(args.name==='operating'&&operating)return ok(operating);
+        if(strategy==='investigate')throw Error('Read only the operating guide during investigation.');
         const skill=skills.find(s=>s.name===args.name);
         if(!skill)throw Error('Unknown skill.');
         const {version,body,lite,references={}}=skill;

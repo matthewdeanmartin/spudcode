@@ -25,3 +25,16 @@ test('browser skill requests fetch one guide and opt into a named reference',asy
   assert.match((await get({reference:'references/demo.md'})).text,/abc/);
   await assert.rejects(get({reference:'scripts/run.js'}));
 });
+
+test('operating instructions follow the exact menu including read-only phases',async()=>{
+  const Applets=require('../ui/applets');
+  const tools=Applets.toolbox(Applets.create('modular','site'),null,false,false,{skills:require('../src/spud/skills').browserSkills()});
+  for(const phase of ['guided','investigate']){
+    const menu=structuredClone(tools.schemas.filter(s=>phase==='guided'||['read_file','use_skill'].includes(s.function.name)));
+    tools.updateOperating(menu,phase,true);
+    const {text}=await tools.execute('use_skill',{name:'operating'},null,phase);
+    assert.ok(text.includes(menu.map(s=>s.function.name).join(', ')));
+    assert.equal(text.includes('write_file'),phase==='guided');
+    assert.match(text,/compact/);
+  }
+});
