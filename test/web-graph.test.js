@@ -29,3 +29,10 @@ test('acceptance skips passing starters and fixes gaps',async()=>{
   await methods.run('acceptance',ctx);
   assert.equal(edits,1);
 });
+
+test('behavior checks the button journey and reports a wrong result',async()=>{
+  const checks='["qty=1","add","!result=1"]';
+  const r=await methods.run('behavior',{checks,examples:[],check:()=>({ok:false,text:'button failed'}),
+    implement(text){assert.match(text,/Given qty=1; When add; Then result=1/)}});
+  assert.equal(r.ok,false);
+});

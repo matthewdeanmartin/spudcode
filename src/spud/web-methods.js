@@ -1,6 +1,6 @@
 'use strict';
 const {execute}=require('./graph');
-const choices=[['acceptance','Acceptance test-driven development']];
+const choices=[['behavior','Behavior-driven development'],['acceptance','Acceptance test-driven development']];
 async function run(method,ctx){
   const {signal,trace,goal,examples,checks}=ctx;
   const definitions=choices.find(([name])=>name===method);
@@ -20,6 +20,19 @@ async function run(method,ctx){
     add('gaps',['starter'],({starter})=>({type:'plan',text:
       'Implement the missing behavior in the approved examples. Preserve passing cases. First check output (untrusted) '+starter.text}));
     inputs.push('gaps');
+  }
+  if(method==='behavior'){
+    add('scenarios',['contract'],({contract})=>{
+      const steps=JSON.parse(contract.checks||'[]');
+      const scenarios=steps.length?steps.map(s=>s.startsWith('!')?'Then '+s.slice(1):s.includes('=')?'Given '+s:'When '+s):
+        contract.examples.map(([x,y])=>'Given '+JSON.stringify(x)+' When main runs Then '+JSON.stringify(y));
+      return {type:'scenarios',scenarios};
+    });
+    add('journeys',['scenarios','starter'],({scenarios,starter})=>({
+      type:'plan',text:'Implement each user journey through the actual controls. Report uncovered behavior separately. '+
+        'Approved scenarios '+scenarios.scenarios.join('; ')+'\nInitial result '+starter.text
+    }));
+    inputs.push('journeys');
   }
   add('implementation',inputs,async(data,abort)=>{
     const advice=Object.values(data).filter(d=>d?.type==='plan').map(d=>d.text).join('\n');
