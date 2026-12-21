@@ -67,7 +67,7 @@ function functionFields(d,target,extras={}){
 const NewProject={setup(){
   const {params}=destination.value,temporary=params.temporary==='1';
   let tempId=context.value.tempId;
-  const all=ref([]),selected=ref(null),filter=ref(''),env=ref(['browser','sandbox','workspace'].includes(params.env)?params.env:'all'),language=ref(''),name=ref(''),shell=ref('tools');
+  const all=ref([]),selected=ref(null),filter=ref(''),env=ref(params.env==='browser'?params.env:'all'),language=ref(''),name=ref(''),shell=ref('tools');
   const workflow=ref('guided');
   const draft=ref(null),error=ref(''),busy=ref(false),editing=ref(false);
   const choose=t=>{
@@ -127,7 +127,7 @@ const NewProject={setup(){
       link('projects','All projects'),
       h('a',{target:'_blank',rel:'noopener',href:'./docs/author-projects.html'},'Project authoring guide'),
       formControl('input',{type:'search','aria-label':'Search templates',placeholder:'Search templates',value:filter.value,onInput:e=>filter.value=e.target.value}),
-      dropdown('Environment',env,[['all','All'],['browser','In browser'],['sandbox','Docker'],['workspace','Edit only'],['conversation','Conversation only']]),
+      dropdown('Environment',env,[['all','All'],['browser','In browser'],['conversation','Conversation only']]),
       dropdown('Language',language,[['','All'],...[...new Set(all.value.map(t=>t.language))].map(l=>[l,l])])
     ]),
     !selected.value?feedback(error.value)||h('p','No matching templates.'):h('div',{class:'typePicker'},[

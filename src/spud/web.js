@@ -58,6 +58,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
   if(previous)delete require.cache[require.resolve('../../scripts/browser-session.cjs')];
   const bundle=require('../../scripts/browser-session.cjs')();
   const projectMode=p=>types.execution(mode,p);
+  const offered=()=>types.list(mode).filter(t=>!browserStart||t.env==='conversation'||t.env==='browser'&&t.target!=='wasm');
   let session=previous?.session??new Session({strategy,temporary:true,inspect:true,tools,model,fallback});
   if(previous)tools=session.tools;
   if(!previous&&library&&name)library.attach(session,name,prior);
@@ -172,7 +173,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       const hasWork=!!tools.project?.names.length||!!events.length||!!session.temporary?.items.some(t=>t.events.length);
       if(['/browser-chat','/browser-save','/browser-abort'].includes(req.url))return json(200,await turns.handle(session,req.url,input));
       if(req.url==='/recover'&&library)return json(200,records.recover(require('./schema').recording(input.record)));
-      if(req.url==='/project-types')return json(200,{items:types.list(mode)});
+      if(req.url==='/project-types')return json(200,{items:offered()});
       if(req.url==='/gallery'){
         const gallery=require('../../bench/office/web/gallery');
         if(input.app==='spreadsheet')return json(200,require('./spreadsheet')());
@@ -325,6 +326,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       if(req.url==='/start-bench'){
         const browserApp=require('../../bench/office/web/catalog').find(input.app)||
           require('../../ui/applets').catalog.some(a=>a.id===input.app&&a.target!=='docker');
+        if(browserStart&&(!browserApp||input.app==='meeting-wasm'))throw Error('Choose a browser benchmark.');
         if(browserApp&&!types.extras.bench)throw Error(types.fullInstall);
         if(mode!=='sandbox'&&!browserApp||session.model.demo||process.env.CI||process.env.GITHUB_ACTIONS)throw Error('Requires an installed sandbox outside CI');
         if(changing||session.active)throw Error('Session busy');
@@ -479,6 +481,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         changing=true;
         try{
           const saved=input.open?library.read(input.name):null;
+          if(browserStart&&!saved&&!offered().some(t=>t.id===input.id))throw Error('Choose a browser project.');
           const config=saved||types.creation(input,mode);
           const next=await types.prepare(mode,config,selectedShell);
           const nextSession=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback,temporary:true,

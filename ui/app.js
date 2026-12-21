@@ -775,8 +775,7 @@ pages.workspace={setup(){
           !demoSite?h('strong',{class:'execution'},s.environment==='docker'&&s.mode==='workspace'?'Edit only · Docker unavailable':Artifact.environment(s.mode,s.chat)):null,
           fresh?toolPanel('workspaceChoices',[
             button('In browser',()=>pickEnvironment('browser'),busy,'usa-button--outline'),
-            s.serverMode==='sandbox'?button('Docker',()=>pickEnvironment('sandbox'),busy,'usa-button--outline'):null,
-            button('Edit only',()=>pickEnvironment('workspace'),busy,'usa-button--outline')
+            button('Browse examples',()=>go('gallery'),busy,'usa-button--outline')
           ]):null,
           s.library&&s.name?h('label',{class:'projectPicker'},['Project ',formControl('select',{value:s.name,disabled:busy,
             onChange:e=>{const name=e.target.value;e.target.value=s.name;action(()=>switchProject(name))}},[

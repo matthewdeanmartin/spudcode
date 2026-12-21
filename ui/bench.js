@@ -4,7 +4,7 @@ const shellOptions=[['auto','Automatic'],['tools','Structured tools only'],['bas
 const commandOptions=shell=>shell?.includes(',')?[...shellOptions,[shell,shell.split(',').join(' + ')]]:shellOptions;
 const shellTitles={'shell-bash':'Bash','shell-powershell':'PowerShell','shell-python':'Python -c','shell-node':'Node -e'};
 const huntTitles={'hunt-bash':'Hunt · Bash','hunt-powershell':'Hunt · PowerShell','hunt-python':'Hunt · Python -c','hunt-node':'Hunt · Node -e','hunt-tools':'Hunt · Structured tools','hunt-all':'Hunt · All tools'};
-const appletCatalog=demoSite?[]:Applets.catalog;
+const appletCatalog=demoSite?[]:Applets.catalog.filter(a=>!['wasm','docker'].includes(a.target));
 const challengeTitles={kiosk:'Kiosk blog',dating:'Second Date',password:'Password generator',reader:'CLI reader',...(demoSite?{}:{...shellTitles,...huntTitles,...Object.fromEntries(appletCatalog.map(a=>[a.id,a.title]))})};
 const appletMenus={tools:'File tools and checks',bash:'File tools, checks and Bash',probes:'Bash with browser Python and JS probes',ui:'File tools, checks and layout inspection',vision:'Layout inspection with screenshots'};
 const runVariant=r=>r.editingMode==='whole-files'?'Whole files':r.mode==='applet'?appletMenus[r.shell]:r.mode;
@@ -132,7 +132,7 @@ pages.bench={setup(){
   if(!entry.setup)rememberFilters({...history,evidence,filter});
   const connection=ref(null),sampleId=ref('');
   const peer=ref(null);
-  const runs=ref([]),current=ref(null),app=ref('kiosk'),strategy=ref('guided'),seconds=ref(766),error=ref(''),busy=ref(false);
+  const runs=ref([]),current=ref(null),app=ref('meeting-web'),strategy=ref('guided'),seconds=ref(150),error=ref(''),busy=ref(false);
   const shell=ref(context.value.shell||'auto');
   const layout=ref('a'),profileId=ref(''),hunt=()=>Object.hasOwn(huntTitles,app.value);
   const snippet=()=>hunt()||Object.hasOwn(shellTitles,app.value);
@@ -153,7 +153,7 @@ pages.bench={setup(){
       const first=officeTasks.value.find(a=>a.task===task);
       if(first){app.value=first.id;return}
       const same=appletCatalog.find(a=>a.target===applet()?.target&&a.task===task);
-      app.value=same?.id||(task==='meeting'?'meeting-web':task);
+      app.value=same?.id||appletCatalog.find(a=>a.task===task)?.id||'meeting-web';
     }
   });
   function projectTypes(){
@@ -161,7 +161,6 @@ pages.bench={setup(){
     if(office())return dropdown('Office task',app,officeTasks.value.filter(a=>a.task===task).map(a=>[a.id,a.title]));
     const choices=appletCatalog.filter(a=>a.task===task).map(a=>[a.id,Applets.templates[a.target].title]);
     if(!choices.length)return null;
-    if(task!=='meeting')choices.unshift([task,'Original Docker challenge']);
     return dropdown('Project type',app,choices);
   }
   Vue.watch(app,()=>{
@@ -172,7 +171,7 @@ pages.bench={setup(){
       if(applet().target==='docker'&&appletShell.value==='probes')appletShell.value='bash';
     }else if(snippet())seconds.value=Math.min(seconds.value,480);
   });
-  if(Object.hasOwn(challengeTitles,entry.params.app))app.value=entry.params.app;
+  if(appletCatalog.some(a=>a.id===entry.params.app))app.value=entry.params.app;
   let timer,closed=false;
   async function act(fn){error.value='';try{await fn()}catch(e){error.value=e.message}}
   async function view(id){if(current.value?.id!==id)peer.value=null;current.value=await api('benchmark',{id})}
@@ -261,11 +260,11 @@ pages.bench={setup(){
       feedback(error.value),
       h('section',{class:'chooser'},[
         context.value.provider?h(ProviderPicker,{key:editMode(),editingMode:editMode(),state:context.value,mode:'benchmark',onChoice:v=>connection.value=v}):null,
-        h('p','Uses a fresh project in '+(applet()&&applet().target!=='docker'?'a local headless browser':'Docker')+'. Your open files are excluded. Run logs include code and tool arguments.'),
+        h('p','Uses a fresh project in a local headless browser. Your open files are excluded. Run logs include code and tool arguments.'),
         h('div',{class:'columns'},[
           dropdown('Challenge',taskChoice,[['meeting','Meeting calculator'],
             ...(officeTasks.value.length?[['office-data','Office · Data Applets'],['office-sites','Office · Interactive websites'],['office-functions','Office · JavaScript functions']]:[]),
-            ...Object.entries(challengeTitles).filter(([id])=>!appletCatalog.some(a=>a.id===id))]),
+            ...Object.entries(Applets.tasks).filter(([id])=>id!=='meeting').map(([id,t])=>[id,t.title])]),
           projectTypes(),
           office()?editingMenu():applet()?dropdown('Tools',appletShell,Object.entries(appletMenus).filter(([k])=>['ui','vision'].includes(k)?applet().target==='page':k!=='probes'||applet().target!=='docker')):hunt()?h('p','Scavenger hunt · inspect a small project and cite the exact file and line for nine questions. The tool menu is fixed.'):snippet()?h('p','Fixed interpreter · two public samples and nine unseen ledgers. Only the last explicit submission is graded.'):dropdown('Strategy',strategy,[['agent','Agent tools only'],['guided','Guided checks'],['template','Guided with starter'],['tdd','Test first with starter']])
         ]),
@@ -285,7 +284,7 @@ pages.bench={setup(){
           '10 turns and 18 tool calls. Scoring covers one public example and eight hidden cases.'):
         applet()?h('p','Applet trial · Eight model turns and 16 tool calls. The grader uses nine unseen cases.'):h('div',{class:'columns'},[
           dropdown('Model tuning',sampleId,[['','Use harness sampling or provider defaults'],...(context.value.profiles?.items||[]).filter(p=>p.scope==='sampling').map(p=>[p.id,p.name])]),
-          editMode()==='whole-files'?h('p','SpudCode runs checks in Docker after saving each batch of files. The model receives no tools.'):null,
+          editMode()==='whole-files'?h('p','SpudCode runs browser checks after saving each batch of files. The model receives no tools.'):null,
           dropdown('Harness',profileId,[['','Automatic · recommended preset'],['startup','Startup defaults'],...(context.value.profiles?.items||[]).filter(p=>p.scope!=='sampling').map(p=>[p.id,p.name+(p.version?' v'+p.version:'')+(p.scope?'':' · legacy combined')])])
         ]),
         suiteStarter()&&recommended&&recommended!==profileId.value?button('Use recommended preset',()=>{sampleId.value='';profileId.value=recommended},false,'usa-button--outline'):null,

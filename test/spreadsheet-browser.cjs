@@ -13,6 +13,17 @@ async function run(){
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(app.url);
+    await page.getByText('Work with Excel or CSV').waitFor();
+    assert.deepEqual(await page.evaluate(async()=>{
+      const {items}=await api('project-types');
+      return items.filter(t=>!['conversation','browser'].includes(t.env)||t.target==='wasm');
+    }),[]);
+    await page.evaluate(async()=>{
+      for(const id of ['applet-docker','applet-wasm','flask']){
+        try{await api('switch',{id,name:'Forbidden'});throw Error('Unexpected creation')}
+        catch(e){if(!e.message.includes('Choose a browser project'))throw e}
+      }
+    });
     await page.getByText('Work with Excel or CSV').click();
     const frame=page.frameLocator('iframe[title="Website preview"]');
     await frame.locator('#file').setInputFiles({name:'sales.xlsx',mimeType:'application/octet-stream',buffer:X.write(wb,{type:'buffer',bookType:'xlsx'})});
