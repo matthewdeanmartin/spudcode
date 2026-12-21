@@ -72,6 +72,7 @@ window.sample=(()=>{
       case 'transcript':return record;
       case 'recent':return {sessions:[{...state,title:'Trip',count:7,at}],attempts:rows.map(r=>({...r,at}))};
       case 'runs':case 'analytics':return {rows};
+      case 'bench-pack':return [];
       case 'benchmark':return rows.find(r=>r.id===data.id);
       case 'milestones':return {rows:rows.map(r=>({...r,...milestones.measure(r)}))};
       case 'tool-metrics':return {rows:rows.map(r=>({...r,calls:[{tool:'bash',family:'Python',ok:true}]}))};

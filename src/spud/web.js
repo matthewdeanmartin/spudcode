@@ -349,13 +349,14 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         throw Error('Workspace model changed. Refresh before sending.');
       if(optimizer.active&&['/start-bench','/provider','/select','/tuning','/run','/resume','/background','/browser-start'].includes(req.url))throw Error('Pause model tuning first.');
       if(req.url==='/start-bench'){
-        const browserApp=require('../../bench/office/web/catalog').find(input.app)||
+        const studio=require('./bench-pack').lookup(library?.root,input.app);
+        const browserApp=studio||require('../../bench/office/web/catalog').find(input.app)||
           require('../../ui/applets').catalog.some(a=>a.id===input.app&&a.target!=='docker');
         if(browserStart&&(!browserApp||['meeting-wasm','meeting-docker'].includes(input.app)||!types.extras.bash&&['bash','probes'].includes(input.shell)))throw Error('Choose a browser benchmark.');
         if(browserApp&&!types.extras.bench)throw Error(types.fullInstall);
         if(mode!=='sandbox'&&!browserApp||session.model.demo||process.env.CI||process.env.GITHUB_ACTIONS)throw Error('Requires an installed sandbox outside CI');
         if(changing||session.active)throw Error('Session busy');
-        const site=browserApp?.journey||browserApp?.data;
+        const site=studio?.target==='site'||browserApp?.journey||browserApp?.data;
         const recommended=input.profileId==='startup'?null:presets.recommend(input.model,input.provider||'local',input.endpoint,site?'site':undefined);
         const profile=input.profileId&&input.profileId!=='startup'?presets.find(input.profileId):recommended;
         if(input.profileId&&input.profileId!=='startup'&&!profile)throw Error('Unknown profile');
@@ -369,7 +370,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         const editingMode=input.editingMode==='auto'?combined?.editingMode||'tools':input.editingMode;
         if(cloud)await client.connect(new AbortController().signal,editingMode);
         if(changing||session.active||bench.active||optimizer.active)throw Error('Workspace busy');
-        return json(202,bench.start(client.endpoint,{...input,editingMode,profile:combined},client));
+        return json(202,bench.start(client.endpoint,{...input,studio,editingMode,profile:combined},client));
       }
       if(changing)return json(409,{error:'Loading project'});
       if(req.url==='/cancel'){session.cancel();return json(200,{})}

@@ -18,13 +18,15 @@ function plan(ids=models){
   return jobs;
 }
 async function run({task,target,id,shell},model,execute,sink=()=>{},options={}){
-  const app=Applets.create(task,target),initial=app.project.snapshot(),events=[];
+  const flow=require('./browser-workflow'),{strategy}=flow.select(options.workflow);
+  const app=Applets.create(task,target,options.initial),initial=app.project.snapshot(),events=[];
   const probes=shell==='probes',inspect=['ui','vision'].includes(shell);
   if(inspect&&target!=='page')throw Error('Choose Meeting form for layout inspection');
   if(probes&&target==='docker')throw Error('Interpreter probes are for browser projects');
   const dispatch=probes?(job,signal)=>execute({...job,snippets:true},signal):execute;
-  const tools=Applets.toolbox(app,dispatch,shell==='bash'||probes,probes,{inspect,vision:shell==='vision'});
-  const started=Date.now(),session=new Session({...limits,...options,model,tools,inspect:true,record:true,sink:e=>{events.push(e);sink(e)}});
+  const tools=Applets.toolbox(app,dispatch,shell==='bash'||probes,probes,{inspect,vision:shell==='vision',agentScripts:strategy==='agent-scripts'&&'js'});
+  const emit=e=>{events.push(e);sink(e)};
+  const started=Date.now(),session=new Session({...limits,...options,strategy,model,tools,inspect:true,record:true,sink:emit});
   const tuning=require('../src/spud/tuning');
   const p=options.profile===undefined?new tuning.Presets().recommend(id,model.provider||'local',model.endpoint,target):options.profile;
   if(p)tuning.apply(session,{...p,shell:'tools',editingMode:'tools'});
@@ -32,27 +34,27 @@ async function run({task,target,id,shell},model,execute,sink=()=>{},options={}){
   options.signal?.throwIfAborted();
   options.signal?.addEventListener('abort',cancel,{once:true});
   let result;
-  const prompt=require('./public-brief').brief(app);
-  try{result=await session.run(prompt)}
+  const prompt=require('./public-brief').brief(app)+(options.repairNote||'');
+  try{result=await flow.implement({workflow:options.workflow,session,model,tools,app,prompt,signal:options.signal,execute:dispatch,emit})}
   finally{options.signal?.removeEventListener('abort',cancel)}
   options.signal?.throwIfAborted();
   const files=app.project.snapshot(),source=files[app.entry];
   let checks=[],failure;
   try{checks=await grade(task,inputs=>execute({source,files,inputs},options.signal))}
   catch(e){failure=e.message.slice(-500)}
-  const score=source===initial[app.entry]?0:checks.filter(c=>c.passed).length;
+  const score=!options.initial&&source===initial[app.entry]?0:checks.filter(c=>c.passed).length;
   return account({schemaVersion:2,checkpoint:{...require('../src/spud/schema').capture(session),environment:target==='docker'?'docker':'browser',runtime:{target,task,shell}},app:task+'-'+target,task,target,model:id,mode:'applet',provider:model.provider||'local',shell,events,
     trace:model.trace,tuning:session.tuning,started,seconds:session.budgetMs/1000,elapsedMs:Date.now()-started,initial,files,prompt,promptVersion:require('./public-brief').version,
     toolsOffered:tools.schemas.map(s=>s.function.name),toolCalls:result.calls,stopReason:result.reason,
     rubric:target==='page'?'applet-form-v2':'applet-v1',score,details:{checks,failure,summary:failure||score+'/9'}});
 }
-async function single(def,client,sink,{shell,signal,budgetMs,profile}){
+async function single(def,client,sink,{shell,signal,budgetMs,profile,workflow,initial,repairNote}){
   const job={...def,id:client.id,shell};
   if(['docker','wasm'].includes(def.target))throw Error('Retired benchmark target');
   const browser=await require('./applet-browser').open();
   try{
     const page=await browser?.create(def.target);
-    const result=await run(job,client,page.execute,sink,{signal,budgetMs,profile});
+    const result=await run(job,client,page.execute,sink,{signal,budgetMs,profile,workflow,initial,repairNote});
     return {...result,runtime:page?.metrics};
   }finally{await browser?.close()}
 }

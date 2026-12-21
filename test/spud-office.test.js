@@ -89,9 +89,10 @@ test('installed office benchmarks restrict tools and accept the longer website b
   const {Benchmarks}=require('../src/spud/benchmarks');
   const bench=new Benchmarks(root,async()=>({score:0}));
   const start=extra=>bench.start('http://127.0.0.1:8080/v1',{model:'test',app:'office-shift-planner',mode:'applet',shell:'tools',seconds:300,...extra});
-  for(const opts of [{seconds:301},{shell:'bash'},{app:'office-cash-low'},{app:'office-fiction'}])assert.throws(()=>start(opts));
-  const {id}=start({});
+  for(const opts of [{seconds:301},{shell:'powershell'},{app:'office-cash-low'},{app:'office-fiction'}])assert.throws(()=>start(opts));
+  const {id}=start({shell:'bash'});
   await bench.done;
+  assert.equal(bench.read(id).shell,'bash');
   assert.equal(bench.read(id).seconds,300);
   assert.equal(require('../bench/office/web/catalog').catalog.length,131);
 });

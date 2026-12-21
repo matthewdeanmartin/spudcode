@@ -93,7 +93,27 @@ function versions(root,id){
   }
   return {list,read,publish};
 }
+function lookup(root,app){
+  const m=/^studio-([-a-zA-Z0-9_]{1,80})-v([1-9][0-9]*)$/.exec(app);
+  if(root&&m)return versions(root,m[1]).read(Number(m[2]));
+}
+function catalog(root){
+  const fs=require('node:fs'),dir=require('node:path').join(root,'benches');
+  if(!fs.existsSync(dir))return [];
+  const rows=[];
+  for(const name of fs.readdirSync(dir)){
+    if(!/^bench-[-a-zA-Z0-9_]{1,80}$/.test(name))continue;
+    const store=versions(root,name.slice(6));
+    for(const revision of store.list()){
+      const b=store.read(revision);
+      rows.push({id:'studio-'+b.id+'-v'+revision,title:(b.name||'Untitled')+' · v'+revision,target:b.target,
+        total:b.spec.examples.filter(x=>b.target!=='site'||x.startsWith('!')).length});
+    }
+  }
+  return rows;
+}
 function handle({action,bench,zip,id,revision},root){
+  if(action==='catalog'&&root)return catalog(root);
   if(action==='publish'&&root)return versions(root,bench?.id).publish(bench);
   if(action==='versions'&&root)return versions(root,id).list();
   if(action==='read'&&root)return versions(root,id).read(revision);
@@ -103,4 +123,4 @@ function handle({action,bench,zip,id,revision},root){
   if(action==='validate')return validate(bench);
   throw Error('Unknown bench action.');
 }
-module.exports={validate,pack,unpack,handle};
+module.exports={validate,pack,unpack,handle,lookup,catalog};

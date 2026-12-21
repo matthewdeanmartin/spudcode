@@ -137,20 +137,22 @@ pages.bench={setup(){
   const shell=ref(context.value.shell||'auto');
   const layout=ref('a'),profileId=ref(''),hunt=()=>Object.hasOwn(huntTitles,app.value);
   const snippet=()=>hunt()||Object.hasOwn(shellTitles,app.value);
-  const officeTasks=ref([]);
+  const officeTasks=ref([]),published=ref([]),workflow=ref(entry.params.workflow||'guided');
+  const custom=()=>published.value.find(a=>a.id===app.value);
   const office=()=>officeTasks.value.find(a=>a.id===app.value);
-  const applet=()=>office()||appletCatalog.find(a=>a.id===app.value);
-  const appletLimit=()=>office()?.target==='site'?300:150;
+  const applet=()=>custom()||office()||appletCatalog.find(a=>a.id===app.value);
+  const appletLimit=()=>applet()?.target==='site'?300:150;
   const editingMode=ref('auto'),appletShell=ref('tools'),campaign=ref('');
   const siteProfile=ref('');
   const suiteStarter=()=>!applet()&&!snippet()&&strategy.value==='template';
   Vue.watch(profileId,id=>{const p=context.value.profiles?.items?.find(x=>x.id===id);if(suiteStarter())editingMode.value=p?.editingMode||'auto'});
   Vue.watch(siteProfile,id=>{const p=context.value.profiles?.items?.find(x=>x.id===id);editingMode.value=p?.editingMode||'auto'});
-  const editMode=()=>office()||suiteStarter()?editingMode.value:'tools';
+  const editMode=()=>['agent','agent-scripts','investigate'].includes(workflow.value)||appletShell.value!=='tools'?'tools':office()||suiteStarter()?editingMode.value:'tools';
   const editingMenu=()=>dropdown('Editing mode',editingMode,[['auto','Use preset editing mode'],['tools','File tools and public checks'],['whole-files','Whole files · no model tools']]);
   const taskChoice=Vue.computed({
     get:()=>applet()?.task||app.value,
     set:task=>{
+      if(published.value.some(a=>a.id===task)){app.value=task;return}
       const first=officeTasks.value.find(a=>a.task===task);
       if(first){app.value=first.id;return}
       const same=appletCatalog.find(a=>a.target===applet()?.target&&a.task===task);
@@ -192,6 +194,7 @@ pages.bench={setup(){
   async function update(){
     const data=await api('runs');
     runs.value=data.rows;busy.value=data.busy;
+    for(const row of data.rows)if(row.benchName)challengeTitles[row.app]=row.benchName+' · '+row.app.split('-').at(-1);
     if(current.value?.status==='running')await view(current.value.id);
     if(!current.value&&entry.run){
       if(!runs.value.some(r=>r.id===entry.run))throw Error('Recording unavailable on this installation.');
@@ -240,14 +243,17 @@ pages.bench={setup(){
     if(!entry.setup)poll();
     else if(!demoSite)act(async()=>{
       officeTasks.value=(await api('office-tasks')).items;
-      if(officeTasks.value.some(t=>t.id===entry.params.app))app.value=entry.params.app;
+      published.value=await api('bench-pack',{action:'catalog'})||[];
+      for(const b of published.value)challengeTitles[b.id]=b.title;
+      if(entry.params.app?.startsWith('studio-')&&!published.value.some(b=>b.id===entry.params.app))throw Error('That benchmark version is unavailable.');
+      if(published.value.some(b=>b.id===entry.params.app)||officeTasks.value.some(t=>t.id===entry.params.app))app.value=entry.params.app;
     });
   });
   onUnmounted(()=>{closed=true;resize.disconnect();clearTimeout(timer)});
   function start(){
     busy.value=true;
     act(async()=>{
-      const r=await api('start-bench',{campaign:campaign.value,editingMode:editMode(),...connection.value,selected:connection.value.id,model:connection.value.id,sampleId:applet()?'':sampleId.value,app:app.value,variant:hunt()?layout.value:undefined,profileId:office()?.target==='site'?siteProfile.value:applet()?'':profileId.value,mode:applet()?'applet':hunt()?'hunt':snippet()?'shell':strategy.value,shell:applet()?appletShell.value:shell.value,seconds:Number(seconds.value)});
+      const r=await api('start-bench',{workflow:workflow.value,campaign:campaign.value,editingMode:editMode(),...connection.value,selected:connection.value.id,model:connection.value.id,sampleId:applet()?'':sampleId.value,app:app.value,variant:hunt()?layout.value:undefined,profileId:office()?.target==='site'?siteProfile.value:applet()?'':profileId.value,mode:applet()?'applet':hunt()?'hunt':snippet()?'shell':strategy.value,shell:applet()?appletShell.value:shell.value,seconds:Number(seconds.value)});
       go('bench/'+r.id,{app:app.value});
     }).finally(()=>busy.value=false);
   }
@@ -263,20 +269,23 @@ pages.bench={setup(){
         context.value.provider?h(ProviderPicker,{key:editMode(),editingMode:editMode(),state:context.value,mode:'benchmark',onChoice:v=>connection.value=v}):null,
         h('p','Uses a fresh project in a local headless browser. Your open files are excluded. Run logs include code and tool arguments.'),
         h('div',{class:'columns'},[
-          dropdown('Challenge',taskChoice,[['meeting','Meeting calculator'],
+          dropdown('Challenge',taskChoice,[...published.value.map(b=>[b.id,b.title]),['meeting','Meeting calculator'],
             ...(officeTasks.value.length?[['office-data','Office · Data Applets'],['office-sites','Office · Interactive websites'],['office-functions','Office · JavaScript functions'],['office-classics','Office · Original tasks and fixtures']]:[]),
             ...Object.entries(Applets.tasks).filter(([id])=>id!=='meeting').map(([id,t])=>[id,t.title])]),
           projectTypes(),
-          office()?editingMenu():applet()?dropdown('Tools',appletShell,Object.entries(appletMenus).filter(([k])=>k==='tools'||state.extras?.bash&&['bash','probes'].includes(k)||applet().target==='page'&&['ui','vision'].includes(k))):hunt()?h('p','Scavenger hunt · inspect a small project and cite the exact file and line for nine questions. The tool menu is fixed.'):snippet()?h('p','Fixed interpreter · two public samples and nine unseen ledgers. Only the last explicit submission is graded.'):dropdown('Strategy',strategy,[['agent','Agent tools only'],['guided','Guided checks'],['template','Guided with starter'],['tdd','Test first with starter']])
+          applet()?dropdown('Tools',appletShell,Object.entries(appletMenus).filter(([k])=>k==='tools'||!['agent','investigate'].includes(workflow.value)&&state.extras?.bash&&['bash','probes'].includes(k)||applet().target==='page'&&['ui','vision'].includes(k))):hunt()?h('p','Scavenger hunt · inspect a small project and cite the exact file and line for nine questions. The tool menu is fixed.'):snippet()?h('p','Fixed interpreter · two public samples and nine unseen ledgers. Only the last explicit submission is graded.'):dropdown('Strategy',strategy,[['agent','Agent tools only'],['guided','Guided checks'],['template','Guided with starter'],['tdd','Test first with starter']])
         ]),
         h('div',[infoTip('About challenge choices','A challenge is the specification to run. Office collections have a second selector for the individual task. Create your own challenge in Benchmark Studio.'),link('studio','Create a challenge in Benchmark Studio')]),
         hunt()?dropdown('Investigation layout',layout,[['a','A · original paths'],['b','B · alternate paths and reversed mixed menu']]):null,
         suiteStarter()?editingMenu():null,
+        office()&&!['agent','agent-scripts','investigate'].includes(workflow.value)?editingMenu():null,
         office()?.target==='site'?h('div',[
           dropdown('Website preset',siteProfile,[['','Automatic · recommended preset'],['startup','Startup defaults'],...(state.profiles?.items||[]).filter(p=>p.scope==='harness').map(p=>[p.id,p.name+' v'+p.version])]),
           webPreset&&webPreset.id!==siteProfile.value?button('Use recommended website preset',()=>siteProfile.value=webPreset.id,false,'usa-button--outline'):null
         ]):null,
         applet()&&appletShell.value==='vision'?h('p','Choose a model that accepts images and tools. Each inspection sends two screenshots of the generated form to that model. Image charges may apply.'):null,
+        applet()?h(WorkflowPicker,{label:'Workflow',methods:true,browser:true,agent:true,scripts:true,investigate:true,value:workflow.value,onChange:v=>{workflow.value=v;if(['agent','investigate'].includes(v))appletShell.value='tools'}}):null,
+        custom()?h('p',custom().target+' · '+custom().total+' published checks. Each run starts from a separate copy.'):
         office()?.task==='office-data'?h('div',[
           h('p','The starter handles CSV and Excel offline. The grader checks real uploads, calculations, controls and downloads on synthetic data.'),
           button('Download sample CSV',()=>downloadArtifact(office().id+'.csv',office().sample,'text/csv'),false,'usa-button--outline'),

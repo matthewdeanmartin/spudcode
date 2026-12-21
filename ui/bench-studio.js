@@ -235,7 +235,7 @@ if(!demoSite)pages.benchStudio={setup(){
   return ()=>{
     const e=editor.value;
     return panel('Benchmark Studio',[
-      h('p','Describe a function and show what it should return. Your project gets its own copy of these examples. Draft changes stay in this browser at this address.'),
+      h('p','Describe a function or interactive site and give examples that define success. Your project gets its own copy of these examples. Draft changes stay in this browser at this address.'),
       toolPanel('',[
         savedDrafts.value.length?choice('Draft',String(activeDraft.value),savedDrafts.value.map((d,i)=>[String(i),(i+1)+' · '+(d.name||'Untitled')]),v=>{activeDraft.value=+v;editor.value=savedDrafts.value[+v];error.value=''}):null,
         button('New bench',()=>addDraft(fresh()),busy.value,'usa-button--outline'),
@@ -253,6 +253,7 @@ if(!demoSite)pages.benchStudio={setup(){
         h('label',['Website goal',formControl('textarea',{value:e.draft.prompt,onInput:ev=>e.draft.prompt=ev.target.value})]),
         h('label',['Interaction checks',formControl('textarea',{placeholder:'["add","!result=1"]',value:e.actions||'',onInput:ev=>e.actions=ev.target.value})]),
         h('p','Enter a JSON list of actions. For example, ["add","!result=1"] clicks the button with ID add and checks the result.'),
+        h(WorkflowPicker,{label:'Workflow',methods:true,browser:true,agent:true,investigate:true,scripts:true,value:e.draft.workflow,onChange:v=>e.draft.workflow=v}),
       ]):functionFields(e.draft,e.target,context.value.extras),
       h('label',['Load public fixture file',formControl('input',{type:'file',accept:'.json',onChange:ev=>act(async()=>{
         const file=ev.target.files[0];ev.target.value='';
@@ -264,6 +265,7 @@ if(!demoSite)pages.benchStudio={setup(){
         else e.draft=functionDraft(b.spec,e.draft.workflow);
       })})]),
       feedback(error.value),notice.value?h('p',{role:'status'},notice.value):null,
+      button('Publish and run',()=>act(async()=>{const b=await publish();go('bench/new',{app:'studio-'+b.id+'-v'+b.revision,workflow:e.draft.workflow})}),busy.value||!e.name.trim()),
       button('Publish locally',()=>act(publish),busy.value,'usa-button--outline'),
       versions.value.length?choice('Compare draft with','',[['','Select published version'],...versions.value.map(n=>[String(n),'Version '+n])],v=>{if(v)act(()=>compare(+v))}):null,
       difference.value?h('pre',difference.value):null,

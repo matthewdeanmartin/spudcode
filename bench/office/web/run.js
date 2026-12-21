@@ -29,7 +29,7 @@ async function gradeFunction(task,files,execute,signal){
   return checks;
 }
 
-async function trial(task,model,browser,{condition='baseline',initial:existing,maxTurns,signal,budgetMs,sink,editingMode,profile,assistance,routeHelp=assistance===undefined,invariants=routeHelp,forkHelp=assistance===undefined}={}){
+async function trial(task,model,browser,{condition='baseline',workflow,repairNote,shell='tools',initial:existing,maxTurns,signal,budgetMs,sink,editingMode,profile,assistance,routeHelp=assistance===undefined,invariants=routeHelp,forkHelp=assistance===undefined}={}){
 
   signal?.throwIfAborted();
   const data=!!task.data,site=data||!!task.journey,target=site?'site':'web',kind=data?'data':site?'website':'custom';
@@ -38,17 +38,19 @@ async function trial(task,model,browser,{condition='baseline',initial:existing,m
   if(profile===undefined&&model.id)profile=new (require('../../../src/spud/tuning').Presets)().recommend(model.id,model.provider||'local',model.endpoint,target);
   editingMode??=condition==='baseline'?profile?.editingMode||'tools':'tools';
   if(!['tools','whole-files'].includes(editingMode))throw Error('Unknown editing mode');
-  const enhanced=condition!=='baseline',autonomous=condition==='agent-scripts';
+  const flow=require('../../browser-workflow'),{strategy}=flow.select(workflow|| (condition==='baseline'?'guided':condition));
+  const enhanced=condition!=='baseline',autonomous=strategy==='agent-scripts',bash=['bash','probes'].includes(shell);
   if(enhanced&&(!['guided','agent','agent-scripts'].includes(condition)||kind!=='website'||editingMode!=='tools'))throw Error('Choose a website and a supported agent condition.');
   const starter=Applets.create(existing&&enhanced?'modular':kind,target,existing,spec);
   const initial=starter.project.snapshot(),events=[];
   const app=enhanced&&!existing?Applets.create('modular','site',initial):starter;
-  const page=site&&!autonomous?null:await browser.create(site?'site':'web');
+  const page=site&&!autonomous&&!bash?null:await browser.create(site?'site':'web');
   const passed=new Set();
   try{
-    const execute=site?async({files,actions,route={},command,transform},signal)=>{
-      if(autonomous&&(command!==undefined||transform!==undefined))
-        return page.execute({files,command,transform,snippets:true},signal);
+    const execute=site?async(job,signal)=>{
+      const {files,actions,route={},command,transform}=job;
+      if((autonomous||bash)&&(command!==undefined||transform!==undefined))
+        return page.execute({...job,snippets:shell==='probes'},signal);
       if(actions){
         let result;
         await browser.website(files,signal,async(frame,errors)=>{
@@ -66,8 +68,8 @@ async function trial(task,model,browser,{condition='baseline',initial:existing,m
       if(!route.audit)for(const c of checks)if(c.passed)passed.add(c.name);
       return errors.length?{...evidence,ok:false,text:errors.join('\n').slice(0,1200)}:
         {...evidence,ok:true,text:data?'Sample upload, results, controls and downloads passed.':'Three files, controls, layout and both public examples passed.'};
-    }:page.execute;
-    const tools=Applets.toolbox(app,execute,false,false,{sampleUpload:data,agentScripts:autonomous});
+    }:(job,abort)=>page.execute({...job,snippets:shell==='probes'},abort);
+    const tools=Applets.toolbox(app,execute,bash,shell==='probes',{sampleUpload:data,agentScripts:autonomous&&(workflow?'js':true)});
     if(data){
       tools.checkOnSave=()=>app.project.read('app.js')!==initial['app.js'];
       tools.brief+=' Each save after changing app.js checks the public spreadsheet and downloads. Passing ends the task.';
@@ -81,7 +83,7 @@ async function trial(task,model,browser,{condition='baseline',initial:existing,m
       tools.brief+='\n'+tools.stateGuide;
       tools.agentBrief='Offline website. '+contract+' Use run_tests for public checks. The final grader runs independently.';
     }
-    const session=new Session({model,tools,strategy:autonomous?'agent-scripts':condition==='agent'?'agent':'guided',routeHelp,assistance,forkHelp,temporary:true,inspect:true,budgetMs:budgetMs??(site?300000:150000),
+    const session=new Session({model,tools,strategy,routeHelp,assistance,forkHelp,temporary:true,inspect:true,budgetMs:budgetMs??(site?300000:150000),
       maxTurns:maxTurns??(site?18:10),maxTools:site?32:18,tuning:{...settings(),sampling:{temperature:0.2}},
       sink:event=>{events.push(event);sink?.(event)}});
     session.options={editingMode,...(site&&condition==='baseline'?{browser:{context:48}}:{})};
@@ -90,15 +92,15 @@ async function trial(task,model,browser,{condition='baseline',initial:existing,m
     const cancel=()=>session.cancel();
     signal?.throwIfAborted();
     signal?.addEventListener('abort',cancel,{once:true});
-    const submitted=require('../../public-brief').brief({prompt:task.prompt,examples:spec?.examples,entry:'app.js',data,target,whole:editingMode==='whole-files',existing});
-    const result=await session.run(submitted).finally(()=>signal?.removeEventListener('abort',cancel));
+    const submitted=require('../../public-brief').brief({prompt:task.prompt,examples:spec?.examples,entry:'app.js',data,target,whole:editingMode==='whole-files',existing})+(repairNote||'');
+    const result=await flow.implement({workflow,session,model,tools,app,prompt:submitted,signal,execute,emit:e=>{events.push(e);sink?.(e)}}).finally(()=>signal?.removeEventListener('abort',cancel));
     signal?.throwIfAborted();
     const elapsedMs=Date.now()-started,files=app.project.snapshot();
     const checks=site?await gradePage(browser,task,files,signal):await gradeFunction(task,files,page.execute,signal);
     const score=checks.filter(c=>c.passed).length,trace=model.trace?.slice(offset);
-    const runtime={target,task:app.task,shell:'tools',spec};
+    const runtime={target,task:app.task,shell,spec};
     return account({schemaVersion:2,app:'office-'+task.id,officeTask:task.id,level:task.level,
-      mode:'applet',shell:'tools',task:app.task,target,model:model.id,provider:model.provider||'local',
+      mode:'applet',shell,task:app.task,target,model:model.id,provider:model.provider||'local',
       checkpoint:{...require('../../../src/spud/schema').capture(session),environment:'browser',runtime},
       started,elapsedMs,seconds:session.budgetMs/1000,tuning:session.tuning,adaptive:session.adaptive,
       teaching:false,promptVersion:require('../../public-brief').version,prompt:submitted,initial,files,events,trace,...(enhanced?{condition}:{}),cost:costOf(trace),toolCalls:result.calls,

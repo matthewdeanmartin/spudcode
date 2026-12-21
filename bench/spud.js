@@ -7,6 +7,7 @@ async function run(model,sink=()=>{},app='dating',options={}){
   return account(await attempt(model,sink,app,options));
 }
 async function attempt(model,sink,app,options){
+  if(options.studio)return require('./studio-run').run(model,sink,options);
   const office=require('./office/web/catalog').find(app);
   if(options.profile===undefined){
     const profile=new (require('../src/spud/tuning').Presets)().recommend(model.id,model.provider||'local',model.endpoint,office?.journey||office?.data?'site':undefined);

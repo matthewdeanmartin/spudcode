@@ -29,7 +29,7 @@ class Benchmarks{
     if(this.current?.id===id)return this.current;
     return require('../../bench/provider').account(require('../../bench/hunt').corrected(JSON.parse(fs.readFileSync(path.join(this.root,id+'.json'),'utf8'))));
   }
-  start(endpoint,{model,app,mode,seconds,profile,editingMode='tools',campaign='',variant='a',shell=process.env.SPUD_SHELL||'auto'},selected,guard){
+  start(endpoint,{model,app,mode,seconds,profile,studio,workflow='guided',editingMode='tools',campaign='',variant='a',shell=process.env.SPUD_SHELL||'auto'},selected,guard){
     if(this.active)throw Error('Benchmark busy');
     if(typeof campaign!=='string'||campaign.length>80||/[\x00-\x1f]/.test(campaign))throw Error('Use a campaign name up to 80 characters');
     campaign=campaign.trim()||undefined;
@@ -37,11 +37,13 @@ class Benchmarks{
     const hunts=require('../../bench/hunt').definitions;
     const hunt=Object.hasOwn(hunts,app),snippet=hunt||Object.hasOwn(defs,app);
     const office=require('../../bench/office/web/catalog').catalog.find(a=>a.id===app);
-    const applet=office||require('../../ui/applets').catalog.find(a=>a.id===app);
+    const {strategy}=require('../../bench/browser-workflow').select(workflow);
+    if(strategy==='agent'&&['bash','probes'].includes(shell))throw Error('The bounded agent uses file tools only.');
+    const applet=studio||office||require('../../ui/applets').catalog.find(a=>a.id===app);
     const suiteStarter=mode==='template'&&['dating','kiosk','password','reader'].includes(app);
     if(editingMode!=='tools'&&(!(office||suiteStarter)||editingMode!=='whole-files'))throw Error('Choose a supported editing mode.');
-    const limit=office?.target==='site'?300:150;
-    if(applet&&(office&&shell!=='tools'||!['tools','bash','probes','ui','vision'].includes(shell)||['ui','vision'].includes(shell)&&applet.target!=='page'||shell==='probes'&&applet.target==='docker'||mode!=='applet'||seconds>limit))throw Error('Choose a supported applet tool menu and up to '+limit+' seconds');
+    const limit=applet?.target==='site'?300:150;
+    if(applet&&(!['tools','bash','probes','ui','vision'].includes(shell)||['ui','vision'].includes(shell)&&applet.target!=='page'||shell==='probes'&&applet.target==='docker'||mode!=='applet'||seconds>limit))throw Error('Choose a supported applet tool menu and up to '+limit+' seconds');
     if(profile&&!snippet&&!applet)shell=profile.shell;
     if(hunt){
       if(!['a','b'].includes(variant))throw Error('Choose hunt layout A or B');
@@ -56,8 +58,8 @@ class Benchmarks{
     fs.mkdirSync(this.root,{recursive:true,mode:0o700});
     const id=randomUUID(),controller=new AbortController();
     this.active=controller;
-    const r=this.current={...metadata(),schemaVersion:2,editingMode,campaign,provider:client.provider||'local',id,model,app,mode,shell,seconds,started:Date.now(),status:'running',events:[]};
-    this.done=this.runner(client,e=>r.events.push(e),app,{provider:client.provider||'local',record:true,mode,shell,profile,variant,editingMode,budgetMs:seconds*1000,signal:controller.signal})
+    const r=this.current={...metadata(),schemaVersion:2,workflow,benchName:studio?.name,editingMode,campaign,provider:client.provider||'local',id,model,app,mode,shell,seconds,started:Date.now(),status:'running',events:[]};
+    this.done=this.runner(client,e=>r.events.push(e),app,{provider:client.provider||'local',record:true,mode,shell,profile,variant,workflow,studio,editingMode,budgetMs:seconds*1000,signal:controller.signal})
       .then(out=>{
         if(controller.signal.aborted)throw Error('Cancelled');
         Object.assign(r,out,{status:'finished'});
