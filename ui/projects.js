@@ -48,6 +48,28 @@ const ProjectSummary={setup(){
   const entry=destination.value,name=entry.project,data=ref(null),error=ref(''),message=ref(''),preview=ref(null),working=ref(false);
   const path='projects/'+encodeURIComponent(name);
   const tab=!demoSite&&['task','instructions','execution','models'].includes(entry.params.tab)?entry.params.tab:'overview';
+  const skill=ref(null),skillText=ref(''),origin=ref('');
+  async function showSkill(input,from){
+    skill.value=await api('skill-pack',input);
+    skillText.value=skill.value.source;
+    origin.value=from;
+  }
+  async function loadSkill(event){
+    const input=event.target,list=Array.from(input.files);input.value='';
+    if(!list.length)return;
+    if(list.length>32||list.reduce((n,file)=>n+file.size,0)>70000)throw Error('Select a skill up to 64 KiB and 32 files.');
+    const files={};
+    for(const file of list){
+      const path=file.webkitRelativePath?.split('/').slice(1).join('/')||file.name;
+      if(Object.hasOwn(files,path)||path==='__proto__')throw Error('Invalid file name.');
+      files[path]=btoa(Array.from(new Uint8Array(await file.arrayBuffer()),b=>String.fromCharCode(b)).join(''));
+    }
+    await showSkill(list.length===1&&/\.zip$/i.test(list[0].name)?{action:'unpack',zip:Object.values(files)[0]}:{files},list[0].webkitRelativePath||list[0].name);
+  }
+  async function exportSkill(){
+    const {zip}=await api('skill-pack',{action:'pack',files:skill.value.files,source:skillText.value});
+    downloadArtifact(skill.value.name+'.zip',Uint8Array.from(atob(zip),c=>c.charCodeAt(0)),'application/zip');
+  }
   const destinationName=ref('');
   const draft=ref(null),options=ref({}),usePreferred=ref(false);
   const reload=async()=>{
@@ -56,6 +78,7 @@ const ProjectSummary={setup(){
     if(item.runtime?.task==='custom')draft.value=functionDraft(item.runtime.spec,item.options?.workflow);
     options.value={...(item.runtime&&item.runtime.target!=='docker'?{browser:{...item.options?.browser}}:{}),presetId:item.options?.presetId||'',editingMode:item.options?.editingMode||'',teach:!!item.options?.teach,instructions:item.options?.instructions||'',preferred:item.options?.preferred||null,editOnly:!!item.options?.editOnly};
     usePreferred.value=!!options.value.preferred;
+    if(tab==='instructions'&&options.value.browser?.skill)await showSkill({files:options.value.browser.skill},'Saved project package');
   };
   async function act(fn){
     working.value=true;error.value=message.value='';
@@ -98,7 +121,25 @@ const ProjectSummary={setup(){
         preview.value?.guidance?h('label',[formControl('input',{type:'checkbox',checked:o.teach,onChange:e=>{o.teach=e.target.checked;preview.value.preview=''}}),' Include template guidance']):null,
         preview.value?.guidance?h('pre',preview.value.guidance):null,
         h('label',['Additional instructions',formControl('textarea',{rows:5,value:o.instructions,onInput:e=>{o.instructions=e.target.value;if(preview.value)preview.value.preview=''}})]),
-        button('Preview instructions',()=>act(inspect),working.value,'usa-button--outline')
+        button('Preview instructions',()=>act(inspect),working.value,'usa-button--outline'),
+        o.browser?h('section',[
+          h('h3','Project skill'),
+          h('p','Review one optional guide for this project. Its description and requested text can reach the selected model. Scripts stay inert. Choose Use this skill, then Save settings.'),
+          ...['SKILL.md or ZIP','skill folder'].map((label,i)=>h('label',['Import '+label,formControl('input',{type:'file',...(i?{webkitdirectory:'',multiple:true}:{accept:'.md,.zip'}),onChange:ev=>act(()=>loadSkill(ev))})])),
+          skill.value?h('div',[
+            h('p',origin.value+' · '+skill.value.name+' v'+skill.value.version+' · '+Object.keys(skill.value.files).length+' files'),
+            h('label',['Skill source',formControl('textarea',{rows:6,value:skillText.value,onInput:ev=>skillText.value=ev.target.value})]),
+            button('Preview skill',()=>act(()=>showSkill({files:skill.value.files,source:skillText.value},origin.value)),working.value,'usa-button--outline'),
+            skillText.value===skill.value.source?h('div',[
+              h('p','Full guide · approximately '+Math.ceil(skill.value.body.length/4)+' tokens'),
+              h('pre',skill.value.body),h('p',skill.value.lite?'Lite guide':'Lite unavailable. The full guide will be used.'),
+              skill.value.lite?h('pre',skill.value.lite):null,
+              button('Use this skill',()=>{o.browser.skill=skill.value.files;message.value='Save settings to activate this guide.'}),
+              button('Export skill ZIP',()=>act(exportSkill),working.value,'usa-button--outline')
+            ]):null
+          ]):null,
+          skill.value||o.browser.skill?button('Reset project skill',()=>{skill.value=null;delete o.browser.skill;message.value='Save settings to remove the project skill.'},false,'usa-button--unstyled'):null
+        ]):null
       ]:tab==='models'?[
         h('h2','Preferred model'),
         h('label',[formControl('input',{type:'checkbox',checked:usePreferred.value,onChange:e=>{usePreferred.value=e.target.checked;if(!usePreferred.value)o.preferred=null}}),' Offer a preferred provider and model for new sessions']),

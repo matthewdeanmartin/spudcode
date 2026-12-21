@@ -11,6 +11,11 @@ function browserOptions(input){
   if(input===undefined)return {};
   if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Invalid browser project settings.');
   const browser={compact:input.compact===true};
+  if(input.skill){
+    const skill=require('./skill-pack').validate(input.skill);
+    if(require('./skills').names.includes(skill.name))throw Error('Use a distinct project skill name.');
+    browser.skill=skill.files;
+  }
   if(input.stateful===true)browser.stateful=true;
   for(const [key,min,max] of [['turns',1,100],['minutes',1,120],['cost',0.001,100],['context',8,256]]){
     const value=input[key];

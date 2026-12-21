@@ -22,6 +22,13 @@ async function test(){
     await page.getByLabel(/Interaction check/).fill('["add","!result=2"]');
     await page.getByRole('button',{name:'Save settings'}).click();
     await page.getByText('Project settings saved.').waitFor();
+    await page.evaluate(()=>go('projects/Modules?tab=instructions'));
+    await page.getByLabel('Import SKILL.md or ZIP').setInputFiles({name:'SKILL.md',mimeType:'text/markdown',
+      buffer:Buffer.from('---\nname: totals\ndescription: Check totals\n---\nCompare sums.')});
+    await page.getByText('Use this skill',{exact:true}).click();
+    await page.getByText('Save settings',{exact:true}).click();
+    await page.getByText('Project settings saved.').waitFor();
+    await page.getByText(/Saved project package · totals/).waitFor();
     await page.evaluate(()=>go('projects/Modules/files/app.js'));
     await page.getByRole('button',{name:'Edit file'}).click();
     await page.getByLabel('Symbol',{exact:true}).fill('result');
