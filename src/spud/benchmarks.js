@@ -60,7 +60,7 @@ class Benchmarks{
     fs.mkdirSync(this.root,{recursive:true,mode:0o700});
     const id=randomUUID(),controller=new AbortController();
     this.active=controller;this.queue=null;
-    const r=this.current={...metadata(),schemaVersion:2,workflow,batch,profileId,sampleId,benchName:studio?.name,editingMode,campaign,provider:client.provider||'local',id,model,app,mode,shell,seconds,started:Date.now(),status:'running',events:[]};
+    const r=this.current={...metadata(),schemaVersion:2,workflow,batch,profileId:profile?.id||profileId,sampleId,localEndpoint:client.provider==='openrouter'?undefined:client.endpoint,benchName:studio?.name,editingMode,campaign,provider:client.provider||'local',id,model,app,mode,shell,seconds,started:Date.now(),status:'running',events:[]};
     this.done=this.runner(client,e=>r.events.push(e),app,{provider:client.provider||'local',record:true,mode,shell,profile,variant,workflow,studio,initial,repairNote,editingMode,budgetMs:seconds*1000,signal:controller.signal})
       .then(out=>{
         if(controller.signal.aborted)throw Error('Cancelled');

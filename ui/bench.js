@@ -7,7 +7,7 @@ const huntTitles={'hunt-bash':'Hunt · Bash','hunt-powershell':'Hunt · PowerShe
 const appletCatalog=demoSite?[]:Applets.catalog.filter(a=>!['wasm','docker'].includes(a.target));
 const challengeTitles={kiosk:'Kiosk blog',dating:'Second Date',password:'Password generator',reader:'Text reader',...(demoSite?{}:{...shellTitles,...huntTitles,...Object.fromEntries(appletCatalog.map(a=>[a.id,a.title]))})};
 const appletMenus={tools:'File tools and checks',bash:'Browser Bash (simulated)',probes:'Browser Bash with Python and JavaScript snippets',ui:'File tools, checks and layout inspection',vision:'Layout inspection with screenshots'};
-const runVariant=r=>r.editingMode==='whole-files'?'Whole files':r.mode==='applet'?appletMenus[r.shell]:r.mode;
+const runVariant=r=>[r.workflow,r.editingMode==='whole-files'?'Whole files':r.mode==='applet'?appletMenus[r.shell]:r.mode].filter(Boolean).join(' · ');
 function downloadApplet(r){
   const spec=Artifact.benchmarkSpec(r);
   const app=Applets.create(r.task,r.target,r.files,spec);
@@ -142,7 +142,7 @@ pages.bench={setup(){
     if(evidence.value==='websites'){artifact.value='site';outcome.value='perfect';evidence.value='artifact'}
     else{outcome.value=evidence.value;evidence.value=''}
   }
-  const connection=ref(null),sampleId=ref('');
+  const connection=ref(null),sampleId=ref(''),rerun=ref(null),ready=ref(false);
   const parallel=ref(2),plan=ref(''),order=ref([]),tries=ref(1),limit=ref(''),allowHosted=ref(false),queue=ref(null);
   const hosted=()=>order.value.some(m=>m.provider==='openrouter');
   function selection(){
@@ -285,6 +285,19 @@ pages.bench={setup(){
       for(const b of published.value)challengeTitles[b.id]=b.title;
       if(entry.params.app?.startsWith('studio-')&&!published.value.some(b=>b.id===entry.params.app))throw Error('That benchmark version is unavailable.');
       if(published.value.some(b=>b.id===entry.params.app)||officeTasks.value.some(t=>t.id===entry.params.app))app.value=entry.params.app;
+      if(entry.params.rerun){
+        const r=await api('benchmark',{id:entry.params.rerun});
+        if(r.app!==app.value||r.mode!=='applet'||r.batch?.parent)throw Error('Choose a supported fresh browser run.');
+        await nextTick();
+        workflow.value=r.workflow||'guided';seconds.value=r.seconds;
+        appletShell.value=Object.hasOwn(appletMenus,r.shell)?r.shell:'tools';
+        (office()?.target==='site'?siteProfile:profileId).value=r.profileId||r.tuning?.presetId||'';
+        sampleId.value=r.sampleId||'';
+        await nextTick();
+        editingMode.value=r.editingMode||'tools';
+        rerun.value={provider:r.provider,id:r.model,endpoint:r.localEndpoint};
+      }
+      ready.value=true;
     });
   });
   onUnmounted(()=>{closed=true;resize.disconnect();clearTimeout(timer)});
@@ -306,7 +319,8 @@ pages.bench={setup(){
       h('div',{class:'benchHeading'},[h('h1','New Benchmark Run'),link('bench','Benchmark Runs'),h('a',{target:'_blank',rel:'noopener',href:'./docs/author-benchmarks.html'},'How to design and grade a benchmark')]),
       feedback(error.value),
       h('section',{class:'chooser'},[
-        context.value.provider?h(ProviderPicker,{key:editMode(),editingMode:editMode(),state:context.value,mode:'benchmark',onChoice:v=>connection.value=v}):null,
+        rerun.value?h('p','Settings copied from a saved run. Review the model and current preset versions before starting.'):null,
+        ready.value&&context.value.provider?h(ProviderPicker,{value:rerun.value,key:editMode(),editingMode:editMode(),state:context.value,mode:'benchmark',onChoice:v=>connection.value=v}):null,
         h('p','Uses a fresh project in a local headless browser. Your open files are excluded. Run logs include code and tool arguments.'),
         h('div',{class:'columns'},[
           dropdown('Challenge',taskChoice,[...published.value.map(b=>[b.id,b.title]),['meeting','Meeting calculator'],
@@ -347,7 +361,7 @@ pages.bench={setup(){
         h('label',['Campaign (optional)',formControl('input',{type:'text',maxLength:80,value:campaign.value,onInput:e=>campaign.value=e.target.value,placeholder:'Group these runs in Analytics'})]),
         h('label',['Session limit in seconds ',formControl('input',{type:'number',min:1,max:applet()?appletLimit():snippet()?480:766,value:seconds.value,onInput:e=>seconds.value=e.target.value})]),
         missing?feedback('Browser benchmarks require the full install. Stop SpudCode and run make web or npm run web.','warning'):null,
-        context.value.benchmark?link('bench/'+context.value.benchmark,'View running benchmark'):button(plan.value?'Start queue':'Start benchmark',start,missing||busy.value||(plan.value?!order.value.length||hosted()&&(!allowHosted.value||!(Number(limit.value)>0)):!connection.value?.id))
+        context.value.benchmark?link('bench/'+context.value.benchmark,'View running benchmark'):button(plan.value?'Start queue':'Start benchmark',start,!ready.value||missing||busy.value||(plan.value?!order.value.length||hosted()&&(!allowHosted.value||!(Number(limit.value)>0)):!connection.value?.id))
       ])
     ]);
   }
@@ -362,8 +376,9 @@ pages.bench={setup(){
   }
   return ()=>{
     const filters=Object.entries(history);
-    const visible=runs.value.filter(item=>matchesEvidence(item)&&filters.every(([key,f])=>!f.value||item[key]===f.value)&&[item.app,challenge(item.app),item.model,item.mode,item.stopReason,item.hosts,item.outcome,item.campaign].join(' ').toLowerCase().includes(filter.value.toLowerCase()));
+    const visible=runs.value.filter(item=>matchesEvidence(item)&&filters.every(([key,f])=>!f.value||(key==='mode'?item.workflow||item.mode:item[key])===f.value)&&[item.app,challenge(item.app),item.model,item.mode,item.stopReason,item.hosts,item.outcome,item.campaign].join(' ').toLowerCase().includes(filter.value.toLowerCase()));
     const r=visible.some(row=>row.id===current.value?.id)?current.value:null;
+    const related=r?.batch?runs.value.filter(item=>item.batch?.id===r.batch.id).sort((a,b)=>a.batch.index-b.batch.index):[];
     const pair=r?.tag&&runs.value.find(item=>item.tag&&item.app===r.app&&item.model===r.model&&item.mode===(r.mode==='Neutral'?'Greeting':'Neutral'));
     return h('main',{id:'main',tabindex:-1,class:'wrap panel benchHistory'},[
       h('div',{class:'benchHeading'},[
@@ -391,10 +406,12 @@ pages.bench={setup(){
         link('bench/'+runs.value.find(item=>item.status==='running')?.id,'Benchmark in progress'),
         button(queue.value?'Stop queue':'Stop benchmark',()=>act(()=>api('stop-bench')),false,'usa-button--secondary')
       ]):null,
+      related.length>1?reportTable('Comparison · '+r.batch.plan,['Model','Workflow and tools','Attempt','Grade','Seconds','Reported USD'],
+        related.map(x=>[link('bench/'+x.id,x.model),runVariant(x),x.batch.attempt,scoreText(x),x.elapsedMs==null?'—':(x.elapsedMs/1000).toFixed(1),Number.isFinite(x.cost)?x.cost.toFixed(6):'—'])):null,
       inspection.value?h(Inspector,{data:inspection.value,source:inspection.value.source,onClose:()=>inspection.value=null}):null,
       h('div',{class:'historyFilters'},[...filters.map(([key,f])=>{
         const label={model:'model',mode:'strategy',app:'challenge'}[key];
-        const choices=[...new Set(runs.value.map(row=>row[key]))].sort();
+        const choices=[...new Set(runs.value.map(row=>key==='mode'?row.workflow||row.mode:row[key]))].sort();
         return dropdown(label[0].toUpperCase()+label.slice(1),f,[['','All'],...choices.map(value=>[value,key==='app'?challenge(value):value])]);
       }),
         dropdown('Recording detail',evidence,[['','All recordings'],...demoSite?[]:[['artifact','With final artifacts']],...Object.entries(recordingLabels).filter(([k])=>k!=='scores')])
@@ -417,6 +434,7 @@ pages.bench={setup(){
           r.outcome||r.hosts||r.editingMode?h('p',[r.outcome,r.hosts,r.editingMode==='whole-files'?'Whole files':null].filter(Boolean).join(' · ')):null,
           r.events.at(-1)?.granite?h('p',sessionTrace.projection(r.events.at(-1).granite)):null,
           h('div',{class:'runActions'},[
+            !demoSite&&r.mode==='applet'&&!r.batch?.parent&&r.status==='finished'&&!['wasm','docker'].includes(r.target)?link('bench/new?app='+encodeURIComponent(r.app)+'&rerun='+encodeURIComponent(r.id),'Run again with these settings'):null,
             !demoSite&&(r.hasArtifact||Artifact.benchmark(r))?demoLink(r):null,
             r.events.length?link(recordingPath(r),r.recording?'Private recording':'View recording'):null,
             !demoSite&&context.value.library&&(r.hasArtifact||Artifact.benchmark(r))?link('viewer/bench/'+encodeURIComponent(r.recording||r.id)+'?continue=1','Continue as project'):null,
@@ -428,7 +446,7 @@ pages.bench={setup(){
             r.diagnostics.reasoning!=null?r.diagnostics.reasoning+' reasoning tokens':null,
             r.diagnostics.cutoffs?r.diagnostics.cutoffs+' length cutoffs':null,...r.diagnostics.issues].filter(Boolean).join(' · ')):null,
           r.mode==='applet'?h('div',[
-            h('p',r.target==='site'?'Three delivery checks and six interactions on the rendered website.':r.target==='page'?'Nine cases submitted through the generated form.':'Nine behavior checks on the entry function.'),
+            h('p',r.app.startsWith('studio-')?'Published version · '+denominator(r)+' required checks':r.target==='site'?'Three delivery checks and six interactions on the rendered website.':r.target==='page'?'Nine cases submitted through the generated form.':'Nine behavior checks on the entry function.'),
             r.originalScore!=null?h('p','Rechecked saved files · Original score '+r.originalScore+'/9'):null,
             r.details?.failure?feedback(r.details.failure):null,
             r.details?.checks?.length?h('ul',{class:'checkResults'},r.details.checks.map(c=>h('li',{class:c.passed?'gain':'loss'},(c.passed?'Pass · ':'Fail · ')+c.name+(c.error?' · '+c.error:'')))):null,
