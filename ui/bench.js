@@ -408,6 +408,30 @@ if(!demoSite)pages.benchStudio={setup(){
     }
     return results;
   }
+  const wrong=ref('');
+  async function verifyPublic(){
+    report.value=[];
+    const b=await api('bench-pack',{action:'validate',bench:manifest()});
+    const pairs=b.spec.examples;
+    if(pairs.length>64)throw Error('Validate up to 64 examples at once.');
+    controller=new AbortController();
+    const evidence=[];
+    try{
+      for(const [label,text] of [['Reference',source.value],['Wrong variant',wrong.value]]){
+        if(!text.trim())continue;
+        const rows=await evaluate(b.target,text,pairs,controller.signal);
+        const hits=rows.filter(r=>r.ok).length;
+        evidence.push({ok:label==='Reference'?hits===rows.length:hits<rows.length,
+          text:label+' · '+hits+' of '+rows.length+' passed'+(label==='Wrong variant'&&hits===rows.length?' · Add a case that exposes this mistake.':'')});
+        if(label==='Reference')rows.forEach((r,i)=>{
+          if(!r.ok)evidence.push({ok:false,text:Applets.mismatch(pairs[i][0],pairs[i][1],r.actual,i+1)});
+        });
+      }
+      if(!wrong.value.trim())evidence.push({ok:false,text:'Add a plausible wrong version to test whether the examples can catch it.'});
+      if(pairs.length===1)evidence.push({ok:false,text:'One example gives weak coverage. Add a boundary case.'});
+      if(JSON.stringify(b)===JSON.stringify(manifest()))report.value=evidence;
+    }finally{controller=null}
+  }
   async function checkPrivate(){
     const revision=source.value,target=editor.value.target,fixtures=held.value;
     grade.value='';
@@ -426,6 +450,10 @@ if(!demoSite)pages.benchStudio={setup(){
       h('label',['Submission source',formControl('textarea',{rows:4,value:source.value,disabled:busy.value,
         placeholder:e.target==='web'?'function main(n) { return n * 2 }':'def main(n): return n * 2',
         onInput:ev=>{source.value=ev.target.value;grade.value='';report.value=[]}})]),
+      h('label',['Plausible wrong variant',formControl('textarea',{rows:2,value:wrong.value,disabled:busy.value,
+        onInput:ev=>{wrong.value=ev.target.value;report.value=[]}})]),
+      button('Validate bench',()=>act(verifyPublic),busy.value||!source.value.trim()),
+      ...report.value.map(r=>feedback(r.text,r.ok?'success':'warning')),
       h('label',['Private checks · JSON pairs',formControl('input',{key:e.id+e.target,type:'file',accept:'.json',disabled:busy.value,onChange:ev=>act(()=>privatePack(ev))})]),
       button('Run private checks',()=>act(checkPrivate),busy.value||!held.value.length||!source.value.trim()),
       busy.value?button('Stop checks',()=>controller?.abort()):null,
@@ -442,7 +470,7 @@ if(!demoSite)pages.benchStudio={setup(){
     if(saved?.draft&&Array.isArray(saved.draft.rows))editor.value=saved;
   }catch{error.value='Could not restore the local draft.'}
   Vue.watch(editor,()=>{
-    notice.value='';
+    notice.value='';report.value=[];
     try{
       savedDrafts.value[activeDraft.value]=editor.value;
       localStorage.setItem(key,JSON.stringify({drafts:savedDrafts.value,active:activeDraft.value}));
@@ -450,7 +478,7 @@ if(!demoSite)pages.benchStudio={setup(){
     catch{error.value='Draft storage is unavailable. Export your bench before leaving.'}
   },{deep:true});
   Vue.watch(()=>[activeDraft.value,editor.value.target],()=>{
-    controller?.abort();held.value=[];source.value='';grade.value='';report.value=[];
+    controller?.abort();held.value=[];source.value='';wrong.value='';grade.value='';report.value=[];
   });
   function addDraft(next){
     savedDrafts.value[activeDraft.value]=editor.value;

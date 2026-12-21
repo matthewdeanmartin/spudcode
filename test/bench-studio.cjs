@@ -23,6 +23,12 @@ async function check(){
     await page.getByText(/Choose a version/).waitFor();
     assert.equal(await name.inputValue(),'Twice copy');
     await page.getByLabel('Submission source').fill('function main(n){return 2*n}');
+    await page.getByLabel('Plausible wrong variant').fill('function main(n){return n+n}');
+    await page.getByText('Validate bench').click();
+    await page.getByText(/Add a case that exposes/).waitFor();
+    await page.getByLabel('Plausible wrong variant').fill('function main(n){return n+2}');
+    await page.getByText('Validate bench').click();
+    await page.getByText('Wrong variant · 1 of 2 passed').waitFor();
     await page.getByLabel(/Private checks/).setInputFiles({name:'private.json',mimeType:'application/json',buffer:Buffer.from('[[71234,142468],[-2,-4]]')});
     await page.getByText('Run private checks').click();
     await page.getByText('2 of 2 private checks passed.').waitFor();
