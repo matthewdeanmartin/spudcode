@@ -228,7 +228,7 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     add('run_tests',app.target==='site'?'Load the site and check the rendered page':'Check public examples');
     if(options.consult){
       add('call_llm','Ask the current model a question in a separate context without tools. Choose up to three public project paths. Results are advice.','role','question');
-      Object.assign(schemas.at(-1).function.parameters.properties,{role:{type:'string',enum:['advisor']},
+      Object.assign(schemas.at(-1).function.parameters.properties,{role:{type:'string',enum:['advisor','review']},
         paths:{type:'array',items:{type:'string'},maxItems:3},limit:{type:'integer',minimum:64,maximum:2048}});
     }
     const skills=options.skills||[];
@@ -333,6 +333,7 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
         const {paths=[],role,question,limit}=args;
         if(!Array.isArray(paths)||paths.length>3)throw Error('Select up to three public paths.');
         const context=Object.fromEntries(paths.map(p=>[p,project.read(p)]));
+        if(role!=='advisor'&&!paths.length)throw Error('Choose at least one file for review.');
         const reply=await options.consult({role,question,limit,context},signal);
         return ok(JSON.stringify(reply));
       }

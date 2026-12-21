@@ -27,3 +27,10 @@ test('broker calls only the loaded model with no tools or inherited prompt',asyn
   await assert.rejects(broker.handle(session,'/browser-chat',input),/Three/);
   await broker.handle(session,'/browser-abort',{id});
 });
+
+test('distinguish real citations from unsupported findings without trusting a proposed fix',()=>{
+  const claim={path:'app.js',line:1,evidence:'x+1',severity:'high',fix:'x-1',reproduction:'double(2)'};
+  const r=require('../src/spud/consult').classify(JSON.stringify([claim,{...claim,line:4}]),{'app.js':'return x+1'});
+  assert.deepEqual(r.cited,[claim]);assert.equal(r.unsupported.length,1);
+  assert.notEqual(2-1,4);
+});

@@ -86,8 +86,16 @@ async function browserTurn(s,task,controller,notify,loop){
     const scripts=start.strategy==='agent-scripts';
     runtime=browserRuntime(r,settings,scripts,notify);
     async function consult(query,abort){
+      const frozen=app.project.snapshot();
+      if(query.role!=='advisor'){
+        const previous=Object.fromEntries(Object.keys(query.context).map(p=>[p,start.files[p]||'']));
+        const diff=SpudHarness.diff(previous,query.context);
+        const result=await tools.evaluatePublic(frozen,abort).catch(e=>({text:e.message}));
+        Object.assign(query.context,{$goal:task.slice(0,1600),$diff:diff.slice(0,4000),$checks:result.text.slice(0,1200)});
+      }
       const reply=await request(prefix+'browser-chat',{id,attempt,consult:query,messages:[],tools:[],events:events.splice(0)},null,abort);
       event({kind:'usage',at:Date.now(),ms:reply.ms,input:reply.usage?.prompt_tokens,output:reply.usage?.completion_tokens,cost:reply.usage?.cost,finish:reply.status});
+      if(JSON.stringify(frozen)!==JSON.stringify(app.project.snapshot()))throw Error('Review expired after an edit.');
       return reply;
     }
     const tools=Applets.toolbox(app,runtime.execute,['bash','probes'].includes(r.shell),r.shell==='probes',{consult:settings.consult&&!settings.compact&&(!settings.localOnly||s.provider==='local')?consult:null,skills:start.skills,lite:settings.compact,stateful:settings.stateful,agentScripts:scripts&&'js',inspect:['ui','vision'].includes(r.shell),vision:r.shell==='vision',

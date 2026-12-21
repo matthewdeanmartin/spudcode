@@ -78,7 +78,8 @@ function turns(){
           else if((l.spent+=cost)>=l.settings.cost)l.stop='OpenRouter task spend limit reached ($'+l.spent.toFixed(5)+').';
         }
         if(child)return {model:session.model.id,usage:reply.usage,ms:Date.now()-started,status:reply.finish||'unknown',
-          answer:String(reply.message?.content||'').slice(0,10000),budgetStop:l.stop};
+          answer:input.consult.role==='advisor'?String(reply.message?.content||'').slice(0,10000):
+            require('./consult').classify(String(reply.message?.content||'').slice(0,10000),input.consult.context||{}),budgetStop:l.stop};
         return l.stop?{...reply,budgetStop:l.stop}:reply;
       }finally{
         if(l.interrupt.signal.aborted&&l.settings.cost&&session.model.provider==='openrouter')l.stop='Interrupted request cost unknown. Further requests stopped.';
