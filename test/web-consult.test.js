@@ -34,3 +34,15 @@ test('distinguish real citations from unsupported findings without trusting a pr
   assert.deepEqual(r.cited,[claim]);assert.equal(r.unsupported.length,1);
   assert.notEqual(2-1,4);
 });
+
+test('a sequential review panel reports conflicting fixes, unavailable reviewers and cancellation',async()=>{
+  const A=require('../ui/applets');
+  const tools=A.toolbox(A.create('modular','site'),null,false,false,{consult:async({role})=>{
+    if(role==='tests')throw Error('unavailable');
+    return {answer:{cited:[{path:'app.js',line:1,evidence:'x',fix:role}],unsupported:[]}};
+  }});
+  const run=signal=>tools.execute('call_llm',{role:'panel',question:'Review',paths:['app.js']},signal);
+  const result=JSON.parse((await run()).text);
+  assert.equal(result.disagreements.length,1);assert.match(result.failures[0],/unavailable/);
+  await assert.rejects(run(AbortSignal.abort()));
+});

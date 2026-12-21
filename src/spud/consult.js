@@ -1,6 +1,6 @@
 'use strict';
 const review='Return only a JSON array with up to five findings. Each must include path, line (1-based), severity, evidence (exact source excerpt on that line), fix and reproduction. Return [] for no findings. ';
-const roles={review:review+'Check correctness and regressions.',advisor:'Answer the question using only the supplied public context. Cite uncertainties.'};
+const roles={tests:review+'Check missing test cases.',accessibility:review+'Check keyboard and screen reader behavior.',review:review+'Check correctness and regressions.',advisor:'Answer the question using only the supplied public context. Cite uncertainties.'};
 function prepare(input,settings,provider){
   if(!['ask','allowed'].includes(settings.consult)||settings.compact)throw Error('Consultation is off.');
   if(settings.localOnly!==false&&provider!=='local')throw Error('Consultation requires a local model.');

@@ -227,8 +227,8 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     add('patch','Replace one unique exact substring','path','old_str','new_str');
     add('run_tests',app.target==='site'?'Load the site and check the rendered page':'Check public examples');
     if(options.consult){
-      add('call_llm','Ask the current model a question in a separate context without tools. Choose up to three public project paths. Results are advice.','role','question');
-      Object.assign(schemas.at(-1).function.parameters.properties,{role:{type:'string',enum:['advisor','review']},
+      add('call_llm','Ask the current model a question in a separate context without tools. Choose up to three public project paths. Panel requests three sequential reviews. Verify all suggestions.','role','question');
+      Object.assign(schemas.at(-1).function.parameters.properties,{role:{type:'string',enum:['advisor','review','tests','accessibility','panel']},
         paths:{type:'array',items:{type:'string'},maxItems:3},limit:{type:'integer',minimum:64,maximum:2048}});
     }
     const skills=options.skills||[];
@@ -334,6 +334,29 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
         if(!Array.isArray(paths)||paths.length>3)throw Error('Select up to three public paths.');
         const context=Object.fromEntries(paths.map(p=>[p,project.read(p)]));
         if(role!=='advisor'&&!paths.length)throw Error('Choose at least one file for review.');
+        if(role==='panel'){
+          const findings=[],unsupported=[],failures=[],disagreements=[];
+          for(const reviewer of ['review','tests','accessibility']){
+            signal?.throwIfAborted();
+            try{
+              const result=await options.consult({role:reviewer,question,limit,context:{...context}},signal);
+              signal?.throwIfAborted();
+              for(const item of result.answer.cited){
+                const prev=findings.find(f=>f.path===item.path&&f.line===item.line&&f.evidence===item.evidence);
+                if(!prev)findings.push({...item,roles:[reviewer]});
+                else if(prev.fix===item.fix)prev.roles.push(reviewer);
+                else disagreements.push({...item,role:reviewer});
+              }
+              unsupported.push(...result.answer.unsupported.map(item=>({item,reviewer})));
+              if(result.budgetStop){failures.push(result.budgetStop);break}
+            }catch(e){
+              signal?.throwIfAborted();
+              failures.push(reviewer+' · '+e.message);
+              if(e.name==='AbortError')break;
+            }
+          }
+          return {ok:failures.length===0,text:JSON.stringify({failures,disagreements,findings,unsupported})};
+        }
         const reply=await options.consult({role,question,limit,context},signal);
         return ok(JSON.stringify(reply));
       }
