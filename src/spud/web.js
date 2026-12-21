@@ -58,6 +58,8 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
   if(previous)delete require.cache[require.resolve('../../scripts/browser-session.cjs')];
   const bundle=require('../../scripts/browser-session.cjs')();
   const projectMode=p=>types.execution(mode,p);
+  const legacy=require('./legacy-import');
+  const archived=p=>browserStart&&legacy.archive(p);
   const offered=()=>types.list(mode).filter(t=>!browserStart||t.env==='conversation'||t.env==='browser'&&t.target!=='wasm');
   let session=previous?.session??new Session({strategy,temporary:true,inspect:true,tools,model,fallback});
   if(previous)tools=session.tools;
@@ -202,6 +204,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         if(!item)throw Error('Saved candidate unavailable');
         return json(200,item.record);
       }
+      if(req.url==='/convert-project'&&library&&browserStart)return json(200,await legacy.copy(library,input,session.model));
       if(req.url==='/project'&&library){
         const saved=library.read(input.name);
         if(saved.name!==input.name)throw Error('Unknown project');
@@ -210,7 +213,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         const files=live?tools.project.snapshot():saved.files;
         const lastModel=conversations.items.map(t=>t.events.findLast(e=>e.kind==='model'&&e.id))
           .filter(Boolean).sort((a,b)=>b.at-a.at)[0];
-        return json(200,{name:saved.name,stack:saved.stack,template:saved.template,threads:conversations.list,environment:saved.environment,runtime:saved.runtime,...saved.runtime,
+        return json(200,{archived:archived(saved),convertible:archived(saved)&&!!legacy.conversion(saved),name:saved.name,stack:saved.stack,template:saved.template,threads:conversations.list,environment:saved.environment,runtime:saved.runtime,...saved.runtime,
           token:saved.token,options:{teach:live?!!tools.teach:startup.teach,...saved.options},candidates:records.list(saved),mode:projectMode(saved),
           lastModel:lastModel&&{id:lastModel.id,provider:lastModel.provider,at:lastModel.at},
           starter:!!saved.baseline&&require('./revisions').digest(files)===require('./revisions').digest(saved.baseline),
@@ -349,7 +352,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       if(changing)return json(409,{error:'Loading project'});
       if(req.url==='/cancel'){session.cancel();return json(200,{})}
       if(req.url==='/read'&&tools.project)return json(200,{content:tools.project.read(input.path)});
-      if(req.url==='/projects')return library?json(200,{items:library.list(),root:library.root,folder:require('node:url').pathToFileURL(library.root+path.sep).href}):json(409,{error:'This preview has no project library. Start SpudCode with make web to save projects.'});
+      if(req.url==='/projects')return library?json(200,{items:library.list().map(p=>({...p,archived:archived(p)})),root:library.root,folder:require('node:url').pathToFileURL(library.root+path.sep).href}):json(409,{error:'This preview has no project library. Start SpudCode with make web to save projects.'});
       if(session.detached&&!['/switch','/models','/provider','/router-models','/select'].includes(req.url))
         return json(409,{error:'Reopen the project from Jobs after the background task ends.'});
       if(session.active)return json(409,{error:'Task already running'});
@@ -377,6 +380,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
       }
       if(['/project-settings','/project-prompt','/project-spec'].includes(req.url)&&library){
         const saved=library.read(input.name);
+        if(archived(saved))throw Error('Archived projects are read-only.');
         if(saved.name!==input.name||input.token!==saved.token)throw Error('Project changed. Reopen the project before editing settings.');
         const live=saved.name===session.name;
         if(req.url==='/project-spec'){
@@ -445,6 +449,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         changing=true;
         try{
           const saved=library.read(input.name);
+          if(archived(saved))throw Error('Archived projects are read-only.');
           if(saved.runtime)throw Error('Use Save to project in the session viewer to attach a separate candidate.');
           const next=await types.prepare(mode,saved,selectedShell);
           const target=new Session({inspect:true,model:session.model,tools:next,fallback:session.fallback});
@@ -482,6 +487,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         changing=true;
         try{
           const saved=input.open?library.read(input.name):null;
+          if(saved&&archived(saved))throw Error('Archived project. Open its project summary to review or convert it.');
           if(browserStart&&!saved&&!offered().some(t=>t.id===input.id))throw Error('Choose a browser project.');
           const config=saved||types.creation(input,mode);
           const next=await types.prepare(mode,config,selectedShell);

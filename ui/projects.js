@@ -48,6 +48,7 @@ const ProjectSummary={setup(){
   const entry=destination.value,name=entry.project,data=ref(null),error=ref(''),message=ref(''),preview=ref(null),working=ref(false);
   const path='projects/'+encodeURIComponent(name);
   const tab=!demoSite&&['task','instructions','execution','models'].includes(entry.params.tab)?entry.params.tab:'overview';
+  const destinationName=ref('');
   const draft=ref(null),options=ref({}),usePreferred=ref(false);
   const reload=async()=>{
     const item=await api('project',{name});
@@ -140,6 +141,19 @@ const ProjectSummary={setup(){
   }
   return ()=>{
     const d=data.value;
+    if(d?.archived)return panel(name,[
+      link('projects','All projects'),h('h2','Archived project'),
+      h('p','Read-only source. The original files and history stay here.'),feedback(error.value),
+      d.convertible?h('div',{class:'recordRow'},[
+        h('label',['New browser project name',formControl('input',{value:destinationName.value,onInput:e=>destinationName.value=e.target.value})]),
+        button('Create browser copy',()=>act(async()=>{
+          const copy=await api('convert-project',{name,token:d.token,destination:destinationName.value.trim()});
+          go('projects/'+encodeURIComponent(copy.name));
+        }),working.value||!destinationName.value.trim())
+      ]):h('p','This runtime has no automatic conversion. Copy the relevant source into a browser project.'),
+      ...Object.entries(d.files).map(([file,text])=>h('section',[h('h3',file),h('pre',text)])),
+      ...d.threads.map(t=>link('viewer/session/'+encodeURIComponent(name)+'/'+t.id,'Read session '+t.id))
+    ]);
     return panel(name,[
       toolPanel('',[
         link('projects','All projects'),
@@ -224,7 +238,7 @@ pages.projects={setup(){
           h('small',p.invalid?'Unreadable project':[templates.value.find(t=>t.id===p.template)?.title||p.template||p.stack||'Project',
             p.environment?[' ',h('strong',{class:'execution'},({browser:'In browser',docker:'Docker',edit:'Edit only',conversation:'Conversation only'})[p.environment]||p.environment)]:null,
             ' · '+new Date(p.updated).toLocaleString()])]),
-        button('Open workspace',()=>activate(p.name,true),pending.value||p.invalid||s.busy,'usa-button--outline')
+        p.archived?link('projects/'+encodeURIComponent(p.name),'Review archive'):button('Open workspace',()=>activate(p.name,true),pending.value||p.invalid||s.busy,'usa-button--outline')
       ])),
       creating.value?modal('New project',()=>creating.value=false,[
         h('label',{for:'new-name'},'Project name'),

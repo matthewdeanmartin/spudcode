@@ -29,8 +29,8 @@ class Library{
     }
   }
   list(){
-    return Array.from(this.entries(),({name,template,stack,updated,invalid,environment})=>
-      invalid?{name,invalid}:{name,template,stack,updated,environment}).sort((a,b)=>b.updated-a.updated);
+    return Array.from(this.entries(),({name,template,stack,updated,invalid,environment,runtime})=>
+      invalid?{name,invalid}:{name,template,stack,updated,environment,...(runtime?{runtime:{target:runtime.target}}:{})}).sort((a,b)=>b.updated-a.updated);
   }
   recent(limit=12){
     const rows=[];
