@@ -113,6 +113,27 @@ async function browserTurn(s,task,controller,notify,loop){
           ms:((start.loop?start.loop.minutes*start.loop.tries:settings.minutes||13)+1)*60000,
           trace:(name,status)=>{if(status!=='started')emit('recommendation',name+' · '+status)},
           check:abort=>{runtime.reset();return tools.evaluatePublic(app.project.snapshot(),abort)},
+          sample:async(contract,abort)=>{
+            const site=r.target==='site';
+            const reply=await model.chat([{role:'system',content:site?
+              'Propose a browser test. Return JSON action strings as an array with !id=value assertions using existing example IDs.':
+              'Propose two new examples based on the public contract. Return only JSON [[input,expected]].'},
+              {role:'user',content:JSON.stringify({task:app.prompt,contract})}],[],abort);
+            emit('usage','Independent sample',{input:reply.usage?.prompt_tokens,output:reply.usage?.completion_tokens,cost:reply.usage?.cost});
+            if(reply.budgetStop)throw Error(reply.budgetStop);
+            const cases=JSON.parse(reply.message.content);
+            if(!Array.isArray(cases)||!cases.length||cases.length>(site?24:4)||JSON.stringify(cases).length>4096||
+              (site?!cases.every(c=>typeof c==='string')||!cases.some(s=>s.startsWith('!')):cases.some(p=>!Array.isArray(p)||p.length!==2)))
+              throw Error('Invalid cleanroom sample.');
+            return cases;
+          },
+          trial:async(cases,abort)=>{
+            runtime.reset();
+            const files=app.project.snapshot();
+            if(r.target==='site')return checkWebsite(files,abort,cases,r);
+            const values=await runtime.execute({files,source:files[Applets.templates[r.target].entry],inputs:cases.map(p=>p[0])},abort);
+            return {ok:cases.every(([x,y],i)=>Applets.matches(r.target,x,values[i],y)),text:JSON.stringify({cases,values}).slice(0,800)};
+          },
           implement:async(advice,abort)=>{
             abort.addEventListener('abort',()=>session.cancel(),{once:true});
             session.options={...start.options,instructions:[start.options?.instructions,advice].filter(Boolean).join('\n')};

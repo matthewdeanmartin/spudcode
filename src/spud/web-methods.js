@@ -1,6 +1,6 @@
 'use strict';
 const {execute}=require('./graph');
-const choices=[['characterize','Characterization and refactoring'],['contract','Design by contract'],['behavior','Behavior-driven development'],['acceptance','Acceptance test-driven development']];
+const choices=[['cleanroom','Cleanroom · extra model request'],['characterize','Characterization and refactoring'],['contract','Design by contract'],['behavior','Behavior-driven development'],['acceptance','Acceptance test-driven development']];
 async function run(method,ctx){
   const {signal,trace,goal,examples,checks}=ctx;
   const definitions=choices.find(([name])=>name===method);
@@ -54,6 +54,11 @@ async function run(method,ctx){
     }));
     inputs.push('preserve');
   }
+  if(method==='cleanroom'){
+    add('independent',['contract'],async({contract},abort)=>({type:'sample',cases:await ctx.sample(contract,abort)}));
+    add('public-spec',['contract'],()=>({type:'plan',text:'Implement the frozen public contract. Independent tests will follow.'}));
+    inputs.push('public-spec');
+  }
   add('implementation',inputs,async(data,abort)=>{
     const advice=Object.values(data).filter(d=>d?.type==='plan').map(d=>d.text).join('\n');
     const result=await ctx.implement(advice.slice(0,3200),abort);
@@ -69,7 +74,15 @@ async function run(method,ctx){
       (compare.lost.length?' · Lost passing checks '+compare.lost.join(', '):'')+
       (starter.ok&&!regressions.ok?' · Regression detected':'')
   }));
+  if(method==='cleanroom'){
+    add('sample-check',['independent','implementation'],async({independent},abort)=>({
+      ...await ctx.trial(independent.cases,abort),type:'advisory'
+    }));
+  }
   const results=await execute(nodes,{signal,trace});
-  return results.report;
+  const sample=results['sample-check'];
+  if(!sample)return results.report;
+  return {...results.report,text:results.report.text+' · '+(sample.ok&&results.report.ok?'Sample passed':'Decline certification')+
+    ' · Independent suggestions only · '+sample.text};
 }
 module.exports={choices,run};
