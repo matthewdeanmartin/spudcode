@@ -151,9 +151,10 @@ pages.bench={setup(){
   }
   function planFields(){
     return h('section',[
-      dropdown('Run strategy',plan,[['','Single model'],['escalate','Model escalation · stop at first perfect score']]),
+      dropdown('Run strategy',plan,[['','Single model'],['escalate','Model escalation · stop at first perfect score'],['repair','Escalating repair · keep the best submission']]),
       !plan.value?null:[
         h('p','Choose a model, preset and workflow above. Add each configuration in order, starting with the least expensive. Only the listed configurations run.'),
+        plan.value==='repair'?h('p','The next attempt receives the best graded files and score so far, including code from local attempts if you allow hosted models. Stops at the first perfect score.'):null,
         button('Add selected model',()=>order.value.push(selection()),!connection.value?.id||order.value.length>=12,'usa-button--outline'),
         h('ol',order.value.map((m,i)=>h('li',[
           h('strong',m.id),' · '+(m.endpoint||m.provider)+' · '+m.workflow+' · '+m.shell+' · '+(m.profileId||'Automatic'),
@@ -410,6 +411,7 @@ pages.bench={setup(){
         r?h('section',{class:'inspect'},[
           h('h2',challenge(r.app)+' · '+scoreText(r)),
           h('strong',r.model),
+          r.batch?.parent?link('bench/'+r.batch.parent,'Open the submission this run repaired'):null,
           r.outcome||r.hosts||r.editingMode?h('p',[r.outcome,r.hosts,r.editingMode==='whole-files'?'Whole files':null].filter(Boolean).join(' · ')):null,
           r.events.at(-1)?.granite?h('p',sessionTrace.projection(r.events.at(-1).granite)):null,
           h('div',{class:'runActions'},[

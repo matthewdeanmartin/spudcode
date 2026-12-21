@@ -20,6 +20,19 @@ test('escalation stops at a verified perfect score with a non-nine denominator',
   assert.equal(b.queue.rows.at(-1).status,'skipped');
   assert.equal(b.list()[0].total,3);
 });
+test('repairs inherit only the strongest graded files and score',async t=>{
+  const history=[];
+  const b=suite(t,async(c,emit,app,options)=>{
+    history.push(options);
+    return {score:c.id==='a'?2:1,total:3,files:{'app.js':c.id},details:{checks:[{name:'secret fixture'}]}};
+  });
+  schedule(b,{jobs:['a','b','c'].map(m=>job(m)),plan:'repair',parallel:1,limit:0});
+  await b.done;
+  assert.equal(history[0].initial,undefined);
+  assert.deepEqual(history[2].initial,{'app.js':'a'});
+  assert.match(history[2].repairNote,/2 of 3/);
+  assert.doesNotMatch(JSON.stringify(history[2]),/secret fixture/);
+});
 test('hosted queues require opt-in and reserve across overlapping requests',async()=>{
   await assert.rejects(prepare({plan:'escalate',order:[{provider:'openrouter'}],tries:1,limit:1}),/Allow hosted/);
   const ledger={spent:0,reserved:0,limit:0.1};
