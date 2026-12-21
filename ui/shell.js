@@ -186,7 +186,37 @@ async function mount(){
   }};
   const routeKey=ref('');
   let navigation=0;
+  const group=ref(''),mobile=ref(false);
+  function collapse(){group.value='';mobile.value=false}
+  function mainNav(){
+    const item=(id,title)=>pages[id]?link(id==='files'&&(destination.value.project||context.value.name)?routes.filePath(destination.value.project||context.value.name):id,title,route.value===id):null;
+    const section=(id,title,links)=>{
+      const open=group.value===id;
+      return h('div',{class:'navGroup'},[item(id,title),
+        actionButton(open?'▴':'▾',()=>group.value=open?'':id,{'aria-label':title+' menu','aria-expanded':open,'aria-controls':'nav-'+id}),
+        h('div',{class:'navChoices',id:'nav-'+id,hidden:!open},open?links:[])
+      ]);
+    };
+    return h('nav',{'aria-label':'Main',class:'mainNav',
+      onFocusout:e=>{if(!e.currentTarget.contains(e.relatedTarget))collapse()},
+      onKeydown:e=>{if(e.key==='Escape'){
+        e.preventDefault();
+        e.currentTarget.querySelector('[aria-controls="nav-'+(group.value||'all')+'"]')?.focus();
+        if(group.value)group.value='';else collapse();
+      }},
+      onClick:e=>{if(e.target.closest('a'))collapse()}
+    },h('div',{class:'wrap'},[
+      actionButton('Menu',()=>{mobile.value=!mobile.value;group.value=''},{class:'mobileNav','aria-controls':'nav-all','aria-expanded':mobile.value}),
+      h('div',{id:'nav-all',class:['navLinks',{expanded:mobile.value}]},[
+        item('home','Home'),section('projects','Projects',[link('projects','All projects'),demoSite?null:link('projects?create=1','New project'),item('viewer','Session viewer'),item('jobs','Jobs')]),
+        item('workspace','Workspace'),item('files','Files'),
+        section('bench','Benchmarks',[demoSite?null:link('studio','Benchmark Studio'),link('bench','Benchmark Runs'),demoSite?null:link('bench/new','New Benchmark Run'),link('analytics/compare','Compare runs')]),
+        item('analytics','Analytics'),item('gallery','Gallery'),item('models','Settings'),item('help','Help')
+      ])
+    ]));
+  }
   async function sync(event){
+    collapse();
     const ticket=++navigation,hash=location.hash;
     const next=routes.parse(hash,demoSite);
     if(next.page==='viewer'&&next.kind){
@@ -236,9 +266,7 @@ async function mount(){
       h('a',{class:'brand',href:'https://github.com/matthewdeanmartin/spudcode'},'🥔 SpudCode'),projectContext(),
       h('span',{class:'subtitle'},demoSite?'Interactive demo':'Local coding assistant')
     ])),
-    h('nav',{'aria-label':'Main'},h('div',{class:'wrap'},Object.entries({
-      home:'Home',projects:'Projects',workspace:'Workspace',files:'Files',viewer:'Session viewer',jobs:'Jobs',bench:'Benchmarks',analytics:'Analytics',gallery:'Gallery',models:'Settings',help:'Help'
-    }).filter(([id])=>pages[id]).map(([id,title])=>link(id==='files'&&(destination.value.project||context.value.name)?routes.filePath(destination.value.project||context.value.name):id,title,route.value===id)))),
+    mainNav(),
     launcherWarning.value?feedback(launcherWarning.value,'warning'):null,
     h(pages[route.value],{key:routeKey.value}),
     h('footer',h('div',{class:'wrap'},[

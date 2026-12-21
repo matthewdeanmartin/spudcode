@@ -125,6 +125,7 @@ async function main(){
       {kind:'answer',text:'Tests passed'},
       {kind:'stop',reason:'failed_check'}
     ].map((e,i)=>({...e,seq:i+1,at:1000*i}));
+    await page.getByRole('button',{name:'Projects menu'}).click();
     await page.getByRole('link',{name:'Session viewer'}).click();
     await page.getByLabel('Open session JSON').setInputFiles({name:'legacy.json',mimeType:'application/json',
       buffer:Buffer.from(JSON.stringify({events:rows,title:trap}))});

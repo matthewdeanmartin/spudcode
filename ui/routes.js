@@ -66,6 +66,7 @@ const routes=(()=>{
       case 'jobs':return !demo&&!sub&&(!id||key(id))?{...result,job:id}:bad;
       case 'gallery':
         return !demo&&!tail.length&&(!id||key(id))&&(!sub||key(sub))?{...result,app:id,run:sub}:bad;
+      case 'studio':return demo||id?bad:{...result,page:'benchStudio'};
       case 'bench':
         if(id==='studio')return demo||sub?bad:{...result,page:'benchStudio'};
         if(id==='new')return demo||sub?bad:{...result,setup:true};

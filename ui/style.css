@@ -653,3 +653,20 @@ main.wrap.demoHome {display:block;width:100%;padding-block:clamp(1rem,4vw,3.5rem
 .limitRecovery h3{margin-top:0}
 .limitRecovery .row{display:flex;flex-wrap:wrap;gap:.75rem;margin-bottom:.8rem}
 .limitRecovery input{max-width:11rem}
+
+.mainNav .navLinks,.navGroup{display:flex;align-items:center}
+.mainNav .navLinks{gap:1.25rem;flex-wrap:wrap}
+.mainNav .usa-button{margin:0;padding:.65rem .5rem;min-width:2rem;width:auto}
+.mainNav .mobileNav{display:none}
+.navGroup{position:relative}
+.navChoices{position:absolute;top:100%;left:0;z-index:20;min-width:14rem;background:var(--surface);border:1px solid var(--border);box-shadow:0 .25rem .75rem var(--line)}
+.navChoices a{display:block;padding:.75rem 1rem}
+.navChoices a:hover{background:var(--info)}
+@media(max-width:61rem){
+  .mainNav .mobileNav{display:block}
+  .mainNav .wrap{display:block}
+  .mainNav .navLinks{display:none}
+  .mainNav .navLinks.expanded{display:grid;gap:0}
+  .navGroup{flex-wrap:wrap}
+  .navChoices{position:static;flex-basis:100%;box-shadow:none;min-width:0}
+}
