@@ -46,10 +46,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh extension install github/gh-actions-lock --pin v0.4.1
+          gh extension install github/gh-actions-lock --pin v0.5.1
           gh actions-lock --verify
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+
       - name: Audit workflows
-        run: pipx run --spec zizmor==1.33.1 zizmor --offline .github/workflows
+        run: uvx zizmor==1.33.1 --offline .github/workflows
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -65,7 +69,7 @@ jobs:
       - run: npm run docs:setup
       - run: npm run build:pages
       - run: cd dist/site && sha256sum -c SHA256SUMS
-      - uses: actions/upload-pages-artifact@v5.0.0
+      - uses: actions/upload-pages-artifact@v5.0.1
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: dist/site
