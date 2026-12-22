@@ -89,7 +89,7 @@ function makeMilestones(){
     const reason=stop?.reason??r.stopReason;
     const end=Number.isFinite(stop?.at-start)?stop.at-start:r.elapsedMs;
     const finish={lastEdit,reason,drops,answered:answer||reason==='answered'?true:stop?false:null,
-      perfectAtLimit:score===9&&['deadline','turn_budget','tool_budget','truncated'].includes(reason)};
+      perfectAtLimit:score===9&&['deadline','token_limit','turn_budget','tool_budget','truncated'].includes(reason)};
     if(verification){
       const {seq,ms,turn}=verification;
       finish.verified={seq,ms,turn};

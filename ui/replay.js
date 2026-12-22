@@ -298,6 +298,11 @@ function makeSessionTrace(){
     switch(e.kind){
       case 'task':title='You';break;
       case 'attempt':title='Ralph loop';break;
+      case 'grade':
+        title='Graded this save · '+e.score+'/'+e.total;
+        add('Still failing',e.failed?.join(', '));
+        add('Note','Only you see this. The model did not.');
+        break;
       case 'model':
         title='Model';add('Selected',e.id);
         if(e.schemaBytes)add('Initial tool schemas',e.schemaBytes+' bytes');

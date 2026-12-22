@@ -189,7 +189,7 @@ const ProjectSummary={setup(){
           choice('Guided workflow method',o.browser.method||'',[['','Standard guided'],...(window.SpudHarness?.methods?.choices||[])],v=>o.browser.method=v),
           h('p','Applies to Guided sessions. The workflow records checks and skipped steps in your session.'),
           h('h3','Browser task limits'),
-          ...[['turns','Model turns',24,1,100],['minutes','Minutes','12 min 46 s',1,120],['cost','OpenRouter spend threshold (USD)','Off',0.001,100],['context','Context target (KiB of text)',d.runtime.task==='modular'?48:'Off',8,256]].map(([key,label,placeholder,min,max])=>
+          ...[['turns','Model turns',24,1,100],['minutes','Minutes','12 min 46 s',1,120],['tokens','Output tokens for each task, across all tries','Off',500,1000000],['cost','OpenRouter spend threshold (USD)','Off',0.001,100],['context','Context target (KiB of text)',d.runtime.task==='modular'?48:'Off',8,256]].map(([key,label,placeholder,min,max])=>
             h('label',[label,formControl('input',{type:'number',min,max,step:key==='cost'?'any':1,placeholder:String(placeholder),value:o.browser[key]??'',onInput:e=>o.browser[key]=e.target.value===''?'':e.target.valueAsNumber})])),
           h('p','Blank fields use defaults. A request may cross the spend threshold. When enabled, missing cost data stops further OpenRouter requests. Local models ignore this setting.'),
           h('label',[formControl('input',{type:'checkbox',checked:!!o.browser.compact,onChange:e=>o.browser.compact=e.target.checked}),' Compact tools · limit model tools to list, read, write, patch, test and skill lookup. This also hides script tools.']),

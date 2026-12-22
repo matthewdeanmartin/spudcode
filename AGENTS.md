@@ -9,6 +9,8 @@ SpudCode helps someone with an ordinary, possibly offline computer turn a small,
 - **Hosted scores say nothing about a laptop.** Say which hardware a result came from.
 - **SpudCode is for strangers.** Tools for one person's situation go in `examples/`, not on Home or in the README.
 - **Editing mode depends on the model.** Small models return whole files. Stronger ones make edits. Use `Presets.editing` instead of hard-coding either.
+- **Limit benchmarks by output tokens, not minutes.** The default is 16,000, thinking included. A time limit makes the same model look smarter on a faster computer. Never compare token-limited runs with older time-limited ones.
+- **Never show hidden check results to the model.** Grades for each save are for the person watching.
 - **More benchmarks and settings are not progress.** Prefer finishing a task someone has.
 
 # Interface
@@ -19,7 +21,13 @@ SpudCode helps someone with an ordinary, possibly offline computer turn a small,
 
 # Check your work
 
-- `npm test` for everything. `make design-check` for interface changes. The `test:*` script for the area you changed, such as `npm run test:data`.
+Pick the smallest gate that covers the change. Browser suites are slow, and rerunning them after small edits wastes most of a session.
+
+- **While editing:** `npm run check:quick`. All unit tests, under 20 seconds.
+- **Before a commit:** `npm run check`. Unit tests plus only the browser suites your changed files can affect. It skips a suite that already passed on the same files, so run it once at the end instead of after every edit.
+- **On push:** GitHub Actions runs everything. Do not run `npm run check:full` locally unless you changed a grader, the release or the checks themselves.
+- `node scripts/check.cjs --list` shows what would run and why. `--suites reader,design` reruns named suites after a failure.
+- A new source file runs every suite until it has a rule in `scripts/check.cjs`. Add one when it clearly affects only a few.
 - After editing `docs/`, `ui/help.js` or the capability catalog run `npm run build:handbook`, then commit `docs/handbook.json.gz` and `llms.txt`. Build Pages only after that finishes.
 - Edit `scripts/demos/`, not `docs/tour.md`, which is generated.
 

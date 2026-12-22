@@ -1,6 +1,8 @@
 'use strict';
 // This module receives only benchmark summaries. Keep the calculations independent
 // of Vue so that the browser and the regression tests exercise the same formulas.
+// Runs with different kinds of limit are never averaged together.
+function runLimit(r){return r.tokenLimit?r.tokenLimit.toLocaleString('en-US')+' tokens':r.seconds?r.seconds+'s':''}
 function benchmarkAnalytics(){
   function group(rows,key){
     const result=new Map();
@@ -98,10 +100,10 @@ function benchmarkAnalytics(){
     for(const r of [...rows].sort((a,b)=>a.order-b.order)){
       const published=r.source==='Published'||!!r.study;
       const strategy={applet:'Applet',guided:'Guided',agent:'Agent',template:'Starter template',tdd:'Test first',hunt:'Investigation',shell:'Shell benchmark'}[r.stage]||r.stage;
-      const name=published?r.stage:[strategy,(r.tuning?.profile||'')+(r.tuning?.version?' v'+r.tuning.version:''),r.teaching?'skills':'',r.adaptive===false?'full batches':'',r.seconds?r.seconds+'s':'',r.shell&&r.stage!=='shell'?r.shell:'',r.tuning?(r.tuning.repair?'repair':'strict')+' / '+r.tuning.every+(r.tuning.hints?'':' / no hints'):''].filter(Boolean).join(' · ');
+      const name=published?r.stage:[strategy,(r.tuning?.profile||'')+(r.tuning?.version?' v'+r.tuning.version:''),r.teaching?'skills':'',r.adaptive===false?'full batches':'',runLimit(r),r.shell&&r.stage!=='shell'?r.shell:'',r.tuning?(r.tuning.repair?'repair':'strict')+' / '+r.tuning.every+(r.tuning.hints?'':' / no hints'):''].filter(Boolean).join(' · ');
       const rev=published?(r.stage==='Agent'?'S6 / S7':r.revision):String(r.revision||'unknown').slice(0,8);
       const day=!published&&Number.isFinite(r.order)?new Date(r.order).toISOString().slice(0,10):'';
-      const key=JSON.stringify([r.provider,r.revision,r.stage,r.adaptive,r.teaching,r.seconds,r.tuning,r.stage==='shell'?null:r.shell,day]);
+      const key=JSON.stringify([r.provider,r.revision,r.stage,r.adaptive,r.teaching,runLimit(r),r.tuning,r.stage==='shell'?null:r.shell,day]);
       const counter=JSON.stringify([key,r.app,r.model]);
       const repeat=(counts.get(counter)||0)+1;
       counts.set(counter,repeat);
@@ -175,7 +177,7 @@ function benchmarkAnalytics(){
   function repeatGroups(rows){
     // A change to the task, scorer or harness is a different experiment.
     const key=r=>JSON.stringify([r.model,r.app,r.rubric,r.source,r.provider,r.revision,r.stage,r.tuning,
-      r.shell,r.adaptive,r.teaching,r.seconds]);
+      r.shell,r.adaptive,r.teaching,runLimit(r)]);
     const results=[];
     for(const attempts of group(rows,key).values()){
       if(attempts.length<2)continue;
@@ -225,7 +227,7 @@ function benchmarkAnalytics(){
       r.source==='My runs'&&Number.isFinite(r.order)?new Date(r.order).toISOString().slice(0,10):'']);
     for(const [build,rs] of group(rows,key)){
       const parts={Apps:[],Shells:[],Hunts:[]};
-      const variant=r=>JSON.stringify([family(r),r.stage,r.seconds,family(r)==='Apps'?r.shell:r.rubric]);
+      const variant=r=>JSON.stringify([family(r),r.stage,runLimit(r),family(r)==='Apps'?r.shell:r.rubric]);
       const add=(name,items,id,detail)=>{
         const tasks=[...new Set(items.map(r=>r.app))];
         if(tasks.length<2)return;
@@ -236,7 +238,7 @@ function benchmarkAnalytics(){
       };
       for(const [id,items] of group(rs,variant)){
         const r=items[0],name=family(r);
-        const detail=[r.stage,r.seconds&&r.seconds+'s',name==='Apps'?r.shell:r.rubric].filter(Boolean).join(' · ');
+        const detail=[r.stage,runLimit(r),name==='Apps'?r.shell:r.rubric].filter(Boolean).join(' · ');
         // Different versions of a task must never share a model's average.
         if([...group(items,x=>x.app).values()].some(task=>new Set(task.map(x=>x.rubric)).size>1))continue;
         add(name,items,id,detail);
@@ -294,11 +296,11 @@ function benchmarkAnalytics(){
     return rows.filter(r=>!r.study&&r.provider==='openrouter'&&(r.source==='Published'||!known.has(fingerprint(r,r.revision))));
   }
   function huntBatches(rows){
-    const key=r=>JSON.stringify([r.provider,r.revision,r.rubric,r.tuning,r.seconds,r.adaptive]);
+    const key=r=>JSON.stringify([r.provider,r.revision,r.rubric,r.tuning,runLimit(r),r.adaptive]);
     return [...group(rows,key)].map(([id,items])=>{
       const r=items[0],build=String(r.revision).slice(0,8);
       const label=[r.rubric?.endsWith('-b')?'Layout B':'Layout A',r.provider,r.studyTag||build,(r.tuning?.profile||'')+(r.tuning?.version?' v'+r.tuning.version:''),
-        r.seconds?r.seconds+'s':'',items.length+' attempts'].filter(Boolean).join(' · ');
+        runLimit(r),items.length+' attempts'].filter(Boolean).join(' · ');
       return {id,label,rubric:r.rubric,items,latest:Math.max(...items.map(row=>row.order??0))};
     }).sort((a,b)=>b.latest-a.latest);
   }
@@ -321,7 +323,7 @@ function benchmarkAnalytics(){
       if(typeof v==='string'&&/^\s*[=+@-]/.test(s))s="'"+s;
       return '"'+s.replaceAll('"','""')+'"';
     };
-    const fields=['source','campaign','id','recording','evidence','hasArtifact','provider','app','rubric','fileHits','failed','repeats','readRepeats','outputBytes','firstPathMs','inputTokens','outputTokens','profile','sampling','toolMode','hinting','checkEvery','model','revision','stage','order','score','outcome','hosts','editingMode','elapsedMs','wallMs','shell','graniteMs','toolCalls','cost','stopReason','seconds','adaptive','teaching'];
+    const fields=['source','campaign','id','recording','evidence','hasArtifact','provider','app','rubric','fileHits','failed','repeats','readRepeats','outputBytes','firstPathMs','inputTokens','outputTokens','profile','sampling','toolMode','hinting','checkEvery','model','revision','stage','order','score','outcome','hosts','editingMode','elapsedMs','wallMs','shell','graniteMs','toolCalls','cost','stopReason','seconds','tokenLimit','adaptive','teaching'];
     return [fields.join(','),...rows.map(r=>{const values={...r,...r.hunt,profile:r.tuning?.profile,sampling:r.tuning?.sampling?JSON.stringify(r.tuning.sampling):undefined,toolMode:r.editingMode==='whole-files'?'disabled':r.tuning?(r.tuning.repair?'repair':'strict'):undefined,hinting:r.tuning?.hints,checkEvery:r.tuning?.every};return fields.map(k=>quote(values[k])).join(',')})].join('\r\n');
   }
   return {inventory,historyName,policy,pooled,allData,combined,unique,countModels,suites,family,repeatGroups,improvements,memoryEstimate,suiteFrontier,suiteBatches,modelSize,huntBatches,huntPairs,stats,stages,trend,compare,frontier,csv,combinedRows,challengeScores};
@@ -586,7 +588,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
         table('Repeated scores · '+visible.length+' groups',['Model','Challenge','Build','Runs','Range 0–9','Median','9/9','Individual scores'],
           visible.map(g=>{
             const r=g.attempts[0];
-            return [modelCell(r.model),labels[r.app],h('span',{title:[r.provider,r.rubric,r.seconds,r.shell,r.tuning?.profile].filter(Boolean).join(' · ')},String(r.revision||'unknown').slice(0,8)+' · '+r.stage),
+            return [modelCell(r.model),labels[r.app],h('span',{title:[r.provider,r.rubric,runLimit(r),r.shell,r.tuning?.profile].filter(Boolean).join(' · ')},String(r.revision||'unknown').slice(0,8)+' · '+r.stage),
               g.n,box(g),g.mid,g.perfect+' / '+g.n,h('div',{class:'runLinks'},g.attempts.map((r,i)=>h('span',{title:'Attempt '+(i+1)},recording(r,r.score==null?'NS':String(r.score)))))];
           })),
       note('The line spans the minimum to maximum. The box covers the middle half of scores, with a red median and dots at observed scores. NS means no submission and counts as zero. Small samples give rough estimates. Select a linked score to open the recording.')];
@@ -896,7 +898,7 @@ if(typeof window!=='undefined')pages.analytics={setup(){
     const names=Object.keys(titles);
     const all=new Map();
     for(const r of entries){
-      const key=JSON.stringify([r.model,r.provider,r.revision,r.rubric,r.tuning,r.seconds,r.adaptive]);
+      const key=JSON.stringify([r.model,r.provider,r.revision,r.rubric,r.tuning,runLimit(r),r.adaptive]);
       if(!all.has(key))all.set(key,[]);
       all.get(key).push(r);
     }

@@ -54,7 +54,7 @@ Guided and both unguided agent modes can retry when the project offers editing a
 
 ## Limit browser tasks
 
-Open **Projects → your project → Execution**. Set model turns and minutes per task. The default is 24 turns and 12 minutes 46 seconds. **Compact tools** limits tool-based runs to listing, reading, writing, patching and testing where available. It hides script tools even in scripts mode. Investigate remains read-only. The smaller fixed-file projects also support their existing editing presets.
+Open **Projects → your project → Execution**. Set model turns and minutes per task. The default is 24 turns and 12 minutes 46 seconds. You can also set an output token limit for each task. While a task runs, Workspace shows the time used, the lines changed and the replies so far for each try. **Compact tools** limits tool-based runs to listing, reading, writing, patching and testing where available. It hides script tools even in scripts mode. Investigate remains read-only. The smaller fixed-file projects also support their existing editing presets.
 
 Modular websites use a 48 KiB text target by default. When the message history grows beyond the target, SpudCode drops older exchanges together and keeps the goal, the latest exchange and a short model working note if present. The target excludes tool definitions and can be exceeded by the goal or latest exchange. It is measured in serialized bytes, independent of a provider’s token count.
 

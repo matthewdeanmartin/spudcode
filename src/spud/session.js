@@ -224,6 +224,7 @@ class Session {
     let retryWithLowEffort=false;
     const failedEdits=new Map();
     let sent=0,lastMessage,preview,budgetStop;
+    const spent=()=>this.model.tokenBudget?.used>=this.model.tokenBudget?.max;
     const names=schemas.map(t=>t.function.name);
     const flow=!agent&&!study&&this.contract&&this.tools.worker?new Workflow(this,this.contract):null;
     if(flow){flow.testFirst=testFirst;this.verification=null}
@@ -231,7 +232,9 @@ class Session {
       new (require('./public-route').PublicRoute)(this):null;
     const runTool=(name,args)=>name==='run_tests'&&this.publicRoute?this.publicRoute.check(signal):this.tools.execute(name,args,signal,this.strategy);
     const end=async(reason,text='')=>{
-      if(this.publicRoute&&!signal.aborted&&['turn_budget','tool_budget','stalled','truncated','failed_check','invalid_format'].includes(reason)){
+      // Name the real cause when the token limit cut a reply short.
+      if(spent()&&['spend_limit','truncated','invalid_format','empty','failed_check','turn_budget'].includes(reason))reason='token_limit';
+      if(this.publicRoute&&!signal.aborted&&['turn_budget','tool_budget','token_limit','stalled','truncated','failed_check','invalid_format'].includes(reason)){
         try{await this.publicRoute.select(signal)}
         catch(e){if(!signal.aborted)send('recommendation',{text:'Could not verify a previous revision. Kept the latest files.'})}
       }
@@ -251,7 +254,7 @@ class Session {
         }
       }
       if(loop&&signal.aborted)reason=timeout.aborted?'deadline':'cancelled';
-      else if(loop&&budgetStop)reason='spend_limit';
+      else if(loop&&budgetStop)reason=spent()?'token_limit':'spend_limit';
       flush();
       flow?.finish(reason);
       const verification=this.verification?.ok?(this.verification.gate==='smoke'?'Starter checks only · behavior unverified':'Public checks passed'):undefined;
@@ -267,7 +270,9 @@ class Session {
       turns: for(let turn=1;turn<=this.maxTurns;turn++){
         flush();
         signal.throwIfAborted();
-        if(budgetStop)return await end('spend_limit');
+        if(budgetStop||spent())return await end('spend_limit');
+        await this.beforeTurn?.(signal);
+        signal.throwIfAborted();
         const reminder=study?.reminder(turn,this.maxTurns,calls,this.maxTools);
         if(reminder){
           send('recommendation',{turn,text:reminder});

@@ -9,11 +9,12 @@ function keys(object,allowed){
 function validate(input){
   if(input?.format!=='spud-bench'||input.version!==1||!['web','typescript','python','lua','sql','markdown','schema','site'].includes(input.target))
     throw Error('Choose a version 1 SpudCode bench.');
-  keys(input,['format','version','id','name','target','spec','revision','files']);
+  keys(input,['format','version','id','name','target','spec','revision','files','tokens']);
   const {name='',id=randomUUID(),target,spec,revision=1}=input;
   if(typeof id!=='string'||!/^[-a-zA-Z0-9_]{1,80}$/.test(id)||typeof name!=='string'||name.length>60||
     !Number.isSafeInteger(revision)||revision<1)throw Error('Check bench ID, name and revision.');
   const starter={};
+  if(input.tokens!==undefined)starter.tokens=require('./token-budget').check(input.tokens);
   if(input.files!==undefined){
     if(!input.files||typeof input.files!=='object'||Array.isArray(input.files)||Buffer.byteLength(JSON.stringify(input))>65536)
       throw Error('Use a text starter and bench totaling at most 64 KiB.');
@@ -113,7 +114,7 @@ function catalog(root){
     const store=versions(root,name.slice(6));
     for(const revision of store.list()){
       const b=store.read(revision);
-      rows.push({id:'studio-'+b.id+'-v'+revision,title:(b.name||'Untitled')+' · v'+revision,target:b.target,
+      rows.push({id:'studio-'+b.id+'-v'+revision,title:(b.name||'Untitled')+' · v'+revision,target:b.target,tokens:b.tokens,
         total:b.spec.examples.filter(x=>b.target!=='site'||x.startsWith('!')).length});
     }
   }

@@ -31,7 +31,7 @@ class Benchmarks{
     if(this.current?.id===id)return this.current;
     return require('../../bench/provider').account(require('../../bench/hunt').corrected(JSON.parse(fs.readFileSync(path.join(this.root,id+'.json'),'utf8'))));
   }
-  start(endpoint,{model,app,mode,seconds,profile,studio,batch,initial,repairNote,profileId,sampleId,workflow='guided',editingMode='tools',campaign='',variant='a',shell=process.env.SPUD_SHELL||'auto'},selected,guard){
+  start(endpoint,{model,app,mode,seconds,tokens,profile,studio,batch,initial,repairNote,profileId,sampleId,workflow='guided',editingMode='tools',campaign='',variant='a',shell=process.env.SPUD_SHELL||'auto'},selected,guard){
     if(this.active)throw Error('Benchmark busy');
     if(typeof campaign!=='string'||campaign.length>80||/[\x00-\x1f]/.test(campaign))throw Error('Use a campaign name up to 80 characters');
     campaign=campaign.trim()||undefined;
@@ -44,8 +44,11 @@ class Benchmarks{
     const applet=studio||office||require('../../ui/applets').catalog.find(a=>a.id===app);
     const suiteStarter=mode==='template'&&['dating','kiosk','password','reader'].includes(app);
     if(editingMode!=='tools'&&(!(office||suiteStarter)||editingMode!=='whole-files'))throw Error('Choose a supported editing mode.');
-    // A CPU laptop needs minutes per reply. Hosted runs keep the short limit because they cost money.
-    const limit=applet?.target==='site'?(selected?.provider==='openrouter'?300:1800):150;
+    // New runs stop at an output token limit, which is fair to slow computers. The
+    // time limit then only catches hangs. Runs without a token limit keep the old times.
+    const budget=require('./token-budget');
+    if(tokens!=null){budget.check(tokens);seconds=budget.guard(selected?.provider)}
+    const limit=tokens!=null?seconds:applet?.target==='site'?(selected?.provider==='openrouter'?300:1800):150;
     if(applet&&(!['tools','bash','probes','ui','vision'].includes(shell)||['ui','vision'].includes(shell)&&applet.target!=='page'||shell==='probes'&&applet.target==='docker'||mode!=='applet'||seconds>limit))throw Error('Choose a supported applet tool menu and up to '+limit+' seconds');
     if(profile&&!snippet&&!applet)shell=profile.shell;
     if(hunt){
@@ -55,20 +58,21 @@ class Benchmarks{
     else if(snippet){mode='shell';shell=defs[app][0]}
     if(!applet)require('./shells').select(shell,'python');
     if(!applet&&!snippet&&(!['dating','kiosk','password','reader'].includes(app)||!['agent','guided','template','tdd'].includes(mode))||
-       !Number.isInteger(seconds)||seconds<1||seconds>(snippet?480:applet?limit:766)||!model||typeof model!=='string')throw Error('Invalid benchmark selection');
+       !Number.isInteger(seconds)||seconds<1||seconds>(tokens!=null?limit:snippet?480:applet?limit:766)||!model||typeof model!=='string')throw Error('Invalid benchmark selection');
     let client=selected?.provider==='openrouter'?selected.forModel(model):new LocalModel(endpoint,model);
     if(guard)client=guard(client);
     fs.mkdirSync(this.root,{recursive:true,mode:0o700});
     const id=randomUUID(),controller=new AbortController();
     this.active=controller;this.queue=null;
-    const r=this.current={...metadata(),schemaVersion:2,workflow,batch,profileId:profile?.id||profileId,sampleId,localEndpoint:client.provider==='openrouter'?undefined:client.endpoint,benchName:studio?.name,editingMode,campaign,provider:client.provider||'local',id,model,app,mode,shell,seconds,started:Date.now(),status:'running',events:[]};
-    this.done=this.runner(client,e=>r.events.push(e),app,{provider:client.provider||'local',record:true,mode,shell,profile,variant,workflow,studio,initial,repairNote,editingMode,budgetMs:seconds*1000,signal:controller.signal})
+    const r=this.current={...metadata(),schemaVersion:2,workflow,batch,profileId:profile?.id||profileId,sampleId,localEndpoint:client.provider==='openrouter'?undefined:client.endpoint,benchName:studio?.name,editingMode,campaign,provider:client.provider||'local',id,model,app,mode,shell,seconds,...(tokens!=null?{tokenLimit:tokens}:{}),started:Date.now(),status:'running',events:[]};
+    this.done=this.runner(client,e=>r.events.push(e),app,{provider:client.provider||'local',record:true,mode,shell,profile,variant,workflow,studio,initial,repairNote,editingMode,budgetMs:seconds*1000,tokenLimit:tokens,update:patch=>Object.assign(r,patch),signal:controller.signal})
       .then(out=>{
         if(controller.signal.aborted)throw Error('Cancelled');
         Object.assign(r,out,{status:'finished'});
       }).catch(e=>{
         Object.assign(r,{status:controller.signal.aborted?'cancelled':'error',stopReason:e.message,elapsedMs:Date.now()-r.started});
       }).finally(()=>{
+        delete r.live;
         try{
           for(const [ext,data] of [['.json',r],['.summary.json',summary(r)]])
             fs.writeFileSync(path.join(this.root,id+ext),JSON.stringify(data),{mode:0o600,flag:'wx'});

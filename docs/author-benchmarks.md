@@ -8,7 +8,7 @@ For a function, paste a known correct solution in **Submission source** and an i
 
 Choose **Publish locally** to freeze a version or **Open in new project** to publish and start work. A duplicate has a new ID. Compare the draft with earlier versions before changing a requirement. Use **Export bench** or **Export ZIP** to move the public contract between computers. Drafts are local to the browser and address. Compatible TOML imports convert simple public equality examples only.
 
-A useful benchmark answers a decision. For example, does giving the model JavaScript probes improve its chance of producing a correct meeting calculator within the same time limit?
+A useful benchmark answers a decision. For example, does giving the model JavaScript probes improve its chance of producing a correct meeting calculator within the same output token limit?
 
 **Publish and run** opens **New Benchmark Run** with the published version selected. Both built-in tasks and your versions appear under **Challenge**. Only the built-in Office collections need an Office task. Private examples in the editor do not travel with the version. Automated Studio scores cover your public checks. Keep an independent set for final verification.
 
@@ -41,9 +41,9 @@ In **Benchmark Runs** or **Analytics → Recordings**, choose **Perfect** to fin
 Suppose you want to know whether your laptop can build a working shopping cart. Start with a task that already has a grader.
 
 1. Start the full installation with `npm run web`. Open **Benchmarks → New Benchmark Run**. Choose **Office · Interactive websites**, then **Stock cart**. This runs in a browser.
-2. Select your local provider and model. Keep the recommended preset and editing mode. Enter `cart-v1` in **Campaign** and set a time limit you could tolerate in real use, up to 300 seconds.
+2. Select your local provider and model. Keep the recommended preset and editing mode. Enter `cart-v1` in **Campaign** and keep the output token limit at 16,000. Raise it for a harder task, and use the same limit for every model.
 3. Choose **Start benchmark**. Open the recording. Look at what the model saved, which checks failed and why the run stopped. A green public example can still leave a broken cart.
-4. Repeat from a fresh start three times per model if you can. Keep the task, campaign and time limit fixed. For a buying decision, let each model use its best known preset. To measure a particular setting, use one model and change only that setting.
+4. Repeat from a fresh start three times per model if you can. Keep the task, campaign and token limit fixed. For a buying decision, let each model use its best known preset. To measure a particular setting, use one model and change only that setting.
 5. Open **Benchmark Runs** and compare the same challenge. Count how often every check passed. Divide the cost of all attempts, including failures, by the number of complete successes. If none passed, say so.
 
 If every model passes, pick a harder task before spending time tuning. Use separate practice tasks to choose settings, then freeze them before running the comparison. See [model tiers](./benchmarks.md#choose-a-model-and-settings).
@@ -101,7 +101,7 @@ For valid inputs multiply people by minutes by hourly cents, then divide by 60 a
 Copy this header into a local CSV file. Use a stable task version whenever the scoring rules change.
 
 ```csv
-task_version,trial,model,tools,limit_seconds,elapsed_seconds,rows_passed,rows_total,stop_reason,recording
+task_version,trial,model,tools,limit_tokens,elapsed_seconds,rows_passed,rows_total,stop_reason,recording
 ```
 
 If three trials score 7, 5 and 6 out of 7, the model passed 18 of 21 cases but solved the complete task once in three tries. Report both numbers. Look at failures before deciding whether another tool helped.

@@ -76,9 +76,9 @@ async function main(args){
       const {id,app,layout=variant}=queue.shift();
       const start=Date.now();
       try{
-        const seconds=hunts.includes(app)||shellApps.includes(app)?480:766;
+        const {standard:tokenLimit,guard}=require('../src/spud/token-budget'),seconds=guard('openrouter');
         const client=adapter(id,key);
-        const r=await run(client,undefined,app,{mode,editingMode,variant:layout,record:true,shell,budgetMs:seconds*1000});
+        const r=await run(client,undefined,app,{mode,editingMode,variant:layout,record:true,shell,tokenLimit,budgetMs:seconds*1000});
         Object.assign(r,build,{seconds,started:start});
         const json=JSON.stringify(r,null,2);
         if(json.includes(key))throw Error('Unexpected credential in output');

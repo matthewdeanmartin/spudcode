@@ -36,7 +36,7 @@ function appletResults(rows,app){
   const groups=new Map();
   for(const r of rows){
     if(!Number.isFinite(r.score)||r.status!=='finished')continue;
-    const key=[r.model,r.provider,r.rubric,r.seconds].join(' · ');
+    const key=[r.model,r.provider,r.rubric,runLimit(r)].join(' · ');
     if(!Object.hasOwn(appletMenus,r.shell))continue;
     if(!groups.has(key))groups.set(key,Object.fromEntries(Object.keys(appletMenus).map(k=>[k,[]])));
     groups.get(key)[r.shell].push(r);
@@ -51,7 +51,7 @@ function appletResults(rows,app){
   const columns=Object.keys(appletMenus).filter(k=>['tools','bash'].includes(k)||rows.some(r=>r.shell===k));
   return h('section',[
     h('h3',challenge(app)),
-    h('p','Mean grade by model, provider, rubric and time limit in seconds. Open a score to inspect the highest graded artifact in that group. A dash means there is no graded attempt.'),
+    h('p','Mean grade by model, provider, rubric and limit. Open a score to inspect the highest graded artifact in that group. A dash means there is no graded attempt.'),
     reportTable('Tool menus',['Model and conditions',...columns.map(k=>appletMenus[k])],
       [...groups].map(([name,g])=>[name,...columns.map(k=>cell(g[k]))]))
   ]);
@@ -170,7 +170,7 @@ pages.bench={setup(){
     ]);
   }
   const peer=ref(null);
-  const runs=ref([]),current=ref(null),app=ref('meeting-web'),strategy=ref('guided'),seconds=ref(150),error=ref(''),busy=ref(false);
+  const runs=ref([]),current=ref(null),app=ref('meeting-web'),strategy=ref('guided'),tokens=ref(16000),error=ref(''),busy=ref(false);
   const shell=ref(context.value.shell||'auto');
   const layout=ref('a'),profileId=ref(''),hunt=()=>Object.hasOwn(huntTitles,app.value);
   const snippet=()=>hunt()||Object.hasOwn(shellTitles,app.value);
@@ -178,7 +178,6 @@ pages.bench={setup(){
   const custom=()=>published.value.find(a=>a.id===app.value);
   const office=()=>officeTasks.value.find(a=>a.id===app.value);
   const applet=()=>custom()||office()||appletCatalog.find(a=>a.id===app.value);
-  const appletLimit=()=>applet()?.target==='site'?300:150;
   const editingMode=ref('auto'),appletShell=ref('tools'),campaign=ref('');
   const siteProfile=ref('');
   const suiteStarter=()=>!applet()&&!snippet()&&strategy.value==='template';
@@ -206,10 +205,10 @@ pages.bench={setup(){
   Vue.watch(app,()=>{
     if(applet()){
       order.value=[];allowHosted.value=false;
-      seconds.value=Math.min(seconds.value,appletLimit());
       if(office())appletShell.value='tools';
       if(applet().target!=='page'&&['ui','vision'].includes(appletShell.value))appletShell.value='tools';
-    }else if(snippet())seconds.value=Math.min(seconds.value,480);
+    }
+    tokens.value=custom()?.tokens||16000;
   });
   if(appletCatalog.some(a=>a.id===entry.params.app))app.value=entry.params.app;
   let timer,closed=false;
@@ -288,7 +287,7 @@ pages.bench={setup(){
         const r=await api('benchmark',{id:entry.params.rerun});
         if(r.app!==app.value||r.mode!=='applet'||r.batch?.parent)throw Error('Choose a supported fresh browser run.');
         await nextTick();
-        workflow.value=r.workflow||'guided';seconds.value=r.seconds;
+        workflow.value=r.workflow||'guided';tokens.value=r.tokenLimit||16000;
         appletShell.value=Object.hasOwn(appletMenus,r.shell)?r.shell:'tools';
         (office()?.target==='site'?siteProfile:profileId).value=r.profileId||r.tuning?.presetId||'';
         sampleId.value=r.sampleId||'';
@@ -304,7 +303,7 @@ pages.bench={setup(){
     busy.value=true;
     act(async()=>{
       const r=await api('start-bench',{...selection(),selected:connection.value?.id,model:connection.value?.id,app:app.value,mode:'applet',
-        seconds:Number(seconds.value),campaign:campaign.value,...plan.value?{plan:plan.value,parallel:parallel.value,order:order.value,tries:tries.value,
+        tokens:Number(tokens.value),campaign:campaign.value,...plan.value?{plan:plan.value,parallel:parallel.value,order:order.value,tries:tries.value,
           allowHosted:allowHosted.value,limit:Number(limit.value)}:{}});
       go(r.id?'bench/'+r.id:'bench',{app:app.value});
     }).finally(()=>busy.value=false);
@@ -358,7 +357,8 @@ pages.bench={setup(){
         applet()&&office()?.target!=='site'?dropdown('Harness preset',profileId,[['','Automatic · recommended'],['startup','Startup defaults'],...(state.profiles?.items||[]).filter(p=>p.scope==='harness').map(p=>[p.id,p.name])]):null,
         planFields(),
         h('label',['Campaign (optional)',formControl('input',{type:'text',maxLength:80,value:campaign.value,onInput:e=>campaign.value=e.target.value,placeholder:'Group these runs in Analytics'})]),
-        h('label',['Session limit in seconds ',formControl('input',{type:'number',min:1,max:applet()?appletLimit():snippet()?480:766,value:seconds.value,onInput:e=>seconds.value=e.target.value})]),
+        h('label',['Output token limit',formControl('input',{type:'number',min:500,max:200000,step:500,value:tokens.value,onInput:e=>tokens.value=e.target.value}),
+          h('span',{class:'usa-hint'},'Counts every token the model writes, including thinking. Slow and fast computers get the same chance. 16,000 suits most tasks here.')]),
         missing?feedback('Browser benchmarks require the full install. Stop SpudCode and run make web or npm run web.','warning'):null,
         context.value.benchmark?link('bench/'+context.value.benchmark,'View running benchmark'):button(plan.value?'Start queue':'Start benchmark',start,!ready.value||missing||busy.value||(plan.value?!order.value.length||hosted()&&(!allowHosted.value||!(Number(limit.value)>0)):!connection.value?.id))
       ])
@@ -441,6 +441,9 @@ pages.bench={setup(){
             !demoSite&&r.status!=='recorded'?button('Benchmark X-ray',()=>inspection.value={title:r.model,source:'viewer/bench/'+encodeURIComponent(r.id),events:r.events.slice()},false,'usa-button--unstyled'):null
           ]),
           h('p',[runVariant(r),r.status,r.rubric||"v1",r.stopReason,r.elapsedMs?Math.round(r.elapsedMs/1000)+'s':null].filter(Boolean).join(' · ')),
+          !demoSite&&r.status==='running'?progressStrip(r.events,{limit:r.tokenLimit,live:r.live,busy:true}):null,
+          r.tokenLimit&&r.outputTokens!=null?h('p',(r.tokensEstimated?'About ':'')+r.outputTokens.toLocaleString()+' of '+r.tokenLimit.toLocaleString()+' output tokens used'):null,
+          r.best?h('p','An earlier save passed '+r.best.score+'/'+r.best.total+' checks.'):null,
           r.diagnostics?h('p',[r.diagnostics.output!=null?r.diagnostics.output+' output tokens':null,
             r.diagnostics.reasoning!=null?r.diagnostics.reasoning+' reasoning tokens':null,
             r.diagnostics.cutoffs?r.diagnostics.cutoffs+' length cutoffs':null,...r.diagnostics.issues].filter(Boolean).join(' · ')):null,

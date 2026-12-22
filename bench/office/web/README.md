@@ -115,14 +115,14 @@ from a wrong answer. Session limits exclude independent final grading.
 
 ## Scoring
 
-[Functions](functions.js) get 10 turns, 18 tools and up to 150 seconds.
+[Functions](functions.js) get 10 turns, 18 tools and 16,000 output tokens.
 A synchronous main(data) in app.js gets one public example and eight
 hidden cases. A fresh browser worker runs each input. The grader computes
 expected values with reference functions that stay outside the sandbox.
 One failing input does not mask unrelated cases. A worker timeout stops
 further execution for that submission.
 
-[Websites](sites.js) get 18 turns, 32 tools and up to 300 seconds.
+[Websites](sites.js) get 18 turns, 32 tools and 16,000 output tokens.
 Each uses the installed website compiler and an opaque, script-only
 sandbox with network requests blocked. The model gets the contract and
 two worked examples on the same page. Public run_tests checks the following
@@ -160,7 +160,7 @@ In a JavaScript browser project, open **Execution**, select **Whole files ·
 no model tools**, then save the settings. This applies to editing turns.
 Investigate remains a read-only tool workflow. For a standalone Office
 benchmark, choose the editing mode in **New benchmark** or set
-`SPUD_EDITING_MODE=whole-files` for the benchmark process. The default is
+`SPUD_EDITING_MODE=whole-files` for the benchmark process. Set `SPUD_TOKEN_LIMIT` to change the 16,000 output token limit. The default is
 `tools`. The OpenRouter picker also lists text models without advertised
 tool support in whole-file mode.
 

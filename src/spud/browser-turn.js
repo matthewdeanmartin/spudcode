@@ -32,7 +32,7 @@ function turns(){
     const id=randomUUID(),timer=setTimeout(release,loop?(loop.minutes*loop.tries+3)*60000:settings.minutes?(settings.minutes+3)*60000:16*60*1000);
     timer.unref();
     controller.signal.addEventListener('abort',release,{once:true});
-    lease={id,session,settings,loop,started:Date.now(),prior:resume?.offer,tokens:resume?.tokens,callCount:0,output:0,attempt:1,requests:0,spent:0,check:!!input.check,timer,controller,hash:digest(files),token:session.diskToken?.(),events:[],busy:false};
+    lease={id,session,settings,loop,started:Date.now(),prior:resume?.offer,tokens:resume?resume.tokens:settings.tokens,callCount:0,output:0,attempt:1,requests:0,spent:0,check:!!input.check,timer,controller,hash:digest(files),token:session.diskToken?.(),events:[],busy:false};
     if(resume){
       const thread=(session.threads||session.temporary).current;
       delete thread.offer;

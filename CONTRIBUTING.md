@@ -10,11 +10,11 @@ Use Node 22.13+ and npm. Run `make` to list the available jobs.
 
 ```sh
 npm run setup
-npm test
-npm run test:offline
+npm run check:quick   # unit tests, while editing
+npm run check         # plus the browser suites your changes affect, before a commit
 ```
 
-The browser checks (`npm run test:data`, `test:office`, `test:gallery` and the other `test:*` scripts) need Chrome installed. Run the ones for the area you changed. For interface changes also run `make design-check`.
+The browser suites need Chrome and Edge. `npm run check` skips suites that already passed on the same files, and `node scripts/check.cjs --list` explains its choices. GitHub Actions runs every suite on push. Suites and the files that affect them are listed in [scripts/check.cjs](scripts/check.cjs).
 
 [CI](.github/workflows/checks.yml) uses invented data and scripted models. Never add provider keys or live inference to Actions. Paid runs are opt-in and described in the [benchmark guide](bench/README.md). Keep recordings, credentials and user files private. Use pinned Actions, verify `gh actions-lock --verify` and run `pipx run --spec zizmor==1.33.1 zizmor --offline .github/workflows`.
 

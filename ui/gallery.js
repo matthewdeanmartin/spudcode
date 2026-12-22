@@ -24,11 +24,13 @@ function galleryCard(item,attempts,generate,disabled){
     ])
   ]);
 }
-function galleryResult(item,run,reference,showExample,stop,full){
+function galleryResult(item,run,reference,showExample,stop,full,past,showBest){
   const {status,details,elapsedMs,model,provider}=run||{};
   const running=status==='running',checks=details?.checks||[];
   const failed=checks.filter(c=>!c.passed);
-  const artifact=showExample.value?reference:Artifact.benchmark(run);
+  // Files from the best save, kept when a later repair made things worse.
+  const best=!running&&run?.best,using=best&&showBest.value;
+  const artifact=showExample.value?reference:Artifact.benchmark(using?{...run,files:best.files}:run);
   const scored=Number.isFinite(run?.score)&&!run.providerError&&!run.noResponse;
   const elapsed=running?Date.now()-run.started:elapsedMs;
   const events=(run?.events||[]).map((e,i)=>e.seq==null?{...e,seq:i+1}:e);
@@ -53,14 +55,18 @@ function galleryResult(item,run,reference,showExample,stop,full){
     ]):null,
     run&&!running&&!scored?feedback(status==='cancelled'?'Generation stopped.':
       run.noResponse?'The model returned no answer.':String(run.providerError||run.stopReason||'No grade available.'),status==='cancelled'?'info':'error'):null,
-    run&&!running&&scored&&/timeout|deadline|time limit/i.test(run.stopReason)?feedback('Time limit reached. These checks cover the partial app.','warning'):null,
+    run&&!running&&scored&&/timeout|deadline|time limit|token_limit/i.test(run.stopReason)?feedback((run.stopReason==='token_limit'?'Output token limit':'Time limit')+' reached. These checks cover the partial app.','warning'):null,
     failed.length?h('ul',{class:'galleryFailures'},failed.map(c=>h('li',c.name+' — '+(c.skipped?'Skipped':c.error||'Failed')))):null,
+    run?progressStrip(events,{limit:run.tokenLimit,live:running?run.live:null,busy:running,past}):null,
     run?timingStrip(modelTiming(events),running):null,
+    best&&!showExample.value?feedback(using?'Showing the best save, '+best.score+'/'+best.total+'. The recorded score is for the final files.':
+      'An earlier save passed '+best.score+'/'+best.total+' checks'+(scored?', more than the final files.':'.'),'info'):null,
+    best&&!showExample.value?button(using?'Show the final files':'Show the best save',()=>showBest.value=!showBest.value,false,'usa-button--outline'):null,
     artifact?h('div',[
       h('h2',showExample.value?'Working example · '+item.total+'/'+item.total+' checks passed':'Your app'),
       item.sample?h('p','Example data loads automatically. Choose or drop your own CSV or XLSX inside the app. Your file stays in the preview.'):
         h('p','Example result expected: '+item.example.result),
-      h(ArtifactPanel,{key:showExample.value?'reference':run.id,artifact,preview:true,gallery:item})
+      h(ArtifactPanel,{key:showExample.value?'reference':run.id+(using?'-best':''),artifact,preview:true,gallery:item})
     ]):null,
     events.length?h('section',{class:'galleryActivity'},[
       h('div',{class:'recordRow'},[
@@ -75,7 +81,7 @@ if(!demoSite)pages.gallery={setup(){
   const entry=destination.value,items=ref([]),rows=ref([]),selected=ref(null);
   const connection=ref(null),error=ref(''),starting=ref(false),loaded=ref(false);
   const run=Vue.shallowRef(null),reference=Vue.shallowRef(null),example=ref(!entry.run);
-  const full=ref(false);
+  const full=ref(false),showBest=ref(false);
   let timer,closed=false;
   async function poll(){
     try{
@@ -112,10 +118,10 @@ if(!demoSite)pages.gallery={setup(){
   async function generate(item){
     if(starting.value||!connection.value)return;
     starting.value=true;error.value='';
-    const c=connection.value,local=c.provider!=='openrouter';
+    const c=connection.value;
     try{
       const result=await api('start-bench',{...c,selected:c.id,model:c.id,app:item.id,
-        mode:'applet',shell:'tools',editingMode:'auto',seconds:local?1800:300,campaign:'App Gallery'});
+        mode:'applet',shell:'tools',editingMode:'auto',tokens:item.tokens,campaign:'App Gallery'});
       if(!closed)go('gallery/'+item.id+'/'+result.id);
     }catch(e){starting.value=false;error.value=e.message}
   }
@@ -140,13 +146,15 @@ if(!demoSite)pages.gallery={setup(){
     });
     const history=item?rows.value.filter(r=>r.app===item.id&&r.status==='finished'&&Number.isFinite(r.score)&&!r.failed)
       .sort((a,b)=>b.started-a.started):[];
+    const times=run.value?history.filter(r=>r.id!==run.value.id&&r.model===run.value.model&&r.provider===run.value.provider&&r.elapsedMs>0).map(r=>r.elapsedMs).sort((a,b)=>a-b):[];
+    const typical=times.length?times[Math.floor(times.length/2)]:undefined;
     const min=galleryMinimum.value;
     const visible=attempts.filter(({app,graded})=>min==='all'||(min==='new'?!graded.length:
       graded.length&&graded[0].score>=(min==='perfect'?app.total:Number(min))));
     const total=Math.max(0,...items.value.map(a=>a.total));
     const busy=rows.value.find(r=>r.status==='running'&&r.id===state.benchmark);
     return panel(item?.title||'App Gallery',[
-      entry.app?link('gallery','Back to Gallery'):h('p','Try a working example or time your model building the same app from scratch.'),
+      entry.app?link('gallery','Back to Gallery'):h('p','Try a working example or have your model build the same app from scratch. Each attempt gets '+(items.value[0]?.tokens||16000).toLocaleString()+' output tokens, so slow computers get the same chance.'),
       !entry.app?link('gallery/office','Open local office tools'):null,
       feedback(error.value),
       state.extras?.bench===false?feedback('To generate apps, restart with npm run web. Working examples are available here.','warning'):null,
@@ -162,7 +170,7 @@ if(!demoSite)pages.gallery={setup(){
       history.length&&!running?choice('Previous attempts',example.value?'':entry.run||'',
         [['','Working example'],...history.map(r=>[r.id,r.model+' / '+r.provider+' / '+r.score+'/'+item.total+' / '+new Date(r.started).toLocaleString()])],
         id=>{if(!id||id===entry.run)example.value=!id;else go('gallery/'+item.id+'/'+id)},{class:'galleryHistory'}):null,
-      !loaded.value?null:item?galleryResult(item,run.value,reference.value,example,stop,full):h('div',[
+      !loaded.value?null:item?galleryResult(item,run.value,reference.value,example,stop,full,typical,showBest):h('div',[
         h('p',{class:'usa-hint'},'Best recorded score for this model and provider across local history. Settings and hardware may vary. Only matching grading versions count.'),
         h('p',{role:'status'},visible.length+' of '+items.value.length+' apps'),
         !visible.length?button('Show all apps',()=>galleryMinimum.value='all'):null,

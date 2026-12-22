@@ -8,7 +8,13 @@ function disabled(env){return !!(env.CI || env.GITHUB_ACTIONS || env.GITHUB_RUN_
 function adapter(id,key,send=fetch,limits={}){
   const trace=[];
   return {id,provider:"openrouter",endpoint,trace,connect:async()=>id,async chat(messages,tools,signal,sampling){
-    const params={...require('./tuning').sampling(sampling,true),...limits};
+    const {ceiling,...fixed}=limits,chosen=require('./tuning').sampling(sampling,true);
+    const params={...chosen,...fixed};
+    if(chosen?.max_tokens){
+      // Stay inside the token budget, the spending reservation and the model's own maximum.
+      const room=ceiling?.context?Math.max(256,ceiling.context-Math.ceil(JSON.stringify([messages,tools]).length/3)):Infinity;
+      params.max_tokens=Math.min(chosen.max_tokens,fixed.max_tokens||Infinity,ceiling?.output||Infinity,room);
+    }
     let response;
     try{response=await send('https://openrouter.ai/api/v1/chat/completions',{
       method:'POST',redirect:'error',signal,
@@ -150,7 +156,9 @@ class Router{
       },
       async chat(messages,tools,signal,sampling){
         router.ensure();
-        const client=adapter(this.id,router.#settings.key,router.#send,limits);
+        const known=router.catalog?.get?.(this.id);
+        const ceiling={output:known?.top_provider?.max_completion_tokens||undefined,context:known?.context_length||undefined};
+        const client=adapter(this.id,router.#settings.key,router.#send,{...limits,ceiling});
         try{return await client.chat(messages,tools,signal,sampling)}
         finally{this.trace.push(...client.trace)}
       },

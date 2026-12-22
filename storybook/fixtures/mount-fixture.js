@@ -24,6 +24,13 @@
       h('div',{class:'source'},[h('strong',active.value),...sourceView(active.value,artifact.files[active.value],search)])]),
     Transcript:()=>[density(full),...transcriptRows(events,full.value)],
     Tooltip:()=>infoTip('About example data','These fictional results stay in the gallery.'),
+    Progress:()=>{
+      const at=Date.now()-60000,edit=(n,added)=>({kind:'change',at:at+n,files:[{path:'app.js'}],diff:'Changed app.js @ 1\n- old\n'+'+ new\n'.repeat(added)});
+      const events=[{kind:'attempt',attempt:1,at},{kind:'input',at},{kind:'response',at:at+20000,ms:20000},{kind:'usage',at:at+20000,ms:20000,output:300},edit(20100,42),
+        {kind:'tool',name:'run_tests',ok:false,at:at+21000},{kind:'grade',at:at+22000,score:7,total:9,failed:['Rounding','Zero miles']},
+        {kind:'attempt',attempt:2,at:at+30000},{kind:'input',at:at+40000}];
+      return h('div',[progressStrip(events,{limit:16000,busy:true,live:{tokens:120,first:at+42000,at:at+52000,target:'app.js'}}),attemptStrip(events.slice(0,-1),{limitMs:300000})]);
+    },
     Timing:()=>timingStrip({ms:3000,calls:1,tokens:42,timed:3000,lastRate:14},false),
     ReportTable:()=>reportTable('Recorded outcomes',['Model','Checks','Time'],rows.slice(0,4).map(r=>[r.model,r.score+'/9',r.elapsedMs+' ms'])),
     ToolReport:()=>h(ToolReport,{attempts:rows}),

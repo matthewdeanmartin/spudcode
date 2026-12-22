@@ -4,7 +4,15 @@
 async function run(model,sink=()=>{},app='dating',options={}){
   const {retryBusy,account}=require('./provider');
   if(model.provider==='openrouter')model=retryBusy(Object.create(model),undefined,app.startsWith('hunt-'));
-  return account(await attempt(model,sink,app,options));
+  const {update,tokenLimit}=options;
+  if(update&&model.provider!=='openrouter'){
+    model=Object.create(model);
+    model.onProgress=live=>update({live});
+  }
+  if(!tokenLimit)return account(await attempt(model,sink,app,options));
+  model=require('../src/spud/token-budget').budget(model,tokenLimit);
+  const result=await attempt(model,sink,app,options),{used,estimated}=model.tokenBudget;
+  return account({...result,tokenLimit,outputTokens:used,...(estimated?{tokensEstimated:true}:{})});
 }
 async function attempt(model,sink,app,options){
   if(options.studio)return require('./studio-run').run(model,sink,options);

@@ -277,6 +277,8 @@ nav+div>.wrap:first-child{padding-top:1.6rem}
 .temporary{padding:1rem;background:var(--info);border-left:.35rem solid var(--accent)}
 .timing{background:var(--panel);border-left:.25rem solid var(--primary);padding:.5rem .75rem;gap:var(--space-1) 1rem;font-size:1rem;font-variant-numeric:tabular-nums}
 .timing .waiting{color:var(--navy)}
+.runProgress{border-left-color:var(--accent-cool,var(--primary))}
+.tryList{margin:0;padding-left:1.25rem;font-variant-numeric:tabular-nums}
 .traceEvent{padding-block:.75rem;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
 .xray .row{flex-wrap:wrap}
 .xray .tracebar{border-bottom:2px solid var(--primary)}

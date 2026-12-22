@@ -55,7 +55,7 @@ function diagnostics(run){
     }else if(t.finish==='content_filter')issues.push('content filter');
   }
   if(harnessLimit(run))issues.push(harnessLimit(run));
-  else if(['cancelled','deadline','turn_budget','tool_budget','spend_limit','error'].includes(run.stopReason))issues.push(run.stopReason);
+  else if(['cancelled','deadline','token_limit','turn_budget','tool_budget','spend_limit','error'].includes(run.stopReason))issues.push(run.stopReason);
   return {output,reasoning,issues:[...new Set(issues)],cutoffs:rows.filter(t=>t.finish==='length').length};
 }
 function account(run){

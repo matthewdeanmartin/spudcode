@@ -36,7 +36,7 @@ function outcome(r){
   if(r.providerError)return 'Provider or request error';
   if(r.score!==0)return r.outcome;
   const reason={truncated:'Truncated reply',invalid_format:'Invalid file format',empty:'Empty final reply',
-    deadline:'Time limit',turn_budget:'Turn limit',tool_budget:'Tool limit',stalled:'Repeated failure',
+    deadline:'Time limit',token_limit:'Token limit',turn_budget:'Turn limit',tool_budget:'Tool limit',stalled:'Repeated failure',
     failed_check:'Checks failed',error:'Execution error'}[r.stopReason];
   if(reason)return reason;
   if(r.outcome)return r.outcome;
@@ -56,8 +56,8 @@ function matchingSave(r){
 }
 function summary(r){
   r=account(r);
-  const {id,model,app,mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching}=r;
-  return {id,model,app,batch:r.batch,benchName:r.benchName,total:r.total||r.details?.checks?.length,workflow:r.workflow,hasArtifact:r.hasArtifact??!!require('../../ui/artifact').benchmark(r),campaign:r.campaign,milestones:r.events?.length&&!['hunt','shell'].includes(r.mode)?{...require('../../ui/milestones').measure(r),matchingSave:matchingSave(r)}:r.milestones,originalScore:r.originalScore,hunt:r.hunt??require('./hunt-metrics').evidence(r),shell:r.editingMode==='whole-files'?'whole-files':r.shell,wallMs:r.wallMs,evidence:evidence(r),tuning:r.tuning,rubric:r.rubric||'v1',mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,provider,revision,adaptive,teaching,
+  const {id,model,app,mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,tokenLimit,outputTokens,provider,revision,adaptive,teaching}=r;
+  return {id,model,app,batch:r.batch,benchName:r.benchName,total:r.total||r.details?.checks?.length,workflow:r.workflow,hasArtifact:r.hasArtifact??!!require('../../ui/artifact').benchmark(r),campaign:r.campaign,milestones:r.events?.length&&!['hunt','shell'].includes(r.mode)?{...require('../../ui/milestones').measure(r),matchingSave:matchingSave(r)}:r.milestones,originalScore:r.originalScore,hunt:r.hunt??require('./hunt-metrics').evidence(r),shell:r.editingMode==='whole-files'?'whole-files':r.shell,wallMs:r.wallMs,evidence:evidence(r),tuning:r.tuning,rubric:r.rubric||'v1',mode,started,status,score,stopReason,elapsedMs,toolCalls,seconds,tokenLimit,outputTokens,provider,revision,adaptive,teaching,
     target:r.target,diagnostics:r.diagnostics,providerError:r.providerError,partialScore:r.partialScore,noResponse:r.noResponse,
     outcome:outcome(r),editingMode:r.editingMode,hosts:r.hosts||[...new Set((r.trace||[]).map(t=>t.provider).filter(Boolean))].join(', '),
     cost:r.cost??costOf(r.trace),graniteMs:r.graniteMs??r.events?.at(-1)?.granite?.ms};
@@ -67,9 +67,9 @@ function dispatchFailed(r){
 }
 function personal(rows){
   return rows.filter(r=>r.status==='finished'&&!dispatchFailed(r)).map(r=>{
-    const {app,model,score,elapsedMs,toolCalls,cost,stopReason,provider,revision,adaptive,teaching,seconds,mode,started,graniteMs}=r;
+    const {app,model,score,elapsedMs,toolCalls,cost,stopReason,provider,revision,adaptive,teaching,seconds,tokenLimit,outputTokens,mode,started,graniteMs}=r;
     return {id:r.id,app,total:r.total,benchName:r.benchName,workflow:r.workflow,hasArtifact:r.hasArtifact,campaign:r.campaign,originalScore:r.originalScore,hunt:r.hunt,shell:r.shell,wallMs:r.wallMs,evidence:r.evidence,tuning:r.tuning,rubric:r.rubric||'v1',model,score,elapsedMs,toolCalls,cost,stopReason,provider:provider||'unknown',source:'My runs',
-      target:r.target,outcome:r.outcome,editingMode:r.editingMode,hosts:r.hosts,revision:revision||'unknown',adaptive,teaching,seconds,stage:mode,order:started,graniteMs};
+      target:r.target,outcome:r.outcome,editingMode:r.editingMode,hosts:r.hosts,revision:revision||'unknown',adaptive,teaching,seconds,tokenLimit,outputTokens,stage:mode,order:started,graniteMs};
   });
 }
 module.exports={costOf,dispatchFailed,published,personal,metadata,summary};

@@ -17,7 +17,7 @@ const items=entries.map(([key,title,description])=>{
   const example=task.journey?.[0];
   return {id,title,description,thumbnail:'/gallery/'+key+'.png',sample,example,task:sample?'data':'website',
     total:sample?require('./data-grade').names.length:3+task.journey.slice(0,6).length,
-    rubric:sample?'office-data-v1':'office-dom-v4'};
+    tokens:require('../../../src/spud/token-budget').standard,rubric:sample?'office-data-v1':'office-dom-v4'};
 });
 function lookup(id){
   const item=items.find(x=>x.id===id);

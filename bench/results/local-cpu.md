@@ -13,6 +13,8 @@ December 21, 2026. Intel i7-8750H (6 cores, 2018), no GPU used. Ministral 3 3B I
 
 The 7/9 run passed both public examples, then got rounding and zero miles wrong. More time was not what helped. Whole-file replies avoid the back and forth of tool calls. Three runs of one easy task cannot predict success on another app. The Gallery now allows local models 30 minutes and picks whole files or edits by model.
 
+A fourth run used the Gallery with its new 16,000 token limit. It scored 8/9 in 5.6 minutes and 1,393 output tokens, about 5 tokens a second. The first save scored 6/9, and one repair fixed two more checks.
+
 ## Comparing jobs with a resume
 
 The [job-match example](../../examples/job-match/README.md) compared one resume with eight job descriptions of about 1.5 pages each. The expected answers were two good fits, three partial fits and three poor fits.

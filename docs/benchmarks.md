@@ -39,7 +39,15 @@ Each attempt has up to 18 turns and 32 tool calls. The model starts with a worki
 
 ## Pick a model for a browser project
 
-Start in Benchmarks → New Benchmark Run. Choose Second Date or an office task, then a provider, model, and time limit. Use the recommended preset first. Keep the task, model, and limits fixed when comparing settings. Repeat with a fresh project. Report the number of perfect runs and count provider failures separately.
+Start in Benchmarks → New Benchmark Run. Choose Second Date or an office task, then a provider, model, and output token limit. Use the recommended preset first. Keep the task, model, and limits fixed when comparing settings. Repeat with a fresh project. Report the number of perfect runs and count provider failures separately.
+
+## Token limits and progress
+
+Each run stops after 16,000 output tokens, including thinking. Minutes would favor fast computers: a model that writes 30 tokens a second gets twice the work done of the same model at 15. Tokens treat both the same, and a model that rambles uses up its own allowance. A long time limit remains only to stop a run that hangs. Set **Output token limit** higher for a harder task, or save a limit with your own benchmark in Benchmark Studio. Analytics keeps token-limited runs apart from older time-limited runs.
+
+While a run works, the page shows the grade of the latest save, the checks still failing, the lines changed and the tokens used. The time estimate covers only the current reply, based on its speed and the length of the previous one. Nobody can predict when an app will be finished. In 2,671 saved runs of mixed models, about 1 in 3 recovered after one failed check and about 1 in 6 after three.
+
+SpudCode grades each save for you and never shows those results to the model. If an earlier save scored higher than the final files, open it with **Show the best save**. The recorded score is always for the final files. Live token counts need a local server that supports streaming. Hosted runs update after each reply.
 
 ## Inspecting generated forms
 
@@ -94,7 +102,7 @@ The total went from 10/36 to 9/36. Kiosk went from zero to nine and Password did
 
 In the installed app, run a benchmark and choose **Analytics → Refresh**. Use **Data** to switch between published results and your own results by provider. Once you have OpenRouter runs you can also compare those with the published series. Only summaries ever feed the charts. **Export data CSV** saves the selection after Condition and Attempts, including attempts outside the current chart filters. Local model identifiers may include machine paths. Review before sharing.
 
-New single benchmarks record a Git revision when available, UTC start time, provider, strategy, time limit, guidance and batching settings. The OpenRouter cohort script also writes summary files under the ignored `.smallcode/benchmarks/analytics/` directory. Historical replay data is bundled separately. Earlier personal summaries without build or provider metadata are labeled unknown. A Git revision identifies the committed checkout and cannot distinguish uncommitted edits.
+New single benchmarks record a Git revision when available, UTC start time, provider, strategy, token limit, guidance and batching settings. The OpenRouter cohort script also writes summary files under the ignored `.smallcode/benchmarks/analytics/` directory. Historical replay data is bundled separately. Earlier personal summaries without build or provider metadata are labeled unknown. A Git revision identifies the committed checkout and cannot distinguish uncommitted edits.
 
 Results group by build, UTC day and settings. To compare repeats on the same day, check **Separate repeat attempts**. Attempt numbers follow start order within each model and challenge. They do not guarantee identical seeds. Otherwise a cell averages scores across attempts and uses median elapsed time. The trend gives each model equal weight. Missing submissions contribute zero. A numeric zero may also come from submitted code that passed nothing. Cancelled, unfinished and failed jobs are excluded. A graded attempt can still have a provider error or hit a deadline. Missing timing and cost data stay blank.
 
@@ -114,7 +122,7 @@ Inspect X-ray and the viewer for model requests, tool failures, quoted evidence 
 
 ## Comparing harness settings
 
-Keep the same starting files and use the same provider and model. Compare perfect submissions, regressions and total spend. Report the time limit and turn budget separately.
+Keep the same starting files and use the same provider and model. Compare perfect submissions, regressions and total spend. Report the token limit and turn budget separately.
 
 ## Command tools
 

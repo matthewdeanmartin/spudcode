@@ -8,5 +8,6 @@ export const SaveCandidate=component('SaveRecording','Save a recording',"h(SaveR
 export const EventInspector=component('Inspector','Session X-ray',"h(Inspector, {data, onClose})");
 export const TaskLog=component('Transcript','Recorded messages',"transcriptRows(events, full.value)");
 export const Timing=component('Timing','Model timing',"timingStrip(stats, busy)");
+export const Progress=component('Progress','Progress of a run',"progressStrip(events, {limit, live, busy}) and attemptStrip(events, {limitMs, busy})");
 export const InfoTip=component('Tooltip','Information tooltip',"infoTip(label, description)");
 export const Reconnect=component('Reconnect','Reconnect','reconnect()');

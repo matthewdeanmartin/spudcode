@@ -33,6 +33,8 @@ async function run({task,target,id,shell},model,execute,sink=()=>{},options={}){
   const cancel=()=>session.cancel();
   options.signal?.throwIfAborted();
   options.signal?.addEventListener('abort',cancel,{once:true});
+  const saves=require('./save-grades').watch({session,app,emit,update:options.update,
+    grade:(files,signal)=>grade(task,inputs=>execute({source:files[app.entry],files,inputs},signal))});
   let result;
   const prompt=require('./public-brief').brief(app)+(options.repairNote||'');
   try{result=await flow.implement({workflow:options.workflow,session,model,tools,app,prompt,signal:options.signal,execute:dispatch,emit})}
@@ -46,15 +48,15 @@ async function run({task,target,id,shell},model,execute,sink=()=>{},options={}){
   return account({schemaVersion:2,checkpoint:{...require('../src/spud/schema').capture(session),environment:target==='docker'?'docker':'browser',runtime:{target,task,shell}},app:task+'-'+target,task,target,model:id,mode:'applet',provider:model.provider||'local',shell,events,
     trace:model.trace,tuning:session.tuning,started,seconds:session.budgetMs/1000,elapsedMs:Date.now()-started,initial,files,prompt,promptVersion:require('./public-brief').version,
     toolsOffered:tools.schemas.map(s=>s.function.name),toolCalls:result.calls,stopReason:result.reason,
-    rubric:target==='page'?'applet-form-v2':'applet-v1',score,details:{checks,failure,summary:failure||score+'/9'}});
+    rubric:target==='page'?'applet-form-v2':'applet-v1',score,best:saves.finish(score),details:{checks,failure,summary:failure||score+'/9'}});
 }
-async function single(def,client,sink,{shell,signal,budgetMs,profile,workflow,initial,repairNote}){
+async function single(def,client,sink,{shell,signal,budgetMs,profile,workflow,initial,repairNote,update}){
   const job={...def,id:client.id,shell};
   if(['docker','wasm'].includes(def.target))throw Error('Retired benchmark target');
   const browser=await require('./applet-browser').open();
   try{
     const page=await browser?.create(def.target);
-    const result=await run(job,client,page.execute,sink,{signal,budgetMs,profile,workflow,initial,repairNote});
+    const result=await run(job,client,page.execute,sink,{signal,budgetMs,profile,workflow,initial,repairNote,update});
     return {...result,runtime:page?.metrics};
   }finally{await browser?.close()}
 }

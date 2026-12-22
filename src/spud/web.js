@@ -9,6 +9,7 @@ const {clean}=require('./events');
 const assets=new Map([
   ['/', ['index.html','text/html']],
   ['/milestones.js',['milestones.js','text/javascript']],
+  ['/progress.js',['progress.js','text/javascript']],
   ['/routes.js',['routes.js','text/javascript']],
   ['/shell.js',['shell.js','text/javascript']],
   ['/help.js',['help.js','text/javascript']],
@@ -389,7 +390,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
           const client=cloud?router.client(input.model):localClient(input.endpoint);
           const editingMode=input.editingMode==='auto'?combined?.editingMode||(site&&!studio&&!cloud?presets.editing(input.model):'tools'):input.editingMode;
           if(cloud)await client.connect(new AbortController().signal,editingMode);
-          return {client,options:{model:input.model,provider:input.provider,app:input.app,mode:input.mode,seconds:input.seconds,
+          return {client,options:{model:input.model,provider:input.provider,app:input.app,mode:input.mode,seconds:input.seconds,tokens:input.tokens,
             profileId:input.profileId,sampleId:input.sampleId,shell:input.shell,workflow:input.workflow,campaign:input.campaign,
             variant:input.variant,studio,editingMode,profile:combined}};
         }

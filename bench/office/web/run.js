@@ -29,7 +29,7 @@ async function gradeFunction(task,files,execute,signal){
   return checks;
 }
 
-async function trial(task,model,browser,{condition='baseline',workflow,repairNote,shell='tools',initial:existing,maxTurns,signal,budgetMs,sink,editingMode,profile,assistance,routeHelp=assistance===undefined,invariants=routeHelp,forkHelp=assistance===undefined}={}){
+async function trial(task,model,browser,{condition='baseline',workflow,repairNote,shell='tools',initial:existing,maxTurns,signal,budgetMs,sink,update,editingMode,profile,assistance,routeHelp=assistance===undefined,invariants=routeHelp,forkHelp=assistance===undefined}={}){
 
   signal?.throwIfAborted();
   const data=!!task.data,site=data||!!task.journey,target=site?'site':'web',kind=data?'data':site?'website':'custom';
@@ -88,6 +88,8 @@ async function trial(task,model,browser,{condition='baseline',workflow,repairNot
       sink:event=>{events.push(event);sink?.(event)}});
     session.options={editingMode,...(site&&condition==='baseline'?{browser:{context:48}}:{})};
     if(profile)require('../../../src/spud/tuning').apply(session,{...profile,shell:'tools',editingMode});
+    const grade=(files,signal)=>site?gradePage(browser,task,files,signal):gradeFunction(task,files,page.execute,signal);
+    const saves=require('../../save-grades').watch({session,app,grade,update,emit:e=>{events.push(e);sink?.(e)}});
     const started=Date.now(),offset=model.trace?.length;
     const cancel=()=>session.cancel();
     signal?.throwIfAborted();
@@ -96,7 +98,7 @@ async function trial(task,model,browser,{condition='baseline',workflow,repairNot
     const result=await flow.implement({workflow,session,model,tools,app,prompt:submitted,signal,execute,emit:e=>{events.push(e);sink?.(e)}}).finally(()=>signal?.removeEventListener('abort',cancel));
     signal?.throwIfAborted();
     const elapsedMs=Date.now()-started,files=app.project.snapshot();
-    const checks=site?await gradePage(browser,task,files,signal):await gradeFunction(task,files,page.execute,signal);
+    const checks=await grade(files,signal);
     const score=checks.filter(c=>c.passed).length,trace=model.trace?.slice(offset);
     const runtime={target,task:app.task,shell,spec};
     return account({schemaVersion:2,app:'office-'+task.id,officeTask:task.id,level:task.level,
@@ -105,7 +107,7 @@ async function trial(task,model,browser,{condition='baseline',workflow,repairNot
       started,elapsedMs,seconds:session.budgetMs/1000,tuning:session.tuning,adaptive:session.adaptive,
       teaching:false,promptVersion:require('../../public-brief').version,prompt:submitted,initial,files,events,trace,...(enhanced?{condition}:{}),cost:costOf(trace),toolCalls:result.calls,
       editingMode,stopReason:result.reason,publicPolicy:task.reversible?'reversible-v1':data?'data-v2':invariants&&site&&require('./invariants').invariant(task.id)?'invariants-v1':routeHelp?'route-v1':'legacy',rubric:(task.version===2?task.id+'-v2':task.id==='lot-returns'?'lot-returns-v1':task.id==='lot-desk'?'lot-desk-v1':data?'office-data-v1':site?'office-dom-v4':'office-functions-v1')+(editingMode==='whole-files'?'-whole':''),
-      score,details:{checks,summary:score+'/'+checks.length}});
+      score,best:saves.finish(score),details:{checks,summary:score+'/'+checks.length}});
   }finally{await page?.close()}
 }
 
@@ -121,6 +123,7 @@ async function main(){
   const cloud=endpoint==='openrouter';
   const {key,disabled}=cloud?config():{};
   if(cloud&&(disabled||!key))throw Error('OpenRouter credentials required outside CI');
+  const tokens=require('../../../src/spud/token-budget'),tokenLimit=tokens.check(Number(process.env.SPUD_TOKEN_LIMIT||tokens.standard));
   const model=cloud?retryBusy(adapter(id,key)):new LocalModel(endpoint,id);
   const profile=new (require('../../../src/spud/tuning').Presets)().recommend(id,cloud?'openrouter':'local',model.endpoint,suite==='functions'?'web':'site');
   const editingMode=process.env.SPUD_EDITING_MODE||profile?.editingMode||'tools';
@@ -133,7 +136,10 @@ async function main(){
   const browser=await open();
   try{
     for(const task of jobs){
-      const row=await trial(task,model,browser,{editingMode,profile});
+      // Each task gets a fresh allowance.
+      const limited=tokens.budget(model,tokenLimit);
+      const row=await trial(task,limited,browser,{editingMode,profile,budgetMs:tokens.guard(model.provider)*1000});
+      Object.assign(row,{tokenLimit,outputTokens:limited.tokenBudget.used});
       const json=JSON.stringify({...meta,...row,campaign});
       if(key&&json.includes(key))throw Error('Credential in recording');
       fs.writeFileSync(path.join(dir,task.id+'.json'),json,{flag:'wx',mode:0o600});

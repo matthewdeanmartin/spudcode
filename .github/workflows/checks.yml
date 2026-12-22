@@ -9,7 +9,18 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # scripts/check.cjs defines the suites. A unit test confirms all are listed.
+        include:
+          - suites: unit,offline,pages,setup,continuation
+          - suites: design
+          - suites: data
+          - suites: office,studio
+          - suites: applets,workbench,gallery
+          - suites: spreadsheet,reader,studio-runs,handbook
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -19,21 +30,10 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm test
-      - run: npm run design-check
-      - name: Check first launch and demo playback with fixture providers
+      - run: node scripts/check.cjs --suites "$SUITES"
         env:
           BROWSER_CHANNEL: chrome
-        run: |
-          npm run test:setup
-          node scripts/pages-check.cjs
-      - run: npm run test:applets
-      - run: npm run test:studio
-      - run: npm run test:gallery
-      - run: npm run test:data
-      - run: npm run test:offline
-      - run: npm run test:continuation
-      - run: npm run test:office
+          SUITES: ${{ matrix.suites }}
 
   audit:
     runs-on: ubuntu-24.04

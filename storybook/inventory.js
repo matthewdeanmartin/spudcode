@@ -37,6 +37,7 @@ group('USWDS form controls and application toolbar',{
   files:'files.fileTree files.sourceView',
   'info-tip':'replay.infoTip shell.infoTip',
   timing:'app.timingStrip',
+  progress:'app.progressStrip app.attemptStrip',
   'task-log':'app.transcriptRows app.taskSummary app.evidenceBlock',
   workspace:'app.conversations'
 });

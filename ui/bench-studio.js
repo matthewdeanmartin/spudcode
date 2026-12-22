@@ -227,7 +227,7 @@ if(!demoSite)pages.benchStudio={setup(){
     const {target,draft,name}=editor.value;
     const spec=target==='site'?{prompt:draft.prompt,examples:JSON.parse(editor.value.actions||'[]')}:readFunction(draft);
     editor.value.id??=crypto.randomUUID();
-    return {format:'spud-bench',version:1,id:editor.value.id,revision:editor.value.revision||1,name,target,...(editor.value.files?{files:editor.value.files}:{}),spec};
+    return {format:'spud-bench',version:1,id:editor.value.id,revision:editor.value.revision||1,name,target,...(editor.value.tokens?{tokens:Number(editor.value.tokens)}:{}),...(editor.value.files?{files:editor.value.files}:{}),spec};
   }
   async function act(fn){
     if(busy.value)return;
@@ -244,7 +244,7 @@ if(!demoSite)pages.benchStudio={setup(){
     const b=await api('bench-pack',toml?{action:'toml',bench:new TextDecoder().decode(bytes)}:bytes[0]===80&&bytes[1]===75?
       {action:'unpack',zip:btoa(String.fromCharCode(...bytes))}:
       {action:'validate',bench:JSON.parse(new TextDecoder().decode(bytes))});
-    addDraft({id:b.id,revision:b.revision,name:b.name,target:b.target,files:b.files,...(b.target==='site'?{actions:JSON.stringify(b.spec.examples),draft:functionDraft({prompt:b.spec.prompt,examples:[[2,4]]})}:{draft:functionDraft(b.spec)})});
+    addDraft({id:b.id,revision:b.revision,name:b.name,target:b.target,files:b.files,tokens:b.tokens,...(b.target==='site'?{actions:JSON.stringify(b.spec.examples),draft:functionDraft({prompt:b.spec.prompt,examples:[[2,4]]})}:{draft:functionDraft(b.spec)})});
     await nextTick();
     notice.value=toml?'Converted public equality examples to main(data). Hidden tests and command settings were excluded.':'Loaded public bench.';
   }
@@ -296,6 +296,8 @@ if(!demoSite)pages.benchStudio={setup(){
         }),busy.value,'usa-button--outline')
       ]),
       h('label',['Project name',formControl('input',{value:e.name,maxlength:60,onInput:ev=>e.name=ev.target.value})]),
+      h('label',['Output token limit (optional)',formControl('input',{type:'number',min:500,max:200000,step:500,placeholder:'16000',value:e.tokens??'',onInput:ev=>e.tokens=ev.target.value}),
+        h('span',{class:'usa-hint'},'Raise this for harder tasks. Thinking counts. The default is 16,000.')]),
       choice('Language',e.target,[['web','JavaScript'],['typescript','TypeScript'],['sql','SQLite'],['lua','Lua'],['markdown','Markdown'],['schema','JSON Schema'],['python','Python · Pyodide'],['site','Interactive website']],async value=>{if(e.files&&!await SpudUI.decide({title:'Change language?',message:'This resets the starter files.',action:'Change language'}))return;delete e.files;e.target=value}),
       e.target==='site'?h('section',[
         h('label',['Website goal',formControl('textarea',{value:e.draft.prompt,onInput:ev=>e.draft.prompt=ev.target.value})]),

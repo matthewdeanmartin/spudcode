@@ -49,6 +49,45 @@ function modelTiming(events){
   }
   return {ms,calls,tokens,timed,lastRate,waitingSince,cost};
 }
+// Say what is known about a run in progress without promising a finish time.
+function progressStrip(events,{limit,live,busy,past}={}){
+  const p=runProgress.measure(events,{limit,live});
+  const {reply,best,grade,tests}=p,parts=[];
+  // Tenths of a second would claim more than an estimate knows.
+  const about=ms=>duration(ms<60000?Math.max(5000,Math.round(ms/5000)*5000):Math.round(ms/10000)*10000).replace('.0 s',' s');
+  if(grade)parts.push(h('strong','Latest save '+grade.score+'/'+grade.total+(best.score>grade.score?' · best so far '+best.score+'/'+best.total:'')));
+  else if(tests&&Number.isFinite(tests.passed))parts.push(h('strong',tests.passed+'/'+tests.total+' tests passed'));
+  if(grade?.failed?.length)parts.push(h('span','Still failing · '+grade.failed.slice(0,3).join(', ')+(grade.failed.length>3?' and '+(grade.failed.length-3)+' more':'')));
+  if(p.failed)parts.push(h('span',p.failed+' failed '+(p.failed===1?'check':'checks')+
+    (p.odds&&busy?' · past runs went on to pass about 1 time in '+Math.round(1/p.odds):'')));
+  if(p.added||p.removed)parts.push(h('span','+'+p.added+' −'+p.removed+' lines in '+p.files+(p.files===1?' file':' files')));
+  if(limit)parts.push(h('span',(p.known?'':'At least ')+p.used.toLocaleString()+' of '+limit.toLocaleString()+' output tokens'));
+  if(busy&&reply){
+    const doing=reply.thinking?'Thinking':reply.target?'Writing '+reply.target:reply.tokens?'Writing a reply':reply.first?'Reading the task':'Reading its files';
+    parts.push(h('span',{role:'status'},[doing,
+      reply.share<1?'about '+Math.round(reply.share*100)+'% of its last reply':null,
+      reply.speed&&reply.tokens?reply.speed.toFixed(reply.speed<10?1:0)+' tokens/s':null,
+      reply.left?'about '+about(reply.left)+' left in this reply':
+        reply.over?'longer than the last reply':
+        reply.first&&past?'past runs took about '+about(past):null
+    ].filter(Boolean).join(' · ')));
+  }
+  return parts.length?h('div',{class:'timing runProgress'},parts):null;
+}
+// Open-ended work has no score, so show what each try changed in its time.
+function attemptStrip(events,{limitMs,busy}={}){
+  const tries=runProgress.attempts(events).filter(t=>t.replies||t.added||t.removed||busy);
+  if(!tries.length)return null;
+  const started=events.findLast(e=>e.kind==='attempt')?.at||events[0]?.at;
+  return h('ul',{class:'tryList'},tries.map((t,i)=>{
+    const running=busy&&i===tries.length-1;
+    const ms=running?Math.max(0,Date.now()-started):t.ms;
+    return h('li',[h('strong',(tries.length>1?'Try '+t.number:running?'This task':'Last task')+' · '),
+      [duration(ms)+(running&&limitMs?' of '+duration(limitMs):''),
+        t.added||t.removed?'+'+t.added+' −'+t.removed+' lines in '+t.files+(t.files===1?' file':' files'):'no files changed'+(running?' yet':''),
+        t.replies+(t.replies===1?' reply':' replies')].join(' · ')]);
+  }));
+}
 function timingStrip(stats,busy){
   const {ms,calls,tokens,timed,lastRate,waitingSince}=stats;
   const pending=busy&&waitingSince!=null;
@@ -710,6 +749,9 @@ pages.workspace={setup(){
       ]))]);
   }
   let controller;
+  const liveEvents=Vue.shallowRef([]),liveLimit=ref(0),clock=ref(0);
+  let ticking;
+  onUnmounted(()=>clearInterval(ticking));
   const browserStatus=ref(''),repeat=ref(false),tries=ref(3),minutes=ref(5);
   Vue.watch(()=>[state.value.name,state.value.active,state.value.tempId,state.value.strategy].join('|'),()=>repeat.value=false);
   const loopOptions=()=>state.value.canLoop&&repeat.value?{tries:+tries.value,minutes:+minutes.value}:undefined;
@@ -721,9 +763,13 @@ pages.workspace={setup(){
     if(controller)return;
     controller=new AbortController();
     locked.value=true;browserStatus.value='Starting browser…';
+    liveEvents.value=[];liveLimit.value=0;
+    ticking=setInterval(()=>clock.value++,1000);
     const input=attachment.value?'Focus file: '+attachment.value+'\n'+text.value:text.value;
     try{
       await browserTurn(state.value,check?null:input,controller,e=>{
+        if(e.kind==='limit'){liveLimit.value=e.ms;return}
+        if(e.at)liveEvents.value=[...liveEvents.value,e];
         // Only display the final answer from the committed transcript after browser-save.
         if(e.kind==='attempt')browserStatus.value=e.text;
         else if(e.kind==='answer')browserStatus.value='Saving session…';
@@ -732,6 +778,7 @@ pages.workspace={setup(){
       },check||extend?undefined:loopOptions(),askConsultation,extend);
       if(!check&&!extend){text.value='';attachment.value='';repeat.value=false}
     }finally{
+      clearInterval(ticking);
       locked.value=false;controller=null;browserStatus.value='';
       if(!closed){generation++;clearTimeout(timer);await poll()}
     }
@@ -751,6 +798,13 @@ pages.workspace={setup(){
       try{await api(background===true?'background':'run',{provider:state.value.provider,selected:state.value.model,endpoint:state.value.endpoint,task:text.value,loop:loopOptions(),path:attachment.value,tempId:state.value.tempId,active:state.value.active,name:state.value.name});repeat.value=false;text.value='';attachment.value='';saving.value='';if(background===true)go('jobs')}
       finally{waiting.value=false}
     });
+  }
+  // Follow the open tab while it works, then show what the last task changed.
+  function currentTask(events){
+    const working=!!controller;
+    void clock.value;
+    const list=working?liveEvents.value:events.slice(Math.max(0,events.findLastIndex(e=>e.kind==='task')));
+    return !working&&state.value.busy?[]:list;
   }
   function examples(s){
     const tasks=s.chat||s.mode==='draft'?
@@ -786,6 +840,7 @@ pages.workspace={setup(){
     };
     const active=events.findLast(e=>!['transition','usage','model'].includes(e.kind));
     const stats=s.timing||modelTiming(events);
+    const recent=demoSite||s.chat?[]:currentTask(events);
     return h('div',{class:focused?'shell focused':'shell'},[
       h('main',{id:'main',tabindex:-1,class:'wrap'},[
         h('div',{class:'work'},[
@@ -821,6 +876,8 @@ pages.workspace={setup(){
           ]):null,
           !demoSite?timingStrip(stats,s.busy):null
           ]),
+          recent.length&&controller?progressStrip(recent,{busy:true}):null,
+          recent.length?attemptStrip(recent,{limitMs:liveLimit.value,busy:!!controller}):null,
           !demoSite&&!busy&&s.continuation?h('section',{class:'limitRecovery'},[
             h('h3',({deadline:'Hit the time limit',turn_budget:'Hit the turn limit',tool_budget:'Hit the tool limit',spend_limit:'Reached a billing limit',token_limit:'Hit the output token limit'})[s.continuation.reason]||'Task paused'),
             h('p','Saved your current work. '+s.continuation.evidence),

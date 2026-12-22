@@ -25,7 +25,7 @@ function browserOptions(input){
     browser.skill=skill.files;
   }
   if(input.stateful===true)browser.stateful=true;
-  for(const [key,min,max] of [['turns',1,100],['minutes',1,120],['cost',0.001,100],['context',8,256]]){
+  for(const [key,min,max] of [['turns',1,100],['minutes',1,120],['tokens',500,1000000],['cost',0.001,100],['context',8,256]]){
     const value=input[key];
     if(value==null||value==='')continue;
     if(!Number.isFinite(value)||value<min||value>max||key!=='cost'&&!Number.isInteger(value))
