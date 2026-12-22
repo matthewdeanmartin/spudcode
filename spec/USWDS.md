@@ -1,6 +1,6 @@
 # SpudCode components and USWDS review
 
-Run `make storybook` or `npm run storybook`, then open [the gallery](http://127.0.0.1:6006/). Select a story, try its controls, inspect the usage example and open the Accessibility panel. The gallery runs on loopback and needs no model, Docker, project or user data.
+Run `make storybook` or `npm run storybook`, then open [the gallery](http://127.0.0.1:6006/). Select a story, try its controls, inspect the usage example and open the Accessibility panel. The gallery runs on loopback and needs no model, project or user data.
 
 The developer packages have their own [lockfile](../storybook/package-lock.json). The root shortcuts install that lock before running. After installation, `npm --prefix storybook run dev` and `npm --prefix storybook run check` reuse the local packages. The normal launcher and demo ship only the app assets.
 

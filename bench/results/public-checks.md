@@ -1,6 +1,6 @@
 # Does another public check help?
 
-[Original attempt data](public-checks.csv) · [Independent replay of all saved sites](public-checks-replay.csv) · [Runner](../office/web/itsy.js) · [Recovery plan](../../spec/HARNESS_IMPROVEMENTS.md)
+[Original attempt data](public-checks.csv) · [Independent replay of all saved sites](public-checks-replay.csv) · [Runner](../office/web/itsy.js) · [Recovery plan](../../spec/archive/HARNESS_IMPROVEMENTS.md)
 
 [Open Round A websites](https://spudcode.local/#/analytics/recordings?source=Campaign%20%C2%B7%20Public%20checks%20%C2%B7%20A%20%C2%B7%20ORIN3Q&evidence=websites) · [Open Round B websites](https://spudcode.local/#/analytics/recordings?source=Campaign%20%C2%B7%20Public%20checks%20%C2%B7%20B%20%C2%B7%20ORIN3Q&evidence=websites)
 

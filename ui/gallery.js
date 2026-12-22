@@ -2,6 +2,12 @@
 // Keep the picker independent of project preferences while browsing attempts.
 let gallerySelection, galleryDefault;
 const galleryMinimum=ref('all');
+// Built-in tools share the gallery route. None of them needs a model.
+const localTools={
+  office:['Office tools','Try a built-in example or select your own files. No model or upload to a service is required.'],
+  spreadsheet:['Excel and CSV','Filter, sort and summarize a worksheet locally. Use Export options to save the tool for offline use.'],
+  reader:['Row reader','Read wide rows with pages of text in one cell. Use Export options to save a standalone copy for another computer.']
+};
 function galleryCard(item,attempts,generate,disabled){
   const best=attempts[0],perfect=attempts.filter(r=>r.score===item.total).length;
   return h('article',{class:'galleryCard',key:item.id},[
@@ -76,7 +82,8 @@ if(!demoSite)pages.gallery={setup(){
       const result=await api('benchmark',{id:entry.run});
       if(closed)return;
       if(result.app!==entry.app||result.target&&result.target!=='site')throw Error('This run belongs to a different app.');
-      if(result.rubric&&result.rubric!==selected.value.rubric)throw Error('This attempt used different checks. Open it in Benchmarks.');
+      // The -whole suffix records how the files arrived. The checks are the same.
+      if(result.rubric&&result.rubric.replace(/-whole$/,'')!==selected.value.rubric)throw Error('This attempt used different checks. Open it in Benchmarks.');
       run.value=result;
       if(result.status==='running')timer=setTimeout(poll,1000);
       else {
@@ -87,7 +94,7 @@ if(!demoSite)pages.gallery={setup(){
   }
   onMounted(async()=>{
     try{
-      if(['office','spreadsheet'].includes(entry.app)){
+      if(Object.hasOwn(localTools,entry.app||'')){
         reference.value=await api('gallery',{app:entry.app});
         return;
       }
@@ -105,10 +112,10 @@ if(!demoSite)pages.gallery={setup(){
   async function generate(item){
     if(starting.value||!connection.value)return;
     starting.value=true;error.value='';
-    const c=connection.value;
+    const c=connection.value,local=c.provider!=='openrouter';
     try{
       const result=await api('start-bench',{...c,selected:c.id,model:c.id,app:item.id,
-        mode:'applet',shell:'tools',editingMode:'tools',seconds:300,campaign:'App Gallery'});
+        mode:'applet',shell:'tools',editingMode:'auto',seconds:local?1800:300,campaign:'App Gallery'});
       if(!closed)go('gallery/'+item.id+'/'+result.id);
     }catch(e){starting.value=false;error.value=e.message}
   }
@@ -116,9 +123,9 @@ if(!demoSite)pages.gallery={setup(){
     try{await api('stop-bench',{id:entry.run})}catch(e){error.value=e.message}
   }
   return ()=>{
-    if(['office','spreadsheet'].includes(entry.app))return panel(entry.app==='office'?'Office tools':'Excel and CSV',[
+    if(Object.hasOwn(localTools,entry.app||''))return panel(localTools[entry.app][0],[
       link('home','Home'),feedback(error.value),
-      h('p',entry.app==='office'?'Try a built-in example or select your own files. No model or upload to a service is required.':'Filter, sort and summarize a worksheet locally. Use Export options to save the tool for offline use.'),
+      h('p',localTools[entry.app][1]),
       reference.value?h('div',{class:'galleryResult'},[h(ArtifactPanel,{artifact:reference.value,preview:true})]):null
     ]);
     const state=context.value,item=selected.value,c=connection.value;

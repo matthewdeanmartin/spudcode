@@ -50,7 +50,7 @@ const Artifact=(()=>{
       origin:'Benchmark submission',score:r.score,total:r.total||r.details?.checks?.length,cost:r.cost,id:r.id,at:r.started,execution:r.mode==='applet'&&r.target!=='docker'?'Browser':'Docker'};
   }
   function environment(mode,chat=false){
-    return chat||mode==='draft'?'Conversation only':mode==='sandbox'?'Docker · Linux':mode==='workspace'?'Edit only · Agent commands disabled':mode==='browser'?'In browser':'Environment unavailable';
+    return chat||mode==='draft'?'Conversation only':mode==='sandbox'?'Archived project':mode==='workspace'?'Edit only · Agent commands disabled':mode==='browser'?'In browser':'Environment unavailable';
   }
   return {describe,benchmark,benchmarkSpec,environment};
 })();

@@ -4,10 +4,13 @@ pages.home={setup(){
     h('section',{class:'demoIntro'},[
       h('div',[h('h1','What would you like to build?'),
         h('p','Start a project or try a small app with the model you have.'),
-        button('New project',()=>go('projects',{create:1,env:'browser'})),
-        link('projects','Open a project'),
-        link('gallery/spreadsheet','Work with Excel or CSV'),
-        link('gallery/office','Office tools')]),
+        toolPanel('homeActions',[
+          button('New project',()=>go('projects',{create:1,env:'browser'})),
+          link('projects','Open a project'),
+          link('gallery/reader','Read long spreadsheet rows'),
+          link('gallery/spreadsheet','Work with Excel or CSV'),
+          link('gallery/office','Office tools')
+        ])]),
       h('div',{class:'panel'},[
         h('h2','Workspace'),
         h('p',context.value.name||'Temporary session'),
@@ -141,7 +144,7 @@ const SaveRecording={props:['record'],emits:['close'],setup(props,{emit}){
     h('p',target.value?'Save a separate candidate with its recording and any final files. Working files and conversations stay unchanged.':
       !recovery.value?'Checking retained files…':recovery.value.level==='view'?recovery.value.reason:
       (recovery.value.level==='session'?'Restore files and saved conversation context.':'Restore retained files and reconstruct context from available dialogue.')+
-      ' The original recording and score stay unchanged. '+(recovery.value.environment==='browser'?'Runs in browser.':recovery.value.environment==='edit'?'Edit only.':'Docker project.')),
+      ' The original recording and score stay unchanged. '+(recovery.value.environment==='browser'?'Runs in browser.':recovery.value.environment==='edit'?'Edit only.':'Archived project. Edit only.')),
     !target.value&&recovery.value?.model?h('p','Recorded model · '+recovery.value.model):null,
     feedback(error.value),
     button(target.value?'Attach candidate':recovery.value?.level==='session'?'Continue session':'Continue from files',save,busy.value||!target.value&&(!name.value.trim()||!recovery.value||recovery.value.level==='view'))
@@ -424,7 +427,7 @@ if(!demoSite)pages.jobs={setup(){
   return ()=>panel('Background jobs',[
     toolPanel('',[
       h('strong','Background jobs · '+items.value.length),
-      infoTip('About background jobs','Each running job owns its project. Keep the computer awake and leave Docker and any local model server running. You can close the browser and terminal and reopen Jobs for progress.')
+      infoTip('About background jobs','Each running job owns its project. Keep the computer awake and leave any local model server running. You can close the browser and terminal and reopen Jobs for progress.')
     ]),
     feedback(error.value),
     !items.value.length?h('p',loading.value?'Loading…':'No jobs yet. Open a saved project, enter a task and select Run in background.'):null,
@@ -685,8 +688,7 @@ pages.workspace={setup(){
           selection.value='';
         }finally{starting.value=false}
       }),busy||s.library&&!projectName.value.trim()):null,
-      !fresh&&s.mode==='sandbox'?button('Run checks',()=>action(()=>api('check')),busy,'usa-button--outline'):null,
-      !fresh&&s.mode==='workspace'?h('p','Checks require sandbox mode.'):null
+      !fresh&&s.mode==='workspace'?h('p','This project has no runner. Create a browser project to run checks.'):null
     ]);
   }
   function revisions(s,busy){
@@ -752,10 +754,10 @@ pages.workspace={setup(){
   }
   function examples(s){
     const tasks=s.chat||s.mode==='draft'?
-      ['Plan a script that backs up a folder.','Explain how to test a script with temporary files.']:
-      [s.files.length?'Review the project and suggest a useful test.':'Write a script to list files by size.',
+      ['Plan a form that calculates a mileage claim.','Explain how to test a calculator with example inputs.']:
+      [s.files.length?'Review the project and suggest a useful test.':'Build a mileage claim calculator.',
        s.stack==='sqlite'?'Write a query to find duplicate email addresses.':
-       'Write a script to zip a folder.'+(s.mode==='sandbox'?' Test it on sample files.':'')];
+       'Turn a CSV of expenses into totals by department.'];
     return h('section',{class:'examples'},[
       h('h2','Example tasks'),
       h('ul',tasks.map(q=>h('li',button(q,()=>{text.value=q;document.getElementById('task').focus()},false,'usa-button--unstyled'))))
@@ -789,7 +791,7 @@ pages.workspace={setup(){
         h('div',{class:'work'},[
           h('div',{class:'sessionbar'},[
           h('h1',s.name||(s.library?'Temporary workspace':'Workspace')),
-          !demoSite?h('strong',{class:'execution'},s.environment==='docker'&&s.mode==='workspace'?'Edit only · Docker unavailable':Artifact.environment(s.mode,s.chat)):null,
+          !demoSite?h('strong',{class:'execution'},s.environment==='docker'&&s.mode==='workspace'?'Edit only · Archived project':Artifact.environment(s.mode,s.chat)):null,
           fresh?toolPanel('workspaceChoices',[
             button('In browser',()=>pickEnvironment('browser'),busy,'usa-button--outline'),
             button('Browse examples',()=>go('gallery'),busy,'usa-button--outline')
@@ -810,10 +812,7 @@ pages.workspace={setup(){
               const result=await api('strategy',{strategy,name:s.name,active:s.active});
               s.strategy=strategy;s.available=result.available||s.available;
             })}):null,
-          !demoSite&&focused&&s.template&&['sandbox','browser'].includes(s.mode)&&!s.chat?button('Run checks',()=>action(async()=>{
-            if(s.mode==='browser')return inBrowser(true);
-            const r=await api('check');if(s.runtime)browserStatus.value=r.text;
-          }),busy,'usa-button--outline'):null,
+          !demoSite&&focused&&s.template&&s.mode==='browser'&&!s.chat?button('Run checks',()=>action(()=>inBrowser(true)),busy,'usa-button--outline'):null,
           focused&&s.files.length?button(demoSite?'Browse files':'Files and preview',()=>go(s.name?routes.filePath(s.name):'files'),busy,'usa-button--unstyled'):null,
           s.name&&folder.value?h('span',{class:'folderTools'},[
             h('a',{href:folder.value.href,title:folder.value.path},'Autosave folder'),
@@ -855,12 +854,12 @@ pages.workspace={setup(){
           h('div',{class:'log',ref:log,'aria-live':'polite'},[
             (s.active||s.tempId)&&events[0]?.seq>1?button('Load earlier messages',earlier,loadingHistory.value):null,
             ...transcriptRows(events,full.value),
-            browserStatus.value?h('div',{class:'progress',role:'status'},browserStatus.value):busy?h('div',{class:'progress'},active?.kind==='stage'?'Checking project…':starting.value?'Creating project…':active?.kind==='execution'?'Running inside Docker…':active?.kind==='request'?'Running '+active.name+' '+active.target:stats.waitingSince?'Awaiting reply · '+duration(Date.now()-stats.waitingSince):'Working…'):null
+            browserStatus.value?h('div',{class:'progress',role:'status'},browserStatus.value):busy?h('div',{class:'progress'},active?.kind==='stage'?'Checking project…':starting.value?'Creating project…':active?.kind==='execution'?'Running checks…':active?.kind==='request'?'Running '+active.name+' '+active.target:stats.waitingSince?'Awaiting reply · '+duration(Date.now()-stats.waitingSince):'Working…'):null
           ]),
           !manage.value?feedback(error.value):null,
           demoSite&&!s.model?button('Choose a model',()=>go('models')):s.demo?h('section',{class:'progress'},[
             h('h2','Scripted walkthrough'),
-            h('p','No model is running. Watch a changed test fail, then see the implementation catch up. Docker runs the checks.'),
+            h('p','No model is running. Watch a changed test fail, then see the implementation catch up.'),
             !events.some(e=>e.kind==='task')?button('Start walkthrough',()=>{text.value='Export a title called Welcome. Update the test first.';send()},busy):null
           ]):h('div',{class:'compose'},[
             h('div',{class:'taskHeading'},[
@@ -940,7 +939,7 @@ pages.workspace={setup(){
             link('settings/models','Model provider settings'),
             h('p',{class:'endpoint'},s.endpoint),
             s.chat?null:h('dl',['Stack',s.stack,'Access',s.mode].map((v,i)=>h(i%2?'dd':'dt',v))),
-            h('p',demoSite?(s.chat?'Practice conversation only.':'Eliza can read a file and add a practice comment. No execution or grading.'):s.chat?'Conversation only.':s.mode==='sandbox'?'Programs run in disposable Docker containers.':s.mode==='browser'?'Programs run in a browser sandbox.':s.mode==='workspace'?'Editing only. Execution is disabled.':'Text only. No file access.'),
+            h('p',demoSite?(s.chat?'Practice conversation only.':'Eliza can read a file and add a practice comment. No execution or grading.'):s.chat?'Conversation only.':s.mode==='browser'?'Programs run in a browser sandbox.':s.mode==='workspace'?'Editing only. Execution is disabled.':'Text only. No file access.'),
             s.pending?button('Resume handoff',()=>action(()=>api('resume',{provider:s.provider,selected:s.model,endpoint:s.endpoint})),busy||modelPending.value):null
           ]),
           !s.chat&&s.mode!=='draft'?h('section',[

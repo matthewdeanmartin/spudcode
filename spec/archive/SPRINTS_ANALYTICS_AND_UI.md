@@ -76,5 +76,5 @@ narrow viewport overflow. No paid model is required.
 benchmark menus. Give each comparison a campaign name. Compare functional
 grade, whether inspection was actually called, follow-up edits, elapsed time
 and cost. Review the rendered results for clarity. Layout diagnostics cannot
-establish design quality. The [first campaign](../bench/results/applet-trials.md)
+establish design quality. The [first campaign](../../bench/results/applet-trials.md)
 predates the new feedback and provides no estimate of its effect.

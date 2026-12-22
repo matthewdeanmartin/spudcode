@@ -45,8 +45,11 @@ async function open(){
   // Use the installed app's site compiler and opaque sandbox. The controller
   // and one-use preview are the only network destinations for this page.
   async function website(files,signal,inspect){
-    signal=AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(15000)]);
     signal?.throwIfAborted();
+    // Spreadsheet pages parse several megabytes of libraries. On a busy or slow
+    // computer that is not the app's fault, so give them longer than plain pages.
+    const heavy=/vendor\/spud-data\.js/.test(files['index.html']||'');
+    let deadline;
     const url=assets.publish(await require('../src/spud/artifact-site').site(files,true));
     const page=await browser.newPage({serviceWorkers:'block',acceptDownloads:false});
     const cancel=()=>page.close().catch(()=>{});
@@ -56,7 +59,7 @@ async function open(){
       const allowed=new Set([controller.origin+'/',url]);
       await page.route('**/*',route=>allowed.delete(route.request().url())?route.continue():route.abort());
       await page.routeWebSocket('**/*',socket=>socket.close());
-      page.setDefaultTimeout(1800);
+      page.setDefaultTimeout(heavy?6000:1800);
       const errors=[];
       page.on('pageerror',e=>{
         if(errors.length>=8)return;
@@ -69,21 +72,23 @@ async function open(){
       // without extending the time allowed for app interactions.
       try{await page.goto(controller.origin,{timeout:6000})}
       catch(error){error.controllerUnavailable=true;throw error}
-      const [frame]=await Promise.all([page.waitForEvent('framenavigated',{predicate:f=>f.url()===url,timeout:3000}),page.evaluate(src=>{
+      const [frame]=await Promise.all([page.waitForEvent('framenavigated',{predicate:f=>f.url()===url,timeout:10000}),page.evaluate(src=>{
         const f=document.createElement('iframe');
         f.setAttribute('sandbox','allow-scripts');
         f.width='900';f.height='700';f.src=src;document.body.append(f);
       },url)]);
       // Under parallel load even a small page can take longer to parse than an
       // interaction. Keep the ordinary action and overall deadlines intact.
-      await frame.waitForLoadState('load',{timeout:6000});
+      await frame.waitForLoadState('load',{timeout:heavy?15000:6000});
       // Frame navigation can precede the first layout of the embedded page.
-      await frame.waitForFunction(()=>document.readyState==='complete'&&innerWidth===900);
+      await frame.waitForFunction(()=>document.readyState==='complete'&&innerWidth===900,null,{timeout:6000});
       await frame.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+      // The time limit covers checking the app, not opening the page.
+      deadline=setTimeout(cancel,heavy?40000:15000);
       return await Promise.race([inspect(frame,errors),new Promise((_,reject)=>{
         page.once('close',()=>reject(Error('Website closed or cancelled')));
       })]);
-    }finally{signal?.removeEventListener('abort',cancel);await cancel()}
+    }finally{clearTimeout(deadline);signal?.removeEventListener('abort',cancel);await cancel()}
   }
   return {create,website,async close(){assets.close();controller.close();await browser.close()}};
 }

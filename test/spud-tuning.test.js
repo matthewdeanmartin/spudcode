@@ -78,3 +78,13 @@ test('benchmark profile affects applications while the hunt keeps its assigned m
     assert.equal(b.current.status,'finished');
   }
 });
+
+test('local editing mode follows the loaded model',()=>{
+  const {Presets}=require('../src/spud/tuning');
+  const mode=id=>new Presets().editing(id);
+  for(const id of ['spud-ministral-3-3b','C:\\models\\granite-4.1-3b-Q3_K_S.gguf','qwen2.5-coder-7b-instruct-q4_k_m.gguf','gemma-4-e4b','qwen3-14b-q4.gguf'])
+    assert.equal(mode(id),'whole-files',id);
+  // The first and last are measured. A3B is the active size, not the model size.
+  for(const id of ['Qwen4-35B-A3B-Q4_K_M.gguf','/llama-3b-tests/big-70b.gguf','mystery','Qwen3.5-9B-Q4.gguf'])
+    assert.equal(mode(id),'tools',id);
+});

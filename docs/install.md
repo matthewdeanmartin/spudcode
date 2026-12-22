@@ -22,7 +22,7 @@ The launcher opens your default browser. Keep the terminal open and the printed 
 
 1. Open **Projects → New project** if the picker is closed. Select **In browser → Interactive form** and name it **Orders**.
 2. In Workspace check that the environment says **In browser**. Choose **Files and preview → Preview website**.
-3. Change Quantity to 3. At a unit price of 12, the total should be **$36.00**. This first check needs neither a model nor Docker.
+3. Change Quantity to 3. At a unit price of 12, the total should be **$36.00**. This first check needs no model.
 
 [Watch startup](./tour.md#startup) · [Try the form](./tour.md#template) · [Choose a browser project type](./browser-projects.md)
 
@@ -61,6 +61,14 @@ The minimal install includes websites, interactive forms, JavaScript functions a
 ## Work with a spreadsheet
 
 On Home choose **Work with Excel or CSV** and open an XLSX workbook or CSV file. Select the worksheet, filter the rows and pick a column to group by. Choose a numeric column to sum or leave it on Count only. Download the result as a new workbook. The original stays untouched. Export options lets you save a standalone HTML copy of the tool for offline use.
+
+## Read long spreadsheet rows
+
+Some spreadsheets have dozens of columns and pages of text in one cell. On Home choose **Read long spreadsheet rows** and open an XLSX or CSV file up to 50 MB. Check the three column choices at the top. Each row opens as a page with headings and bullets restored.
+
+Search, filter by location or paste a resume to sort by words in common. Mark rows Yes, Maybe or No and add notes. **Download with my decisions** before closing the page, because nothing is saved automatically. Open that CSV here later to continue.
+
+**Export options → Download standalone HTML** saves the reader as one file. It works on a computer without SpudCode and makes no network requests.
 
 ## If you get stuck
 

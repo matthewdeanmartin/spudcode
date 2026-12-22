@@ -67,13 +67,13 @@ machine. A local execution target does not determine model privacy.
 
 | Current seam | Consequence for this epic |
 | --- | --- |
-| [Makefile](../Makefile), [launch](../bin/spud.js) | Web defaults to sandbox and awaits the toolbox before listening. Branch before library, project and worker setup. A picker inside an already prepared session is too late. |
-| [Profiles](../src/spud/profiles.js), [managed worker](../containers/managed.js) | Preparation resolves a pinned image and runs a version probe. Keep that behavior inside the Docker adapter. A browser runtime needs its own identity and probe. |
-| [Pages bundle](../scripts/browser-session.cjs), [practice client](../ui/demo.js) | A real Session, threads, edits and events already run in a tab with a practice model and limited tools. Reuse the portable module allowlist. Keep the public [Pages demo](ROADMAP.md) offline, with project contents treated as data. |
-| [Project](../src/spud/project.js), [revisions](../src/spud/revisions.js) | Separate pure validation and snapshots from Node file imports. The Pages crypto shim returns source as an equality key. Never expose it as a version, put it in logs or accept it as integrity evidence. |
-| [Tools](../src/spud/tools.js), [test-first workflow](../src/spud/tdd.js), [session](../src/spud/session.js) | Worker presence currently enables command paths. TDD can send command strings directly. Inspect events can label commands as Bash. Audit every caller before enabling another executor. |
-| [Catalog](../src/spud/catalog.js), [starter projects](../templates/README.md) | The existing `browser` project uses grep, Node syntax checks and node:test in Docker. Preserve its ID, files and evidence. Add distinct in-browser contracts. |
-| [Web API](../src/spud/web.js), [launch authentication](../src/spud/browser.js), [model](../src/spud/model.js) | Reuse loopback authentication and provider clients. The installed web server owns sessions, jobs, project storage and exports today. Give the browser path a much smaller route table. |
+| [Makefile](../../Makefile), [launch](../bin/spud.js) | Web defaults to sandbox and awaits the toolbox before listening. Branch before library, project and worker setup. A picker inside an already prepared session is too late. |
+| [Profiles](../../src/spud/profiles.js), [managed worker](../containers/managed.js) | Preparation resolves a pinned image and runs a version probe. Keep that behavior inside the Docker adapter. A browser runtime needs its own identity and probe. |
+| [Pages bundle](../../scripts/browser-session.cjs), [practice client](../../ui/demo.js) | A real Session, threads, edits and events already run in a tab with a practice model and limited tools. Reuse the portable module allowlist. Keep the public [Pages demo](../ROADMAP.md) offline, with project contents treated as data. |
+| [Project](../../src/spud/project.js), [revisions](../../src/spud/revisions.js) | Separate pure validation and snapshots from Node file imports. The Pages crypto shim returns source as an equality key. Never expose it as a version, put it in logs or accept it as integrity evidence. |
+| [Tools](../../src/spud/tools.js), [test-first workflow](../../src/spud/tdd.js), [session](../../src/spud/session.js) | Worker presence currently enables command paths. TDD can send command strings directly. Inspect events can label commands as Bash. Audit every caller before enabling another executor. |
+| [Catalog](../../src/spud/catalog.js), [starter projects](../../templates/README.md) | The existing `browser` project uses grep, Node syntax checks and node:test in Docker. Preserve its ID, files and evidence. Add distinct in-browser contracts. |
+| [Web API](../../src/spud/web.js), [launch authentication](../../src/spud/browser.js), [model](../../src/spud/model.js) | Reuse loopback authentication and provider clients. The installed web server owns sessions, jobs, project storage and exports today. Give the browser path a much smaller route table. |
 
 ## Choose where work happens
 
@@ -155,8 +155,8 @@ attacker, prove guest honesty or prevent a browser crash.
 
 ## Familiar commands in a browser
 
-Reuse [shell selection and redirects](../src/spud/shells.js) and the
-[existing tools](../src/spud/tools.js). Keep `run` for files, `bash` for
+Reuse [shell selection and redirects](../../src/spud/shells.js) and the
+[existing tools](../../src/spud/tools.js). Keep `run` for files, `bash` for
 shell text and direct language tools for snippets. Let the shell library
 handle quoting, pipes and redirects. No new shell grammar in SpudCode.
 
@@ -184,7 +184,7 @@ gates. The latter always use the trusted template definition.
 
 ## Give the shell a memory
 
-The current [Docker prompt](../src/spud/shells.js) says every command
+The current [Docker prompt](../../src/spud/shells.js) says every command
 starts in a fresh copy. Models still try to return to yesterday's working
 directory a few seconds later. **Prototype a working directory and files
 that persist for one agent turn**, including retries, in the browser.
@@ -386,6 +386,6 @@ Do not load every language just to populate the picker.
 | M · Mac later | Record Safari and Chromium results and a signed helper feasibility decision on real hardware. |
 
 Keep target, working directory, state lifetime, model location, check
-outcome and errors visible. Follow the [interface rule](../AGENTS.md).
+outcome and errors visible. Follow the [interface rule](../../AGENTS.md).
 Use at most three disclosures per screen including nested ones and one
 Compact / Show all control for long views. Show file and event lists inline.

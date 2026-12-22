@@ -1,25 +1,25 @@
 # Contributing to SpudCode
 
-Start with [the design](Design.md) and [workflow conventions](spec/PROJECT_WORKFLOWS.md). Keep local models, small projects and predictable checks in scope. For a harness change, include a reproducible failure and a regression test. Separate observed benchmark results from guesses about why a model failed.
+Read [AGENTS.md](AGENTS.md) first. It is short and covers people as well as coding agents. [Design.md](Design.md) explains what belongs in the product and the [roadmap](spec/ROADMAP.md) says what comes next.
+
+For a change to how models are prompted or corrected, include a failure someone can reproduce and a regression test. Separate observed results from guesses about why a model failed.
 
 ## Development
 
-Use Node 22.13+ and npm. Run `make` or `npm run help` to see entry points. Run `npm run setup` for locked runtime packages and Docker images. The terminal and Vue app share [Session](src/spud/session.js). Keep installed features separate from the [Pages demo](spec/PAGES.md).
+Use Node 22.13+ and npm. Run `make` to list the available jobs.
 
 ```sh
+npm run setup
 npm test
 npm run test:offline
-npm run test:docker
 ```
 
-The scripted Docker walkthrough is `npm run demo:projects`. With Edge and playwright-core available to Node outside the runtime installation, run `node scripts/browser-check.cjs`, `node scripts/pages-check.cjs` and (after building the site) `node scripts/site-check.cjs`.
+The browser checks (`npm run test:data`, `test:office`, `test:gallery` and the other `test:*` scripts) need Chrome installed. Run the ones for the area you changed. For interface changes also run `make design-check`.
 
-[CI](.github/workflows/checks.yml) uses fixtures and Docker. Never add provider keys or live inference to Actions. Paid integration runs are opt-in via [the OpenRouter benchmark instructions](bench/README.md). Keep raw traces, credentials and user projects private. Use pinned Actions, verify `gh actions-lock --verify` and run `pipx run --spec zizmor==1.33.1 zizmor --offline .github/workflows`.
+[CI](.github/workflows/checks.yml) uses invented data and scripted models. Never add provider keys or live inference to Actions. Paid runs are opt-in and described in the [benchmark guide](bench/README.md). Keep recordings, credentials and user files private. Use pinned Actions, verify `gh actions-lock --verify` and run `pipx run --spec zizmor==1.33.1 zizmor --offline .github/workflows`.
 
 ## Docs and media
 
-Edit [Markdown in docs](docs/index.md). `npm run docs` installs the separate locked VitePress toolchain and starts live reload. `npm run demo:pages` installs that toolchain, builds the demo and guide and serves the combined site under /spudcode/. For repeat builds run `npm run build:pages` then `npm run preview:site`.
+Edit [Markdown in docs](docs/index.md). `npm run docs` starts live reload. After a change run `npm run build:handbook` and commit the refreshed archive. `npm run demo:pages` builds and serves the public site under /spudcode/.
 
-See the [customer journey recorder](scripts/demos/README.md). Use `npm run demos:list`, then `npm run demos:check -- template` and `npm run demos:record -- template` to refresh one lesson. Regenerate the guide with `npm run demos:guide`. Inspect the video and poster before committing.
-
-`npm run record:cli` regenerates [the terminal recording](docs/public/media/cli.cast) from scripted workspace commands. The Node recorder emits [asciicast v2](https://docs.asciinema.org/manual/asciicast/v2/) without a Unix terminal or external hosting.
+See the [walkthrough recorder](scripts/demos/README.md) for the video clips. Use `npm run demos:list`, then `npm run demos:record -- template` to refresh one lesson and `npm run demos:guide` to regenerate the page. Inspect the video before committing.

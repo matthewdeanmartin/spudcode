@@ -1,6 +1,6 @@
 # Itsy recovery on ten office websites
 
-[Attempt data](itsy-web.csv) · [Experiment runner](../office/web/itsy.js) · [Original hypotheses](../../spec/itsy_parity.md)
+[Attempt data](itsy-web.csv) · [Experiment runner](../office/web/itsy.js) · [Original hypotheses](../../spec/archive/itsy_parity.md)
 
 **The full set of helpers scored 226/261 versus 205/261 for the tuned baseline. We cannot attribute that gain to the helpers.** Ministral 3B accounted for a 23-point gain without receiving a single new hint. The other two models together lost two points.
 

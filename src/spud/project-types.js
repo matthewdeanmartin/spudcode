@@ -4,7 +4,7 @@ const catalog=require('./catalog');
 const present=name=>require('node:fs').existsSync(require('node:path').resolve(__dirname,'../../node_modules',name,'package.json'));
 const extras={python:present('pyodide'),wasm:false,bash:present('just-bash'),bench:present('playwright-core')};
 const fullInstall='Stop SpudCode and run make web or npm run web for the full install.';
-const titles={sandbox:'Docker · Linux',browser:'In browser',workspace:'Edit only',conversation:'Conversation only'};
+const titles={sandbox:'Archived project',browser:'In browser',workspace:'Edit only',conversation:'Conversation only'};
 const applets=[
   ['site','Interactive website','HTML, CSS, JavaScript','Build a complete website with DOM events and styling. Preview it at desktop and phone widths.','Page load and script errors','website'],
   ['site','Modular website','HTML, CSS, JavaScript','Build an offline application with ES modules and nested source folders.','Page startup and saved interaction checks','modular'],
@@ -17,8 +17,7 @@ const applets=[
   ['python','Python applet','Python','Run a Python function with Pyodide. Accept JSON input and return a JSON value.','Input and expected result pairs'],
   ['wasm','WebAssembly function','WebAssembly','Write WAT that receives three 32-bit integers and returns one integer.','Integer examples'],
   ['site','Interactive form','HTML, CSS, JavaScript','Start with labeled inputs and a live result. Change fields, calculations and styling.','Page load and script errors','form'],
-  ['site','Data Applet','HTML, CSS, JavaScript','Import Excel or CSV, transform rows, build charts and download reports offline.','Page startup and spreadsheet library','data'],
-  ['docker','Python function','Python','Build a Python function with JSON input and output in a disposable Linux container.','Input and expected result pairs']
+  ['site','Data Applet','HTML, CSS, JavaScript','Import Excel or CSV, transform rows, build charts and download reports offline.','Page startup and spreadsheet library','data']
 ];
 const descriptions={
   'python-cli':'Build a command-line utility that accepts arguments or standard input.',
@@ -38,7 +37,7 @@ function list(mode){
   const docker=mode==='sandbox';
   const available=env=>env!=='sandbox'||docker;
   const items=applets.map(([target,title,language,description,checks,task])=>{
-    const env=target==='docker'?'sandbox':'browser';
+    const env='browser';
     const examples=target==='wasm'?[[[1,2,3],6]]:[[2,4]];
     const spec=target==='markdown'?{prompt:'Write a guide with a Getting started section.',examples:[[{headings:['Getting started']},[]]]}:
       target==='schema'?{prompt:'Accept only positive integers.',examples:[[1,true],[0,false],[1.5,false]]}:
@@ -57,8 +56,7 @@ function list(mode){
         sql:'Edit report.sql. Supply schema and seed as input fields and an array of expected rows.',
         typescript:'Edit app.ts. Type errors include line numbers. Export standalone HTML to run the compiled JavaScript.',
         python:'Use Python for calculations or to transform data. The first run loads Pyodide. Standard library modules are available.',
-        wasm:'Try low-level numeric functions. The browser compiles WebAssembly text locally and runs your examples.',
-        docker:'Test Python calculations in a clean Linux container. Choose Python applet to run a similar task without Docker.'
+        wasm:'Try low-level numeric functions. The browser compiles WebAssembly text locally and runs your examples.'
       })[['data','form','modular'].includes(task)?task:target],files:app.project.snapshot(),export:['web','site'].includes(target)?'Standalone HTML or source ZIP':'Source ZIP',
       bash:extras.bash,tools:(target==='site'?'File editing, startup checks':'File editing, example checks')+(extras.bash?', optional Bash':'')};
   });

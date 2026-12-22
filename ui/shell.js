@@ -102,7 +102,7 @@ const infoTip=(label,text)=>h('span',{
 });
 const panel=(title,children)=>h('main',{id:'main',tabindex:-1,class:'wrap panel'},[h('h1',{class:['Projects','Session viewer','Background jobs','Project files'].includes(title)?'visuallyHidden':''},title),...children]);
 const credits=[
- ['SmallCode · Doorman11991','SpudCode is a fork of SmallCode (MIT), imported at 51d0cf2. The agent still uses its tool-call extraction, exact text edits, quality monitor, progress tracking and short skill guides. The reference CLI, session helpers, benchmark history and tests remain for comparison. SpudCode adds its own project model, Docker workflow and Vue workspace.'],
+ ['SmallCode · Doorman11991','SpudCode is a fork of SmallCode (MIT), imported at 51d0cf2. The agent still uses its tool-call extraction, exact text edits, quality monitor, progress tracking and short skill guides. The reference CLI, session helpers, benchmark history and tests remain for comparison. SpudCode adds its own project model, browser sandbox and Vue workspace.'],
  ['Itsy · jukefr','Itsy inspired clearer feedback when a patch misses, a follow-up when the model promises an edit and stops, and ways to cut down on repeated reads and checks.','https://github.com/jukefr/itsy'],
  ['SmallCode · ghtkuhn','Inspired checking JavaScript syntax before replacing a working file and recognizing Qwen’s XML-style tool calls.','https://github.com/ghtkuhn/smallcode'],
  ['SmallCode · mebassett','Inspired giving the model a short correction when every tool call is invalid. The full exchange stays in the recording.','https://github.com/mebassett/smallcode'],
@@ -159,13 +159,7 @@ async function mount(){
         h('h2','Investigate'),h('p','Inspect files → collect evidence → report findings. The agent cannot save edits.'),
         link('help/checks','How checks and DAGs work')
       ]):['Guidance','Command tools','Harness'].includes(tab.value)?panel('Harness',[
-        context.value.mode==='sandbox'&&!context.value.chat?h('label',['Workspace command tools ',formControl('select',{
-          value:context.value.shell,disabled:context.value.busy,onChange:async e=>{
-            try{await api('shell',{name:context.value.name,shell:e.target.value});notice.value='Command tools updated.'}
-            catch(err){notice.value=err.message}finally{await refreshContext()}
-          }
-        },commandOptions(context.value.shell).map(([id,title])=>h('option',{value:id},title)))]):
-          h('p','Available tools depend on the project and workflow.'),
+        h('p','Available tools depend on the project and workflow.'),
         h('p',{role:'status'},notice.value),
         h(ProfilePicker,{scope:'harness',key:'harness'}),
         context.value.profiles?.canTune?h(ModelSearch,{key:JSON.stringify([context.value.model,context.value.provider,context.value.endpoint])}):null,

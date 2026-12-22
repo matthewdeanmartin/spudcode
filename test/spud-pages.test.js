@@ -30,7 +30,7 @@ test('the walkthrough catalog, written guide and playable media ship together',(
     assert.ok(story.steps.length&&story.guide.length);
     for(const ext of ['png','webm'])assert.ok(fs.statSync('docs/public/media/'+story.id+'.'+ext).size>1000);
   }
-  for(const id of ['practice','template','ollama','tip','python','wasm','docker','job','compare','challenge','continue','export','replay']){
+  for(const id of ['practice','template','ollama','tip','python','compare','challenge','continue','export','replay']){
     assert.ok(stories.some(s=>s.id===id),id);
   }
 });

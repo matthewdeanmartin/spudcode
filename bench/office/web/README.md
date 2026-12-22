@@ -38,7 +38,7 @@ All arms start with the same three website files. Stock Cart uses the original n
 
 ## Spreadsheet applets
 
-Choose **New benchmark → Challenge → Office · Data Applets**. Download the synthetic sample CSV and read the brief in the picker. The four tasks are expense cleanup, a quarterly spending cross-tab, a multiple regression forecast and a regional sales dashboard. They run with the offline Data Applet starter. No external assets or Docker are required.
+Choose **New benchmark → Challenge → Office · Data Applets**. Download the synthetic sample CSV and read the brief in the picker. The four tasks are expense cleanup, a quarterly spending cross-tab, a multiple regression forecast and a regional sales dashboard. They run with the offline Data Applet starter. No external assets are required.
 
 The `data-v2` public workflow tests whether a model can implement a report in `app.js` while the harness supplies imports, exports and the rest of the page. In whole-file mode the agent gets the offline API guide and only its editable script. After a failed public check, the `interact` tool starts with the public CSV loaded. No private workbook is used for feedback. On OpenRouter, if at least 90% of a truncated response went to reasoning, the existing recovery loop requests low effort on the next turn when hints are enabled and no effort was selected. This does not add a turn or change the saved preset.
 

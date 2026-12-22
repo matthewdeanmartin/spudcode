@@ -1,6 +1,6 @@
 # Customer journey recorder
 
-Run from the repository root. Use the locked app dependencies, Chrome and [shot-scraper video](https://shot-scraper.datasette.io/en/stable/video.html) (tested with 1.12). Install it with `pipx install shot-scraper==1.12`. Set BROWSER_CHANNEL to chromium if using downloaded Playwright Chromium in both environments. Prepare Docker images with `npm run setup` for the Docker stories. The challenge launches the real headless sandbox and follows the installed app's CI restrictions.
+Run from the repository root. Use the locked app dependencies, Chrome and [shot-scraper video](https://shot-scraper.datasette.io/en/stable/video.html) (tested with 1.12). Install it with `pipx install shot-scraper==1.12`. Set BROWSER_CHANNEL to chromium if using downloaded Playwright Chromium in both environments. The challenge launches the real headless sandbox and follows the installed app's CI restrictions.
 
 - `npm run demos:list` lists story IDs. Choose any subset by appending IDs after `--`. With no IDs the commands run every story.
 - `npm run demos:check -- template tip export` runs the same actions in Playwright with shorter pauses. Download checks open the saved HTML with networking disabled.

@@ -1,70 +1,48 @@
 # SpudCode design principles
 
-SpudCode helps someone with a modest laptop and a local model finish a
-small, well-understood piece of software. A useful result might be a script
-that archives a folder, a three-route internal app backed by SQLite, or a
-fix for a failing test in a small project. Those jobs deserve first-class
-support even when the machine is offline.
+SpudCode is for someone with an ordinary computer and a small office job that nobody has built a tool for. Often the data is confidential, the computer is locked down and there is no GPU. The person should end up with a result they can check or a tool they can keep.
 
-## Choose the work we optimize for
+## Pick the least model that works
 
-Start with a known stack, a concrete outcome and a way to check it.
-Describe what should happen with sample input, including one awkward case.
-The user should be able to describe a bug without knowing which file or
-line caused it.
+| Approach | Use it for | Needs |
+| --- | --- | --- |
+| No model | Reading, filtering, sorting, totals, reformatting, merging | Any computer with a browser |
+| Small model as a reader, under 8B | Labeling, extracting and comparing text one row at a time | CPU laptop with 16 GB, and patience |
+| Model as a coder, about 35B or hosted | Building a small browser tool from a description and examples | A large GPU or Mac, or a hosted model and invented data |
 
-A one-line fix can require understanding a thousand files. Finding that
-line in an unfamiliar repository is outside our benchmark target. We
-won't spend the small-model budget on whole-repository indexing or broad
-refactors. If the user can isolate a small reproducer, that reproducer is
-a good SpudCode task.
+Start at the top and move down only when the job requires it. A confidential file never forces a choice between privacy and a good coding model. Build the tool with invented rows and a stronger model, then run the finished tool on the real file with no model at all.
 
-## Make small models useful
+## Keep a small model's job small
 
-- Supply conventional starter files, a known runtime and one test path per
-  stack. Prefer short modules with explicit inputs and outputs. Aim to fit
-  a module and its tests into the model's context together.
-- Give the model room to choose its next action. It can inspect, edit,
-  test and revise. The harness supplies concise evidence and detects
-  repeated failures. Keep the solution out of the instructions.
-- Keep inference local during normal use. Hand off to another configured
-  local model when appropriate. A stalled task never authorizes sending
-  private code to a cloud provider.
-- Keep executable work in disposable workers. Without Docker, offer
-  planning and in-memory editing. Let the user inspect and export results.
+- Send one row or passage at a time. Ask for a few short facts in a fixed format.
+- Let code do the counting, sorting and scoring. Ask the model to quote its source and have code confirm the quote.
+- Save each answer as it arrives. An overnight run must survive a restart.
+- Show how long the rest will take, and keep the source text next to every answer.
+- Call it an aid to reading. A person makes the decision.
 
-## Treat size as a workload question
+## Keep coding jobs small
 
-Today [Project.write](src/spud/project.js) accepts 32 flat files, 64 KiB
-per file and 512 KiB for the serialized project. These are initial resource
-guards. We haven't established that the 33rd file hurts model performance.
+Start with a known starter, a concrete outcome and a way to check it. Describe what should happen with sample input, including one awkward case. Finding a line in a large unfamiliar repository is a job for a frontier coding agent.
 
-Each execution copies a snapshot into a new worker. The model sees a file
-list and selected content. Snapshot size affects copying cost. The code,
-history and diagnostic output needed together determine context pressure.
-Splitting a long file into six testable modules may help even though the
-file count increases.
+## Data that works in the browser
 
-**Planned policy.** Tune defaults separately for each supported stack.
-Show the measured size, the limit reached and the user's options. Let the
-user adjust project budgets explicitly. Keep worker isolation and execution
-limits independent. An override expands what a person can try without
-expanding what we promise to benchmark. Never silently drop a file to fit.
+Files the user picks are read inside the page.
 
-## Require a browser demonstration
+- CSV, TSV and XLSX through Papa Parse and SheetJS
+- SQLite in memory through sql.js. It is a calculation engine for one session, not a server or a shared database.
+- Word, PDF, Markdown, text and ZIP through the built-in office tools
+- JSON input for JavaScript, TypeScript, Python (Pyodide) and Lua functions
 
-Every user-facing capability needs a browser demonstration. Give people a
-small sample they can inspect, change and reset. Show what the model saw,
-what it attempted and which checks actually ran. Label recorded sessions
-and live inference clearly. Explain which steps require the installed app.
+There is no access to folders, network shares, live databases or web services. SpudCode does not move, archive or delete files on the computer. Every tool writes a new copy and leaves the original alone.
+
+## Where things run
+
+Generated code runs in a browser sandbox with no network access. The installed service serves local pages, saves projects and passes requests to the model the user chose. It never executes generated programs. Local models are reached only through `127.0.0.1`. Hosted models are an explicit choice, and a stalled local task never switches to one.
 
 ## Decide what earns a place
 
-Measure correct delivery on varied small tasks, including fresh problems
-the harness hasn't been tuned against. Track missing submissions, failed
-checks, tool use, context, time and cost separately. Use OpenRouter for
-explicit real-model experiments and fixtures in CI. Cloud scores inform
-harness development. They cannot establish laptop speed, memory fit or
-reliability with quantized weights.
+Ask who has the job, and whether they used the result again. Prefer finishing one real task over another model comparison. When a claim depends on a model, test the workflow on named hardware. Hosted scores cannot show laptop speed or how a compressed local copy behaves.
 
-See the [roadmap](spec/ROADMAP.md) for implementation and acceptance checks.
+Give each feature an example people can try with invented data. Label recorded and simulated sessions.
+
+See the [roadmap](spec/ROADMAP.md) for what comes next.

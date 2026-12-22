@@ -1,6 +1,6 @@
 # Project selection and verification
 
-SpudCode offers [eight starter projects](../templates/README.md). The
+SpudCode offers [eight starter projects](../../templates/README.md). The
 catalog and checks are ordinary JavaScript functions. Template files are
 ordinary source. There is no generator language or project-side command
 configuration.
@@ -76,5 +76,5 @@ about the supplied cases, never a guarantee of product behavior.
 | spud-s10 | Eight source layouts and gate definitions |
 | spud-s11 | CLI and Vue selection, individual gates and manual checks |
 
-See the [two-app report](../bench/results/spud-s9.md). The final two
+See the [two-app report](../../bench/results/spud-s9.md). The final two
 sprints were checked with fixtures. They were outside the measured cohort.

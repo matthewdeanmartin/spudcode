@@ -2,8 +2,8 @@
 const fs=require('node:fs'),stories=require('./stories.cjs');
 const sections=[
   ['First steps',['practice','startup','template','ollama','tip']],
-  ['Build and test',['python','wasm','docker','examples','repair','workflow','job']],
-  ['Work on a project',['edit','undo','sessions','instructions','switch','harness']],
+  ['Build and test',['python','examples','repair']],
+  ['Work on a project',['edit','sessions','instructions','switch']],
   ['Develop from benchmarks',['challenge','compare','failure','xray','continue','candidates']],
   ['Preview and share',['phone','export','replay']]
 ];
@@ -28,8 +28,8 @@ The calculator replays a real Granite file write. The installed examples use iso
       const story=remaining.get(id);
       if(!story)throw Error('Unknown or duplicated walkthrough '+id);
       remaining.delete(id);
-      const {title,guide,docker,demo}=story;
-      const where=demo?'Public demo':docker?'Installed · Docker':'Installed';
+      const {title,guide,demo}=story;
+      const where=demo?'Public demo':'Installed';
       if(!Number.isFinite(durations[id]))throw Error('Missing video duration for '+id);
       markdown+='### '+title+' {#'+id+'}\n\n<div class="lesson">\n\n**'+where+' · '+durations[id]+' seconds** · '+guide+'\n\n'+
         '<div class="film"><video controls playsinline preload="none" width="1280" height="800" aria-label="'+title+'" poster="./public/media/'+id+'.png" src="./public/media/'+id+'.webm"></video></div>\n\n'+

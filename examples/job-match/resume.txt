@@ -1,0 +1,12 @@
+Sample Person
+Software developer with 12 years of experience.
+
+Skills
+Python, Django, FastAPI, JavaScript, TypeScript, SQL, PostgreSQL, Git, Linux, AWS (Lambda, S3), GitHub Actions
+
+Experience
+Senior developer, Example Co, 2018 to present. Built Python data pipelines and Django applications used by 400 analysts. Wrote automated tests with pytest and set up continuous integration in GitHub Actions. Deployed services to AWS.
+Developer, Sample Inc, 2013 to 2018. Maintained JavaScript front ends and PostgreSQL databases.
+
+Education
+B.S. Computer Science

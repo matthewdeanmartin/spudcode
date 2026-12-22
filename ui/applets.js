@@ -169,7 +169,6 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     const inspect=app.target==='page'&&options.inspect;
     const browser=app.target!=='docker';
     const capabilities=!shell?'No shell here. Use read_file, write_file, patch and run_tests.':
-      !browser?'Docker Bash starts fresh each call. Use python3 in the same command or run_tests.':
       'Virtual Bash supports pwd, ls, cat, grep, pipes and scratch files. '+
       (snippets?'Use node -e or python3 -c on file copies. No npm, packages or PowerShell.':
         'node -e, python3 -c and PowerShell are unavailable.')+' Use run_tests on saved files.';
@@ -288,7 +287,7 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
     const brief=(projectSpec?'When implementing, use write_file then run_tests. ':
       'Use write_file to implement the requested app, then run_tests. ')+signature+pathsHint+' No installs. '+
       (inspect?'Create the whole interface yourself. Start with index.html, then style.css and app.js. Use inspect_ui after writing the files and fix the reported problems. ':'')+
-      (shell?(app.target==='docker'?'Bash uses a fresh Docker copy every call.':'Browser Bash supports file utilities. Scratch files and cwd persist for this task. '+
+      (shell?('Browser Bash supports file utilities. Scratch files and cwd persist for this task. '+
         (snippets?'Browser probes support python3 -c and node -e with a limited read-only fs shim. Interpreter writes are discarded. ':'No node -e, python3 -c or PowerShell. Use run_tests. '))+
       ' Use write_file or patch for saved edits. ':'')+(!projectSpec&&examples.length?'Public examples [input,expected]: '+JSON.stringify(examples):'');
     let reviewed=false;
@@ -325,7 +324,7 @@ D.stats is simple-statistics. D.Papa, D.XLSX, await D.sqlite() are available. Fi
         (app.target==='site'?' run_tests checks startup. Use interact to exercise the page.':'')+
         (data?' Read vendor/spud-data.js for the spreadsheet API.':'')+
         (!projectSpec&&examples.length?' Public examples: '+JSON.stringify(examples):''),
-      scriptBrief:options.agentScripts==='js'?'Use run_js for calculations and read-only probes in a browser worker.'+(modular?' Use transform for atomic scripted edits.':''):modular&&!options.agentScripts?'Use transform to persist scripted edits.':(modular?'Only transform can persist scripted edits. ':'')+(app.target==='docker'?'Bash runs in a fresh Docker copy each call.':
+      scriptBrief:options.agentScripts==='js'?'Use run_js for calculations and read-only probes in a browser worker.'+(modular?' Use transform for atomic scripted edits.':''):modular&&!options.agentScripts?'Use transform to persist scripted edits.':(modular?'Only transform can persist scripted edits. ':'')+(
         'Virtual Bash with node -e and python3 -c. JavaScript runs in a browser worker without Node process, global or a DOM. Use globalThis for JavaScript globals and interact for page behavior. Scratch files last for this task. Interpreter writes are discarded.'),
       websiteApplet:app.target==='site',...(data?{dataApplet:true,wholeFiles:{paths:editable}}:{}),projectSpec,advice,lintJS,debugTools,starterJS:templates.web.starter,browserJS:['web','page','site'].includes(app.target),
       stack:entry.endsWith('.py')?'python':'javascript',async execute(name,args,signal,strategy){

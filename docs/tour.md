@@ -6,8 +6,8 @@ Start with [a practice review](#practice) in the [public demo](https://matthewde
 The calculator replays a real Granite file write. The installed examples use isolated practice data and simulated provider replies. The public benchmark comparisons use published recordings. Scores and timings in practice exercises are for learning the controls.
 
 - **First steps** · [Review a file with Eliza](#practice) · [Open a workspace before choosing a model](#startup) · [Choose a starter and its sandbox](#template) · [Connect to Ollama](#ollama) · [Build a tip calculator with Granite](#tip)
-- **Build and test** · [Double a number with Python](#python) · [Add three integers with WebAssembly](#wasm) · [Run a Python command line project](#docker) · [Change examples and start a new session](#examples) · [Fix a failing JavaScript example](#repair) · [Start with a failing test](#workflow) · [Return to a background job](#job)
-- **Work on a project** · [Edit a project file yourself](#edit) · [Compare and undo a change](#undo) · [Keep two conversations in one project](#sessions) · [Give a project its own conventions](#instructions) · [Change models in a session](#switch) · [Limit command tools](#harness)
+- **Build and test** · [Double a number with Python](#python) · [Change examples and start a new session](#examples) · [Fix a failing JavaScript example](#repair)
+- **Work on a project** · [Edit a project file yourself](#edit) · [Keep two conversations in one project](#sessions) · [Give a project its own conventions](#instructions) · [Change models in a session](#switch)
 - **Develop from benchmarks** · [Run a browser benchmark](#challenge) · [Compare two recorded attempts](#compare) · [Inspect a failed edit](#failure) · [Find a tool call in X-ray](#xray) · [Continue a benchmark as a project](#continue) · [Keep alternative solutions together](#candidates)
 - **Preview and share** · [Preview a form at phone width](#phone) · [Download a standalone website](#export) · [Save an interactive session replay](#replay)
 - [Terminal walkthrough](#terminal-walkthrough)
@@ -90,30 +90,6 @@ The calculator replays a real Granite file write. The installed examples use iso
 
 </div>
 
-### Add three integers with WebAssembly {#wasm}
-
-<div class="lesson">
-
-**Installed · 9 seconds** · Start a WebAssembly function. Ask for an exported main function in WAT. Run it on [5,6,7] and check for 18. The three inputs and the output are 32-bit integers.
-
-<div class="film"><video controls playsinline preload="none" width="1280" height="800" aria-label="Add three integers with WebAssembly" poster="./public/media/wasm.png" src="./public/media/wasm.webm"></video></div>
-
-<a href="./public/media/wasm.webm" download>Download WebM</a>
-
-</div>
-
-### Run a Python command line project {#docker}
-
-<div class="lesson">
-
-**Installed · Docker · 16 seconds** · Start Python command line in Docker. Open Files and preview, enter ["--help"] for Arguments and run the artifact. Verify the usage output and a zero exit status.
-
-<div class="film"><video controls playsinline preload="none" width="1280" height="800" aria-label="Run a Python command line project" poster="./public/media/docker.png" src="./public/media/docker.webm"></video></div>
-
-<a href="./public/media/docker.webm" download>Download WebM</a>
-
-</div>
-
 ### Change examples and start a new session {#examples}
 
 <div class="lesson">
@@ -138,30 +114,6 @@ The calculator replays a real Granite file write. The installed examples use iso
 
 </div>
 
-### Start with a failing test {#workflow}
-
-<div class="lesson">
-
-**Installed · Docker · 21 seconds** · In a Docker Python command line project open Settings → Workflows. Choose Test first and check the update. Ask the agent to print Welcome. A new assertion fails first. After the edit the same test passes. Run the artifact to see the greeting.
-
-<div class="film"><video controls playsinline preload="none" width="1280" height="800" aria-label="Start with a failing test" poster="./public/media/workflow.png" src="./public/media/workflow.webm"></video></div>
-
-<a href="./public/media/workflow.webm" download>Download WebM</a>
-
-</div>
-
-### Return to a background job {#job}
-
-<div class="lesson">
-
-**Installed · Docker · 21 seconds** · In a named Docker project request a file review and choose Run in background. Leave Jobs, then return and view the finished session. Keep the computer, Docker and model server running.
-
-<div class="film"><video controls playsinline preload="none" width="1280" height="800" aria-label="Return to a background job" poster="./public/media/job.png" src="./public/media/job.webm"></video></div>
-
-<a href="./public/media/job.webm" download>Download WebM</a>
-
-</div>
-
 ## Work on a project
 
 ### Edit a project file yourself {#edit}
@@ -173,18 +125,6 @@ The calculator replays a real Granite file write. The installed examples use iso
 <div class="film"><video controls playsinline preload="none" width="1280" height="800" aria-label="Edit a project file yourself" poster="./public/media/edit.png" src="./public/media/edit.webm"></video></div>
 
 <a href="./public/media/edit.webm" download>Download WebM</a>
-
-</div>
-
-### Compare and undo a change {#undo}
-
-<div class="lesson">
-
-**Installed · Docker · 14 seconds** · Edit app.py in Files. Back in Workspace open Revision history, compare the previous revision, then undo the change. Reopen the file and verify the original function.
-
-<div class="film"><video controls playsinline preload="none" width="1280" height="800" aria-label="Compare and undo a change" poster="./public/media/undo.png" src="./public/media/undo.webm"></video></div>
-
-<a href="./public/media/undo.webm" download>Download WebM</a>
 
 </div>
 
@@ -221,18 +161,6 @@ The calculator replays a real Granite file write. The installed examples use iso
 <div class="film"><video controls playsinline preload="none" width="1280" height="800" aria-label="Change models in a session" poster="./public/media/switch.png" src="./public/media/switch.webm"></video></div>
 
 <a href="./public/media/switch.webm" download>Download WebM</a>
-
-</div>
-
-### Limit command tools {#harness}
-
-<div class="lesson">
-
-**Installed · Docker · 9 seconds** · In a Docker project open Settings → Harness. Choose Structured tools only and check for the update. Model sampling has its own Model tuning panel.
-
-<div class="film"><video controls playsinline preload="none" width="1280" height="800" aria-label="Limit command tools" poster="./public/media/harness.png" src="./public/media/harness.webm"></video></div>
-
-<a href="./public/media/harness.webm" download>Download WebM</a>
 
 </div>
 

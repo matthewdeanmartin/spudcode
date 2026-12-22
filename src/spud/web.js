@@ -184,10 +184,11 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         const gallery=require('../../bench/office/web/gallery');
         if(input.app==='office')return json(200,require('./office').artifact());
         if(input.app==='spreadsheet')return json(200,require('./spreadsheet')());
+        if(input.app==='reader')return json(200,require('./reader')());
         if(input.app)return json(200,gallery.reference(input.app));
         const apps=new Map(gallery.items.map(item=>[item.id,item]));
         const rows=[...bench.list(),...archive.list(gallery.recording)].filter(r=>apps.has(r.app)&&
-          (r.status==='running'||r.rubric===apps.get(r.app).rubric))
+          (r.status==='running'||r.rubric?.replace(/-whole$/,'')===apps.get(r.app).rubric))
           .map(({id,app,model,provider,score,started,status,providerError,noResponse})=>
             ({id,app,model,provider,score,started,status,failed:!!(providerError||noResponse)}));
         return json(200,{items:gallery.items,rows});
@@ -386,7 +387,7 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
           if(cloud&&input.selected!==input.model)throw Error('Confirm the OpenRouter benchmark model.');
           if(!cloud&&!input.provider&&session.model.provider==='openrouter')throw Error('Choose a benchmark provider.');
           const client=cloud?router.client(input.model):localClient(input.endpoint);
-          const editingMode=input.editingMode==='auto'?combined?.editingMode||'tools':input.editingMode;
+          const editingMode=input.editingMode==='auto'?combined?.editingMode||(site&&!studio&&!cloud?presets.editing(input.model):'tools'):input.editingMode;
           if(cloud)await client.connect(new AbortController().signal,editingMode);
           return {client,options:{model:input.model,provider:input.provider,app:input.app,mode:input.mode,seconds:input.seconds,
             profileId:input.profileId,sampleId:input.sampleId,shell:input.shell,workflow:input.workflow,campaign:input.campaign,
@@ -592,7 +593,6 @@ function workspace({benchmarkRoot=path.resolve(__dirname,'../../.smallcode/bench
         session.manualEdit(input.path,()=>tools.project.write(input.path,input.content));
         return json(200,{error:session.saveError});
       }
-      if(req.url==='/check'&&tools.docker)return json(200,await tools.execute('run_tests',{},AbortSignal.timeout(60000)));
       if(req.url==='/check')return json(200,await session.verify());
       if(req.url==='/diff'&&session.revisions)return json(200,{content:session.revisions.diff(input.id)});
       if(req.url==='/restore'&&session.revisions){

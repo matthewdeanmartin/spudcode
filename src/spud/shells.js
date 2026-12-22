@@ -15,7 +15,7 @@ function select(shell,stack){
 }
 function brief(names){
   if(!names.length)return 'Use structured project tools only. Commands unavailable. Run tests through run_tests.';
-  return 'Linux Docker. Each call starts in a fresh /tmp/project containing current files. Use relative paths. /tmp is writable. cd and shell writes last only for this call. Use file tools to save edits. Offline, no installs. python = python3. '+
+  return 'Each call starts in a fresh /tmp/project containing current files. Use relative paths. /tmp is writable. cd and shell writes last only for this call. Use file tools to save edits. Offline, no installs. python = python3. '+
     names.map(n=>n+' runs '+engines[n]).join(', ')+'. Pass raw code in command. ';
 }
 // Fast feedback for recognizable mistakes. This is deliberately not a security filter.

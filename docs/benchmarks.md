@@ -33,7 +33,7 @@ Bundled website presets match OpenRouter model IDs. A local GGUF name does not e
 
 ## Try four spreadsheet tasks
 
-Choose **Benchmarks → New Benchmark Run → Office · Data Applets**. Select expense cleanup, a spending cross-tab, a sales regression or a regional dashboard. **Read the task** shows the public example. **Download sample CSV** gives you the same synthetic spreadsheet for manual testing. No Docker or external CDN is needed.
+Choose **Benchmarks → New Benchmark Run → Office · Data Applets**. Select expense cleanup, a spending cross-tab, a sales regression or a regional dashboard. **Read the task** shows the public example. **Download sample CSV** gives you the same synthetic spreadsheet for manual testing. No external CDN is needed.
 
 Each attempt has up to 18 turns and 32 tool calls. The model starts with a working importer and two download buttons. It sees checks for startup, importing the sample, controls and columns, calculated results, interactive updates and exported files. Three more points come from a different Excel workbook, edge cases and invalid input. Each point is a separate check. The graphing task also compares the plotted values and downloaded chart image. The maximum is 9/9.
 

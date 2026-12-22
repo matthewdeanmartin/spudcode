@@ -16,7 +16,7 @@ const WorkflowPicker={props:['label','value','disabled','agent','scripts','inves
       ...(props.agent?[['agent','Unguided Agent, bounded tools','The model chooses when to inspect, edit, run project checks and finish. It cannot issue shell commands or run separate scripts. Project code and tests can still execute in the sandbox.']]:[]),
       ...(props.scripts?[['agent-scripts','Unguided Agent, tools and scripts','Adds arbitrary scripts in the sandbox. '+
         (props.modular?'Use transform to save several files from one JavaScript helper. Use run_js for read-only calculations.':
-          (props.browser?'Run JavaScript calculations with run_js in a disposable browser worker.':'Each command starts from a fresh Docker copy.')+
+          'Run JavaScript calculations with run_js in a disposable browser worker.'+
           ' Only file tools save project changes.')]]:[])
     ];
     return h('div',{class:'workflowPicker'},[

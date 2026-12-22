@@ -103,11 +103,12 @@ async function portable(){
     console.log('Offline HTML, extracted ZIP, CSV and Excel downloads, size, escaping and SQLite passed');
   }finally{service.close();await client.close();fs.rmSync(tmp,{recursive:true,force:true})}
 }
-async function main(){
-  await portable();
+async function grading(){
   const b=await open();
   try{
-    for(const t of suites.data){
+    // Two at a time keeps this quick without starving a small computer.
+    const queue=[...suites.data];
+    const next=async()=>{for(let t;(t=queue.shift());){
       const good=reference(t);
       const checks=await gradeData(b,t,good,null);
       assert.equal(checks.length,9);
@@ -116,7 +117,8 @@ async function main(){
       const bad=await gradeData(b,t,wrong,null,true);
       assert.equal(bad.find(c=>c.name==='Example report').passed,false,t.id);
       console.log(t.id,'9/9, wrong report rejected');
-    }
+    }};
+    await Promise.all([next(),next()]);
     const t=suites.data[0],code=reference(t)['app.js'];
     for(const [broken,check,reason] of [
       [code.replace("field('refunds').checked","(field('refunds').checked=false)"),
@@ -163,5 +165,5 @@ async function main(){
     }
   }finally{await b.close()}
 }
-main().catch(e=>{console.error(e);process.exitCode=1});
+Promise.all([portable(),grading()]).catch(e=>{console.error(e);process.exitCode=1});
 

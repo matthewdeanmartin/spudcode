@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {toolbox}=require('../src/spud/tools');
 const {Session}=require('../src/spud/session');
 const {listen}=require('../src/spud/web');
-const {demoModel}=require('../scripts/demo-project.cjs');
+const {demoModel}=require('./scripted-model.cjs');
 const {options}=require('../scripts/web.cjs');
 const {testReport}=require('../src/spud/workflow');
 test('template selection is explicit and does not grant execution',async()=>{

@@ -830,7 +830,7 @@ class Session {
         thread.artifact=Object.keys(files).length?{schemaVersion:2,...this.runtime,files,at:Date.now(),model:this.model.id,
           stack:this.tools.stack,template:this.tools.contract?.id,origin:'Final session files',
           starter:!!this.tools.contract?.baseline?.files&&require('./revisions').digest(files)===require('./revisions').digest(this.tools.contract.baseline.files),
-          execution:this.tools.worker||this.tools.docker?'Docker':'Edit only',event:thread.events.at(-1)?.seq}:undefined;
+          execution:this.tools.worker?'Docker':'Edit only',event:thread.events.at(-1)?.seq}:undefined;
       }
       if(start&&this.revisions.capture('Turn').hash!==start.hash)this.undoId=start.id;
       if(start)this.revisions.pin=null;

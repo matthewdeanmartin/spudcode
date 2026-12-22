@@ -62,7 +62,7 @@ Group comparable attempts by suite version, execution environment, strategy
 and budget. Make changing one variable deliberate. Show failures and costs
 beside scores. A recording explains one result. Analytics aggregates many.
 
-For the [planned specification workflow](ROADMAP.md), let the user keep
+For the [planned specification workflow](../ROADMAP.md), let the user keep
 several model configurations and generate several candidates per model.
 Each candidate points to its source run, frozen files, grade and review.
 Promoting a candidate creates an editable project with a link back to that

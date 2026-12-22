@@ -1,6 +1,6 @@
 # Fifteen low-token harness improvements
 
-December 2026. [Implementation results and independent replay](../bench/results/public-checks.md) · [Benchmark instructions](../bench/office/web/README.md)
+December 2026. [Implementation results and independent replay](../../bench/results/public-checks.md) · [Benchmark instructions](../../bench/office/web/README.md)
 
 The first implementation covers all fifteen areas. Browser revision selection needs individual public verdicts, available for example-based applets and office sites. Free-form page previews only establish load health. The extra behavioral checks are explicitly authored for the ten experimental sites. The ordered replay stops early on a repeated failed interaction, then continues the full journey when the failure clears. HTTP diagnostics use available test assertion output. They cannot recover response fields the test client never reports. The Docker analyzers run on failed template tests, with no automatic edits.
 
@@ -8,7 +8,7 @@ Run `node containers/smoke-diagnostics.js` with rebuilt managed images to exerci
 
 ## Where the evidence points
 
-In the [four-fork comparison](../bench/results/forks-web.md), 43 of 60 graded attempts passed the public checks. Only 27 passed all nine checks. That leaves 16 sites where the harness declared success earlier than a user would have liked. These are repeated runs on ten sites. They establish a gap in coverage, not the causes of those failures.
+In the [four-fork comparison](../../bench/results/forks-web.md), 43 of 60 graded attempts passed the public checks. Only 27 passed all nine checks. That leaves 16 sites where the harness declared success earlier than a user would have liked. These are repeated runs on ten sites. They establish a gap in coverage, not the causes of those failures.
 
 Nine of 20 whole-file attempts stopped on formatting. In an offline diagnostic I isolated the text from the first exact filename to the last closing fence of each final reply, then used the existing parser. Six contained all three files. I ran those six candidates in the browser sandbox. Five tied the saved version on both public and final scores. The time log dropped from 4 to 3 on both. The other three replies were ambiguous or incomplete and excluded. No originals were replaced. This experiment only measures the last reply, not the time an earlier recovery might save.
 
@@ -20,7 +20,7 @@ Keep all checks inside the existing sandbox. Use public requirements, examples a
 
 ## Pair 1 · Route failures to the right check
 
-1. **Keep the best partially working browser revision.** Extend the checked-revision idea in [Workflow](../src/spud/workflow.js) to individual public checks in applets. When a run exhausts its budget, prefer an earlier revision only if it passes a strict superset of the latest passing checks under the same spec. Recheck before selection. Keep both revisions. Leave ties and trade-offs alone.
+1. **Keep the best partially working browser revision.** Extend the checked-revision idea in [Workflow](../../src/spud/workflow.js) to individual public checks in applets. When a run exhausts its budget, prefer an earlier revision only if it passes a strict superset of the latest passing checks under the same spec. Recheck before selection. Keep both revisions. Leave ties and trade-offs alone.
 2. **Retest the failing step first.** In a fresh sandbox replay all prerequisites through the last failed public action. If it still fails, return that error. Once fixed, run the entire public suite before accepting. Start with ordered browser journeys. Measure sandbox time saved and parity with full verification.
 3. **Stage complete files found inside commentary.** On a strict parse failure, accept only an unambiguous complete set with exact filenames and closed fences. Reject extra blocks, placeholders and ambiguous instructions. Check the candidate separately. Promote only a strict public improvement. Otherwise preserve the saved files and use the candidate failure in place of the format reminder. Start in observation mode given the replay results.
 4. **Break cycles by failure cause.** Existing helpers recognize repeated text, calls and snapshots. Track the same public action, failing condition and implicated source across different edits. After two unsuccessful fixes, switch to a different local check, such as DOM inspection after a clean syntax check. Allow one switch per cause. Do not restart the agent.

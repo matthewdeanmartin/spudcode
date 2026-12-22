@@ -1,7 +1,5 @@
 'use strict';
-// A fixed browser walkthrough. No provider endpoint, API key or inference.
-const {listen}=require('../src/spud/web');
-const {toolbox}=require('../src/spud/tools');
+// Two scripted edits for integration tests. No provider, key or inference.
 function demoModel(){
   let step=0;
   const id='Scripted walkthrough';
@@ -18,11 +16,4 @@ function demoModel(){
       }
     }};
 }
-async function main(){
-  const tools=await toolbox({mode:'sandbox',template:'browser'});
-  const app=await listen({model:demoModel(),tools,mode:'sandbox'});
-  console.log('Open '+app.url);
-  process.on('SIGINT',()=>app.close());
-}
 module.exports={demoModel};
-if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1});

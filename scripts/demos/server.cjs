@@ -42,19 +42,13 @@ function responses(id){
     function calculate(rows){return rows}
     window.SpudData.start(calculate,onLoad);`)],
     continue:[write('app.js',meeting.replace('n*m*r/60','1.1*n*m*r/60'))],
-    workflow:[
-      write('tests/test_cli.py',require('../../src/spud/catalog').filesFor('python-cli')['tests/test_cli.py']+
-        '\n\ndef test_welcome(capsys):\n    from app import run\n    run(None)\n    assert capsys.readouterr().out.strip() == "Welcome"\n'),
-      write('app.py','def run(args):\n    print("Welcome")\n'),['run_tests',{}]
-    ],
-    job:[['read_file',{path:'main.py'}]]
   })[id]||[];
   let i=0;
   return async()=>{
-    await new Promise(r=>setTimeout(r,id==='job'?1400:id==='workflow'?1000:280));
+    await new Promise(r=>setTimeout(r,280));
     const next=script[i++];
     return {message:next?{role:'assistant',tool_calls:[{type:'function',id:'step'+i,function:{name:next[0],arguments:JSON.stringify(next[1])}}]}:
-      {role:'assistant',content:id==='job'?'I reviewed main.py. It defines the command line entry point.':'Ready for review.'}};
+      {role:'assistant',content:'Ready for review.'}};
   };
 }
 async function start(story){
@@ -91,7 +85,7 @@ async function start(story){
         library:new Library(path.join(root,'projects')),tuningFile:path.join(root,'prefs','demo.json')});
       return {url:app.url,close};
     }
-    const mode=story.docker?'sandbox':'workspace';
+    const mode='workspace';
     if(story.seed)seed(runsRoot);
     app=await listen({mode,model,router,tools:await toolbox({mode}),library:new Library(path.join(root,'projects')),
       tuningFile:path.join(root,'prefs','demo.json'),runsRoot,benchmarkRoot:path.join(root,'benchmarks')});

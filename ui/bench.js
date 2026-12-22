@@ -209,7 +209,6 @@ pages.bench={setup(){
       seconds.value=Math.min(seconds.value,appletLimit());
       if(office())appletShell.value='tools';
       if(applet().target!=='page'&&['ui','vision'].includes(appletShell.value))appletShell.value='tools';
-      if(applet().target==='docker'&&appletShell.value==='probes')appletShell.value='bash';
     }else if(snippet())seconds.value=Math.min(seconds.value,480);
   });
   if(appletCatalog.some(a=>a.id===entry.params.app))app.value=entry.params.app;
@@ -451,7 +450,7 @@ pages.bench={setup(){
             r.details?.failure?feedback(r.details.failure):null,
             r.details?.checks?.length?h('ul',{class:'checkResults'},r.details.checks.map(c=>h('li',{class:c.passed?'gain':'loss'},(c.passed?'Pass · ':'Fail · ')+c.name+(c.error?' · '+c.error:'')))):null,
             r.files&&r.target!=='docker'?button('Download browser project',()=>act(()=>downloadApplet(r)),false,'usa-button--outline'):null
-          ]):h('p',Object.hasOwn(huntTitles,r.app)?'Nine exact file and line checks. Inspect the session to compare references.':Object.hasOwn(shellTitles,r.app)?'Nine independent input files in fresh Docker containers. The score measures the submitted command.':r.app==='kiosk'?'Score measures store behavior. Browser UI unverified.':r.app==='password'?'Nine policy and output checks. No security certification.':r.app==='reader'?'Nine paging and bookmark checks.':'Nine terminal transcripts.'),
+          ]):h('p',Object.hasOwn(huntTitles,r.app)?'Nine exact file and line checks. Inspect the session to compare references.':Object.hasOwn(shellTitles,r.app)?'Nine independent input files. The score measures the submitted command.':r.app==='kiosk'?'Score measures store behavior. Browser UI unverified.':r.app==='password'?'Nine policy and output checks. No security certification.':r.app==='reader'?'Nine paging and bookmark checks.':'Nine terminal transcripts.'),
           r.checkNames&&r.passed?h('ol',{class:'checkResults'},r.checkNames.map((name,i)=>
             h('li',[h('strong',{class:r.passed[i]?'gain':'loss'},r.passed[i]?'Pass · ':'Fail · '),name]))):null,
           r.finding?h('p',r.finding):null,

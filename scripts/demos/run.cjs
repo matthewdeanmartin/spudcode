@@ -23,7 +23,7 @@ async function check(story,url,browser,copy){
       else if(fill||type)await p.locator((fill||type).into).first().fill((fill||type).text);
       else if(js)await p.evaluate(js);
       else if(pause)await p.waitForTimeout(180);
-      else if(wait_for)await p.locator(wait_for).waitFor({timeout:story.docker||story.id==='challenge'||wait_for.startsWith('.artifactOutput')?22000:6500});
+      else if(wait_for)await p.locator(wait_for).waitFor({timeout:story.id==='challenge'||wait_for.startsWith('.artifactOutput')?22000:6500});
       else if(scroll)await p.locator(scroll.to).first().scrollIntoViewIfNeeded();
       else throw Error('Unknown action');
     }
@@ -78,7 +78,7 @@ async function main(){
   const [mode,...ids]=process.argv.slice(2);
   if(!['record','check','list'].includes(mode)||ids.some(id=>!stories.some(s=>s.id===id)))throw Error('Use list, check or record and optional story IDs');
   const queue=stories.filter(s=>!ids.length||ids.includes(s.id));
-  if(mode==='list')return queue.forEach(s=>console.log(s.id,s.docker?'[Docker]':'',s.title));
+  if(mode==='list')return queue.forEach(s=>console.log(s.id,s.title));
   const browser=mode==='check'?await chromium.launch({channel}):null;
   async function worker(){
     while(queue.length){

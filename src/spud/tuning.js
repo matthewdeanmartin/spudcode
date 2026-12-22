@@ -83,6 +83,16 @@ class Presets{
     return this.find(this.rules[key])||websites.find(p=>p.target===runtime&&p.model===model&&p.provider===provider)||bundled.find(p=>p.model===model&&p.provider===provider)||
       this.match(model,'harness')||this.match(model);
   }
+  // How a local model should save files when no preset applies. Measured results for
+  // the same model win. Otherwise small models resend whole files, because they
+  // fumble edit calls, and larger ones make edits, which take fewer tokens.
+  editing(model){
+    const name=String(model).split(/[\\/]/).at(-1).toLowerCase();
+    const known=[...bundled,...websites].find(p=>name.includes(p.model.split('/').at(-1).replace(/-\d{4}$/,'')));
+    if(known?.editingMode)return known.editingMode;
+    const size=/(?:^|[^a-z0-9.])e?(\d+(?:\.\d+)?)b(?![a-z])/.exec(name);
+    return size&&Number(size[1])<10?'whole-files':'tools';
+  }
   match(model,scope=''){
     const key=group(model);
     return key?this.find(this.rules[scope?scope+'/'+key:key]):undefined;

@@ -119,7 +119,7 @@ async function chooser(options){
       return res.writeHead(200,{'Content-Type':req.url.endsWith('.js')?'text/javascript':'text/css'}).end(fs.readFileSync(path.join(__dirname,'../../ui',req.url.slice(1))));
     }
     const {mode}=input;
-    if(opening||req.url!=='/open'||!['browser','studio','workspace','sandbox'].includes(mode))throw Error('Choose an available target');
+    if(opening||req.url!=='/open'||!['browser','studio','workspace'].includes(mode))throw Error('Choose an available target');
     opening=true;
     try{
       if(!servers.has(mode)){

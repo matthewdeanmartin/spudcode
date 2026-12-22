@@ -5,4 +5,4 @@
 46. Version the two CLI graders. Separate startup failures from behavior, pair rejection cases with working options, and test adversarial controls. Freeze those checks before comparing harnesses.
 47. Recover unambiguous arguments, keep originals visible, enrich recurring runtime errors and check stalled edit sequences. Compare the same four tasks using identical grading, starter, model and limits. Document switches and their costs.
 
-Use one trial per condition as a diagnostic. Repeat individual settings before attributing a score change to one feature. Keep the [Specification Projects roadmap](ROADMAP.md) separate from these experiments.
+Use one trial per condition as a diagnostic. Repeat individual settings before attributing a score change to one feature. Keep the [Specification Projects roadmap](../ROADMAP.md) separate from these experiments.

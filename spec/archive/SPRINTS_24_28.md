@@ -33,7 +33,7 @@ Start with pytest and node:test on Python CLI, Flask, browser and Hono templates
 
 ## 28 · Measurement and trace review
 
-Measure spud-s27 with ten models on both challenges. Keep the public guide and the redacted event data separate from private traces. The [results](../bench/results/spud-s28.md) use the exact original submissions. The [Kiosk investigation](../docs/kiosk-review.md) compares neutral and skills attempts.
+Measure spud-s27 with ten models on both challenges. Keep the public guide and the redacted event data separate from private traces. The [results](../../bench/results/spud-s28.md) use the exact original submissions. The [Kiosk investigation](../../docs/kiosk-review.md) compares neutral and skills attempts.
 
 After freezing the measurement, two corrections were checked by replay. Node suite failures can exit zero, so preserve the first setup diagnostic. A corrected test may already pass on the implemented files. Verify that it independently fails on the pre-change implementation in a disposable copy before accepting it as red. A no-op test that passes on both snapshots still cannot unlock green. The Qwen3.5 9B dating and Granite 4.2 8B Kiosk traces both passed this countercheck in Docker. This is replay evidence only. It cannot predict the score of a new model session.
 

@@ -2,9 +2,21 @@
 
 [SpudCode overview](https://matthewdeanmartin.github.io/spudcode/) · **[Watch a real model build an app](https://matthewdeanmartin.github.io/spudcode/demo.html)** · No installation, account or API key. On Home, press **Play** to watch Qwen work through failing tests. Choose **Try the website** to publish a post in the blog it built. Compare two runs of the same task, or try the interactive controls with Eliza, a simulated assistant.
 
-**Build an app from a bench.** Describe the result, give examples, and have a local model build and check it in a browser sandbox. SpudCode targets small models below 35B parameters and supports hosted comparisons through OpenRouter. Expect to inspect and sometimes repair the result. Even a strong average can hide a broken workflow.
+**Small office jobs, on your own computer.** Use SpudCode for messy spreadsheets and documents you cannot upload. Many jobs need no AI at all. A small local model can help read long text. With a bigger model, you can describe a tool, give examples and have it built and checked in a browser sandbox.
 
-For a spreadsheet you need to use today, start with **Home → Work with Excel or CSV**. For reconciliation, workbook consolidation, letters, PDFs or Markdown, open **Home → Office tools**. Run the synthetic example first. These tools work without a model. Choose **Export options → Download standalone HTML** to take a copy to a disconnected machine.
+## What can my computer do?
+
+| You have | Good for | Start with |
+|---|---|---|
+| **Any computer, no model** | Read, filter, sort, total, merge and reformat files | **Home → Read long spreadsheet rows**, **Work with Excel or CSV** or **Office tools** |
+| **A laptop with 16 GB and no GPU** | Reading tier. Compare or label text one row at a time, slowly | The tools above, plus Ministral 3 3B for short questions |
+| **A 12–16 GB GPU, such as an RTX 4080** | Small coding jobs, with some repair | Ministral 3 8B or 14B |
+| **40 GB or more free, such as a high-memory Mac** | Coding tier. Build small browser tools from a description | Qwen4 35B-A3B |
+| **A hosted model and invented data** | Coding tier on any computer. Run the finished tool on your real file offline | Mistral 5 Nano |
+
+The coding rows are based on hosted benchmarks. We have not timed an RTX 4080 or a Mac. On a 2018 laptop CPU, Ministral 3 3B built a one-page mileage calculator in 3 to 7 minutes. Two of three runs passed every check. Expect worse on anything harder. See [the CPU results](bench/results/local-cpu.md).
+
+The no-model tools keep your files in the page. Choose **Export options → Download standalone HTML** to take a copy to a disconnected computer.
 
 In **Benchmark Studio**, write public examples, compare a reference with a deliberately wrong answer, and keep independent checks private. The [browser project guide](docs/browser-projects.md) covers workflows, limits, local file processing and publishing.
 

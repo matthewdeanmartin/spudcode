@@ -15,7 +15,7 @@ The [navigation proposal](WEB_HIERARCHY.md) remains separate.
 
 ## Project catalog
 
-Keep the eight [Docker starters](../templates/README.md) intact. A project
+Keep the eight [Docker starters](../../templates/README.md) intact. A project
 type describes what the user edits and runs. A challenge supplies examples
 of a behavior. A benchmark measures one or more attempts under a defined
 budget. A shell is an optional tool within a target.
@@ -41,10 +41,10 @@ for proposed delivery review. None is a prerequisite for comparing tools.
 
 ## Delivered interfaces
 
-- [Browser editor](../docs/browser-projects.md) with built-in tasks and custom examples. Shell scratch persists within a task. Only file edits enter the project.
-- [Installed benchmark selection](../docs/benchmarks.md) with three separate choices for challenge, compatible project type and command access.
-- [Shared applet definitions](../ui/applets.js) and [private behavioral checks](../bench/applet-grader.js). The WAT and rendered form tracks are specific to the calculator benchmark.
-- [Paired campaign](../bench/applets.js) and [results](../bench/results/applet-trials.md). The original four Docker challenges have a separate [template baseline](../bench/results/double-potato.md).
+- [Browser editor](../../docs/browser-projects.md) with built-in tasks and custom examples. Shell scratch persists within a task. Only file edits enter the project.
+- [Installed benchmark selection](../../docs/benchmarks.md) with three separate choices for challenge, compatible project type and command access.
+- [Shared applet definitions](../../ui/applets.js) and [private behavioral checks](../../bench/applet-grader.js). The WAT and rendered form tracks are specific to the calculator benchmark.
+- [Paired campaign](../../bench/applets.js) and [results](../../bench/results/applet-trials.md). The original four Docker challenges have a separate [template baseline](../../bench/results/double-potato.md).
 
 ## How to use the measurements
 

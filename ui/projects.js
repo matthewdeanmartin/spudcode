@@ -208,11 +208,9 @@ const ProjectSummary={setup(){
         h('p',[d.template||d.stack,' ',h('strong',{class:'execution'},Artifact.environment(d.mode,d.template==='session'))]),
         d.runtime?h('p','This project keeps its runtime when reopened. Use Files to edit, preview and export the application.'):
         d.template==='session'?h('p','Conversation only. Open a saved candidate to continue its files in a new project.'):
-        context.value.serverMode==='sandbox'?h('label',['Execution environment ',formControl('select',{value:o.editOnly?'workspace':'sandbox',onChange:e=>o.editOnly=e.target.value==='workspace'},[
-          h('option',{value:'sandbox'},'Docker · Linux'),h('option',{value:'workspace'},'Edit only')
-        ])]):h('p','This archived project has no runner. Use Files to review its source.')
+        h('p','This archived project has no runner. Use Files to review its source.')
       ],
-      tab==='git'?null:tab!=='execution'||o.browser||['site','web','page'].includes(d.runtime?.target)||context.value.serverMode==='sandbox'&&!d.runtime&&d.template!=='session'?button(tab==='task'?'Save task & examples':'Save settings',()=>act(save),working.value):null,
+      tab==='git'?null:tab!=='execution'||o.browser||['site','web','page'].includes(d.runtime?.target)?button(tab==='task'?'Save task & examples':'Save settings',()=>act(save),working.value):null,
       message.value?h('p',{role:'status'},message.value):null,
       tab==='instructions'&&preview.value?.preview?h('section',[h('h3','Instruction preview'),
         !preview.value.live?h('p','Preview for edit-only tools. Open this workspace to include its active command tools.'):null,
@@ -317,7 +315,7 @@ pages.projects={setup(){
       ...list.value.map(p=>h('div',{class:'recordRow'},[
         h('div',[h('strong',p.invalid?p.name:link('projects/'+encodeURIComponent(p.name),p.name)),
           h('small',p.invalid?'Unreadable project':[templates.value.find(t=>t.id===p.template)?.title||p.template||p.stack||'Project',
-            p.environment?[' ',h('strong',{class:'execution'},({browser:'In browser',docker:'Docker',edit:'Edit only',conversation:'Conversation only'})[p.environment]||p.environment)]:null,
+            p.environment?[' ',h('strong',{class:'execution'},({browser:'In browser',docker:'Archived',edit:'Edit only',conversation:'Conversation only'})[p.environment]||p.environment)]:null,
             ' · '+new Date(p.updated).toLocaleString()])]),
         p.archived?link('projects/'+encodeURIComponent(p.name),'Review archive'):button('Open workspace',()=>activate(p.name,true),pending.value||p.invalid||s.busy,'usa-button--outline')
       ])),
@@ -391,7 +389,7 @@ const ModelSearch={setup(){
       button('Check compatibility',()=>update('probe'),locked,'usa-button--outline'),
       probe.value?h('p',[probe.value.reason+' ',button('Use '+(probe.value.editingMode==='tools'?'model tools':'whole files'),quick,locked)]):null,
       h('h3','Benchmark settings'),
-      h('p','SpudCode tries settings on Kiosk and Password, then checks the best challenger against the baseline on Reader and Second Date. Each attempt gets up to three minutes. Docker runs in fresh projects.'),
+      h('p','SpudCode tries settings on Kiosk and Password, then checks the best challenger against the baseline on Reader and Second Date. Each attempt gets up to three minutes in a fresh project.'),
       j.state?h('div',[
         h('p',{role:'status'},j.state+' · '+j.rows.length+' of '+(j.count*2+4)+' attempts · $'+(j.spent+(j.reserved||0)).toFixed(5)+' spent or reserved for unconfirmed calls'+(running?' · ends by '+new Date(j.until).toLocaleTimeString()+' · $'+j.limit.toFixed(4)+' total limit':'')),
         j.message?feedback(j.message,j.state==='paused'?'warning':'info'):null,
@@ -466,7 +464,7 @@ const ProfilePicker={props:['scope'],setup(props){
         const next=options.map(o=>o[0]).filter(k=>k===id?e.target.checked:chosen.includes(k));
         p.shell=next.length===4?'all':next.join(',')||'tools';
       }}),' '+label]))),
-      h('p',[h('strong',shellLabel(p.shell)),'. Each Docker call starts at /tmp/project. Directory changes and shell writes vanish when the call ends. Test gates still execute project code in Docker.']),
+      h('p',[h('strong',shellLabel(p.shell)),'. Shell writes are temporary. Only file tools save project changes.']),
       h('div',{class:'tuneGrid'},[toggle('Repair malformed tool arguments','repair'),toggle('Runtime error hints','hints'),toggle('Adaptive tool batching','adaptive')]),
       numeric('Check every N edits · 0 disables periodic checks','every',0,48,1,p)],
       h('div',{class:'presets'},[h('button',{type:'submit',class:'usa-button',disabled:pending.value},'Save and use profile'),

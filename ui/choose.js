@@ -9,8 +9,7 @@
     const {prefix,error}=await res.json();
     if(!res.ok)throw Error(error);
     for(const [mode,title,text] of [
-      ['sandbox','Docker','Open the full library with Docker, in-browser and edit-only projects.'],
-      ['browser','In browser','Create and save websites, JavaScript, WebAssembly or Python applets without Docker.'],
+      ['browser','In browser','Create and save websites, JavaScript, WebAssembly or Python applets.'],
       ['studio','Temporary browser studio','Experiment in this tab only. Download the project before closing.'],
       ['workspace','Edit only','Agents can edit files without running commands. You can preview browser projects and benchmark browser applets.']
     ]){

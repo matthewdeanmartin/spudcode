@@ -31,7 +31,7 @@ window.sample=(()=>{
     library:true,router:{ready:true,source:'system keychain'},model,provider:'local',endpoint:'http://127.0.0.1:11434/v1',localEndpoint:'http://127.0.0.1:11434/v1',
     files:Object.keys(files),hasEvents:true,hasArtifact:true,sessionLinks:true,
     profiles:{canTune:true,items:[{id:'small',name:'Short replies',scope:'sampling'}],sample:'small',startup:{shell:'tools'},effective:{sampling:{temperature:0.3},shell:'tools'}}};
-  if(params.has('empty'))Object.assign(state,{serverMode:'sandbox',mode:'sandbox',environment:'docker',tempId:'example',
+  if(params.has('empty'))Object.assign(state,{serverMode:'workspace',mode:'browser',environment:'browser',tempId:'example',
     threads:undefined,active:undefined,files:[],hasEvents:false,hasWork:false,hasArtifact:false});
   const artifact={name:'Trip',files,template:'browser',model};
   const record={title:'Travel budget',events,artifact};
@@ -39,7 +39,7 @@ window.sample=(()=>{
   const types=[{id:'applet-web',title:'JavaScript function',language:'JavaScript',environment:'In browser',env:'browser',
     target:'web',available:true,description:'Transform JSON inputs into outputs.',files:{'app.js':'function main(input) { return input }'},spec,
     tools:'File tools',checks:'Public examples',export:'Project files'},
-    {id:'python-cli',title:'Python command line',language:'Python',environment:'Docker',env:'sandbox',description:'Read arguments and print a result.',
+    {id:'python-cli',title:'Python command line',language:'Python',environment:'Archived project',env:'sandbox',description:'Read arguments and print a result.',
       available:false,editable:true,files:{'main.py':'print("Hello")'},tools:'Bash',checks:'pytest',export:'Source ZIP'}];
   function respond(path,data){
     switch(path){

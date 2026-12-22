@@ -44,7 +44,8 @@ class Benchmarks{
     const applet=studio||office||require('../../ui/applets').catalog.find(a=>a.id===app);
     const suiteStarter=mode==='template'&&['dating','kiosk','password','reader'].includes(app);
     if(editingMode!=='tools'&&(!(office||suiteStarter)||editingMode!=='whole-files'))throw Error('Choose a supported editing mode.');
-    const limit=applet?.target==='site'?300:150;
+    // A CPU laptop needs minutes per reply. Hosted runs keep the short limit because they cost money.
+    const limit=applet?.target==='site'?(selected?.provider==='openrouter'?300:1800):150;
     if(applet&&(!['tools','bash','probes','ui','vision'].includes(shell)||['ui','vision'].includes(shell)&&applet.target!=='page'||shell==='probes'&&applet.target==='docker'||mode!=='applet'||seconds>limit))throw Error('Choose a supported applet tool menu and up to '+limit+' seconds');
     if(profile&&!snippet&&!applet)shell=profile.shell;
     if(hunt){
@@ -54,7 +55,7 @@ class Benchmarks{
     else if(snippet){mode='shell';shell=defs[app][0]}
     if(!applet)require('./shells').select(shell,'python');
     if(!applet&&!snippet&&(!['dating','kiosk','password','reader'].includes(app)||!['agent','guided','template','tdd'].includes(mode))||
-       !Number.isInteger(seconds)||seconds<1||seconds>(snippet?480:766)||!model||typeof model!=='string')throw Error('Invalid benchmark selection');
+       !Number.isInteger(seconds)||seconds<1||seconds>(snippet?480:applet?limit:766)||!model||typeof model!=='string')throw Error('Invalid benchmark selection');
     let client=selected?.provider==='openrouter'?selected.forModel(model):new LocalModel(endpoint,model);
     if(guard)client=guard(client);
     fs.mkdirSync(this.root,{recursive:true,mode:0o700});

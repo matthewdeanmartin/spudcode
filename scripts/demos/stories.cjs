@@ -54,9 +54,6 @@ story('tip','Build a tip calculator with Granite','Create an Interactive website
 story('python','Double a number with Python','Start a Python applet. Ask for a function that doubles its input. In Files and preview enter 21 as JSON and run the artifact. Pyodide loads in the browser. Check for 42.',[
   project('applet-python','Double'),ask('Double the supplied number in app.py.'),run('21','42')
 ]);
-story('wasm','Add three integers with WebAssembly','Start a WebAssembly function. Ask for an exported main function in WAT. Run it on [5,6,7] and check for 18. The three inputs and the output are 32-bit integers.',[
-  project('applet-wasm','Add three'),ask('Add the three integers in app.wat.'),run('[5,6,7]','18')
-]);
 story('examples','Change examples and start a new session','Open Task & examples in a JavaScript function project. Add 7 as input and 14 as expected output. Select Investigate for new sessions, save and return to Workspace. Start a new session. The examples appear before your first message and the workflow now allows inspection without edits.',[
   project(web,'Double'),click('a:has-text("Task & examples")'),button('Add example'),
   fill('[aria-label="Input 2"]','7'),fill('[aria-label="Expected output 2"]','14'),
@@ -100,24 +97,6 @@ story('phone','Preview a form at phone width','Open an Interactive form in Files
 story('challenge','Run a browser benchmark','In Benchmarks choose New Benchmark Run, Meeting calculator and the HTML / CSS / JavaScript function. Keep file tools, start the run and read the nine behavior checks. The model here is scripted to teach the workflow.',[
   nav('Benchmarks'),click('.newBenchmark'),choose('Challenge','meeting'),choose('Project type','meeting-web'),choose('Tools','tools'),button('Start benchmark'),wait('.inspect:has-text("finished")'),wait('.inspect:has-text("9/9")')
 ]);
-story('docker','Run a Python command line project','Start Python command line in Docker. Open Files and preview, enter ["--help"] for Arguments and run the artifact. Verify the usage output and a zero exit status.',[
-  project(cli),files(),fill('.artifactInput input','["--help"]'),button('Run artifact'),wait('.artifactOutput:has-text("usage")'),wait('text=Exit 0')
-],{docker:true});
-story('workflow','Start with a failing test','In a Docker Python command line project open Settings → Workflows. Choose Test first and check the update. Ask the agent to print Welcome. A new assertion fails first. After the edit the same test passes. Run the artifact to see the greeting.',[
-  project(cli),nav('Settings'),click('aside a:text-is("Workflows")'),select('.preferences main select','tdd'),wait('text=Workflow updated.'),nav('Workspace'),
-  type('#task','Print Welcome on startup. Test the output of app.run first.'),button('Send task'),
-  wait('.stage.green >> nth=0'),wait('.stage.refactor >> nth=0'),wait('button:text-is("Send task")'),
-  files(),button('Run artifact'),wait('.artifactOutput:has-text("Welcome")')
-],{docker:true});
-story('harness','Limit command tools','In a Docker project open Settings → Harness. Choose Structured tools only and check for the update. Model sampling has its own Model tuning panel.',[
-  project(cli),nav('Settings'),click('aside a:text-is("Harness")'),select('.preferences main select:not(.usa-select)','tools'),wait('text=Command tools updated.'),click('aside a:text-is("Model tuning")'),button('New profile'),wait('label:text-is("Temperature")')
-],{docker:true});
-story('job','Return to a background job','In a named Docker project request a file review and choose Run in background. Leave Jobs, then return and view the finished session. Keep the computer, Docker and model server running.',[
-  project(cli),type('#task','Read main.py and report its purpose.'),button('Run in background'),wait('text=Background jobs · 1'),nav('Projects'),pause(2),nav('Jobs'),wait('text=Stop reason'),click('a:text-is("View session")'),wait('text=I reviewed main.py. >> nth=0')
-],{docker:true});
-story('undo','Compare and undo a change','Edit app.py in Files. Back in Workspace open Revision history, compare the previous revision, then undo the change. Reopen the file and verify the original function.',[
-  project(cli),files(),click('.tree :text-is("app.py")'),button('Edit file'),fill('textarea','def run(args):\n    print("Hello")'),button('Save edit'),wait('text=Saved to project'),nav('Workspace'),button('Revision history'),button('Compare'),wait('text=Changes since'),button('Close'),button('Undo last change'),files(),click('.tree :text-is("app.py")'),wait('pre:has-text("pass")')
-],{docker:true});
 story('export','Download a standalone website','In Files and preview open Export options and download standalone HTML. Review the code, then open the downloaded file offline. The form should work without the project server. Use the source ZIP for the editable files.',[
   project('applet-form'),preview(),button('Export options'),button('Download standalone HTML')
 ],{download:'form'});
