@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const {test}=require('node:test');
 const fs=require('node:fs'),path=require('node:path');
-const {suites,affected,plan}=require('../scripts/check.cjs');
+const {suites,localOnly,affected,plan}=require('../scripts/check.cjs');
 const root=path.join(__dirname,'..');
 
 test('a file without a rule runs every suite',()=>{
@@ -24,7 +24,7 @@ test('unchanged suites and suites that passed on the same files are skipped',()=
 test('every suite file exists and GitHub Actions runs every suite',()=>{
   const workflow=fs.readFileSync(path.join(root,'.github/workflows/checks.yml'),'utf8');
   const listed=[...workflow.matchAll(/^\s*- suites: (.+)$/gm)].flatMap(m=>m[1].trim().split(','));
-  assert.deepEqual(listed.sort(),Object.keys(suites).sort());
+  assert.deepEqual(listed.sort(),Object.keys(suites).filter(s=>!localOnly.includes(s)).sort());
   for(const [bin,file] of Object.values(suites).flat())
     if(bin==='node'&&!file.startsWith('-'))assert.ok(fs.existsSync(path.join(root,file)),file);
 });

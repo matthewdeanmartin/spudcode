@@ -13,14 +13,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # scripts/check.cjs defines the suites. A unit test confirms all are listed.
+        # scripts/check.cjs defines the suites. A unit test confirms all but the local-only ones are listed.
         include:
           - suites: unit,offline,pages,setup,continuation
           - suites: design
           - suites: data
           - suites: office,studio
           - suites: applets,workbench,gallery
-          - suites: spreadsheet,reader,studio-runs,handbook
+          - suites: spreadsheet,reader,handbook
     steps:
       - uses: actions/checkout@v7.0.1
         with:

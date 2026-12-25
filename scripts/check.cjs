@@ -1,6 +1,6 @@
 'use strict';
 // Three gates. Quick: unit tests. Changed: quick plus the suites your changes can
-// affect. Full: everything. GitHub Actions always runs the full set on push.
+// affect. Full: everything. GitHub Actions runs all but the local-only suites on push.
 //   npm run check:quick   npm run check   npm run check:full
 //   node scripts/check.cjs --list            show what would run and why
 //   node scripts/check.cjs --suites data     run named suites, ignoring the cache
@@ -30,6 +30,8 @@ const suites={
   offline:node('test/e2e_offline.js'),
   handbook:npm('test:handbook')
 };
+// These start benchmarks, which the app refuses to do in CI (see /start-bench).
+const localOnly=['studio-runs'];
 const everything=Object.keys(suites);
 // Unit tests always run, so a rule lists only the browser suites a file can affect.
 // The first matching rule wins. A file without a rule runs everything.
@@ -145,5 +147,5 @@ async function main(args){
   return !failed.length;
 }
 const passed=[];
-module.exports={suites,affected,plan};
+module.exports={suites,affected,plan,localOnly};
 if(require.main===module)main(process.argv.slice(2)).then(ok=>process.exitCode=ok?0:1,e=>{console.error(e.message);process.exitCode=1});
