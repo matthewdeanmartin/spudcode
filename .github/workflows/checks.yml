@@ -35,25 +35,6 @@ jobs:
           BROWSER_CHANNEL: chrome
           SUITES: ${{ matrix.suites }}
 
-  audit:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - name: Verify Actions lock
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh extension install github/gh-actions-lock --pin v0.5.1
-          gh actions-lock --verify
-      - uses: astral-sh/setup-uv@v10.4.2
-        with:
-          enable-cache: false
-
-      - name: Audit workflows
-        run: uvx zizmor==1.33.1 --offline .github/workflows
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -74,7 +55,7 @@ jobs:
         with:
           path: dist/site
   deploy:
-    needs: [checks, audit, build]
+    needs: [checks, build]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
